@@ -1,0 +1,41 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        ::::::::            */
+/*   Logger.tpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/11/14 10:43:47 by jboon         #+#    #+#                 */
+/*   Updated: 2025/11/14 15:18:47 by jboon         ########   odam.nl         */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include <chrono>
+#include <ctime>
+#include <iomanip>
+#include <utility>
+
+template <typename T, typename... Args>
+void Logger::LogFormat(std::string_view format, T&& arg, Args&&... args)
+{
+  std::size_t pos = format.find("{}");
+  if (pos == std::string::npos)
+    return (LogFormat(format));
+
+  out_ << format.substr(0, pos) << std::forward<T>(arg);
+  LogFormat(format.substr(pos + 2), std::forward<Args>(args)...);
+}
+
+template <typename... Args>
+void Logger::Log(LogLevel level, std::string_view format, Args&&... args)
+{
+  using sclock = std::chrono::system_clock;
+
+  auto now = sclock::now();
+  const std::time_t time = sclock::to_time_t(now);
+  std::tm tm;
+
+  localtime_r(&time, &tm);
+  out_ << LevelToString(level) << " [" << std::put_time(&tm, "%Y-%m-%d %H:%M:%S") << "]: ";
+  LogFormat(format, std::forward<Args>(args)...);
+}
