@@ -5,5 +5,7 @@ ColumnLimit: '120'
 Language: Cpp
 NamespaceIndentation: All
 IndentAccessModifiers: true
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
 
 ...
