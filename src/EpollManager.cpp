@@ -6,18 +6,12 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:18 by bewong        #+#    #+#                 */
-/*   Updated: 2025/11/17 12:30:55 by bewong        ########   odam.nl         */
+/*   Updated: 2025/11/17 12:52:55 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "EpollManager.hpp"
 
-#include <fcntl.h>
-#include <sys/epoll.h>
-#include <unistd.h>
-
-#include <csignal>
-#include <iostream>
 
 EpollManager::EpollManager(void) : epFd_(-1)
 {
@@ -29,7 +23,7 @@ EpollManager::~EpollManager(void) { close(epFd_); }
 
 void EpollManager::addFd(int fd, uint32_t events, EventCallback cb)
 {
-  struct epoll_event ev = {0};
+  struct epoll_event ev{};
 
   ev.data.fd = fd;
   ev.events = events;
@@ -43,9 +37,9 @@ void EpollManager::addFd(int fd, uint32_t events, EventCallback cb)
   callbacks_[fd] = cb;
 }
 
-void EpollManager::modifyFd(int fd, uint32_t events)
+void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
 {
-  struct epoll_event ev = {0};
+  struct epoll_event ev{};
 
   ev.data.fd = fd;
   ev.events = events;
@@ -56,6 +50,7 @@ void EpollManager::modifyFd(int fd, uint32_t events)
     else
       throw std::runtime_error("EPOLL_CTL_MOD failed");
   }
+  callbacks_[fd] = cb; 
 }
 
 void EpollManager::removeFd(int fd)

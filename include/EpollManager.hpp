@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:09 by bewong        #+#    #+#                 */
-/*   Updated: 2025/11/17 10:04:52 by bewong        ########   odam.nl         */
+/*   Updated: 2025/11/17 12:53:27 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,8 +17,13 @@
 #include <functional>
 #include <string>
 #include <unordered_map>
+#include <fcntl.h>
+#include <sys/epoll.h>
+#include <unistd.h>
+#include <csignal>
+#include <iostream>
 
-std::atomic<bool> g_shutdown(false);
+extern std::atomic<bool> g_shutdown;
 
 class EpollManager
 {
@@ -29,7 +34,7 @@ class EpollManager
     ~EpollManager();
 
     void addFd(int fd, uint32_t events, EventCallback cb);
-    void modifyFd(int fd, uint32_t events);
+    void modifyFd(int fd, uint32_t events, EventCallback cb = nullptr);
     void removeFd(int fd);
     void eventLoop(void);
 
