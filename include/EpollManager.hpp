@@ -10,32 +10,31 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-
-#ifndef	EPOLLMANAGER_HPP
+#ifndef EPOLLMANAGER_HPP
 #define EPOLLMANAGER_HPP
 
-#include <string>
-#include <functional>
-#include <unordered_map>
 #include <atomic>
+#include <functional>
+#include <string>
+#include <unordered_map>
 
 std::atomic<bool> g_shutdown(false);
 
 class EpollManager
 {
-	public:
-		using EventCallback = std::function<void(uint32_t events)>;
+  public:
+    using EventCallback = std::function<void(uint32_t events)>;
 
-		EpollManager();
-		~EpollManager();
+    EpollManager();
+    ~EpollManager();
 
-		void addFd(int fd, uint32_t events, EventCallback cb);
-		void modifyFd(int fd, uint32_t events);
-		void removeFd(int fd);
-		void eventLoop(void);
+    void addFd(int fd, uint32_t events, EventCallback cb);
+    void modifyFd(int fd, uint32_t events);
+    void removeFd(int fd);
+    void eventLoop(void);
 
-	private:
-		int										epFd_;
-		std::unordered_map<int, EventCallback>	callbacks_;
+  private:
+    int epFd_;
+    std::unordered_map<int, EventCallback> callbacks_;
 };
-#endif //EPOLLMANAGER_HPP_
+#endif  // EPOLLMANAGER_HPP_
