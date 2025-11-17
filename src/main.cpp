@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/13 17:24:28 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/17 15:39:46 by bewong        ########   odam.nl         */
+/*   Updated: 2025/11/17 16:20:26 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,20 +27,39 @@ void signalHandler(int sig)
   if (sig == SIGINT || sig == SIGTERM) g_shutdown.store(true);
 }
 
+
+/*
+SIGPIPE: This signal is generated when a process tries to write to a pipe, a FIFO, or a
+socket for which there is no corresponding reader process. This normally
+occurs because the reading process has closed its file descriptor for the
+IPC channel. See Section 44.2 for further details. 
+*/
+
 void setupSignals()
 {
-  struct sigaction sa;
-  sa.sa_handler = signalHandler;
-  sigemptyset(&sa.sa_mask);
-  sa.sa_flags = 0;
-  sigaction(SIGINT, &sa, nullptr);
-  sigaction(SIGTERM, &sa, nullptr);
+  struct sigaction sa{};
+    sa.sa_handler = signalHandler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
 
-  struct sigaction ign;
-  ign.sa_handler = SIG_IGN;
-  sigemptyset(&ign.sa_mask);
-  ign.sa_flags = 0;
-  sigaction(SIGTSTP, &ign, nullptr);
+    if (sigaction(SIGINT, &sa, nullptr) < 0
+		|| sigaction(SIGTERM, &sa, nullptr) < 0)
+    {
+        throw std::runtime_error("SIGINT and SIGTERM caught");
+        std::exit(1);
+    }
+
+    // Keep ignoring SIGPIPE (prevent crashes on closed sockets)
+    struct sigaction ign{};
+    ign.sa_handler = SIG_IGN;
+    sigemptyset(&ign.sa_mask);
+    ign.sa_flags = 0;
+	//https://stackoverflow.com/questions/21687695/getting-sigpipe-with-non-blocking-sockets-is-this-normal
+    if (sigaction(SIGPIPE, &ign, nullptr) < 0)
+    {
+        throw std::runtime_error("SIGPIPE caught");
+        std::exit(1);
+    }
 }
 
 int main()
@@ -78,7 +97,7 @@ int main()
   epoll.modifyFd(read_fd, EPOLLOUT);
   std::cout << "MODIFY OK\n";
 
-  // 4) REMOVE (should succeed)
+  // 4) REMOVE 
   epoll.removeFd(read_fd);
   std::cout << "DEL OK\n";
 
@@ -108,5 +127,14 @@ int main()
   close(write_fd);
 
   std::cout << "All tests finished.\n";
-  return 0;
+  
+
+  std::cout << "Entering sleep loop. Press Ctrl-C to test signal handling.\n";
+    while (!g_shutdown.load())
+    {
+        sleep(1);
+    }
+
+    std::cout << "Shutdown signal received. Exiting.\n";
+    return 0;
 }
