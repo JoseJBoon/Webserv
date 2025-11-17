@@ -6,13 +6,14 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 10:16:48 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/17 10:57:19 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/17 14:41:26 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef LOGGER_H_
 #define LOGGER_H_
 
+#include <ctime>
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -27,30 +28,36 @@
 
 enum class LogLevel
 {
-  DEBUG,
-  INFO,
-  WARNING,
-  ERROR,
-  CRITICAL
+  NONE = 0x0,
+  DEBUG = 0x1,
+  INFO = 0x2,
+  WARNING = 0x4,
+  ERROR = 0x8,
+  CRITICAL = 0x10,
+  STDOUT = (INFO | WARNING),
+  STDERR = (DEBUG | ERROR | CRITICAL)
 };
 
 class Logger
 {
   public:
-    static void SetToStdout(void);
-    static void SetToFile(std::string_view file);
-
     template <typename... Args>
     static void Log(LogLevel level, std::string_view format, Args&&... args);
     static std::string_view LevelToString(LogLevel level);
 
   private:
-    static std::ostream out_;
+    static std::ostream cout_;
+    static std::ostream cerr_;
 
-    static void LogFormat(std::string_view format);
+    static char* GetCurrentTime(char* stime, std::size_t n);
+    static std::ostream& GetOutputStream(LogLevel level);
+    static void LogFormat(std::ostream& out, std::string_view format);
     template <typename T, typename... Args>
-    static void LogFormat(std::string_view format, T&& arg, Args&&... args);
+    static void LogFormat(std::ostream& out, std::string_view format, T&& arg, Args&&... args);
 };
+
+LogLevel operator|(LogLevel lhs, LogLevel rhs);
+LogLevel operator&(LogLevel lhs, LogLevel rhs);
 
 #include "Logger.tpp"
 
