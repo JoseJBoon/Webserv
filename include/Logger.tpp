@@ -6,13 +6,12 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 10:43:47 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/14 15:18:47 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/17 11:21:40 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include <chrono>
 #include <ctime>
-#include <iomanip>
 #include <utility>
 
 template <typename T, typename... Args>
@@ -34,8 +33,11 @@ void Logger::Log(LogLevel level, std::string_view format, Args&&... args)
   auto now = sclock::now();
   const std::time_t time = sclock::to_time_t(now);
   std::tm tm;
-
   localtime_r(&time, &tm);
-  out_ << LevelToString(level) << " [" << std::put_time(&tm, "%Y-%m-%d %H:%M:%S") << "]: ";
+
+  LogFormat("[{}] {}: ", std::put_time(&tm, "%Y-%m-%d %H:%M:%S"), LevelToString(level));
+  if (level == LogLevel::DEBUG)
+    LogFormat("{} ({}): ", __FILE__, __LINE__);
   LogFormat(format, std::forward<Args>(args)...);
+  out_ << std::endl;
 }

@@ -6,15 +6,24 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 10:16:48 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/14 15:34:58 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/17 10:57:19 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef LOGGER_H_
 #define LOGGER_H_
 
+#include <iomanip>
 #include <iostream>
 #include <string>
+
+#define LOG_BOLD "\033[1m"
+#define LOG_CLEAR "\033[0m"
+#define LOG_DEBUG "\033[38;5;139m"
+#define LOG_INFO "\033[38;5;114m"
+#define LOG_WARNING "\033[38;5;221m"
+#define LOG_ERROR "\033[38;5;196m"
+#define LOG_CRITICAL "\033[38;5;203m"
 
 enum class LogLevel
 {
