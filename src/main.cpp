@@ -6,11 +6,13 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/13 17:24:28 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/17 12:55:16 by bewong        ########   odam.nl         */
+/*   Updated: 2025/11/17 15:39:46 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/types.h>
 
 #include <atomic>
 #include <csignal>
@@ -33,13 +35,17 @@ void setupSignals()
   sa.sa_flags = 0;
   sigaction(SIGINT, &sa, nullptr);
   sigaction(SIGTERM, &sa, nullptr);
-  sigaction(SIGTSTP, &sa, nullptr);
+
+  struct sigaction ign;
+  ign.sa_handler = SIG_IGN;
+  sigemptyset(&ign.sa_mask);
+  ign.sa_flags = 0;
+  sigaction(SIGTSTP, &ign, nullptr);
 }
 
-int main(void)
+int main()
 {
-  setupSignals();
-  std::cout << "Testing EpollManager..." << std::endl;
+  std::cout << "Testing EpollManager exception handling...\n";
 
   EpollManager epoll;
 
@@ -53,51 +59,54 @@ int main(void)
   int read_fd = pipefd[0];
   int write_fd = pipefd[1];
 
-  bool callback_called = false;
+  // 1) ADD
+  epoll.addFd(read_fd, EPOLLIN, [&](uint32_t events) { std::cout << "Event caught: " << events << "\n"; });
+  std::cout << "ADD OK\n";
 
-  // Add fd with EPOLLIN
-  epoll.addFd(read_fd, EPOLLIN,
-              [&](uint32_t events)
-              {
-                if (events & EPOLLIN)
-                {
-                  char buf[128];
-                  ssize_t n = read(read_fd, buf, sizeof(buf) - 1);
-                  if (n > 0)
-                  {
-                    buf[n] = '\0';
-                    std::cout << "EPOLLIN caught: " << buf;
-                  }
-                  callback_called = true;
-                }
-              });
-
-  // Write to pipe to trigger EPOLLIN
-  const char* msg = "Hello I am here!\n";
-  write(write_fd, msg, strlen(msg));
-
-  while (!callback_called)
+  // 2) ADD again -> should throw
+  try
   {
-    epoll.eventLoop();
+    epoll.addFd(read_fd, EPOLLIN, nullptr);
+    std::cout << "ERROR: ADD did NOT throw\n";
+  }
+  catch (std::exception& e)
+  {
+    std::cout << "ADD throw OK: " << e.what() << "\n";
   }
 
-  // Test modifyFd: change to EPOLLOUT
-  epoll.modifyFd(read_fd, EPOLLOUT,
-                 [&](uint32_t events)
-                 {
-                   if (events & EPOLLOUT)
-                   {
-                     std::cout << "EPOLLOUT triggered" << std::endl;
-                   }
-                 });
+  // 3) MODIFY
+  epoll.modifyFd(read_fd, EPOLLOUT);
+  std::cout << "MODIFY OK\n";
 
-  // Test removeFd
+  // 4) REMOVE (should succeed)
   epoll.removeFd(read_fd);
-  std::cout << "removeFd successful" << std::endl;
+  std::cout << "DEL OK\n";
+
+  // 5) MODIFY after removal -> should throw
+  try
+  {
+    epoll.modifyFd(read_fd, EPOLLIN);
+    std::cout << "ERROR: MODIFY did NOT throw\n";
+  }
+  catch (std::exception& e)
+  {
+    std::cout << "MODIFY throw OK: " << e.what() << "\n";
+  }
+
+  // 6) REMOVE again -> should throw
+  try
+  {
+    epoll.removeFd(read_fd);
+    std::cout << "ERROR: DEL did NOT throw\n";
+  }
+  catch (std::exception& e)
+  {
+    std::cout << "DEL throw OK: " << e.what() << "\n";
+  }
 
   close(read_fd);
   close(write_fd);
 
-  std::cout << "Test finished." << std::endl;
+  std::cout << "All tests finished.\n";
   return 0;
 }

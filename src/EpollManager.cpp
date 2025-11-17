@@ -6,12 +6,11 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:18 by bewong        #+#    #+#                 */
-/*   Updated: 2025/11/17 12:52:55 by bewong        ########   odam.nl         */
+/*   Updated: 2025/11/17 15:39:55 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "EpollManager.hpp"
-
 
 EpollManager::EpollManager(void) : epFd_(-1)
 {
@@ -50,7 +49,7 @@ void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
     else
       throw std::runtime_error("EPOLL_CTL_MOD failed");
   }
-  callbacks_[fd] = cb; 
+  callbacks_[fd] = cb;
 }
 
 void EpollManager::removeFd(int fd)
@@ -67,14 +66,18 @@ void EpollManager::eventLoop(void)
   sigset_t waitMask;
 
   if (sigemptyset(&waitMask) < 0) throw std::runtime_error("sigemptyset failed");
+  sigaddset(&waitMask, SIGTSTP);
   while (!g_shutdown.load())
   {
     int n = epoll_pwait(epFd_, events, MAX_EVENTS, -1, &waitMask);
     if (n == -1)
     {
-      if (errno == EINTR) continue;  // EINTR from signal loop again, check shutdown
+      if (errno == EINTR)
+      {
+        if (g_shutdown.load()) break;
+        continue;  // EINTR from signal loop again, check shutdown
+      }
       throw std::runtime_error("epoll_pwait failed");
-      break;
     }
     for (int i = 0; i < n; i++)
     {
