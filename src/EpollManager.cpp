@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:18 by bewong        #+#    #+#                 */
-/*   Updated: 2025/11/14 16:08:13 by bewong        ########   odam.nl         */
+/*   Updated: 2025/11/17 10:04:57 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,6 +15,7 @@
 #include <iostream>
 #include <unistd.h>
 #include <fcntl.h>
+#include <csignal>
 
 EpollManager::EpollManager(void)
 {
@@ -50,11 +51,11 @@ void	EpollManager::modifyFd(int fd, uint32_t events)
 
 void	EpollManager::removeFd(int fd)
 {
-	epoll_ctl((epFd_, EPOLL_CTL_DEL, fd, nullptr));
-	callback_.earse(fd);
+	epoll_ctl(epFd_, EPOLL_CTL_DEL, fd, nullptr);
+	callbacks_.erase(fd);
 }
 
-void	eventLoop(void)
+void	EpollManager::eventLoop(void)
 {
 	constexpr int		MAX_EVENTS = 64;
 	struct epoll_event	events[MAX_EVENTS];
