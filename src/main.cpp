@@ -6,13 +6,15 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/13 17:24:28 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/21 18:36:52 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/25 17:28:07 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <functional>
 #include <iostream>
 
 #include "Logger.hpp"
+#include "Server.hpp"
 #include "webserv.hpp"
 
 int main(void)
