@@ -6,13 +6,16 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 11:15:07 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/17 18:06:00 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/18 12:37:59 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "Logger.hpp"
 
+#include <chrono>
 #include <cstring>
+#include <iostream>
+#include <string>
 
 std::ostream Logger::cout_{std::cout.rdbuf()};
 std::ostream Logger::cerr_{std::cerr.rdbuf()};
@@ -28,7 +31,7 @@ char* Logger::GetCurrentTime(char* stime, std::size_t n)
   if (strftime(stime, n, "%Y-%m-%d %H:%M:%S", &tm) > 0)
     return (stime);
   Logger::Log(LogLevel::ERROR, "strftime exceeded the maximum size of `stime`!");
-  return (std::strcpy(stime, "<undetermined>"));
+  return (std::strncpy(stime, "<undetermined>", n));
 }
 
 std::ostream& Logger::GetOutputStream(LogLevel level)

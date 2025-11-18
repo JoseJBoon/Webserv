@@ -6,15 +6,13 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 10:16:48 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/17 14:41:26 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/18 12:35:40 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef LOGGER_H_
 #define LOGGER_H_
 
-#include <ctime>
-#include <iomanip>
 #include <iostream>
 #include <string>
 

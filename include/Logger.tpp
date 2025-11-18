@@ -6,12 +6,11 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 10:43:47 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/17 18:10:42 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/18 12:37:05 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <chrono>
-#include <ctime>
+#include <sstream>
 #include <utility>
 
 template <typename T, typename... Args>
@@ -28,12 +27,12 @@ void Logger::LogFormat(std::ostream& out, std::string_view format, T&& arg, Args
 template <typename... Args>
 void Logger::Log(LogLevel level, std::string_view format, Args&&... args)
 {
+  std::stringstream ss;
   char stime[32];
-  std::ostream& out = GetOutputStream(level);
 
-  LogFormat(out, "[{}] {}: ", GetCurrentTime(stime, 32), LevelToString(level));
+  LogFormat(ss, "[{}] {}: ", GetCurrentTime(stime, 32), LevelToString(level));
   if (level == LogLevel::DEBUG)
-    LogFormat(out, LOG_DEBUG "{} ({}): " LOG_CLEAR, __FILE__, __LINE__);
-  LogFormat(out, format, std::forward<Args>(args)...);
-  out << std::endl;
+    LogFormat(ss, LOG_DEBUG "{} ({}): " LOG_CLEAR, __FILE__, __LINE__);
+  LogFormat(ss, format, std::forward<Args>(args)...);
+  GetOutputStream(level) << ss.str() << std::endl;
 }
