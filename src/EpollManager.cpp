@@ -6,13 +6,15 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:18 by bewong        #+#    #+#                 */
-/*   Updated: 2025/11/17 15:59:51 by bewong        ########   odam.nl         */
+/*   Updated: 2025/11/18 18:39:33 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "EpollManager.hpp"
+#include <sys/epoll.h>
+#include <csignal>
 
-EpollManager::EpollManager(void) : epFd_(-1)
+EpollManager::EpollManager(void)
 {
   epFd_ = epoll_create1(O_CLOEXEC);  // will test it out later to see use O_CLOEXEC or 0
   if (epFd_ < 0) throw std::runtime_error("Failed to create epoll");
@@ -54,7 +56,7 @@ void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
 
 void EpollManager::removeFd(int fd)
 {
-  if (epoll_ctl(epFd_, EPOLL_CTL_DEL, fd, nullptr) < 0 && errno == ENOENT)
+  if (epoll_ctl(epFd_, EPOLL_CTL_DEL, fd, nullptr) < 0 )
     throw std::runtime_error("EPOLL_CTL_DEL failed");
   callbacks_.erase(fd);
 }

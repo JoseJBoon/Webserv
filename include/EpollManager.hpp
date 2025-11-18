@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:09 by bewong        #+#    #+#                 */
-/*   Updated: 2025/11/17 12:53:27 by bewong        ########   odam.nl         */
+/*   Updated: 2025/11/18 17:08:31 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,10 +18,7 @@
 #include <string>
 #include <unordered_map>
 #include <fcntl.h>
-#include <sys/epoll.h>
-#include <unistd.h>
-#include <csignal>
-#include <iostream>
+
 
 extern std::atomic<bool> g_shutdown;
 

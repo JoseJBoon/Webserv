@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/13 17:24:28 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/17 16:20:26 by bewong        ########   odam.nl         */
+/*   Updated: 2025/11/18 18:38:05 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,6 +18,9 @@
 #include <csignal>
 #include <iostream>
 #include <thread>
+#include <iostream>
+#include <unistd.h>
+#include <sys/epoll.h>
 
 #include "EpollManager.hpp"
 std::atomic<bool> g_shutdown(false);
@@ -44,10 +47,7 @@ void setupSignals()
 
     if (sigaction(SIGINT, &sa, nullptr) < 0
 		|| sigaction(SIGTERM, &sa, nullptr) < 0)
-    {
         throw std::runtime_error("SIGINT and SIGTERM caught");
-        std::exit(1);
-    }
 
     // Keep ignoring SIGPIPE (prevent crashes on closed sockets)
     struct sigaction ign{};
@@ -56,10 +56,7 @@ void setupSignals()
     ign.sa_flags = 0;
 	//https://stackoverflow.com/questions/21687695/getting-sigpipe-with-non-blocking-sockets-is-this-normal
     if (sigaction(SIGPIPE, &ign, nullptr) < 0)
-    {
         throw std::runtime_error("SIGPIPE caught");
-        std::exit(1);
-    }
 }
 
 int main()
