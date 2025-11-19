@@ -23,9 +23,8 @@ EpollManager::EpollManager(void)
 
 EpollManager::~EpollManager(void)
 {
- // Close all registered file descriptors
-  for (const auto& [fd, callback] : callbacks_)
-    close(fd);
+  // Close all registered file descriptors
+  for (const auto& [fd, callback] : callbacks_) close(fd);
   callbacks_.clear();
   close(epFd_);
 }
@@ -64,8 +63,7 @@ void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
 
 void EpollManager::removeFd(int fd)
 {
-  if (epoll_ctl(epFd_, EPOLL_CTL_DEL, fd, nullptr) < 0 )
-    throw std::runtime_error("EPOLL_CTL_DEL failed");
+  if (epoll_ctl(epFd_, EPOLL_CTL_DEL, fd, nullptr) < 0) throw std::runtime_error("EPOLL_CTL_DEL failed");
   callbacks_.erase(fd);
 }
 
@@ -82,15 +80,14 @@ void EpollManager::eventLoop(void)
     int n = epoll_pwait(epFd_, events, MAX_EVENTS, -1, &waitMask);
     if (n == -1)
     {
-      if (errno == EINTR)
-        continue;  // EINTR from signal, loop again to check shutdown
+      if (errno == EINTR) continue;  // EINTR from signal, loop again to check shutdown
       throw std::runtime_error("epoll_pwait failed");
     }
     for (int i = 0; i < n; i++)
     {
       int fd = events[i].data.fd;
       auto it = callbacks_.find(fd);
-      if (it != callbacks_.end()) 
+      if (it != callbacks_.end())
         it->second(events[i].events);
       else
         throw std::runtime_error("Event received for fd not registered in callbacks_");
