@@ -1,5 +1,5 @@
 NAME	:= webserv
-CC		:= c++ -std=c++17 -DUNIT_TEST
+CC		:= c++ -std=c++17 
 CXXFLAGS:= -Wall -Wextra -Werror
 CXXINC	:= -I./include
 CXXEXTRA:=
@@ -28,7 +28,7 @@ $(BIN)%.o: $(SRC_DIR)%.cpp
 	$(CC) $(CXXFLAGS) $(CXXEXTRA) $(CXXINC) $(D_FLAGS) -o $@ -c $<
 
 test:
-	$(CC) -std=c++20 -Wall -Wextra -Werror \
+	$(CC) -std=c++17 -Wall -Wextra -Werror -DUNIT_TEST\
 		tests/catch_amalgamated.cpp \
 		tests/test_glue.cpp \
 		tests/test_epollmanager.cpp \

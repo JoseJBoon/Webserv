@@ -15,7 +15,6 @@
 
 void eventLoopOnce(EpollManager& manager, int timeout_ms = 10)
 {
-#ifdef UNIT_TEST
   constexpr int MAX_EVENTS = 64;
   struct epoll_event events[MAX_EVENTS];
   sigset_t waitMask;
@@ -39,7 +38,6 @@ void eventLoopOnce(EpollManager& manager, int timeout_ms = 10)
     else
       throw std::runtime_error("Event received for fd not registered in callbacks_");
   }
-#endif
 }
 
 void drain_fd(int fd)
