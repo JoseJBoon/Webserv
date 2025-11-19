@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/14 15:42:18 by bewong            #+#    #+#             */
-/*   Updated: 2025/11/19 15:05:52 by bewong           ###   ########.fr       */
+/*   Updated: 2025/11/19 18:46:12 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -60,7 +60,7 @@ void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
     else
       throw std::runtime_error("EPOLL_CTL_MOD failed");
   }
-  callbacks_[fd] = cb;
+  if (cb) callbacks_[fd] = cb;
 }
 
 void EpollManager::removeFd(int fd)
@@ -76,7 +76,7 @@ void EpollManager::eventLoop(void)
   sigset_t waitMask;
 
   if (sigemptyset(&waitMask) < 0) throw std::runtime_error("sigemptyset failed");
-  sigaddset(&waitMask, SIGTSTP);
+  if (sigaddset(&waitMask, SIGTSTP) < 0) throw std::runtime_error("sigaddset failed");
   while (!g_shutdown.load())
   {
     int n = epoll_pwait(epFd_, events, MAX_EVENTS, -1, &waitMask);

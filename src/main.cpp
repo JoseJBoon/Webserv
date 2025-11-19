@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 17:24:28 by jboon             #+#    #+#             */
-/*   Updated: 2025/11/19 15:16:40 by bewong           ###   ########.fr       */
+/*   Updated: 2025/11/19 18:45:35 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,6 +57,7 @@ void setupSignals()
 
 int main()
 {
+	setupSignals();
   std::cout << "Testing EpollManager exception handling...\n";
 
   EpollManager epoll;
