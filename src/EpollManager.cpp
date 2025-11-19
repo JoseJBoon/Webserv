@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   EpollManager.cpp                                   :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/11/14 15:42:18 by bewong        #+#    #+#                 */
-/*   Updated: 2025/11/18 18:39:33 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   EpollManager.cpp                                   :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/11/14 15:42:18 by bewong            #+#    #+#             */
+/*   Updated: 2025/11/19 10:10:51 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,7 +20,14 @@ EpollManager::EpollManager(void)
   if (epFd_ < 0) throw std::runtime_error("Failed to create epoll");
 }
 
-EpollManager::~EpollManager(void) { close(epFd_); }
+EpollManager::~EpollManager(void)
+{
+ // Close all registered file descriptors
+  for (const auto& [fd, callback] : callbacks_)
+    close(fd);
+  callbacks_.clear();
+  close(epFd_);
+}
 
 void EpollManager::addFd(int fd, uint32_t events, EventCallback cb)
 {
@@ -75,17 +82,17 @@ void EpollManager::eventLoop(void)
     if (n == -1)
     {
       if (errno == EINTR)
-      {
-        if (g_shutdown.load()) break;
-        continue;  // EINTR from signal loop again, check shutdown
-      }
+        continue;  // EINTR from signal, loop again to check shutdown
       throw std::runtime_error("epoll_pwait failed");
     }
     for (int i = 0; i < n; i++)
     {
       int fd = events[i].data.fd;
       auto it = callbacks_.find(fd);
-      if (it != callbacks_.end()) it->second(events[i].events);
+      if (it != callbacks_.end()) 
+        it->second(events[i].events);
+      else
+        throw std::runtime_error("Event received for fd not registered in callbacks_");
     }
   }
 }
