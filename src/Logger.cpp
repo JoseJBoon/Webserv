@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 11:15:07 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/18 12:37:59 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/19 19:32:10 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,20 +30,21 @@ char* Logger::GetCurrentTime(char* stime, std::size_t n)
   localtime_r(&time, &tm);
   if (strftime(stime, n, "%Y-%m-%d %H:%M:%S", &tm) > 0)
     return (stime);
-  Logger::Log(LogLevel::ERROR, "strftime exceeded the maximum size of `stime`!");
+  GetOutputStream(LogLevel::CRITICAL) << LevelToString(LogLevel::CRITICAL)
+                                      << "strftime exceeded the maximum size of `stime`!" << std::endl;
   return (std::strncpy(stime, "<undetermined>", n));
 }
 
 std::ostream& Logger::GetOutputStream(LogLevel level)
 {
   if ((level & LogLevel::STDERR) != LogLevel::NONE)
-    return (cout_);
-  return (cerr_);
+    return (cerr_);
+  return (cout_);
 }
 
 void Logger::LogFormat(std::ostream& out, std::string_view format)
 {
-  out << "|" << format << "|";
+  out << format;
 }
 
 std::string_view Logger::LevelToString(LogLevel level)
