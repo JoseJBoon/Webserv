@@ -28,10 +28,10 @@ class EpollManager
     using EventCallback = std::function<void(uint32_t events)>;
 
     EpollManager(void);
-	EpollManager& operator=(const EpollManager& other) = delete;
-	EpollManager& operator=(EpollManager&& other) = delete;
 	EpollManager(const EpollManager& other) = delete;
-	EpollManager(EpollManager&& other) = delete;
+	EpollManager(EpollManager&& other) noexcept= delete;
+	EpollManager& operator=(const EpollManager& other) = delete;
+	EpollManager& operator=(EpollManager&& other) noexcept= delete;
     ~EpollManager(void);
 
     void addFd(int fd, uint32_t events, EventCallback cb);
