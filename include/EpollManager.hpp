@@ -29,7 +29,6 @@ class EpollManager
 
     EpollManager(void);
 	EpollManager& operator=(const EpollManager& other) = delete;
-	EpollManager& operator=(const EpollManager& other) = delete;
 	EpollManager& operator=(EpollManager&& other) = delete;
 	EpollManager(const EpollManager& other) = delete;
 	EpollManager(EpollManager&& other) = delete;

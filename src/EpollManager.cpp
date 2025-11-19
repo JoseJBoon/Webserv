@@ -6,13 +6,14 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/14 15:42:18 by bewong            #+#    #+#             */
-/*   Updated: 2025/11/19 10:10:51 by bewong           ###   ########.fr       */
+/*   Updated: 2025/11/19 10:28:27 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "EpollManager.hpp"
 #include <sys/epoll.h>
 #include <csignal>
+#include <stdexcept>
 
 EpollManager::EpollManager(void)
 {
