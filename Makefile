@@ -11,10 +11,21 @@ OBJS	:= $(SRCS:%.cpp=$(BIN)%.o)
 DEPS	:= $(SRCS:%.cpp=$(BIN)%.d)
 SRCS	:= $(addprefix $(SRC_DIR), $(SRCS))
 
+# UNIT TEST VARIABLES
+TEST_NAME	:= run_tests
+TEST_DIR	:= tests/
+TEST_SRCS	:= catch_amalgamated.cpp test_epollmanager.cpp
+TEST_OBJS	:= $(TEST_SRCS:%.cpp=$(BIN)%.o)
+TEST_OBJS	+= $(filter-out $(BIN)main.o, $(OBJS))
+TEST_SRCS	:= $(addprefix $(TEST_DIR), $(TEST_SRCS))
+
 all: $(NAME)
 
 debug: CXXEXTRA += -g3 -DDEBUG
 debug: $(NAME)
+
+sanitize: CXXEXTRA += -fsanitize=address,undefined,leak
+sanitize: debug
 
 $(NAME): $(BIN) $(OBJS)
 	$(CC) $(CXXEXTRA) $(OBJS) -o $(NAME)
@@ -27,16 +38,16 @@ $(NAME): $(BIN) $(OBJS)
 $(BIN)%.o: $(SRC_DIR)%.cpp
 	$(CC) $(CXXFLAGS) $(CXXEXTRA) $(CXXINC) $(D_FLAGS) -o $@ -c $<
 
-test:
-	$(CC) -std=c++17 -Wall -Wextra -Werror -DUNIT_TEST\
-		tests/catch_amalgamated.cpp \
-		tests/test_glue.cpp \
-		tests/test_epollmanager.cpp \
-		src/EpollManager.cpp \
-		-Iinclude -Itests \
-		-o tests/run_tests
-	./tests/run_tests
+$(BIN)%.o: $(TEST_DIR)%.cpp
+	$(CC) $(CXXFLAGS) $(CXXEXTRA) $(CXXINC) $(D_FLAGS) -o $@ -c $<
 
+$(TEST_NAME): $(BIN) $(TEST_OBJS)
+	$(CC) $(TEST_OBJS) -o $(BIN)$(NAME)
+
+test: CXXEXTRA	+= -DUNIT_TEST
+test: CXXINC	+= -Itests
+test: $(TEST_NAME)
+	./$(BIN)$(NAME)
 
 clean:
 	$(RM) $(OBJS) $(DEPS)
@@ -44,8 +55,8 @@ clean:
 
 fclean: clean
 	$(RM) $(NAME)
-	$(RM) tests/run_tests
+	$(RM) $(BIN)$(NAME)
 
 re: fclean all
 
-.PHONY: all clean fclean re test debug
+.PHONY: all clean fclean re test debug sanitize
