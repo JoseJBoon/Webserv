@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 10:16:48 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/18 12:35:40 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/20 10:33:32 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,6 +42,8 @@ class Logger
     template <typename... Args>
     static void Log(LogLevel level, std::string_view format, Args&&... args);
     static std::string_view LevelToString(LogLevel level);
+
+    Logger(void) = delete;
 
   private:
     static std::ostream cout_;
