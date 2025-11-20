@@ -20,13 +20,15 @@
 EpollManager::EpollManager(void)
 {
   epFd_ = epoll_create1(O_CLOEXEC);  // will test it out later to see use O_CLOEXEC or 0
-  if (epFd_ < 0) throw std::runtime_error("Failed to create epoll");
+  if (epFd_ < 0)
+    throw std::runtime_error("Failed to create epoll");
 }
 
 EpollManager::~EpollManager(void)
 {
   // Close all registered file descriptors
-  for (const auto& [fd, callback] : callbacks_) close(fd);
+  for (const auto& [fd, callback] : callbacks_)
+    close(fd);
   callbacks_.clear();
   close(epFd_);
 }
@@ -60,12 +62,14 @@ void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
     else
       throw std::runtime_error("EPOLL_CTL_MOD failed");
   }
-  if (cb) callbacks_[fd] = cb;
+  if (cb)
+    callbacks_[fd] = cb;
 }
 
 void EpollManager::removeFd(int fd)
 {
-  if (epoll_ctl(epFd_, EPOLL_CTL_DEL, fd, nullptr) < 0) throw std::runtime_error("EPOLL_CTL_DEL failed");
+  if (epoll_ctl(epFd_, EPOLL_CTL_DEL, fd, nullptr) < 0)
+    throw std::runtime_error("EPOLL_CTL_DEL failed");
   callbacks_.erase(fd);
 }
 
@@ -75,14 +79,17 @@ void EpollManager::eventLoop(void)
   struct epoll_event events[MAX_EVENTS];
   sigset_t waitMask;
 
-  if (sigemptyset(&waitMask) < 0) throw std::runtime_error("sigemptyset failed");
-  if (sigaddset(&waitMask, SIGTSTP) < 0) throw std::runtime_error("sigaddset failed");
+  if (sigemptyset(&waitMask) < 0)
+    throw std::runtime_error("sigemptyset failed");
+  if (sigaddset(&waitMask, SIGTSTP) < 0)
+    throw std::runtime_error("sigaddset failed");
   while (!g_shutdown.load())
   {
     int n = epoll_pwait(epFd_, events, MAX_EVENTS, -1, &waitMask);
     if (n == -1)
     {
-      if (errno == EINTR) continue;  // EINTR from signal, loop again to check shutdown
+      if (errno == EINTR)
+        continue;  // EINTR from signal, loop again to check shutdown
       throw std::runtime_error("epoll_pwait failed");
     }
     for (int i = 0; i < n; i++)

@@ -39,8 +39,14 @@ class EpollManager
     void removeFd(int fd);
     void eventLoop(void);
 #ifdef UNIT_TEST
-    int getEpFd() const { return epFd_; }
-    auto& getCallbacks() { return callbacks_; }
+    int getEpFd() const
+    {
+      return epFd_;
+    }
+    auto& getCallbacks()
+    {
+      return callbacks_;
+    }
 #endif
 
   private:
