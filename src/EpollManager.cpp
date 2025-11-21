@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   EpollManager.cpp                                   :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/11/14 15:42:18 by bewong            #+#    #+#             */
-/*   Updated: 2025/11/19 18:46:12 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   EpollManager.cpp                                   :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/11/14 15:42:18 by bewong        #+#    #+#                 */
+/*   Updated: 2025/11/21 18:36:58 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,7 +29,6 @@ EpollManager::~EpollManager(void)
   // Close all registered file descriptors
   for (const auto& [fd, callback] : callbacks_)
     close(fd);
-  callbacks_.clear();
   close(epFd_);
 }
 
