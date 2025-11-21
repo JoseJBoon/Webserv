@@ -206,8 +206,8 @@ TEST_CASE("Epoll event loop", "[EpollManager]")
   REQUIRE(makeNonBlocking(read_fd) != -1);
   REQUIRE(makeNonBlocking(write_fd) != -1);
 
-  auto read_callback = [&](uint32_t i) { status = read(read_fd, buf, max_buf_size); };
-  auto write_callback = [&](uint32_t i) { status = write(write_fd, "Hello, World!", 14); };
+  auto read_callback = [&](uint32_t) { status = read(read_fd, buf, max_buf_size); };
+  auto write_callback = [&](uint32_t) { status = write(write_fd, "Hello, World!", 14); };
 
   REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, read_callback));
   REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, write_callback));
