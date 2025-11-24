@@ -48,6 +48,11 @@ void EpollManager::addFd(int fd, uint32_t events, EventCallback cb)
   callbacks_[fd] = cb;
 }
 
+void EpollManager::modifyFd(int fd, uint32_t events)
+{
+    modifyFd(fd, events, nullptr);
+}
+
 void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
 {
   struct epoll_event ev{};
@@ -61,7 +66,6 @@ void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
     else
       throw std::runtime_error("EPOLL_CTL_MOD failed");
   }
-  if (cb)
     callbacks_[fd] = cb;
 }
 
@@ -77,7 +81,6 @@ void EpollManager::eventLoop(void)
   constexpr int MAX_EVENTS = 64;
   struct epoll_event events[MAX_EVENTS];
   sigset_t waitMask;
-
   if (sigemptyset(&waitMask) < 0)
     throw std::runtime_error("sigemptyset failed");
   if (sigaddset(&waitMask, SIGTSTP) < 0)
@@ -95,10 +98,7 @@ void EpollManager::eventLoop(void)
     {
       int fd = events[i].data.fd;
       auto it = callbacks_.find(fd);
-      if (it != callbacks_.end())
-        it->second(events[i].events);
-      else
-        throw std::runtime_error("Event received for fd not registered in callbacks_");
+      it->second(events[i].events);
     }
   }
 }

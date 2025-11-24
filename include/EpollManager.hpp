@@ -35,7 +35,8 @@ class EpollManager
     ~EpollManager(void);
 
     void addFd(int fd, uint32_t events, EventCallback cb);
-    void modifyFd(int fd, uint32_t events, EventCallback cb = nullptr);
+	void modifyFd(int fd, uint32_t events);
+    void modifyFd(int fd, uint32_t events, EventCallback cb);
     void removeFd(int fd);
     void eventLoop(void);
 #ifdef UNIT_TEST
