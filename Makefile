@@ -6,9 +6,9 @@ CXXEXTRA:=
 D_FLAGS	:= -MMD -MP
 SRC_DIR	:= src/
 BIN		:= bin/
-BIN_DIRS:= $(BIN)
+BIN_DIRS:= $(BIN) $(BIN)exception/
 MAIN	:= $(BIN)main.o
-SRCS	:= EpollManager.cpp Logger.cpp signal.cpp
+SRCS	:= EpollManager.cpp Logger.cpp SharedFD.cpp helper.cpp exception/FileDescriptorException.cpp signal.cpp
 OBJS	:= $(SRCS:%.cpp=$(BIN)%.o)
 DEPS	:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 
