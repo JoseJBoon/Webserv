@@ -151,7 +151,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     REQUIRE_NOTHROW(manager.modifyFd(read_fd, EPOLLIN, in_callback));
     REQUIRE(callbacks.size() == 1);
 
-	REQUIRE_NOTHROW(manager.modifyFd(read_fd, EPOLLIN));
+    REQUIRE_NOTHROW(manager.modifyFd(read_fd, EPOLLIN));
     REQUIRE(callbacks.size() == 1);
 
     auto it = callbacks.find(read_fd);
@@ -189,37 +189,110 @@ TEST_CASE("Basic Operations", "[EpollManager]")
   /* END TEARDOWN*/
 }
 
+// TEST_CASE("Epoll event loop", "[EpollManager]")
+// {
+//   const std::size_t max_buf_size = 128;
+
+//   EpollManager manager;
+//   int fds[2];
+//   char buf[128];
+
+//   std::memset(buf, 0, max_buf_size);
+
+//   REQUIRE(pipe(fds) == 0);
+//   REQUIRE(manager.getCallbacks().size() == 0);
+
+//   int status = 0;
+//   int read_fd = fds[0];
+//   int write_fd = fds[1];
+
+//   REQUIRE(makeNonBlocking(read_fd) != -1);
+//   REQUIRE(makeNonBlocking(write_fd) != -1);
+
+//   auto read_callback = [&](uint32_t) { status = read(read_fd, buf, max_buf_size); };
+//   auto write_callback = [&](uint32_t) { status = write(write_fd, "Hello, World!", 14); };
+
+//   REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, read_callback));
+//   REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, write_callback));
+
+//   // TODO: Unfinished
+//   INFO("Test cases needed here");
+//   REQUIRE(false);
+
+//   SECTION("READ/WRITE USING PIPE") {}
+
+//   close(read_fd);
+//   close(write_fd);
+// }
+
 TEST_CASE("Epoll event loop", "[EpollManager]")
 {
   const std::size_t max_buf_size = 128;
-
-  EpollManager manager;
-  int fds[2];
-  char buf[128];
-
+  char buf[max_buf_size];
   std::memset(buf, 0, max_buf_size);
 
-  REQUIRE(pipe(fds) == 0);
-  REQUIRE(manager.getCallbacks().size() == 0);
+  EpollManager manager;
 
-  int status = 0;
+  int fds[2];
+  REQUIRE(pipe(fds) == 0);
+
   int read_fd = fds[0];
   int write_fd = fds[1];
 
   REQUIRE(makeNonBlocking(read_fd) != -1);
   REQUIRE(makeNonBlocking(write_fd) != -1);
 
-  auto read_callback = [&](uint32_t) { status = read(read_fd, buf, max_buf_size); };
-  auto write_callback = [&](uint32_t) { status = write(write_fd, "Hello, World!", 14); };
+  int status = 0;
+  bool read_called = false;
+  bool write_called = false;
+
+  auto read_callback = [&](uint32_t events)
+  {
+    REQUIRE(events & EPOLLIN);
+    status = read(read_fd, buf, max_buf_size);
+    read_called = true;
+  };
+
+  auto write_callback = [&](uint32_t events)
+  {
+    REQUIRE(events & EPOLLOUT);
+    status = write(write_fd, "Hello, World!", 14);
+    write_called = true;
+  };
 
   REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, read_callback));
   REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, write_callback));
 
-  // TODO: Unfinished
-  INFO("Test cases needed here");
-  REQUIRE(false);
+  SECTION("READ/WRITE USING PIPE")
+  {
+    // 1. Test EPOLLOUT (write callback fires -> write 14 bytes)
+    eventLoopOnce(manager, 50);
+    REQUIRE(write_called == true);
+    REQUIRE(status == 14);
 
-  SECTION("READ/WRITE USING PIPE") {}
+    // Remove write callback so it cannot fire again
+    manager.removeFd(write_fd);
+    write_called = false;
+
+    // drain pipe so no leftover data remains
+    while (read(read_fd, buf, max_buf_size) > 0)
+    {
+    }
+    std::memset(buf, 0, max_buf_size);
+    read_called = false;
+    status = 0;
+
+    // 2. Prepare read test: write data manually
+    const char* msg = "hello";
+    REQUIRE(write(write_fd, msg, 6) == 6);
+
+    // Now only read_fd is registered and readable
+    eventLoopOnce(manager, 50);
+
+    REQUIRE(read_called == true);
+    REQUIRE(status == 6);
+    REQUIRE(std::strncmp(buf, "hello", 5) == 0);
+  }
 
   close(read_fd);
   close(write_fd);
