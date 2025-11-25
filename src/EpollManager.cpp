@@ -95,8 +95,7 @@ void EpollManager::eventLoop(void)
     for (int i = 0; i < n; i++)
     {
       int fd = events[i].data.fd;
-      auto it = callbacks_.find(fd);
-      it->second(events[i].events);
+      callbacks_.find(fd)->second(*this, events[i]);
     }
   }
 }

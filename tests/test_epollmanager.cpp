@@ -1,19 +1,17 @@
 #include <fcntl.h>
-#include <signal.h>
 #include <sys/epoll.h>
-#include <sys/socket.h>
-#include <sys/types.h>
 #include <unistd.h>
 
 #include <atomic>
+#include <csignal>
 #include <cstring>
-#include <iostream>
-#include <sstream>
+#include <stdexcept>
 #include <thread>
 
 #include "EpollManager.hpp"
 #include "catch_amalgamated.hpp"
 
+// Helpers
 static void eventLoopOnce(EpollManager& manager, int timeout_ms = 10)
 {
   constexpr int MAX_EVENTS = 64;
@@ -37,7 +35,7 @@ static void eventLoopOnce(EpollManager& manager, int timeout_ms = 10)
     int fd = events[i].data.fd;
     auto it = manager.getCallbacks().find(fd);
     if (it != manager.getCallbacks().end())
-      it->second(events[i].events);
+      it->second(manager, events[i]);
     else
       throw std::runtime_error("Event received for fd not registered in callbacks_");
   }
@@ -62,39 +60,42 @@ static bool waitFor(std::atomic<bool>& flag, int ms = 200)
 
 TEST_CASE("Basic Operations", "[EpollManager]")
 {
-  /* SETUP */
-  int n = 0;
+  std::atomic<int> n{0};
 
   EpollManager manager;
   int fds[2];
-  auto& callbacks = manager.getCallbacks();
-  auto in_callback = [&](uint32_t i) { n = i; };
-  auto mod_callback = [&](uint32_t i) { n = i * i; };
-
   REQUIRE(pipe(fds) == 0);
-  REQUIRE(callbacks.size() == 0);
 
   int read_fd = fds[0];
-  int write_fd = fds[1];
-  /* END SETUP */
+  // int write_fd = fds[1];  // not used in this test
 
-  // Each section will execute separately the SETUP and TEARDOWN (even if the test fails) part of the code
+  auto& callbacks = manager.getCallbacks();
+  REQUIRE(callbacks.size() == 0);
+
   SECTION("ADD")
   {
+    std::atomic<bool> called{false};
+    auto in_callback = [&](EpollManager&, const struct epoll_event& ev)
+    {
+      REQUIRE(ev.events & EPOLLIN);
+      called = true;
+      n = 1;
+    };
+
     REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, in_callback));
     REQUIRE(callbacks.size() == 1);
 
-    // check if a new entry has been added
     auto it = callbacks.find(read_fd);
     REQUIRE(it != callbacks.end());
 
-    // check if entry has the assigned values
-    auto [fd, callback] = *it;
-    REQUIRE(fd == read_fd);
-    REQUIRE(callback != nullptr);
+    struct epoll_event fake_ev{};
+    fake_ev.data.fd = read_fd;
+    fake_ev.events = EPOLLIN;
 
-    // check if the callback has the correct behavior
-    callback(1);
+    auto& callback = it->second;
+    callback(manager, fake_ev);
+
+    REQUIRE(called.load() == true);
     REQUIRE(n == 1);
   }
 
@@ -105,72 +106,64 @@ TEST_CASE("Basic Operations", "[EpollManager]")
 
     auto it = callbacks.find(read_fd);
     REQUIRE(it != callbacks.end());
-
-    auto [fd, callback] = *it;
-    REQUIRE(fd == read_fd);
-    REQUIRE(callback == nullptr);
+    REQUIRE(it->second == nullptr);
   }
 
   SECTION("ADD DUPLICATE FD")
   {
-    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, in_callback));
+    auto cb = [&](EpollManager&, const struct epoll_event&) { n = 1; };
+    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, cb));
     REQUIRE(callbacks.size() == 1);
-    REQUIRE_THROWS_AS(manager.addFd(read_fd, EPOLLIN, in_callback), std::runtime_error);
+
+    REQUIRE_THROWS_AS(manager.addFd(read_fd, EPOLLIN, cb), std::runtime_error);
     REQUIRE(errno == EEXIST);
   }
 
   SECTION("MOD FD EVENT")
   {
-    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, in_callback));
+    auto cb_in = [&](EpollManager&, const struct epoll_event&) { n = 2; };
+    auto cb_mod = [&](EpollManager&, const struct epoll_event&) { n = 4; };
+
+    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
-    REQUIRE_NOTHROW(manager.modifyFd(read_fd, EPOLLIN, mod_callback));
-    REQUIRE(callbacks.size() == 1);
+    REQUIRE_NOTHROW(manager.modifyFd(read_fd, EPOLLIN, cb_mod));
 
     auto it = callbacks.find(read_fd);
     REQUIRE(it != callbacks.end());
 
-    auto [fd, callback] = *it;
-    REQUIRE(fd == read_fd);
-    REQUIRE(callback != nullptr);
+    struct epoll_event fake_ev{};
+    fake_ev.data.fd = read_fd;
+    fake_ev.events = EPOLLOUT;
 
-    callback(2);
+    it->second(manager, fake_ev);
     REQUIRE(n == 4);
   }
 
   SECTION("MOD UNKNOWN FD")
   {
-    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, in_callback));
+    auto cb_mod = [&](EpollManager&, const struct epoll_event&) { n = 4; };
+    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, cb_mod));
     REQUIRE(callbacks.size() == 1);
 
-    REQUIRE_THROWS_AS(manager.modifyFd(213, EPOLLIN, mod_callback), std::runtime_error);
+    REQUIRE_THROWS_AS(manager.modifyFd(213, EPOLLIN, cb_mod), std::runtime_error);
     REQUIRE(callbacks.size() == 1);
   }
 
   SECTION("MOD WITH NULLPTR CALLBACK")
   {
-    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, in_callback));
+    auto cb_in = [&](EpollManager&, const struct epoll_event&) { n = 1; };
+    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
 
-    REQUIRE_NOTHROW(manager.modifyFd(read_fd, EPOLLIN, in_callback));
-    REQUIRE(callbacks.size() == 1);
-
+    // modify with nullptr callback
     REQUIRE_NOTHROW(manager.modifyFd(read_fd, EPOLLIN));
     REQUIRE(callbacks.size() == 1);
-
-    auto it = callbacks.find(read_fd);
-    REQUIRE(it != callbacks.end());
-
-    // auto [fd, callback] = *it;
-    // REQUIRE(fd == read_fd);
-    // REQUIRE(callback != nullptr);
-
-    // callback(1);
-    // REQUIRE(n == 1);
   }
 
   SECTION("REMOVE FD")
   {
-    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, in_callback));
+    auto cb_in = [&](EpollManager&, const struct epoll_event&) { n = 1; };
+    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
 
     REQUIRE_NOTHROW(manager.removeFd(read_fd));
@@ -179,20 +172,19 @@ TEST_CASE("Basic Operations", "[EpollManager]")
 
   SECTION("REMOVE NON EXISTING FD")
   {
-    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, in_callback));
+    auto cb_in = [&](EpollManager&, const struct epoll_event&) { n = 1; };
+    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
 
     REQUIRE_THROWS_AS(manager.removeFd(218), std::runtime_error);
     REQUIRE(callbacks.size() == 1);
   }
 
-  /* TEARDOWN */
   close(read_fd);
-  close(write_fd);
-  /* END TEARDOWN*/
 }
 
-TEST_CASE("Epoll event loop once", "[EpollManager]")
+// -----------------------
+TEST_CASE("Epoll eventLoop once", "[EpollManager]")
 {
   const std::size_t max_buf_size = 128;
   char buf[max_buf_size];
@@ -210,19 +202,19 @@ TEST_CASE("Epoll event loop once", "[EpollManager]")
   REQUIRE(makeNonBlocking(write_fd) != -1);
 
   int status = 0;
-  bool read_called = false;
-  bool write_called = false;
+  std::atomic<bool> read_called{false};
+  std::atomic<bool> write_called{false};
 
-  auto read_callback = [&](uint32_t events)
+  auto read_callback = [&](EpollManager&, const struct epoll_event& ev)
   {
-    REQUIRE(events & EPOLLIN);
+    REQUIRE(ev.events & EPOLLIN);
     status = read(read_fd, buf, max_buf_size);
     read_called = true;
   };
 
-  auto write_callback = [&](uint32_t events)
+  auto write_callback = [&](EpollManager&, const struct epoll_event& ev)
   {
-    REQUIRE(events & EPOLLOUT);
+    REQUIRE(ev.events & EPOLLOUT);
     status = write(write_fd, "Hello, World!", 14);
     write_called = true;
   };
@@ -232,16 +224,13 @@ TEST_CASE("Epoll event loop once", "[EpollManager]")
 
   SECTION("READ/WRITE USING PIPE")
   {
-    // 1. Test EPOLLOUT (write callback fires -> write 14 bytes)
     eventLoopOnce(manager, 50);
-    REQUIRE(write_called == true);
+    REQUIRE(write_called.load() == true);
     REQUIRE(status == 14);
 
-    // Remove write callback so it cannot fire again
     manager.removeFd(write_fd);
     write_called = false;
 
-    // drain pipe so no leftover data remains
     while (read(read_fd, buf, max_buf_size) > 0)
     {
     }
@@ -249,14 +238,11 @@ TEST_CASE("Epoll event loop once", "[EpollManager]")
     read_called = false;
     status = 0;
 
-    // 2. Prepare read test: write data manually
     const char* msg = "hello";
     REQUIRE(write(write_fd, msg, 6) == 6);
 
-    // Now only read_fd is registered and readable
     eventLoopOnce(manager, 50);
-
-    REQUIRE(read_called == true);
+    REQUIRE(read_called.load() == true);
     REQUIRE(status == 6);
     REQUIRE(std::strncmp(buf, "hello", 5) == 0);
   }
@@ -265,6 +251,7 @@ TEST_CASE("Epoll event loop once", "[EpollManager]")
   close(write_fd);
 }
 
+// -----------------------
 TEST_CASE("Epoll eventLoop full run", "[EpollManager]")
 {
   const std::size_t max_buf_size = 128;
@@ -284,31 +271,30 @@ TEST_CASE("Epoll eventLoop full run", "[EpollManager]")
   std::atomic<bool> write_ready{false};
   std::atomic<bool> read_ready{false};
 
-  auto write_callback = [&](uint32_t events)
+  auto write_callback = [&](EpollManager&, const struct epoll_event& ev)
   {
-    REQUIRE(events & EPOLLOUT);
+    REQUIRE(ev.events & EPOLLOUT);
     write_ready = true;
   };
 
-  auto read_callback = [&](uint32_t events)
+  auto read_callback = [&](EpollManager&, const struct epoll_event& ev)
   {
-    REQUIRE(events & EPOLLIN);
+    REQUIRE(ev.events & EPOLLIN);
     int n = read(read_fd, buf, max_buf_size);
     REQUIRE(n > 0);
     read_ready = true;
-    g_shutdown = true;  // stop the event loop
+    g_shutdown = true;
   };
 
   REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, write_callback));
   REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, read_callback));
 
   g_shutdown = false;
-  std::thread loop_thread([&]() { manager.eventLoop(); }); // creates a new background thread that runs EpollManager’s event loop without blocking
+  std::thread loop_thread([&]() { manager.eventLoop(); });
 
   INFO("Waiting for write-ready (EPOLLOUT)...");
   REQUIRE(waitFor(write_ready));
 
-  // Trigger the readable event
   REQUIRE(write(write_fd, "dummy", 5) == 5);
 
   INFO("Waiting for read-ready (EPOLLIN)...");
@@ -316,8 +302,8 @@ TEST_CASE("Epoll eventLoop full run", "[EpollManager]")
 
   loop_thread.join();
 
-  REQUIRE(write_ready == true);
-  REQUIRE(read_ready == true);
+  REQUIRE(write_ready.load() == true);
+  REQUIRE(read_ready.load() == true);
   REQUIRE(std::strncmp(buf, "dummy", 5) == 0);
 
   close(read_fd);

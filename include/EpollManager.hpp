@@ -25,7 +25,7 @@ extern std::atomic<bool> g_shutdown;
 class EpollManager
 {
   public:
-    using EventCallback = std::function<void(uint32_t events)>;
+    using EventCallback = std::function<void(EpollManager& manager, const struct epoll_event&)>;
 
     EpollManager(void);
     EpollManager(const EpollManager& other) = delete;
