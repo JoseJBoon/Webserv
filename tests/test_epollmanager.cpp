@@ -189,43 +189,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
   /* END TEARDOWN*/
 }
 
-// TEST_CASE("Epoll event loop", "[EpollManager]")
-// {
-//   const std::size_t max_buf_size = 128;
-
-//   EpollManager manager;
-//   int fds[2];
-//   char buf[128];
-
-//   std::memset(buf, 0, max_buf_size);
-
-//   REQUIRE(pipe(fds) == 0);
-//   REQUIRE(manager.getCallbacks().size() == 0);
-
-//   int status = 0;
-//   int read_fd = fds[0];
-//   int write_fd = fds[1];
-
-//   REQUIRE(makeNonBlocking(read_fd) != -1);
-//   REQUIRE(makeNonBlocking(write_fd) != -1);
-
-//   auto read_callback = [&](uint32_t) { status = read(read_fd, buf, max_buf_size); };
-//   auto write_callback = [&](uint32_t) { status = write(write_fd, "Hello, World!", 14); };
-
-//   REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, read_callback));
-//   REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, write_callback));
-
-//   // TODO: Unfinished
-//   INFO("Test cases needed here");
-//   REQUIRE(false);
-
-//   SECTION("READ/WRITE USING PIPE") {}
-
-//   close(read_fd);
-//   close(write_fd);
-// }
-
-TEST_CASE("Epoll event loop", "[EpollManager]")
+TEST_CASE("Epoll event loop once", "[EpollManager]")
 {
   const std::size_t max_buf_size = 128;
   char buf[max_buf_size];
