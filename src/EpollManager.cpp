@@ -50,11 +50,6 @@ void EpollManager::addFd(int fd, uint32_t events, EventCallback cb)
 
 void EpollManager::modifyFd(int fd, uint32_t events)
 {
-    modifyFd(fd, events, nullptr);
-}
-
-void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
-{
   struct epoll_event ev{};
 
   ev.data.fd = fd;
@@ -66,7 +61,12 @@ void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
     else
       throw std::runtime_error("EPOLL_CTL_MOD failed");
   }
-    callbacks_[fd] = cb;
+}
+
+void EpollManager::modifyFd(int fd, uint32_t events, EventCallback cb)
+{
+  modifyFd(fd, events);
+  callbacks_[fd] = std::move(cb);
 }
 
 void EpollManager::removeFd(int fd)
