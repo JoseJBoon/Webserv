@@ -9,11 +9,12 @@
 #include <cstring>
 #include <iostream>
 #include <sstream>
+#include <thread>
 
 #include "EpollManager.hpp"
 #include "catch_amalgamated.hpp"
 
-void eventLoopOnce(EpollManager& manager, int timeout_ms = 10)
+static void eventLoopOnce(EpollManager& manager, int timeout_ms = 10)
 {
   constexpr int MAX_EVENTS = 64;
   struct epoll_event events[MAX_EVENTS];
@@ -42,19 +43,21 @@ void eventLoopOnce(EpollManager& manager, int timeout_ms = 10)
   }
 }
 
-void drain_fd(int fd)
-{
-  char buf[1024];
-  ssize_t n;
-  while ((n = read(fd, buf, sizeof(buf))) > 0)
-  {
-  }
-}
-
-int makeNonBlocking(int fd)
+static int makeNonBlocking(int fd)
 {
   int flags = fcntl(fd, F_GETFL, 0);
   return (fcntl(fd, F_SETFL, flags | O_NONBLOCK));
+}
+
+static bool waitFor(std::atomic<bool>& flag, int ms = 200)
+{
+  for (int i = 0; i < ms; i++)
+  {
+    if (flag.load())
+      return true;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  return false;
 }
 
 TEST_CASE("Basic Operations", "[EpollManager]")
@@ -264,250 +267,59 @@ TEST_CASE("Epoll event loop once", "[EpollManager]")
 
 TEST_CASE("Epoll eventLoop full run", "[EpollManager]")
 {
-    const std::size_t max_buf_size = 128;
-    char buf[max_buf_size];
-    std::memset(buf, 0, max_buf_size);
+  const std::size_t max_buf_size = 128;
+  char buf[max_buf_size] = {0};
 
-    EpollManager manager;
+  EpollManager manager;
 
-    int fds[2];
-    REQUIRE(pipe(fds) == 0);
+  int fds[2];
+  REQUIRE(pipe(fds) == 0);
 
-    int read_fd = fds[0];
-    int write_fd = fds[1];
+  int read_fd = fds[0];
+  int write_fd = fds[1];
 
-    REQUIRE(makeNonBlocking(read_fd) != -1);
-    REQUIRE(makeNonBlocking(write_fd) != -1);
+  REQUIRE(makeNonBlocking(read_fd) != -1);
+  REQUIRE(makeNonBlocking(write_fd) != -1);
 
-    std::atomic<bool> write_ready{false};
-    std::atomic<bool> read_ready{false};
+  std::atomic<bool> write_ready{false};
+  std::atomic<bool> read_ready{false};
 
-    auto write_callback = [&](uint32_t events)
-    {
-        REQUIRE(events & EPOLLOUT);
-        write_ready = true;
-    };
+  auto write_callback = [&](uint32_t events)
+  {
+    REQUIRE(events & EPOLLOUT);
+    write_ready = true;
+  };
 
-    auto read_callback = [&](uint32_t events)
-    {
-        REQUIRE(events & EPOLLIN);
-        int n = read(read_fd, buf, max_buf_size);
-        REQUIRE(n > 0);
+  auto read_callback = [&](uint32_t events)
+  {
+    REQUIRE(events & EPOLLIN);
+    int n = read(read_fd, buf, max_buf_size);
+    REQUIRE(n > 0);
+    read_ready = true;
+    g_shutdown = true;  // stop the event loop
+  };
 
-        read_ready = true;
-        g_shutdown = true;
-    };
+  REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, write_callback));
+  REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, read_callback));
 
-    REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, write_callback));
-    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, read_callback));
+  g_shutdown = false;
+  std::thread loop_thread([&]() { manager.eventLoop(); }); // creates a new background thread that runs EpollManager’s event loop without blocking
 
-    // START EVENT LOOP IN BACKGROUND THREAD
+  INFO("Waiting for write-ready (EPOLLOUT)...");
+  REQUIRE(waitFor(write_ready));
 
-    g_shutdown = false;
-    std::thread loop_thread([&]() { manager.eventLoop(); });
+  // Trigger the readable event
+  REQUIRE(write(write_fd, "dummy", 5) == 5);
 
-    // wait for timeout
-    {
-        const auto deadline = std::chrono::steady_clock::now() +
-                              std::chrono::milliseconds(200);
-        while (!write_ready.load())
-        {
-            if (std::chrono::steady_clock::now() > deadline)
-                FAIL("Timed out waiting for EPOLLOUT event");
-        }
-    }
+  INFO("Waiting for read-ready (EPOLLIN)...");
+  REQUIRE(waitFor(read_ready));
 
-    REQUIRE(write(write_fd, "dummy", 6) == 6);
+  loop_thread.join();
 
-    {
-        const auto deadline = std::chrono::steady_clock::now() +
-                              std::chrono::milliseconds(200);
-        while (!read_ready.load())
-        {
-            if (std::chrono::steady_clock::now() > deadline)
-                FAIL("Timed out waiting for EPOLLIN event");
-        }
-    }
+  REQUIRE(write_ready == true);
+  REQUIRE(read_ready == true);
+  REQUIRE(std::strncmp(buf, "dummy", 5) == 0);
 
-    loop_thread.join();
-
-    REQUIRE(write_ready == true);
-    REQUIRE(read_ready == true);
-    REQUIRE(std::strncmp(buf, "dummy", 5) == 0);
-
-    close(read_fd);
-    close(write_fd);
+  close(read_fd);
+  close(write_fd);
 }
-
-
-// TEST_CASE("EpollManager basic ADD/DEL", "[EpollManager]")
-// {
-//   EpollManager manager;
-
-//   int fds[2];
-//   auto callbacks = manager.getCallbacks();
-//   auto in_callback = [&](uint32_t) { std::cout << "[CALLBACK] EPOLLIN triggered\n"; };
-//   auto mod_callback = [&](uint32_t) { std::cout << "[CALLBACK] EPOLLOUT triggered\n"; };
-
-//   REQUIRE(pipe(fds) == 0);
-//   REQUIRE(callbacks.size() == 0);
-//   int read_fd = fds[0];
-//   int write_fd = fds[1];
-
-//   REQUIRE(makeNonBlocking(read_fd) != -1);
-//   REQUIRE(makeNonBlocking(write_fd) != -1);
-
-//   SECTION("Adding the fd")
-//   {
-//     REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, in_callback));
-//     REQUIRE(callbacks.size() == 1);
-//     auto curr = callbacks.find(read_fd);
-//     REQUIRE(curr != callbacks.end());
-//     REQUIRE(curr->first == read_fd);
-//     // REQUIRE(*(curr->second.target) == in_callback);
-//   }
-
-//   // std::cout << "[TEST] Adding read_fd " << read_fd << " with EPOLLIN\n";
-
-//   // std::cout << "[TEST] Trying to add same fd again (should throw)\n";
-//   // try
-//   // {
-//   //   manager.addFd(read_fd, EPOLLIN, nullptr);
-//   // }
-//   // catch (const std::exception& e)
-//   // {
-//   //   std::cout << "[TEST] Caught exception: " << e.what() << "\n";
-//   // }
-//   // REQUIRE_THROWS(manager.addFd(read_fd, EPOLLIN, nullptr));
-
-//   // std::cout << "[TEST] Removing read_fd " << read_fd << "\n";
-//   // REQUIRE_NOTHROW(manager.removeFd(read_fd));
-
-//   // std::cout << "[TEST] Removing same fd again (should throw)\n";
-//   // try
-//   // {
-//   //   manager.removeFd(read_fd);
-//   // }
-//   // catch (const std::exception& e)
-//   // {
-//   //   std::cout << "[TEST] Caught exception: " << e.what() << "\n";
-//   // }
-//   // REQUIRE_THROWS(manager.removeFd(read_fd));
-
-//   // How to ensure these will be closed (TEARDOWN)
-//   close(read_fd);
-//   close(write_fd);
-// }
-
-// TEST_CASE("EpollManager callback execution", "[verbose]")
-// {
-//   EpollManager manager;
-
-//   int fds[2];
-//   REQUIRE(pipe(fds) == 0);
-//   int read_fd = fds[0];
-//   int write_fd = fds[1];
-
-//   makeNonBlocking(read_fd);
-//   makeNonBlocking(write_fd);
-
-//   std::atomic<int> callback_count{0};
-
-//   std::cout << "[TEST] Adding read_fd " << read_fd << " with EPOLLIN callback\n";
-//   REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN,
-//                                 [&](uint32_t)
-//                                 {
-//                                   char buf[128];
-//                                   ssize_t n = read(read_fd, buf, sizeof(buf));  // read one message at a time
-//                                   if (n > 0)
-//                                   {
-//                                     std::cout << "[CALLBACK] EPOLLIN triggered, read " << n << " bytes: '"
-//                                               << std::string(buf, n) << "'\n";
-//                                     callback_count.fetch_add(1);
-//                                   }
-//                                 }));
-
-//   const char* msgs[] = {"HELLO1", "HELLO2", "HELLO3"};
-//   for (const auto& msg : msgs)
-//   {
-//     std::cout << "[TEST] Writing '" << msg << "' to pipe\n";
-//     write(write_fd, msg, strlen(msg));
-
-//     int tries = 0;
-//     int prev_count = callback_count.load();
-//     while (callback_count.load() == prev_count && tries++ < 200)
-//       eventLoopOnce(manager, 10);
-
-//     if (callback_count.load() == prev_count)
-//       std::cout << "[TEST] Warning: callback did not fire within timeout\n";
-//   }
-
-//   REQUIRE(callback_count.load() == 3);
-
-//   close(read_fd);
-//   close(write_fd);
-// }
-
-// TEST_CASE("EpollManager modifyFd", "[verbose]")
-// {
-//   EpollManager manager;
-
-//   int fds[2];
-//   REQUIRE(pipe(fds) == 0);
-//   int read_fd = fds[0];
-//   int write_fd = fds[1];
-
-//   makeNonBlocking(read_fd);
-//   makeNonBlocking(write_fd);
-
-//   std::atomic<int> callback_count{0};
-
-//   std::cout << "[TEST] Adding read_fd " << read_fd << " with EPOLLIN\n";
-//   REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN,
-//                                 [&](uint32_t)
-//                                 {
-//                                   char buf[128];
-//                                   ssize_t n = read(read_fd, buf, sizeof(buf));  // read one message
-//                                   if (n > 0)
-//                                   {
-//                                     std::cout << "[CALLBACK] Original EPOLLIN triggered, read " << n << " bytes: '"
-//                                               << std::string(buf, n) << "'\n";
-//                                     callback_count.fetch_add(1);
-//                                   }
-//                                 }));
-
-//   std::cout << "[TEST] Modifying read_fd callback\n";
-//   REQUIRE_NOTHROW(manager.modifyFd(read_fd, EPOLLIN,
-//                                    [&](uint32_t)
-//                                    {
-//                                      char buf[128];
-//                                      ssize_t n = read(read_fd, buf, sizeof(buf));
-//                                      if (n > 0)
-//                                      {
-//                                        std::cout << "[CALLBACK] Modified EPOLLIN triggered, read " << n << " bytes:
-//                                        '"
-//                                                  << std::string(buf, n) << "'\n";
-//                                        callback_count.fetch_add(1);
-//                                      }
-//                                    }));
-
-//   const char* msgs[] = {"HELLO1", "HELLO2"};
-//   for (const auto& msg : msgs)
-//   {
-//     std::cout << "[TEST] Writing '" << msg << "' to write_fd to trigger modified callback\n";
-//     write(write_fd, msg, strlen(msg));
-
-//     int tries = 0;
-//     int prev_count = callback_count.load();
-//     while (callback_count.load() == prev_count && tries++ < 200)
-//       eventLoopOnce(manager, 10);
-
-//     if (callback_count.load() == prev_count)
-//       std::cout << "[TEST] Warning: modified callback did not fire within timeout\n";
-//   }
-
-//   REQUIRE(callback_count.load() == 2);
-
-//   close(read_fd);
-//   close(write_fd);
-// }
