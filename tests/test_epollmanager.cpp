@@ -262,6 +262,84 @@ TEST_CASE("Epoll event loop once", "[EpollManager]")
   close(write_fd);
 }
 
+TEST_CASE("Epoll eventLoop full run", "[EpollManager]")
+{
+    const std::size_t max_buf_size = 128;
+    char buf[max_buf_size];
+    std::memset(buf, 0, max_buf_size);
+
+    EpollManager manager;
+
+    int fds[2];
+    REQUIRE(pipe(fds) == 0);
+
+    int read_fd = fds[0];
+    int write_fd = fds[1];
+
+    REQUIRE(makeNonBlocking(read_fd) != -1);
+    REQUIRE(makeNonBlocking(write_fd) != -1);
+
+    std::atomic<bool> write_ready{false};
+    std::atomic<bool> read_ready{false};
+
+    auto write_callback = [&](uint32_t events)
+    {
+        REQUIRE(events & EPOLLOUT);
+        write_ready = true;
+    };
+
+    auto read_callback = [&](uint32_t events)
+    {
+        REQUIRE(events & EPOLLIN);
+        int n = read(read_fd, buf, max_buf_size);
+        REQUIRE(n > 0);
+
+        read_ready = true;
+        g_shutdown = true;
+    };
+
+    REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, write_callback));
+    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, read_callback));
+
+    // START EVENT LOOP IN BACKGROUND THREAD
+
+    g_shutdown = false;
+    std::thread loop_thread([&]() { manager.eventLoop(); });
+
+    // wait for timeout
+    {
+        const auto deadline = std::chrono::steady_clock::now() +
+                              std::chrono::milliseconds(200);
+        while (!write_ready.load())
+        {
+            if (std::chrono::steady_clock::now() > deadline)
+                FAIL("Timed out waiting for EPOLLOUT event");
+        }
+    }
+
+    REQUIRE(write(write_fd, "dummy", 6) == 6);
+
+    {
+        const auto deadline = std::chrono::steady_clock::now() +
+                              std::chrono::milliseconds(200);
+        while (!read_ready.load())
+        {
+            if (std::chrono::steady_clock::now() > deadline)
+                FAIL("Timed out waiting for EPOLLIN event");
+        }
+    }
+
+    loop_thread.join();
+
+    REQUIRE(write_ready == true);
+    REQUIRE(read_ready == true);
+    REQUIRE(std::strncmp(buf, "dummy", 5) == 0);
+
+    close(read_fd);
+    close(write_fd);
+}
+
+
 // TEST_CASE("EpollManager basic ADD/DEL", "[EpollManager]")
 // {
 //   EpollManager manager;

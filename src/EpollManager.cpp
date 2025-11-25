@@ -83,8 +83,8 @@ void EpollManager::eventLoop(void)
   sigset_t waitMask;
   if (sigemptyset(&waitMask) < 0)
     throw std::runtime_error("sigemptyset failed");
-  if (sigaddset(&waitMask, SIGTSTP) < 0)
-    throw std::runtime_error("sigaddset failed");
+//   if (sigaddset(&waitMask, SIGTSTP) < 0)
+//     throw std::runtime_error("sigaddset failed");
   while (!g_shutdown.load())
   {
     int n = epoll_pwait(epFd_, events, MAX_EVENTS, -1, &waitMask);
