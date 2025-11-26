@@ -47,19 +47,19 @@ static int makeNonBlocking(int fd)
   return (fcntl(fd, F_SETFL, flags | O_NONBLOCK));
 }
 
-static bool waitFor(std::atomic<bool>& flag, int ms = 200)
-{
-  for (int i = 0; i < ms; i++)
-  {
-    if (flag.load())
-      return true;
-    std::this_thread::sleep_for(std::chrono::milliseconds(1));
-  }
-  return false;
+static bool waitFor(std::atomic<bool>& flag, int ms = 200) {
+    auto start = std::chrono::steady_clock::now();
+    while (!flag.load() && 
+           std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now() - start).count() < ms) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return flag.load();
 }
 
 TEST_CASE("Basic Operations", "[EpollManager]")
 {
+  /* SETUP */
   std::atomic<int> n{0};
 
   EpollManager manager;
@@ -71,6 +71,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
 
   auto& callbacks = manager.getCallbacks();
   REQUIRE(callbacks.size() == 0);
+  /* END SETUP */
 
   SECTION("ADD")
   {
@@ -85,6 +86,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, in_callback));
     REQUIRE(callbacks.size() == 1);
 
+	// check if a new entry has been added
     auto it = callbacks.find(read_fd);
     REQUIRE(it != callbacks.end());
 
@@ -183,7 +185,6 @@ TEST_CASE("Basic Operations", "[EpollManager]")
   close(read_fd);
 }
 
-// -----------------------
 TEST_CASE("Epoll eventLoop once", "[EpollManager]")
 {
   const std::size_t max_buf_size = 128;
@@ -251,7 +252,6 @@ TEST_CASE("Epoll eventLoop once", "[EpollManager]")
   close(write_fd);
 }
 
-// -----------------------
 TEST_CASE("Epoll eventLoop full run", "[EpollManager]")
 {
   const std::size_t max_buf_size = 128;
@@ -308,4 +308,34 @@ TEST_CASE("Epoll eventLoop full run", "[EpollManager]")
 
   close(read_fd);
   close(write_fd);
+}
+
+TEST_CASE("Destructor behavior", "[EpollManager]") {
+    std::atomic<int> callback_count{0};
+    int fds[2] = {-1, -1};
+    
+    {
+        EpollManager manager;
+        REQUIRE(pipe(fds) == 0);
+        int read_fd = fds[0];
+        int write_fd = fds[1];
+        
+        auto callback = [&](EpollManager& , const struct epoll_event&) {
+            callback_count++;
+        };
+        
+        REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, callback));
+        REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, callback));
+        
+        close(read_fd);
+        close(write_fd);
+        fds[0] = fds[1] = -1;
+    } // manager is destroyed here
+    
+    // Callbacks should not be called after manager is destroyed
+    REQUIRE(callback_count.load() == 0);
+    
+    // Cleanup in case of test failure
+    if (fds[0] != -1) close(fds[0]);
+    if (fds[1] != -1) close(fds[1]);
 }
