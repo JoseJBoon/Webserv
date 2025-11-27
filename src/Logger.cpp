@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 11:15:07 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/20 15:24:14 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/27 15:29:42 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -76,3 +76,14 @@ LogLevel operator&(LogLevel lhs, LogLevel rhs)
 {
   return (static_cast<LogLevel>(static_cast<int>(lhs) & static_cast<int>(rhs)));
 }
+
+#ifdef UNIT_TEST
+std::streambuf* Logger::OverrideCoutBuf(const std::ostream& os)
+{
+  return cout_.rdbuf(os.rdbuf());
+}
+std::streambuf* Logger::OverrideCerrBuf(const std::ostream& os)
+{
+  return cerr_.rdbuf(os.rdbuf());
+}
+#endif

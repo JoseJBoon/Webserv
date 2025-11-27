@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 10:16:48 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/20 15:24:14 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/27 15:29:11 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,6 +44,12 @@ class Logger
     static std::string_view LevelToString(LogLevel level);
 
     Logger(void) = delete;
+
+#ifdef UNIT_TEST
+  public:
+    static std::streambuf* OverrideCoutBuf(const std::ostream& os);
+    static std::streambuf* OverrideCerrBuf(const std::ostream& os);
+#endif
 
   private:
     static std::ostream cout_;
