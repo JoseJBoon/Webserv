@@ -11,36 +11,6 @@
 #include "EpollManager.hpp"
 #include "catch_amalgamated.hpp"
 
-// Helpers
-static void eventLoopOnce(EpollManager& manager, int timeout_ms = 10)
-{
-  constexpr int MAX_EVENTS = 64;
-  struct epoll_event events[MAX_EVENTS];
-  sigset_t waitMask;
-
-  if (sigemptyset(&waitMask) < 0)
-    throw std::runtime_error("sigemptyset failed");
-  sigaddset(&waitMask, SIGTSTP);
-
-  int n = epoll_pwait(manager.getEpFd(), events, MAX_EVENTS, timeout_ms, &waitMask);
-  if (n < 0)
-  {
-    if (errno == EINTR)
-      return;
-    throw std::runtime_error("epoll_pwait failed");
-  }
-
-  for (int i = 0; i < n; i++)
-  {
-    int fd = events[i].data.fd;
-    auto it = manager.getCallbacks().find(fd);
-    if (it != manager.getCallbacks().end())
-      it->second(manager, events[i]);
-    else
-      throw std::runtime_error("Event received for fd not registered in callbacks_");
-  }
-}
-
 static int makeNonBlocking(int fd)
 {
   int flags = fcntl(fd, F_GETFL, 0);
@@ -68,7 +38,6 @@ TEST_CASE("Basic Operations", "[EpollManager]")
   REQUIRE(pipe(fds) == 0);
 
   int read_fd = fds[0];
-  // int write_fd = fds[1];  // not used in this test
 
   auto& callbacks = manager.getCallbacks();
   REQUIRE(callbacks.size() == 0);
@@ -186,73 +155,6 @@ TEST_CASE("Basic Operations", "[EpollManager]")
   close(read_fd);
 }
 
-TEST_CASE("Epoll eventLoop once", "[EpollManager]")
-{
-  const std::size_t max_buf_size = 128;
-  char buf[max_buf_size];
-  std::memset(buf, 0, max_buf_size);
-
-  EpollManager manager;
-
-  int fds[2];
-  REQUIRE(pipe(fds) == 0);
-
-  int read_fd = fds[0];
-  int write_fd = fds[1];
-
-  REQUIRE(makeNonBlocking(read_fd) != -1);
-  REQUIRE(makeNonBlocking(write_fd) != -1);
-
-  int status = 0;
-  std::atomic<bool> read_called{false};
-  std::atomic<bool> write_called{false};
-
-  auto read_callback = [&](EpollManager&, const struct epoll_event& ev)
-  {
-    REQUIRE(ev.events & EPOLLIN);
-    status = read(read_fd, buf, max_buf_size);
-    read_called = true;
-  };
-
-  auto write_callback = [&](EpollManager&, const struct epoll_event& ev)
-  {
-    REQUIRE(ev.events & EPOLLOUT);
-    status = write(write_fd, "Hello, World!", 14);
-    write_called = true;
-  };
-
-  REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, read_callback));
-  REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, write_callback));
-
-  SECTION("READ/WRITE USING PIPE")
-  {
-    eventLoopOnce(manager, 50);
-    REQUIRE(write_called.load() == true);
-    REQUIRE(status == 14);
-
-    manager.removeFd(write_fd);
-    write_called = false;
-
-    while (read(read_fd, buf, max_buf_size) > 0)
-    {
-    }
-    std::memset(buf, 0, max_buf_size);
-    read_called = false;
-    status = 0;
-
-    const char* msg = "hello";
-    REQUIRE(write(write_fd, msg, 6) == 6);
-
-    eventLoopOnce(manager, 50);
-    REQUIRE(read_called.load() == true);
-    REQUIRE(status == 6);
-    REQUIRE(std::strncmp(buf, "hello", 5) == 0);
-  }
-
-  close(read_fd);
-  close(write_fd);
-}
-
 TEST_CASE("Epoll eventLoop full run", "[EpollManager]")
 {
   const std::size_t max_buf_size = 128;
@@ -290,52 +192,68 @@ TEST_CASE("Epoll eventLoop full run", "[EpollManager]")
   REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, write_callback));
   REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, read_callback));
 
-  g_shutdown = false;
-  std::thread loop_thread([&]() { manager.eventLoop(); });
+  SECTION("READ/WRITE USING PIPE")
+  {
+    g_shutdown = false;
+    std::thread loop_thread([&]() { manager.eventLoop(); });
 
-  INFO("Waiting for write-ready (EPOLLOUT)...");
-  REQUIRE(waitFor(write_ready));
+    INFO("Waiting for write-ready (EPOLLOUT)...");
+    REQUIRE(waitFor(write_ready));
 
-  REQUIRE(write(write_fd, "dummy", 5) == 5);
+    REQUIRE(write(write_fd, "dummy", 5) == 5);
 
-  INFO("Waiting for read-ready (EPOLLIN)...");
-  REQUIRE(waitFor(read_ready));
+    INFO("Waiting for read-ready (EPOLLIN)...");
+    REQUIRE(waitFor(read_ready));
 
-  loop_thread.join();
+    loop_thread.join();
+    using namespace Catch::Matchers;
 
-  REQUIRE(write_ready.load() == true);
-  REQUIRE(read_ready.load() == true);
-  REQUIRE(std::strncmp(buf, "dummy", 5) == 0);
-
+    REQUIRE(write_ready.load() == true);
+    REQUIRE(read_ready.load() == true);
+    REQUIRE_THAT(std::string(buf), Equals("dummy", Catch::CaseSensitive::Yes));
+  }
   close(read_fd);
   close(write_fd);
-}
+}  // nothing registered
 
-TEST_CASE("Destructor behavior", "[EpollManager]")
+TEST_CASE("EpollManager destructor behavior", "[EpollManager]")
 {
   std::atomic<int> callback_count{0};
+
   int fds[2] = {-1, -1};
 
+  SECTION("Destroy manager after adding FDs")
   {
-    EpollManager manager;
-    REQUIRE(pipe(fds) == 0);
-    int read_fd = fds[0];
-    int write_fd = fds[1];
+    {
+      REQUIRE(pipe(fds) == 0);
 
-    auto callback = [&](EpollManager&, const struct epoll_event&) { callback_count++; };
+      int read_fd = fds[0];
+      int write_fd = fds[1];
+      EpollManager manager;
 
-    REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, callback));
-    REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, callback));
+      auto callback = [&](EpollManager&, const struct epoll_event&) { callback_count++; };
+      REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, callback));
+      REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, callback));
+      // Closing FDs would normally produce epoll events
+      close(read_fd);
+      close(write_fd);
 
-    close(read_fd);
-    close(write_fd);
-    fds[0] = fds[1] = -1;
-  }  // manager is destroyed here
+      fds[0] = fds[1] = -1;
+    }  // <-- manager destructor runs here
 
-  // Callbacks should not be called after manager is destroyed
-  REQUIRE(callback_count.load() == 0);
+    REQUIRE(callback_count.load() == 0);
+  }
 
-  // Cleanup in case of test failure
+  SECTION("Destroy manager without adding any FDs")
+  {
+    {
+      EpollManager manager;
+    }
+
+    REQUIRE(callback_count.load() == 0);
+  }
+
+  // Safety cleanup in case something failed
   if (fds[0] != -1)
     close(fds[0]);
   if (fds[1] != -1)
