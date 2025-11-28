@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 11:15:07 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/27 15:29:42 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/28 10:16:04 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@
 
 std::ostream Logger::cout_{std::cout.rdbuf()};
 std::ostream Logger::cerr_{std::cerr.rdbuf()};
+LogLevel Logger::filter_{LogLevel::ALL};
 
 char* Logger::GetCurrentTime(char* stime, std::size_t n)
 {
@@ -65,6 +66,11 @@ std::string_view Logger::LevelToString(LogLevel level)
       break;
   }
   return "UNKNOWN";
+}
+
+void Logger::SetLogFilter(LogLevel filter)
+{
+  filter_ = filter;
 }
 
 LogLevel operator|(LogLevel lhs, LogLevel rhs)
