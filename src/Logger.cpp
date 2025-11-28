@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 11:15:07 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/28 10:16:04 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/28 15:36:05 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -71,6 +71,12 @@ std::string_view Logger::LevelToString(LogLevel level)
 void Logger::SetLogFilter(LogLevel filter)
 {
   filter_ = filter;
+}
+
+bool Logger::IsFiltered(LogLevel level)
+{
+  return ((level & filter_) == LogLevel::NONE || level == LogLevel::STDERR || level == LogLevel::STDOUT ||
+          level == LogLevel::ALL);
 }
 
 LogLevel operator|(LogLevel lhs, LogLevel rhs)

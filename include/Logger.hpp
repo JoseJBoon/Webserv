@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 10:16:48 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/28 10:15:51 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/28 10:44:06 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -60,6 +60,7 @@ class Logger
 
     static char* GetCurrentTime(char* stime, std::size_t n);
     static std::ostream& GetOutputStream(LogLevel level);
+    static bool IsFiltered(LogLevel level);
     static void LogFormat(std::ostream& out, std::string_view format);
     template <typename T, typename... Args>
     static void LogFormat(std::ostream& out, std::string_view format, T&& arg, Args&&... args);
