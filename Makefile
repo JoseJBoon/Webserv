@@ -14,9 +14,9 @@ SRCS	:= $(addprefix $(SRC_DIR), $(SRCS))
 # UNIT TEST VARIABLES
 TEST_NAME	:= run_tests
 TEST_DIR	:= tests/
-TEST_SRCS	:= catch_amalgamated.cpp test_logger.cpp # test_epollmanager.cpp
+TEST_SRCS	:= catch_amalgamated.cpp test_logger.cpp test_epollmanager.cpp
 TEST_OBJS	:= $(TEST_SRCS:%.cpp=$(BIN)%.o)
-TEST_OBJS	+= $(filter-out $(BIN)main.o, $(OBJS))
+# TEST_OBJS	+= $(filter-out $(BIN)main.o, $(OBJS))
 TEST_SRCS	:= $(addprefix $(TEST_DIR), $(TEST_SRCS))
 
 all: $(NAME)
@@ -41,7 +41,7 @@ $(BIN)%.o: $(SRC_DIR)%.cpp
 $(BIN)%.o: $(TEST_DIR)%.cpp
 	$(CC) $(CXXFLAGS) $(CXXEXTRA) $(CXXINC) $(D_FLAGS) -o $@ -c $<
 
-$(TEST_NAME): $(BIN) $(TEST_OBJS)
+$(TEST_NAME): $(BIN) $(filter-out $(BIN)main.o, $(OBJS)) $(TEST_OBJS)
 	$(CC) $(TEST_OBJS) -o $(BIN)$(TEST_NAME)
 
 test: CXXEXTRA	+= -DUNIT_TEST
