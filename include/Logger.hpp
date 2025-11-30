@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 10:16:48 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/28 10:44:06 by jboon         ########   odam.nl         */
+/*   Updated: 2025/11/30 20:55:50 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,12 +47,6 @@ class Logger
 
     Logger(void) = delete;
 
-#ifdef UNIT_TEST
-  public:
-    static std::streambuf* OverrideCoutBuf(const std::ostream& os);
-    static std::streambuf* OverrideCerrBuf(const std::ostream& os);
-#endif
-
   private:
     static std::ostream cout_;
     static std::ostream cerr_;
@@ -64,6 +58,18 @@ class Logger
     static void LogFormat(std::ostream& out, std::string_view format);
     template <typename T, typename... Args>
     static void LogFormat(std::ostream& out, std::string_view format, T&& arg, Args&&... args);
+
+#ifdef UNIT_TEST
+  public:
+    static std::streambuf* OverrideCoutBuf(const std::ostream& os)
+    {
+      return cout_.rdbuf(os.rdbuf());
+    }
+    static std::streambuf* OverrideCerrBuf(const std::ostream& os)
+    {
+      return cerr_.rdbuf(os.rdbuf());
+    }
+#endif
 };
 
 LogLevel operator|(LogLevel lhs, LogLevel rhs);
