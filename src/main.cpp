@@ -20,12 +20,6 @@ int main(int argc, char* argv[])
 {
   setupSignals();
 
-  // Logger::Log(LogLevel::LDEBUG, "{}", "Webserv goes brbrbrbr");
-  // Logger::Log(LogLevel::INFO, "{}", "Webserv goes brbrbrbr");
-  // Logger::Log(LogLevel::WARNING, "{}", "Webserv goes brbrbrbr");
-  // Logger::Log(LogLevel::ERROR, "{}", "Webserv goes brbrbrbr");
-  // Logger::Log(LogLevel::CRITICAL, "{}", "Webserv goes brbrbrbr");
-
   if (load_configs(argc, argv) != EXIT_SUCCESS)
   {
     return (EXIT_FAILURE);

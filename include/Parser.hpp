@@ -61,6 +61,7 @@ private:
   bool            isDirective(void);
   bool            isEndDirective(void);
   bool            isParam(void);
+  void            updateHasHttpHasEvents(void);
   void            next(void);
   bool            accept(TokenKind accept);
   bool            expect(TokenKind expect);
@@ -75,6 +76,8 @@ private:
   Configs   configs_;
   Lexer&    lexer_;
   Token     currentToken_;
+  bool      hasHttp_;
+  bool      hasEvents_;
 
   // printing
   Identifier      kindToIdentifier(TokenKind kind);

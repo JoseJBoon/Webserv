@@ -11,30 +11,32 @@
 
 # include "Parser.hpp"
 
+# include <memory>
+
 struct MainDir
 {
 
-}
+};
 
 struct ServerDir
 {
 
-}
+};
 
 struct LocationDir
 {
 
-}
+};
 
 struct HttpDir
 {
 
-}
+};
 
 struct EventsDir
 {
 
-}
+};
 
 class DirectiveFactory
 {

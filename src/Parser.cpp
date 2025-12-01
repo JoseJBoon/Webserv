@@ -3,6 +3,8 @@
 
 Parser::Parser(Lexer& lexer)
   : lexer_(lexer)
+  , hasHttp_(false)
+  , hasEvents_(false)
 {
   currentToken_ = lexer_.current();
 }
@@ -43,7 +45,8 @@ bool  Parser::isValidBlockDirective(Identifier context)
   switch (context)
   {
     case Identifier::Main:
-      return (currentToken_.kind == TokenKind::Events || currentToken_.kind == TokenKind::Http);
+      return ((currentToken_.kind == TokenKind::Events && hasEvents_ == false)
+        || (currentToken_.kind == TokenKind::Http && hasHttp_ == false));
     case Identifier::Events:
       return (false);
     case Identifier::Http:
@@ -79,6 +82,18 @@ bool  Parser::isEndDirective()
 bool  Parser::isParam()
 {
   return (currentToken_.kind == TokenKind::String || currentToken_.kind == TokenKind::Number);
+}
+
+void  Parser::updateHasHttpHasEvents()
+{
+  if (currentToken_.kind == TokenKind::Http)
+  {
+    hasHttp_ = true;
+  }
+  else if (currentToken_.kind == TokenKind::Events)
+  {
+    hasEvents_ = true;
+  }
 }
 
 Identifier  Parser::kindToIdentifier(TokenKind kind)
@@ -242,6 +257,7 @@ void  Parser::parseMainContext()
   {
     if (isValidBlockDirective(Identifier::Main))
     {
+      updateHasHttpHasEvents();
       configs_.blocks.push_back(parseBlockDirective(Identifier::Main));
     }
     else if (isDirective())
@@ -310,7 +326,7 @@ int load_configs(int argc, char* argv[])
     //lexer.printTokenList();
     Parser parser(lexer);
     parser.parse();
-    parser.printDetailedAST();
+    //parser.printDetailedAST();
   }
   catch (const std::runtime_error& e)
   {
