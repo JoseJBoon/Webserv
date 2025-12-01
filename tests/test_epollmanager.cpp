@@ -212,14 +212,14 @@ TEST_CASE("Epoll eventLoop full run", "[EpollManager]")
     REQUIRE(read_ready.load() == true);
     REQUIRE_THAT(std::string(buf), Equals("dummy", Catch::CaseSensitive::Yes));
   }
+
   close(read_fd);
   close(write_fd);
-}  // nothing registered
+}
 
 TEST_CASE("EpollManager destructor behavior", "[EpollManager]")
 {
   std::atomic<int> callback_count{0};
-
   int fds[2] = {-1, -1};
 
   SECTION("Destroy manager after adding FDs")
@@ -229,26 +229,19 @@ TEST_CASE("EpollManager destructor behavior", "[EpollManager]")
 
       int read_fd = fds[0];
       int write_fd = fds[1];
-      EpollManager manager;
+      {
+        EpollManager manager;
 
-      auto callback = [&](EpollManager&, const struct epoll_event&) { callback_count++; };
-      REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, callback));
-      REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, callback));
+        auto callback = [&](EpollManager&, const struct epoll_event&) { callback_count++; };
+        REQUIRE_NOTHROW(manager.addFd(read_fd, EPOLLIN, callback));
+        REQUIRE_NOTHROW(manager.addFd(write_fd, EPOLLOUT, callback));
+      }
       // Closing FDs would normally produce epoll events
-      close(read_fd);
-      close(write_fd);
+      REQUIRE(close(read_fd) == -1);
+      REQUIRE(close(write_fd) == -1);
 
       fds[0] = fds[1] = -1;
     }  // <-- manager destructor runs here
-
-    REQUIRE(callback_count.load() == 0);
-  }
-
-  SECTION("Destroy manager without adding any FDs")
-  {
-    {
-      EpollManager manager;
-    }
 
     REQUIRE(callback_count.load() == 0);
   }

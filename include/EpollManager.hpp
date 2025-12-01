@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   EpollManager.hpp                                   :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/11/14 15:42:09 by bewong            #+#    #+#             */
-/*   Updated: 2025/11/26 19:35:19 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   EpollManager.hpp                                   :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/11/14 15:42:09 by bewong        #+#    #+#                 */
+/*   Updated: 2025/12/01 10:58:55 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,7 +35,7 @@ class EpollManager
     ~EpollManager(void);
 
     void addFd(int fd, uint32_t events, EventCallback cb);
-	void modifyFd(int fd, uint32_t events);
+    void modifyFd(int fd, uint32_t events);
     void modifyFd(int fd, uint32_t events, EventCallback cb);
     void removeFd(int fd);
     void eventLoop(void);
