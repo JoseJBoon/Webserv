@@ -1,0 +1,90 @@
+
+#ifndef PARSER_HPP
+# define PARSER_HPP
+
+# include "Lexer.hpp"
+
+# include <vector>
+# include <cassert>
+
+
+enum class  Identifier
+{
+  Main,
+  Events,
+  Http,
+  Server,
+  Location
+};
+
+struct  Directive
+{
+  std::string               name;
+  Identifier                context;
+  std::vector<std::string>  params;
+};
+
+struct  BlockDirective
+{
+  Identifier                   name;
+  Identifier                   context;
+  std::vector<std::string>     params;
+  std::vector<Directive>       directives;
+  std::vector<BlockDirective>  nestedBlocks;
+};
+
+struct  Configs
+{
+  std::vector<Directive>       directives;
+  std::vector<BlockDirective>  blocks;
+}; 
+
+class Parser
+{
+public:
+  Parser(Lexer& lexer);
+  Parser(const Parser& other) = delete;
+  Parser(Parser&& other) noexcept = delete;
+  Parser& operator=(const Parser& other) = delete;
+  Parser& operator=(Parser&& other) noexcept = delete;
+  ~Parser();
+
+  void  parse(void);
+  void  printDetailedAST(void);
+
+private:
+  // parsing
+  bool            isEndMain(void);
+  bool            isValidBlockDirective(Identifier context);
+  bool            isStartBlock(void);
+  bool            isEndBlock(void);
+  bool            isDirective(void);
+  bool            isEndDirective(void);
+  bool            isParam(void);
+  void            next(void);
+  bool            accept(TokenKind accept);
+  bool            expect(TokenKind expect);
+  void            unexpected(void);
+  void            parseParams(Directive& directive);
+  void            parseParams(BlockDirective& blockDirective);
+  Directive       parseDirective(Identifier context);
+  void            parseBlock(BlockDirective& blockDirective);
+  BlockDirective  parseBlockDirective(Identifier context);
+  void            parseMainContext(void);
+
+  Configs   configs_;
+  Lexer&    lexer_;
+  Token     currentToken_;
+
+  // printing
+  Identifier      kindToIdentifier(TokenKind kind);
+  std::string     makeSpaces(size_t level);
+  std::string     identifierToString(Identifier identifier);
+  void            printParams(const std::vector<std::string>& params, size_t level);
+  void            printDirective(const Directive& directive, size_t level);
+  void            printBlockDirective(const BlockDirective& blockDirective, size_t level);
+};
+
+int load_configs(int argc, char* argv[]);
+
+#endif

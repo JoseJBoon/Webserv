@@ -1,0 +1,1524 @@
+Token:
+  TokenKind: String
+  lexeme:    user
+  line:      1
+  col:       1
+
+Token:
+  TokenKind: String
+  lexeme:    www
+  line:      1
+  col:       7
+
+Token:
+  TokenKind: String
+  lexeme:    www
+  line:      1
+  col:       11
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      1
+  col:       14
+
+Token:
+  TokenKind: String
+  lexeme:    worker_processes
+  line:      3
+  col:       1
+
+Token:
+  TokenKind: Number
+  lexeme:    2
+  line:      3
+  col:       19
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      3
+  col:       20
+
+Token:
+  TokenKind: String
+  lexeme:    pid
+  line:      5
+  col:       1
+
+Token:
+  TokenKind: String
+  lexeme:    /var/run/nginx.pid
+  line:      5
+  col:       5
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      5
+  col:       23
+
+Token:
+  TokenKind: String
+  lexeme:    error_log
+  line:      9
+  col:       1
+
+Token:
+  TokenKind: String
+  lexeme:    /var/log/nginx.error_log
+  line:      9
+  col:       12
+
+Token:
+  TokenKind: String
+  lexeme:    info
+  line:      9
+  col:       38
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      9
+  col:       42
+
+Token:
+  TokenKind: Events
+  lexeme:    
+  line:      11
+  col:       1
+
+Token:
+  TokenKind: LBrace
+  lexeme:    
+  line:      11
+  col:       8
+
+Token:
+  TokenKind: String
+  lexeme:    worker_connections
+  line:      12
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    2000
+  line:      12
+  col:       26
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      12
+  col:       30
+
+Token:
+  TokenKind: String
+  lexeme:    use
+  line:      15
+  col:       5
+
+Token:
+  TokenKind: String
+  lexeme:    kqueue
+  line:      15
+  col:       9
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      15
+  col:       15
+
+Token:
+  TokenKind: RBrace
+  lexeme:    
+  line:      16
+  col:       1
+
+Token:
+  TokenKind: Http
+  lexeme:    
+  line:      18
+  col:       1
+
+Token:
+  TokenKind: LBrace
+  lexeme:    
+  line:      18
+  col:       6
+
+Token:
+  TokenKind: String
+  lexeme:    include
+  line:      20
+  col:       5
+
+Token:
+  TokenKind: String
+  lexeme:    conf/mime.types
+  line:      20
+  col:       19
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      20
+  col:       34
+
+Token:
+  TokenKind: String
+  lexeme:    default_type
+  line:      21
+  col:       5
+
+Token:
+  TokenKind: String
+  lexeme:    application/octet-stream
+  line:      21
+  col:       19
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      21
+  col:       43
+
+Token:
+  TokenKind: String
+  lexeme:    log_format
+  line:      24
+  col:       5
+
+Token:
+  TokenKind: String
+  lexeme:    main
+  line:      24
+  col:       16
+
+Token:
+  TokenKind: String
+  lexeme:    '$remote_addr
+  line:      24
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    -
+  line:      24
+  col:       40
+
+Token:
+  TokenKind: String
+  lexeme:    $remote_user
+  line:      24
+  col:       42
+
+Token:
+  TokenKind: String
+  lexeme:    [$time_local]
+  line:      24
+  col:       55
+
+Token:
+  TokenKind: String
+  lexeme:    '
+  line:      24
+  col:       69
+
+Token:
+  TokenKind: String
+  lexeme:    '"$request"
+  line:      25
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    $status
+  line:      25
+  col:       38
+
+Token:
+  TokenKind: String
+  lexeme:    $bytes_sent
+  line:      25
+  col:       46
+
+Token:
+  TokenKind: String
+  lexeme:    '
+  line:      25
+  col:       58
+
+Token:
+  TokenKind: String
+  lexeme:    '"$http_referer"
+  line:      26
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    "$http_user_agent"
+  line:      26
+  col:       43
+
+Token:
+  TokenKind: String
+  lexeme:    '
+  line:      26
+  col:       62
+
+Token:
+  TokenKind: String
+  lexeme:    '"$gzip_ratio"'
+  line:      27
+  col:       26
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      27
+  col:       41
+
+Token:
+  TokenKind: String
+  lexeme:    log_format
+  line:      29
+  col:       5
+
+Token:
+  TokenKind: String
+  lexeme:    download
+  line:      29
+  col:       16
+
+Token:
+  TokenKind: String
+  lexeme:    '$remote_addr
+  line:      29
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    -
+  line:      29
+  col:       40
+
+Token:
+  TokenKind: String
+  lexeme:    $remote_user
+  line:      29
+  col:       42
+
+Token:
+  TokenKind: String
+  lexeme:    [$time_local]
+  line:      29
+  col:       55
+
+Token:
+  TokenKind: String
+  lexeme:    '
+  line:      29
+  col:       69
+
+Token:
+  TokenKind: String
+  lexeme:    '"$request"
+  line:      30
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    $status
+  line:      30
+  col:       38
+
+Token:
+  TokenKind: String
+  lexeme:    $bytes_sent
+  line:      30
+  col:       46
+
+Token:
+  TokenKind: String
+  lexeme:    '
+  line:      30
+  col:       58
+
+Token:
+  TokenKind: String
+  lexeme:    '"$http_referer"
+  line:      31
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    "$http_user_agent"
+  line:      31
+  col:       43
+
+Token:
+  TokenKind: String
+  lexeme:    '
+  line:      31
+  col:       62
+
+Token:
+  TokenKind: String
+  lexeme:    '"$http_range"
+  line:      32
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    "$sent_http_content_range"'
+  line:      32
+  col:       41
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      32
+  col:       68
+
+Token:
+  TokenKind: String
+  lexeme:    client_header_timeout
+  line:      34
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    3m
+  line:      34
+  col:       28
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      34
+  col:       30
+
+Token:
+  TokenKind: String
+  lexeme:    client_body_timeout
+  line:      35
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    3m
+  line:      35
+  col:       28
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      35
+  col:       30
+
+Token:
+  TokenKind: String
+  lexeme:    send_timeout
+  line:      36
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    3m
+  line:      36
+  col:       28
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      36
+  col:       30
+
+Token:
+  TokenKind: String
+  lexeme:    client_header_buffer_size
+  line:      38
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    1k
+  line:      38
+  col:       34
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      38
+  col:       36
+
+Token:
+  TokenKind: String
+  lexeme:    large_client_header_buffers
+  line:      39
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    4
+  line:      39
+  col:       34
+
+Token:
+  TokenKind: Number
+  lexeme:    4k
+  line:      39
+  col:       36
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      39
+  col:       38
+
+Token:
+  TokenKind: String
+  lexeme:    gzip
+  line:      41
+  col:       5
+
+Token:
+  TokenKind: String
+  lexeme:    on
+  line:      41
+  col:       10
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      41
+  col:       12
+
+Token:
+  TokenKind: String
+  lexeme:    gzip_min_length
+  line:      42
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    1100
+  line:      42
+  col:       22
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      42
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    gzip_buffers
+  line:      43
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    4
+  line:      43
+  col:       22
+
+Token:
+  TokenKind: Number
+  lexeme:    8k
+  line:      43
+  col:       24
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      43
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    gzip_types
+  line:      44
+  col:       5
+
+Token:
+  TokenKind: String
+  lexeme:    text/plain
+  line:      44
+  col:       22
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      44
+  col:       32
+
+Token:
+  TokenKind: String
+  lexeme:    output_buffers
+  line:      46
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    1
+  line:      46
+  col:       22
+
+Token:
+  TokenKind: Number
+  lexeme:    32k
+  line:      46
+  col:       24
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      46
+  col:       27
+
+Token:
+  TokenKind: String
+  lexeme:    postpone_output
+  line:      47
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    1460
+  line:      47
+  col:       22
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      47
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    sendfile
+  line:      49
+  col:       5
+
+Token:
+  TokenKind: String
+  lexeme:    on
+  line:      49
+  col:       22
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      49
+  col:       24
+
+Token:
+  TokenKind: String
+  lexeme:    tcp_nopush
+  line:      50
+  col:       5
+
+Token:
+  TokenKind: String
+  lexeme:    on
+  line:      50
+  col:       22
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      50
+  col:       24
+
+Token:
+  TokenKind: String
+  lexeme:    tcp_nodelay
+  line:      51
+  col:       5
+
+Token:
+  TokenKind: String
+  lexeme:    on
+  line:      51
+  col:       22
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      51
+  col:       24
+
+Token:
+  TokenKind: String
+  lexeme:    send_lowat
+  line:      52
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    12000
+  line:      52
+  col:       22
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      52
+  col:       27
+
+Token:
+  TokenKind: String
+  lexeme:    keepalive_timeout
+  line:      54
+  col:       5
+
+Token:
+  TokenKind: Number
+  lexeme:    75
+  line:      54
+  col:       24
+
+Token:
+  TokenKind: Number
+  lexeme:    20
+  line:      54
+  col:       27
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      54
+  col:       29
+
+Token:
+  TokenKind: Server
+  lexeme:    
+  line:      61
+  col:       5
+
+Token:
+  TokenKind: LBrace
+  lexeme:    
+  line:      61
+  col:       12
+
+Token:
+  TokenKind: String
+  lexeme:    listen
+  line:      62
+  col:       9
+
+Token:
+  TokenKind: String
+  lexeme:    one.example.com
+  line:      62
+  col:       23
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      62
+  col:       38
+
+Token:
+  TokenKind: String
+  lexeme:    server_name
+  line:      63
+  col:       9
+
+Token:
+  TokenKind: String
+  lexeme:    one.example.com
+  line:      63
+  col:       23
+
+Token:
+  TokenKind: String
+  lexeme:    www.one.example.com
+  line:      63
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      63
+  col:       59
+
+Token:
+  TokenKind: String
+  lexeme:    access_log
+  line:      65
+  col:       9
+
+Token:
+  TokenKind: String
+  lexeme:    /var/log/nginx.access_log
+  line:      65
+  col:       22
+
+Token:
+  TokenKind: String
+  lexeme:    main
+  line:      65
+  col:       49
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      65
+  col:       53
+
+Token:
+  TokenKind: Location
+  lexeme:    
+  line:      67
+  col:       9
+
+Token:
+  TokenKind: String
+  lexeme:    /
+  line:      67
+  col:       18
+
+Token:
+  TokenKind: LBrace
+  lexeme:    
+  line:      67
+  col:       20
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_pass
+  line:      68
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    http://127.0.0.1/
+  line:      68
+  col:       32
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      68
+  col:       49
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_redirect
+  line:      69
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    off
+  line:      69
+  col:       32
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      69
+  col:       35
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_set_header
+  line:      71
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    Host
+  line:      71
+  col:       32
+
+Token:
+  TokenKind: String
+  lexeme:    $host
+  line:      71
+  col:       49
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      71
+  col:       54
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_set_header
+  line:      72
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    X-Real-IP
+  line:      72
+  col:       32
+
+Token:
+  TokenKind: String
+  lexeme:    $remote_addr
+  line:      72
+  col:       49
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      72
+  col:       61
+
+Token:
+  TokenKind: String
+  lexeme:    client_max_body_size
+  line:      75
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    10m
+  line:      75
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      75
+  col:       43
+
+Token:
+  TokenKind: String
+  lexeme:    client_body_buffer_size
+  line:      76
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    128k
+  line:      76
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      76
+  col:       44
+
+Token:
+  TokenKind: String
+  lexeme:    client_body_temp_path
+  line:      78
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    /var/nginx/client_body_temp
+  line:      78
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      78
+  col:       67
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_connect_timeout
+  line:      80
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    70
+  line:      80
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      80
+  col:       42
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_send_timeout
+  line:      81
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    90
+  line:      81
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      81
+  col:       42
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_read_timeout
+  line:      82
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    90
+  line:      82
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      82
+  col:       42
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_send_lowat
+  line:      83
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    12000
+  line:      83
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      83
+  col:       45
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_buffer_size
+  line:      85
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    4k
+  line:      85
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      85
+  col:       42
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_buffers
+  line:      86
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    4
+  line:      86
+  col:       40
+
+Token:
+  TokenKind: Number
+  lexeme:    32k
+  line:      86
+  col:       42
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      86
+  col:       45
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_busy_buffers_size
+  line:      87
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    64k
+  line:      87
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      87
+  col:       43
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_temp_file_write_size
+  line:      88
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    64k
+  line:      88
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      88
+  col:       43
+
+Token:
+  TokenKind: String
+  lexeme:    proxy_temp_path
+  line:      90
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    /var/nginx/proxy_temp
+  line:      90
+  col:       40
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      90
+  col:       61
+
+Token:
+  TokenKind: String
+  lexeme:    charset
+  line:      92
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    koi8-r
+  line:      92
+  col:       22
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      92
+  col:       28
+
+Token:
+  TokenKind: RBrace
+  lexeme:    
+  line:      93
+  col:       9
+
+Token:
+  TokenKind: String
+  lexeme:    error_page
+  line:      95
+  col:       9
+
+Token:
+  TokenKind: Number
+  lexeme:    404
+  line:      95
+  col:       21
+
+Token:
+  TokenKind: String
+  lexeme:    /404.html
+  line:      95
+  col:       26
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      95
+  col:       35
+
+Token:
+  TokenKind: Location
+  lexeme:    
+  line:      97
+  col:       9
+
+Token:
+  TokenKind: String
+  lexeme:    =
+  line:      97
+  col:       18
+
+Token:
+  TokenKind: String
+  lexeme:    /404.html
+  line:      97
+  col:       20
+
+Token:
+  TokenKind: LBrace
+  lexeme:    
+  line:      97
+  col:       30
+
+Token:
+  TokenKind: String
+  lexeme:    root
+  line:      98
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    /spool/www
+  line:      98
+  col:       19
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      98
+  col:       29
+
+Token:
+  TokenKind: RBrace
+  lexeme:    
+  line:      99
+  col:       9
+
+Token:
+  TokenKind: Location
+  lexeme:    
+  line:      101
+  col:       9
+
+Token:
+  TokenKind: String
+  lexeme:    /old_stuff/
+  line:      101
+  col:       18
+
+Token:
+  TokenKind: LBrace
+  lexeme:    
+  line:      101
+  col:       30
+
+Token:
+  TokenKind: String
+  lexeme:    rewrite
+  line:      102
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    ^/old_stuff/(.*)$
+  line:      102
+  col:       23
+
+Token:
+  TokenKind: String
+  lexeme:    /new_stuff/$1
+  line:      102
+  col:       42
+
+Token:
+  TokenKind: String
+  lexeme:    permanent
+  line:      102
+  col:       57
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      102
+  col:       66
+
+Token:
+  TokenKind: RBrace
+  lexeme:    
+  line:      103
+  col:       9
+
+Token:
+  TokenKind: Location
+  lexeme:    
+  line:      105
+  col:       9
+
+Token:
+  TokenKind: String
+  lexeme:    /download/
+  line:      105
+  col:       18
+
+Token:
+  TokenKind: LBrace
+  lexeme:    
+  line:      105
+  col:       29
+
+Token:
+  TokenKind: String
+  lexeme:    valid_referers
+  line:      107
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    none
+  line:      107
+  col:       29
+
+Token:
+  TokenKind: String
+  lexeme:    blocked
+  line:      107
+  col:       35
+
+Token:
+  TokenKind: String
+  lexeme:    server_names
+  line:      107
+  col:       44
+
+Token:
+  TokenKind: String
+  lexeme:    *.example.com
+  line:      107
+  col:       58
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      107
+  col:       71
+
+Token:
+  TokenKind: String
+  lexeme:    if
+  line:      109
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    ($invalid_referer)
+  line:      109
+  col:       16
+
+Token:
+  TokenKind: LBrace
+  lexeme:    
+  line:      109
+  col:       35
+
+Token:
+  TokenKind: String
+  lexeme:    return
+  line:      111
+  col:       17
+
+Token:
+  TokenKind: Number
+  lexeme:    403
+  line:      111
+  col:       26
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      111
+  col:       29
+
+Token:
+  TokenKind: RBrace
+  lexeme:    
+  line:      112
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    rewrite
+  line:      117
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    ^/(download/.*)/mp3/(.*)\..*$
+  line:      117
+  col:       21
+
+Token:
+  TokenKind: String
+  lexeme:    /$1/mp3/$2.mp3
+  line:      118
+  col:       21
+
+Token:
+  TokenKind: String
+  lexeme:    break
+  line:      118
+  col:       54
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      118
+  col:       59
+
+Token:
+  TokenKind: String
+  lexeme:    root
+  line:      120
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    /spool/www
+  line:      120
+  col:       26
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      120
+  col:       36
+
+Token:
+  TokenKind: String
+  lexeme:    access_log
+  line:      122
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    /var/log/nginx-download.access_log
+  line:      122
+  col:       26
+
+Token:
+  TokenKind: String
+  lexeme:    download
+  line:      122
+  col:       62
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      122
+  col:       70
+
+Token:
+  TokenKind: RBrace
+  lexeme:    
+  line:      123
+  col:       9
+
+Token:
+  TokenKind: Location
+  lexeme:    
+  line:      125
+  col:       9
+
+Token:
+  TokenKind: String
+  lexeme:    ~*
+  line:      125
+  col:       18
+
+Token:
+  TokenKind: String
+  lexeme:    \.(jpg|jpeg|gif)$
+  line:      125
+  col:       21
+
+Token:
+  TokenKind: LBrace
+  lexeme:    
+  line:      125
+  col:       39
+
+Token:
+  TokenKind: String
+  lexeme:    root
+  line:      126
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    /spool/www
+  line:      126
+  col:       26
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      126
+  col:       36
+
+Token:
+  TokenKind: String
+  lexeme:    access_log
+  line:      127
+  col:       13
+
+Token:
+  TokenKind: String
+  lexeme:    off
+  line:      127
+  col:       26
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      127
+  col:       29
+
+Token:
+  TokenKind: String
+  lexeme:    expires
+  line:      128
+  col:       13
+
+Token:
+  TokenKind: Number
+  lexeme:    30d
+  line:      128
+  col:       26
+
+Token:
+  TokenKind: Semicolon
+  lexeme:    
+  line:      128
+  col:       29
+
+Token:
+  TokenKind: RBrace
+  lexeme:    
+  line:      129
+  col:       9
+
+Token:
+  TokenKind: RBrace
+  lexeme:    
+  line:      130
+  col:       5
+
+Token:
+  TokenKind: RBrace
+  lexeme:    
+  line:      131
+  col:       1
+
+Token:
+  TokenKind: End
+  lexeme:    
+  line:      131
+  col:       2
+
