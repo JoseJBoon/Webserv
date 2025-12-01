@@ -295,12 +295,12 @@ int load_configs(int argc, char* argv[])
 {
   if (argc < 2)
   {
-    std::cerr << "Please provide path to config file. Valid input: ./webserv <example.conf>" << std::endl;
+    std::cerr << "Please provide path to config file. Valid input: ./webserv <config_file>" << std::endl;
     return (EXIT_FAILURE);
   }
   if (argc > 2)
   {
-    std::cerr << "Please provide exactly one paramater. Valid input: ./webser <example.conf>" << std::endl;
+    std::cerr << "Please provide exactly one paramater. Valid input: ./webserv <config_file>" << std::endl;
     return (EXIT_FAILURE);
   }
   try
