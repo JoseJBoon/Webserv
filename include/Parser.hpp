@@ -73,19 +73,19 @@ private:
   BlockDirective  parseBlockDirective(Identifier context);
   void            parseMainContext(void);
 
-  Configs   configs_;
-  Lexer&    lexer_;
-  Token     currentToken_;
-  bool      hasHttp_;
-  bool      hasEvents_;
+  Configs configs_;
+  Lexer&  lexer_;
+  Token   currentToken_;
+  bool    hasHttp_;
+  bool    hasEvents_;
 
   // printing
-  Identifier      kindToIdentifier(TokenKind kind);
-  std::string     makeSpaces(size_t level);
-  std::string     identifierToString(Identifier identifier);
-  void            printParams(const std::vector<std::string>& params, size_t level);
-  void            printDirective(const Directive& directive, size_t level);
-  void            printBlockDirective(const BlockDirective& blockDirective, size_t level);
+  Identifier  kindToIdentifier(TokenKind kind);
+  std::string makeSpaces(size_t level);
+  std::string identifierToString(Identifier identifier);
+  void        printParams(const std::vector<std::string>& params, size_t level);
+  void        printDirective(const Directive& directive, size_t level);
+  void        printBlockDirective(const BlockDirective& blockDirective, size_t level);
 };
 
 int load_configs(int argc, char* argv[]);

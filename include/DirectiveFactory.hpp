@@ -5,8 +5,7 @@
 /*
 ** Questions:
 ** 1. Which Dir structs do we need and which data members should they have?
-** 2. Should the factory be a static class? Or should we make an interface and
-**    inherit from that?
+** 2. Should we make an interface and DirectiveFactory inherits from that?
 */
 
 # include "Parser.hpp"
