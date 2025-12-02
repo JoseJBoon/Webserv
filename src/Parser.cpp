@@ -15,6 +15,7 @@ Parser::~Parser()
 }
 
 // public
+// parsing
 void  Parser::parse()
 {
   parseMainContext();
@@ -56,6 +57,7 @@ bool  Parser::isValidBlockDirective(Identifier context)
     case Identifier::Location:
       return (false);
   }
+  assert(false && "Invalid Identifier passed to isValidBlockDirective");
   __builtin_unreachable();
 }
 
@@ -139,6 +141,7 @@ std::string Parser::identifierToString(Identifier identifier)
     case Identifier::Location:
       return ("location");
   }
+  assert(false && "Invalid Identifier passed to identifierToString");
   __builtin_unreachable();
 }
 
@@ -271,6 +274,7 @@ void  Parser::parseMainContext()
   }
 }
 
+// printing
 void  Parser::printParams(const std::vector<std::string>& params, size_t level)
 {
   std::string spaces = makeSpaces(level);

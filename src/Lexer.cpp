@@ -301,6 +301,7 @@ std::string  Lexer::detLexeme(TokenKind kind)
     case TokenKind::End:
       return ("\0");
   }
+  assert(false && "Invalid TokenKind passed to detLexeme");
   __builtin_unreachable();
 }
 
