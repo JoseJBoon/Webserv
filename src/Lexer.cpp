@@ -320,36 +320,8 @@ void  Lexer::makeToken()
 
 void  Lexer::traverseLexeme(TokenKind kind, const std::string& lexeme)
 {
-  switch (kind)
+  if (kind != TokenKind::End)
   {
-    case TokenKind::LBrace:
-      advance();
-      break;
-    case TokenKind::RBrace:
-      advance();
-      break;
-    case TokenKind::Semicolon:
-      advance();
-      break;
-    case TokenKind::Http:
-      advance(std::strlen("http"));
-      break;
-    case TokenKind::Server:
-      advance(std::strlen("server"));
-      break;
-    case TokenKind::Location:
-      advance(std::strlen("location"));
-      break;
-    case TokenKind::Events:
-      advance(std::strlen("events"));
-      break;
-    case TokenKind::String:
-      advance(lexeme.length());
-      break;
-    case TokenKind::Number:
-      advance(lexeme.length());
-      break;
-    case TokenKind::End:
-      break;
+    advance(lexeme.length());
   }
 }
