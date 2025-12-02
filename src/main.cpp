@@ -14,7 +14,6 @@
 
 #include "Logger.hpp"
 #include "webserv.hpp"
-#include "Parser.hpp"
 
 int main(int argc, char* argv[])
 {

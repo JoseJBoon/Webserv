@@ -17,6 +17,7 @@
 
 extern std::atomic<bool> g_shutdown;
 
-void setupSignals(void);
+void  setupSignals(void);
+int   load_configs(int argc, char* argv[]);
 
 #endif  // WEBSERV_H_
