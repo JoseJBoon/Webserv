@@ -88,6 +88,7 @@ private:
   void        printBlockDirective(const BlockDirective& blockDirective, size_t level);
 };
 
+// non-member functions
 int load_configs(int argc, char* argv[]);
 
 #endif

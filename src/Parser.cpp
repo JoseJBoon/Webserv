@@ -311,6 +311,7 @@ void  Parser::printBlockDirective(const BlockDirective& blockDirective, size_t l
   }
 }
 
+// non-member functions
 int load_configs(int argc, char* argv[])
 {
   if (argc < 2)
