@@ -36,6 +36,10 @@ void  Parser::printDetailedAST()
   size_t  level = 0;
   std::cout << "\n########################\n##### CONFIGS TREE #####\n########################\n";
   std::cout << "\nCONFIGS:\n";
+  if (configs_.error == true)
+  {
+    std::cout << "ERROR!\n";
+  }
   for (auto dir : configs_.directives)
   {
     printDirective(dir, level + 1);
@@ -156,7 +160,7 @@ bool  Parser::expect(TokenKind expect, std::unordered_set<TokenKind> followSet)
   return (false);
 }
 
-void  Parser::unexpected(std::unordered_set<TokenKind> followSet)
+bool  Parser::unexpected(std::unordered_set<TokenKind> followSet)
 {
   std::string message;
   message.append(std::to_string(static_cast<int>(currentToken_.line)));
@@ -175,6 +179,7 @@ void  Parser::unexpected(std::unordered_set<TokenKind> followSet)
   }
   std::cerr << message << std::endl;
   panic_recovery(followSet);
+  return (true);
   //throw std::runtime_error(message);
   // to do: use logger?
 }
@@ -182,6 +187,10 @@ void  Parser::unexpected(std::unordered_set<TokenKind> followSet)
 void  Parser::panic_recovery(std::unordered_set<TokenKind> followSet)
 {
   while (followSet.find(currentToken_.kind) == followSet.end() && currentToken_.kind != TokenKind::End)
+  {
+    next();
+  }
+  if (currentToken_.kind != TokenKind::End)
   {
     next();
   }
@@ -211,15 +220,16 @@ Directive  Parser::parseDirective(Identifier context)
 
   directive.name = currentToken_.lexeme;
   directive.context = context;
-  expect(TokenKind::String, followSetDir_);
+  directive.error = false;
+  directive.error = !expect(TokenKind::String, followSetDir_);
   parseParams(directive);
-  expect(TokenKind::Semicolon, followSetDir_);
+  directive.error = !expect(TokenKind::Semicolon, followSetDir_);
   return (directive);
 }
 
 void  Parser::parseBlock(BlockDirective& blockDirective)
 {
-  expect(TokenKind::LBrace, followSetBlockDir_);
+  blockDirective.error = !expect(TokenKind::LBrace, followSetBlockDir_);
   while (!isEndBlock() && !isEndMain())
   {
     if (isDirective())
@@ -232,16 +242,17 @@ void  Parser::parseBlock(BlockDirective& blockDirective)
     }
     else
     {
-      unexpected(followSetBlockDir_);
+      blockDirective.error = unexpected(followSetBlockDir_);
     }
   }
-  expect(TokenKind::RBrace, followSetBlockDir_);
+  blockDirective.error = !expect(TokenKind::RBrace, followSetBlockDir_);
 }
 
 BlockDirective Parser::parseBlockDirective(Identifier context)
 {
   BlockDirective  blockDirective;
 
+  blockDirective.error = false;
   blockDirective.name = kindToIdentifier(currentToken_.kind);
   blockDirective.context = context;
   next();
@@ -253,6 +264,7 @@ BlockDirective Parser::parseBlockDirective(Identifier context)
 void  Parser::parseMainContext()
 {
   configs_.name = Identifier::Main;
+  configs_.error = false;
   while (!isEndMain())
   {
     if (isBlockDirective())
@@ -265,7 +277,7 @@ void  Parser::parseMainContext()
     }
     else
     {
-      unexpected(followSetMain_);
+      configs_.error = unexpected(followSetMain_);
     }
   }
 }
@@ -284,8 +296,12 @@ void  Parser::printParams(const std::vector<std::string>& params, size_t level)
 void  Parser::printDirective(const Directive& directive, size_t level)
 {
   std::string spaces = makeSpaces(level);
-  std::cout << "\n" << spaces << "DIRECTIVE:\n"
-    << spaces << "Name: " << directive.name << "\n"
+  std::cout << "\n" << spaces << "DIRECTIVE:\n";
+  if (directive.error == true)
+  {
+    std::cout << spaces << "ERROR!\n";
+  }
+  std::cout << spaces << "Name: " << directive.name << "\n"
     << spaces << "Context: " << identifierToString(directive.context) << "\n";
   printParams(directive.params, level + 1);
 }
@@ -293,8 +309,12 @@ void  Parser::printDirective(const Directive& directive, size_t level)
 void  Parser::printBlockDirective(const BlockDirective& blockDirective, size_t level)
 {
   std::string spaces = makeSpaces(level);
-  std::cout << "\n" << spaces << "BLOCKDIRECTIVE:\n"
-    << spaces << "Name: " << identifierToString(blockDirective.name) << "\n"
+  std::cout << "\n" << spaces << "BLOCKDIRECTIVE:\n";
+  if (blockDirective.error == true)
+  {
+    std::cout << spaces << "ERROR!\n";
+  }
+  std::cout << spaces << "Name: " << identifierToString(blockDirective.name) << "\n"
     << spaces << "Context: " << identifierToString(blockDirective.context) << "\n";
   printParams(blockDirective.params, level + 1);
   for (auto dir : blockDirective.directives)

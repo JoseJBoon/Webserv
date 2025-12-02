@@ -34,6 +34,7 @@ struct  Directive
   std::string               name;
   Identifier                context;
   std::vector<std::string>  params;
+  bool                      error;
 };
 
 struct  BlockDirective
@@ -43,6 +44,7 @@ struct  BlockDirective
   std::vector<std::string>     params;
   std::vector<Directive>       directives;
   std::vector<BlockDirective>  nestedBlocks;
+  bool                         error;
 };
 
 class Parser
@@ -70,7 +72,7 @@ private:
   void            next(void);
   bool            accept(TokenKind accept);
   bool            expect(TokenKind expect, std::unordered_set<TokenKind> followSet);
-  void            unexpected(std::unordered_set<TokenKind> followSet);
+  bool            unexpected(std::unordered_set<TokenKind> followSet);
   void            panic_recovery(std::unordered_set<TokenKind> followSet);
   void            parseParams(Directive& directive);
   void            parseParams(BlockDirective& blockDirective);
@@ -79,9 +81,9 @@ private:
   BlockDirective  parseBlockDirective(Identifier context);
   void            parseMainContext(void);
 
-  BlockDirective  configs_;
-  Lexer&          lexer_;
-  Token           currentToken_;
+  BlockDirective                configs_;
+  Lexer&                        lexer_;
+  Token                         currentToken_;
   std::unordered_set<TokenKind> followSetMain_{TokenKind::String, TokenKind::Events, TokenKind::Http, TokenKind::Server, TokenKind::Location};
   std::unordered_set<TokenKind> followSetDir_{TokenKind::Semicolon};
   std::unordered_set<TokenKind> followSetBlockDir_{TokenKind::RBrace};
