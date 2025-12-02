@@ -1,3 +1,15 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                         ::::::::           */
+/*   DirectiveFactory.hpp                                :+:    :+:           */
+/*                                                      +:+                   */
+/*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
+/*                                                    +#+                     */
+/*   Created: 2025/12/02 10:33:59 by jstuhrin       #+#    #+#                */
+/*   Updated: 2025/12/02 10:34:56 by jstuhrin       ########   odam.nl        */
+/*                                                                            */
+/* ************************************************************************** */
+
 
 #ifndef DIRECTIVEFACTORY_HPP
 # define DIRECTIVEFACTORY_HPP
