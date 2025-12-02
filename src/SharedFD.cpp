@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 17:20:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/25 11:17:34 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/02 18:11:04 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -69,7 +69,7 @@ SharedFD SharedFD::Dup(const SharedFD& oldfd)
 SharedFD SharedFD::Dup2(const SharedFD& oldfd, int newfd)
 {
   if (newfd < 0)
-    throw FileDescriptorException("dup2", "newfd cannot be less than zero to dup2");
+    throw FileDescriptorException("dup2", "newfd cannot be less than zero");
   else if (static_cast<std::size_t>(newfd) < shared_count_fds.size() && shared_count_fds[newfd] > 0)
     throw FileDescriptorException("dup2", "newfd cannot be referenced by more than 1 SharedFD");
   int fd = dup2(oldfd.GetFD(), newfd);
@@ -80,6 +80,8 @@ SharedFD SharedFD::Dup2(const SharedFD& oldfd, int newfd)
 
 void SharedFD::Dup2(const SharedFD& oldfd, SharedFD& newfd)
 {
+  if (newfd.GetFD() == -1)
+    throw FileDescriptorException("dup2", "newfd is not initialized");
   if (newfd.SharedCount() > 1)
     throw FileDescriptorException("dup2", "newfd cannot be referenced by more than 1 SharedFD");
   int replacefd = newfd.GetFD();
@@ -99,7 +101,8 @@ SharedFD::SharedFD(int fd)
 SharedFD::SharedFD(const SharedFD& other)
 {
   fd_ = other.fd_;
-  ++shared_count_fds[fd_];
+  if (fd_ != -1)
+    ++shared_count_fds[fd_];
 }
 
 SharedFD& SharedFD::operator=(const SharedFD& rhs)
@@ -109,7 +112,8 @@ SharedFD& SharedFD::operator=(const SharedFD& rhs)
 
   Close();
   fd_ = rhs.fd_;
-  ++shared_count_fds[fd_];
+  if (fd_ != -1)
+    ++shared_count_fds[fd_];
   return (*this);
 }
 
@@ -147,6 +151,8 @@ void SharedFD::Close(void)
 
 int SharedFD::SharedCount(void) const
 {
+  if (fd_ < 0 || shared_count_fds.size() < static_cast<std::size_t>(fd_))
+    return (0);
   return (shared_count_fds[fd_]);
 }
 

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 13:59:33 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/24 18:39:40 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/02 16:16:07 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -52,6 +52,13 @@ class SharedFD
     void Swap(SharedFD& other);
     void Reset(void);
     explicit operator int() const;
+
+#ifdef UNIT_TEST
+    static std::vector<int>& GetSharedCountVector(void)
+    {
+      return (shared_count_fds);
+    }
+#endif
 };
 
 #endif  // SHARED_FD_H_
