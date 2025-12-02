@@ -69,7 +69,12 @@ namespace
 }
 
 // constructor, destructor
-Lexer::Lexer() : line_(1), col_(1), posBuffer_(0), idxCurrentToken_(0)
+Lexer::Lexer(const std::string& buffer)
+  : buffer_(buffer)
+  , line_(1)
+  , col_(1)
+  , posBuffer_(0)
+  , idxCurrentToken_(0)
 {
 
 }
@@ -80,9 +85,8 @@ Lexer::~Lexer()
 }
 
 // public
-void  Lexer::lex(const std::string& filename)
+void  Lexer::lex()
 {
-  readFile(filename);
   while (!isNullTerminator(buffer_[posBuffer_]))
   {
     skipWhitespaceAndComments();
@@ -94,10 +98,12 @@ void  Lexer::lex(const std::string& filename)
 
 void  Lexer::printTokenList()
 {
+  std::cout << "\n#####################\n##### TOKENLIST #####\n#####################\n\n";
   for (auto token : tokenList_)
   {
     printToken(token);
   }
+  std::cout << "#########################\n##### END TOKENLIST #####\n#########################\n\n";
 }
 
 void  Lexer::printToken(const Token& token)
@@ -157,22 +163,6 @@ Token&  Lexer::current()
 }
 
 // private
-void  Lexer::readFile(const std::string& filename)
-{
-  std::ifstream file(filename);
-  if (!file)
-  {
-    throw std::runtime_error("Error: cannot open file: " + filename);
-  }
-  std::ostringstream buffer;
-  buffer << file.rdbuf();
-  buffer_ = buffer.str();
-  if (buffer_.empty())
-  {
-    throw std::runtime_error("Error: config file empty");
-  }
-}
-
 void  Lexer::advance(size_t steps)
 {
   for (size_t i = 0; i < steps; ++i)

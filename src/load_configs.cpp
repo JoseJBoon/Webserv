@@ -15,6 +15,23 @@
 #include "Parser.hpp"
 #include "Lexer.hpp"
 
+static std::string  readFile(const std::string& filename)
+{
+  std::ifstream file(filename);
+  if (!file)
+  {
+    throw std::runtime_error("Error: cannot open file: " + filename);
+  }
+  std::ostringstream  stream;
+  stream << file.rdbuf();
+  std::string buffer = stream.str();
+  if (buffer.empty())
+  {
+    throw std::runtime_error("Error: config file empty");
+  }
+  return (buffer);
+}
+
 int load_configs(int argc, char* argv[])
 {
   if (argc < 2)
@@ -29,12 +46,12 @@ int load_configs(int argc, char* argv[])
   }
   try
   {
-    Lexer lexer;
-    lexer.lex(argv[1]);
+    Lexer lexer(readFile(argv[1]));
+    lexer.lex();
     lexer.printTokenList();
-    //Parser parser(lexer);
-    //parser.parse();
-    //parser.printDetailedAST();
+    Parser parser(lexer);
+    parser.parse();
+    parser.printDetailedAST();
   }
   catch (const std::runtime_error& e)
   {

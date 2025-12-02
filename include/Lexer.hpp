@@ -48,14 +48,14 @@ struct Token
 class Lexer
 {
   public:
-    Lexer(void);
+    Lexer(const std::string& buffer);
     Lexer(const Lexer& other) = delete;
     Lexer(Lexer&& other) noexcept = delete;
     Lexer& operator=(const Lexer& other) = delete;
     Lexer& operator=(Lexer&& other) noexcept = delete;
     ~Lexer(void);
 
-    void    lex(const std::string& filename);
+    void    lex(void);
     void    printTokenList(void);
     void    printToken(const Token& token);
     void    printTokenKind(TokenKind kind);
@@ -63,7 +63,6 @@ class Lexer
     Token&  current(void);
 
   private:
-    void        readFile(const std::string& filename);
     void        advance(size_t steps = 1);
     void        skipWhitespaceAndComments(void);
     bool        isHttp(void);

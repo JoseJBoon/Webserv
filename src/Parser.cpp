@@ -36,7 +36,7 @@ void  Parser::parse()
 void  Parser::printDetailedAST()
 {
   size_t  level = 0;
-  std::cout << "CONIFGS:\n";
+  std::cout << "\n########################\n##### CONFIGS TREE #####\n########################\n";
   for (auto dir : configs_.directives)
   {
     printDirective(dir, level + 1);
@@ -45,6 +45,7 @@ void  Parser::printDetailedAST()
   {
     printBlockDirective(blockDir, level + 1);
   }
+  std::cout << "\n############################\n##### END CONFIGS TREE #####\n############################\n\n";
 }
 
 // private
