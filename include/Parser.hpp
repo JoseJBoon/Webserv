@@ -17,8 +17,8 @@
 # include "Lexer.hpp"
 
 # include <vector>
+# include <unordered_set>
 # include <cassert>
-
 
 enum class  Identifier
 {
@@ -61,17 +61,17 @@ public:
 private:
   // parsing
   bool            isEndMain(void);
-  bool            isValidBlockDirective(Identifier context);
+  bool            isBlockDirective(void);
   bool            isStartBlock(void);
   bool            isEndBlock(void);
   bool            isDirective(void);
   bool            isEndDirective(void);
   bool            isParam(void);
-  void            registerHttpEvents(void);
   void            next(void);
   bool            accept(TokenKind accept);
-  bool            expect(TokenKind expect);
-  void            unexpected(void);
+  bool            expect(TokenKind expect, std::unordered_set<TokenKind> followSet);
+  void            unexpected(std::unordered_set<TokenKind> followSet);
+  void            panic_recovery(std::unordered_set<TokenKind> followSet);
   void            parseParams(Directive& directive);
   void            parseParams(BlockDirective& blockDirective);
   Directive       parseDirective(Identifier context);
@@ -82,8 +82,9 @@ private:
   BlockDirective  configs_;
   Lexer&          lexer_;
   Token           currentToken_;
-  bool            hasHttp_;
-  bool            hasEvents_;
+  std::unordered_set<TokenKind> followSetMain_{TokenKind::String, TokenKind::Events, TokenKind::Http, TokenKind::Server, TokenKind::Location};
+  std::unordered_set<TokenKind> followSetDir_{TokenKind::Semicolon};
+  std::unordered_set<TokenKind> followSetBlockDir_{TokenKind::RBrace};
 
   // printing
   Identifier  kindToIdentifier(TokenKind kind);

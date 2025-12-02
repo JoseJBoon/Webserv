@@ -15,8 +15,6 @@
 
 Parser::Parser(Lexer& lexer)
   : lexer_(lexer)
-  , hasHttp_(false)
-  , hasEvents_(false)
 {
   currentToken_ = lexer_.current();
 }
@@ -55,24 +53,10 @@ bool  Parser::isEndMain()
   return (currentToken_.kind == TokenKind::End);
 }
 
-bool  Parser::isValidBlockDirective(Identifier context)
+bool  Parser::isBlockDirective()
 {
-  switch (context)
-  {
-    case Identifier::Main:
-      return ((currentToken_.kind == TokenKind::Events && hasEvents_ == false)
-        || (currentToken_.kind == TokenKind::Http && hasHttp_ == false));
-    case Identifier::Events:
-      return (false);
-    case Identifier::Http:
-      return (currentToken_.kind == TokenKind::Server);
-    case Identifier::Server:
-      return (currentToken_.kind == TokenKind::Location);
-    case Identifier::Location:
-      return (false);
-  }
-  assert(false && "Invalid Identifier passed to isValidBlockDirective");
-  __builtin_unreachable();
+  return (currentToken_.kind == TokenKind::Events || currentToken_.kind == TokenKind::Http
+    || currentToken_.kind == TokenKind:: Server || currentToken_.kind == TokenKind::Location);
 }
 
 bool  Parser::isStartBlock()
@@ -98,18 +82,6 @@ bool  Parser::isEndDirective()
 bool  Parser::isParam()
 {
   return (currentToken_.kind == TokenKind::String || currentToken_.kind == TokenKind::Number);
-}
-
-void  Parser::registerHttpEvents()
-{
-  if (currentToken_.kind == TokenKind::Http)
-  {
-    hasHttp_ = true;
-  }
-  else if (currentToken_.kind == TokenKind::Events)
-  {
-    hasEvents_ = true;
-  }
 }
 
 Identifier  Parser::kindToIdentifier(TokenKind kind)
@@ -174,17 +146,17 @@ bool  Parser::accept(TokenKind accept)
   return (false);
 }
 
-bool  Parser::expect(TokenKind expect)
+bool  Parser::expect(TokenKind expect, std::unordered_set<TokenKind> followSet)
 {
   if (accept(expect))
   {
     return (true);
   }
-  unexpected();
+  unexpected(followSet);
   return (false);
 }
 
-void  Parser::unexpected()
+void  Parser::unexpected(std::unordered_set<TokenKind> followSet)
 {
   std::string message;
   message.append(std::to_string(static_cast<int>(currentToken_.line)));
@@ -201,8 +173,18 @@ void  Parser::unexpected()
     message.append(currentToken_.lexeme);
     message.append("`");
   }
-  throw std::runtime_error(message);
+  std::cerr << message << std::endl;
+  panic_recovery(followSet);
+  //throw std::runtime_error(message);
   // to do: use logger?
+}
+
+void  Parser::panic_recovery(std::unordered_set<TokenKind> followSet)
+{
+  while (followSet.find(currentToken_.kind) == followSet.end() && currentToken_.kind != TokenKind::End)
+  {
+    next();
+  }
 }
 
 void  Parser::parseParams(Directive& directive)
@@ -229,31 +211,31 @@ Directive  Parser::parseDirective(Identifier context)
 
   directive.name = currentToken_.lexeme;
   directive.context = context;
-  expect(TokenKind::String);
+  expect(TokenKind::String, followSetDir_);
   parseParams(directive);
-  expect(TokenKind::Semicolon);
+  expect(TokenKind::Semicolon, followSetDir_);
   return (directive);
 }
 
 void  Parser::parseBlock(BlockDirective& blockDirective)
 {
-  expect(TokenKind::LBrace);
+  expect(TokenKind::LBrace, followSetBlockDir_);
   while (!isEndBlock() && !isEndMain())
   {
     if (isDirective())
     {
       blockDirective.directives.push_back(parseDirective(blockDirective.name));
     }
-    else if (isValidBlockDirective(blockDirective.name))
+    else if (isBlockDirective())
     {
       blockDirective.nestedBlocks.push_back(parseBlockDirective(blockDirective.name));
     }
     else
     {
-      unexpected();
+      unexpected(followSetBlockDir_);
     }
   }
-  expect(TokenKind::RBrace);
+  expect(TokenKind::RBrace, followSetBlockDir_);
 }
 
 BlockDirective Parser::parseBlockDirective(Identifier context)
@@ -273,9 +255,8 @@ void  Parser::parseMainContext()
   configs_.name = Identifier::Main;
   while (!isEndMain())
   {
-    if (isValidBlockDirective(Identifier::Main))
+    if (isBlockDirective())
     {
-      registerHttpEvents();
       configs_.nestedBlocks.push_back(parseBlockDirective(Identifier::Main));
     }
     else if (isDirective())
@@ -284,7 +265,7 @@ void  Parser::parseMainContext()
     }
     else
     {
-      unexpected();
+      unexpected(followSetMain_);
     }
   }
 }
