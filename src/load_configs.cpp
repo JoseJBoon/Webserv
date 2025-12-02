@@ -3,7 +3,7 @@
 /*                                                         ::::::::           */
 /*   load_configs.cpp                                    :+:    :+:           */
 /*                                                      +:+                   */
-/*   By: jstuhrin <marvin@42.fr>                       +#+                    */
+/*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
 /*                                                    +#+                     */
 /*   Created: 2025/12/02 10:47:44 by jstuhrin       #+#    #+#                */
 /*   Updated: 2025/12/02 10:47:48 by jstuhrin       ########   odam.nl        */
@@ -31,9 +31,9 @@ int load_configs(int argc, char* argv[])
   {
     Lexer lexer;
     lexer.lex(argv[1]);
-    //lexer.printTokenList();
-    Parser parser(lexer);
-    parser.parse();
+    lexer.printTokenList();
+    //Parser parser(lexer);
+    //parser.parse();
     //parser.printDetailedAST();
   }
   catch (const std::runtime_error& e)
