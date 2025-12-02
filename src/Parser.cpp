@@ -29,7 +29,7 @@ void  Parser::printDetailedAST()
   {
     printDirective(dir, level + 1);
   }
-  for (auto blockDir : configs_.blocks)
+  for (auto blockDir : configs_.nestedBlocks)
   {
     printBlockDirective(blockDir, level + 1);
   }
@@ -86,7 +86,7 @@ bool  Parser::isParam()
   return (currentToken_.kind == TokenKind::String || currentToken_.kind == TokenKind::Number);
 }
 
-void  Parser::updateHasHttpHasEvents()
+void  Parser::registerHttpEvents()
 {
   if (currentToken_.kind == TokenKind::Http)
   {
@@ -256,12 +256,13 @@ BlockDirective Parser::parseBlockDirective(Identifier context)
 
 void  Parser::parseMainContext()
 {
+  configs_.name = Identifier::Main;
   while (!isEndMain())
   {
     if (isValidBlockDirective(Identifier::Main))
     {
-      updateHasHttpHasEvents();
-      configs_.blocks.push_back(parseBlockDirective(Identifier::Main));
+      registerHttpEvents();
+      configs_.nestedBlocks.push_back(parseBlockDirective(Identifier::Main));
     }
     else if (isDirective())
     {

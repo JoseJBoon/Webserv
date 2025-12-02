@@ -33,12 +33,6 @@ struct  BlockDirective
   std::vector<BlockDirective>  nestedBlocks;
 };
 
-struct  Configs
-{
-  std::vector<Directive>       directives;
-  std::vector<BlockDirective>  blocks;
-}; 
-
 class Parser
 {
 public:
@@ -61,7 +55,7 @@ private:
   bool            isDirective(void);
   bool            isEndDirective(void);
   bool            isParam(void);
-  void            updateHasHttpHasEvents(void);
+  void            registerHttpEvents(void);
   void            next(void);
   bool            accept(TokenKind accept);
   bool            expect(TokenKind expect);
@@ -73,11 +67,11 @@ private:
   BlockDirective  parseBlockDirective(Identifier context);
   void            parseMainContext(void);
 
-  Configs configs_;
-  Lexer&  lexer_;
-  Token   currentToken_;
-  bool    hasHttp_;
-  bool    hasEvents_;
+  BlockDirective  configs_;
+  Lexer&          lexer_;
+  Token           currentToken_;
+  bool            hasHttp_;
+  bool            hasEvents_;
 
   // printing
   Identifier  kindToIdentifier(TokenKind kind);
