@@ -1,0 +1,122 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   HttpUtils.cpp                                      :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/02 15:37:56 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/02 15:37:56 by bewong           ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "HttpUtils.hpp"
+#include <ctime>
+#include <iomanip>
+#include <sstream>
+#include <fstream>
+#include <sys/stat.h>
+#include <chrono>
+
+//  A-Z, a-z, 0-9 and - _ . ~ do not need encoding
+// eg input "hello world?test=1&value=2" -> output "hello%20world%3Ftest%3D1%26value%3D2"
+std::string httpURLEncode(const std::string& str)
+{
+	std::ostringstream oss;
+
+	for (unsigned char c : str)
+	{
+		if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~')
+			oss << c;
+		else
+			oss << '%' << std::uppercase << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(c);
+	}
+	return oss.str();
+}
+
+std::string httpURLDecode(const std::string& str)
+{
+	std::string result;
+	
+	for (int i = 0; i < str.size(); i++)
+	{
+		if (str[i] == '%' && i + 2 < str.size())
+		{
+			int value;
+			std::istringstream(str.substr(i + 1, 2)) >> std::hex >> value;
+			result += static_cast<char> value;
+			i += 2; // next 2 hex digits
+		}
+		else if (str[i] == '+') // convert + to space
+			result += ' ';
+		else
+			result += str[i];
+	}
+	return result;
+}
+
+// if no . in the path, return default MIME type application/octet-stream
+std::string getMimeType(const std::string& path)
+{
+	static const std::unordered_map<std::string, std::string> mimeTypes = 
+	{
+		// decide what we handle, remove some of them
+		{"html", "text/html"},
+        {"htm", "text/html"},
+        {"css", "text/css"},
+        {"js", "application/javascript"},
+        {"json", "application/json"},
+        {"png", "image/png"},
+        {"jpg", "image/jpeg"},
+        {"jpeg", "image/jpeg"},
+        {"gif", "image/gif"},
+        {"ico", "image/x-icon"},
+        {"svg", "image/svg+xml"},
+        {"pdf", "application/pdf"},
+        {"txt", "text/plain"},
+        {"xml", "application/xml"}
+	};
+
+	constexpr const char* DEFAULT_MIME = "application/octet-stream";
+	size_t dot = path.find_last_of('.');
+	if (dot == std::string::npos)
+		return DEFAULT_MIME;
+	std::string ext = path.substr(dot + 1);
+	std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c){ return std::tolower(c); });
+	auto it = mimeTypes.find(ext);
+	return ((it != mimeTypes.end()) ? it->second : DEFAULT_MIME);
+}
+
+// RFC 7231 Section 7.1.1.1 Date, Last-Modified, Expires eg Sun, 06 Nov 1994 08:49:37 GMT
+std::string httpGetDate(void)
+{
+	using sclock = std::chrono::system_clock;
+	auto now = sclock::now();
+	std::time_t t = sclock::to_time_t(now);
+
+	std::tm tm{};
+	gmtime_r(&t, &tm);
+
+	char buf[64];
+	if (strftime(buf, sizeof(buf), "%a, %d %b %Y %H:%M:%S GMT", &tm) > 0)
+		return std::string(buf);
+	return Logger::Log(LogLevel::ERROR, "strftime exceeded the maximum size of `buf`!");
+}
+
+//MakeChunk("Hello") → "5\r\nHello\r\n"
+std::string MakeChunk(const std::string& data)
+{
+    std::ostringstream oss;
+    oss << std::hex << data.size() << "\r\n" << data << "\r\n";
+    return oss.str();
+}
+
+// MakeLastChunk creates the final chunk in a chunked transfer.
+// Returns "0\r\n\r\n":
+// - "0" for zero-length chunk (no more data)
+// - "\r\n" end of chunk size
+// - "\r\n" end of final chunk (empty trailer)
+std::string MakeLastChunk(void)
+{
+    return "0\r\n\r\n";
+}
