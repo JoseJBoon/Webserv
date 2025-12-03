@@ -38,7 +38,7 @@ void  Parser::printDetailedAST()
   std::cout << "\nCONFIGS:\n";
   if (configs_.error == true)
   {
-    std::cout << "ERROR!\n";
+    std::cout << red_ << "ERROR in context main\n" << reset_;
   }
   for (auto dir : configs_.directives)
   {
@@ -52,7 +52,7 @@ void  Parser::printDetailedAST()
 }
 
 // private
-bool  Parser::isEndMain()
+bool  Parser::isEnd()
 {
   return (currentToken_.kind == TokenKind::End);
 }
@@ -106,35 +106,6 @@ Identifier  Parser::kindToIdentifier(TokenKind kind)
   }
 }
 
-std::string Parser::makeSpaces(size_t level)
-{
-  std::string spaces;
-  for (size_t i = 0; i < level; ++i)
-  {
-    spaces.append("    ");
-  }
-  return (spaces);
-}
-
-std::string Parser::identifierToString(Identifier identifier)
-{
-  switch (identifier)
-  {
-    case Identifier::Main:
-      return ("main context");
-    case Identifier::Events:
-      return ("events");
-    case Identifier::Http:
-      return ("http");
-    case Identifier::Server:
-      return ("server");
-    case Identifier::Location:
-      return ("location");
-  }
-  assert(false && "Invalid Identifier passed to identifierToString");
-  __builtin_unreachable();
-}
-
 void  Parser::next()
 {
   currentToken_ = lexer_.next();
@@ -150,67 +121,92 @@ bool  Parser::accept(TokenKind accept)
   return (false);
 }
 
-bool  Parser::expect(TokenKind expect, std::unordered_set<TokenKind> followSet)
+bool  Parser::expect(TokenKind expect, SyntacticContext context)
 {
   if (accept(expect))
   {
     return (true);
   }
-  unexpected(followSet);
+  std::string expected_message;
+  expected_message.append(" expected: ");
+  if (expect == TokenKind::LBrace)
+  {
+    expected_message.append("`{`");
+  }
+  else if (expect == TokenKind::RBrace)
+  {
+    expected_message.append("`}`");
+  }
+  else if (expect == TokenKind::Semicolon)
+  {
+    expected_message.append("`;`");
+  }
+  unexpected(context, expected_message);
   return (false);
 }
 
-bool  Parser::unexpected(std::unordered_set<TokenKind> followSet)
+void  Parser::printError(std::string_view expectedMessage)
 {
   std::string message;
   message.append(std::to_string(static_cast<int>(currentToken_.line)));
   message.append(":");
   message.append(std::to_string(static_cast<int>(currentToken_.col)));
-  message.append(": error: unexpected token: ");
+  message.append(": " + red_ + "error:" + reset_ + " unexpected token: ");
   if (currentToken_.kind == TokenKind::End)
   {
-    message.append("EOF");
+    message.append(red_ + "EOF" + reset_);
   }
   else
   {
-    message.append("`");
+    message.append("`" + red_);
     message.append(currentToken_.lexeme);
-    message.append("`");
+    message.append(reset_ + "`");
   }
+  message.append(expectedMessage);
   std::cerr << message << std::endl;
-  panic_recovery(followSet);
+}
+
+bool  Parser::unexpected(SyntacticContext context, std::string_view expectedMessage)
+{
+  printError(expectedMessage);
+  panicRecovery(context);
   return (true);
-  //throw std::runtime_error(message);
-  // to do: use logger?
 }
 
-void  Parser::panic_recovery(std::unordered_set<TokenKind> followSet)
+void  Parser::panicRecoveryBlock()
 {
-  while (followSet.find(currentToken_.kind) == followSet.end() && currentToken_.kind != TokenKind::End)
+  int count = 1;
+  while (!isEnd() && count > 0)
   {
     next();
-  }
-  if (currentToken_.kind != TokenKind::End)
-  {
-    next();
-  }
-}
-
-void  Parser::parseParams(Directive& directive)
-{
-  while (isParam() && !isEndMain())
-  {
-    directive.params.push_back(currentToken_.lexeme);
-    next();
+    if (isStartBlock())
+    {
+      ++count;
+    }
+    else if (isEndBlock())
+    {
+      --count;
+    }
   }
 }
 
-void  Parser::parseParams(BlockDirective& blockDirective)
+void  Parser::panicRecovery(SyntacticContext context)
 {
-  while (isParam() && !isEndMain())
+  switch (context)
   {
-    blockDirective.params.push_back(currentToken_.lexeme);
-    next();
+    case SyntacticContext::Main:
+      next();
+      break;
+    case SyntacticContext::Directive:
+      next();
+      break;
+    case SyntacticContext::Block:
+      panicRecoveryBlock();
+      next();
+      break;
+    case SyntacticContext::BlockParams:
+      next();
+      break;
   }
 }
 
@@ -221,16 +217,27 @@ Directive  Parser::parseDirective(Identifier context)
   directive.name = currentToken_.lexeme;
   directive.context = context;
   directive.error = false;
-  directive.error = !expect(TokenKind::String, followSetDir_);
-  parseParams(directive);
-  directive.error = !expect(TokenKind::Semicolon, followSetDir_);
+  next();
+  while (!isEndDirective() && !isEnd())
+  {
+    if (!isParam())
+    {
+      directive.error = unexpected(SyntacticContext::Directive, " expected: <Parameter>");
+    }
+    else
+    {
+      directive.params.push_back(currentToken_.lexeme);
+      next();
+    }
+  }
+  directive.error = !expect(TokenKind::Semicolon, SyntacticContext::Directive) || directive.error;
   return (directive);
 }
 
 void  Parser::parseBlock(BlockDirective& blockDirective)
 {
-  blockDirective.error = !expect(TokenKind::LBrace, followSetBlockDir_);
-  while (!isEndBlock() && !isEndMain())
+  blockDirective.error = !expect(TokenKind::LBrace, SyntacticContext::Block) || blockDirective.error;
+  while (!isEndBlock() && !isEnd())
   {
     if (isDirective())
     {
@@ -242,10 +249,10 @@ void  Parser::parseBlock(BlockDirective& blockDirective)
     }
     else
     {
-      blockDirective.error = unexpected(followSetBlockDir_);
+      blockDirective.error = unexpected(SyntacticContext::Block, " expected: <Directive> or <BlockDirective>");
     }
   }
-  blockDirective.error = !expect(TokenKind::RBrace, followSetBlockDir_);
+  blockDirective.error = !expect(TokenKind::RBrace, SyntacticContext::Block) || blockDirective.error;
 }
 
 BlockDirective Parser::parseBlockDirective(Identifier context)
@@ -256,7 +263,18 @@ BlockDirective Parser::parseBlockDirective(Identifier context)
   blockDirective.name = kindToIdentifier(currentToken_.kind);
   blockDirective.context = context;
   next();
-  parseParams(blockDirective);
+  while (!isStartBlock() && !isEnd())
+  {
+    if (!isParam())
+    {
+      blockDirective.error = unexpected(SyntacticContext::BlockParams, " expected: <Parameter>");
+    }
+    else
+    {
+      blockDirective.params.push_back(currentToken_.lexeme);
+      next();
+    }
+  }
   parseBlock(blockDirective);
   return (blockDirective);
 }
@@ -265,7 +283,7 @@ void  Parser::parseMainContext()
 {
   configs_.name = Identifier::Main;
   configs_.error = false;
-  while (!isEndMain())
+  while (!isEnd())
   {
     if (isBlockDirective())
     {
@@ -277,45 +295,78 @@ void  Parser::parseMainContext()
     }
     else
     {
-      configs_.error = unexpected(followSetMain_);
+      configs_.error = unexpected(SyntacticContext::Main, " expected: <Directive> or <BlockDirective>");
     }
   }
 }
 
 // printing
+std::string Parser::makeSpaces(size_t level)
+{
+  std::string spaces;
+  for (size_t i = 0; i < level; ++i)
+  {
+    spaces.append("    ");
+  }
+  return (spaces);
+}
+
+std::string Parser::identifierToString(Identifier identifier)
+{
+  switch (identifier)
+  {
+    case Identifier::Main:
+      return ("main");
+    case Identifier::Directive:
+      return ("directive");
+    case Identifier::Events:
+      return ("events");
+    case Identifier::Http:
+      return ("http");
+    case Identifier::Server:
+      return ("server");
+    case Identifier::Location:
+      return ("location");
+  }
+  assert(false && "Invalid Identifier passed to identifierToString");
+  __builtin_unreachable();
+}
+
 void  Parser::printParams(const std::vector<std::string>& params, size_t level)
 {
   std::string spaces = makeSpaces(level);
-  std::cout << spaces << "PARAMS:\n";
   for (auto param : params)
   {
-    std::cout << spaces << param << "\n";
+    std::cout << spaces << "PARAM:   " << param << "\n";
   }
 }
 
 void  Parser::printDirective(const Directive& directive, size_t level)
 {
   std::string spaces = makeSpaces(level);
-  std::cout << "\n" << spaces << "DIRECTIVE:\n";
   if (directive.error == true)
   {
-    std::cout << spaces << "ERROR!\n";
+    std::cout << "\n" << spaces << red_ << "ERROR >>>" << reset_;
   }
-  std::cout << spaces << "Name: " << directive.name << "\n"
-    << spaces << "Context: " << identifierToString(directive.context) << "\n";
+  std::cout << "\n" << spaces << "DIRECTIVE:" << "   Name: " << directive.name
+    << "   Context: " << identifierToString(directive.context) << "\n";
   printParams(directive.params, level + 1);
+  if (directive.error == true)
+  {
+    std::cout << spaces << red_ << "<<< ERROR\n" << reset_;
+  }
 }
 
 void  Parser::printBlockDirective(const BlockDirective& blockDirective, size_t level)
 {
   std::string spaces = makeSpaces(level);
-  std::cout << "\n" << spaces << "BLOCKDIRECTIVE:\n";
   if (blockDirective.error == true)
   {
-    std::cout << spaces << "ERROR!\n";
+    std::cout << "\n" << spaces << red_ << "ERROR in " << identifierToString(blockDirective.name) << " >>>" << reset_;
   }
-  std::cout << spaces << "Name: " << identifierToString(blockDirective.name) << "\n"
-    << spaces << "Context: " << identifierToString(blockDirective.context) << "\n";
+  std::cout << "\n" << spaces << "BLOCKDIRECTIVE:" << "   Name: "
+    << identifierToString(blockDirective.name) << "   Context: "
+    << identifierToString(blockDirective.context) << "\n";
   printParams(blockDirective.params, level + 1);
   for (auto dir : blockDirective.directives)
   {
@@ -324,5 +375,9 @@ void  Parser::printBlockDirective(const BlockDirective& blockDirective, size_t l
   for (auto blockDir : blockDirective.nestedBlocks)
   {
     printBlockDirective(blockDir, level + 1);
+  }
+  if (blockDirective.error == true)
+  {
+    std::cout << spaces << red_ << "<<< ERROR in " << identifierToString(blockDirective.name) << reset_ << "\n";
   }
 }

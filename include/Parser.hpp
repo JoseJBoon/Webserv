@@ -23,10 +23,19 @@
 enum class  Identifier
 {
   Main,
+  Directive,
   Events,
   Http,
   Server,
-  Location
+  Location,
+};
+
+enum class  SyntacticContext
+{
+  Main,
+  Directive,
+  Block,
+  BlockParams
 };
 
 struct  Directive
@@ -62,7 +71,7 @@ public:
 
 private:
   // parsing
-  bool            isEndMain(void);
+  bool            isEnd(void);
   bool            isBlockDirective(void);
   bool            isStartBlock(void);
   bool            isEndBlock(void);
@@ -71,22 +80,19 @@ private:
   bool            isParam(void);
   void            next(void);
   bool            accept(TokenKind accept);
-  bool            expect(TokenKind expect, std::unordered_set<TokenKind> followSet);
-  bool            unexpected(std::unordered_set<TokenKind> followSet);
-  void            panic_recovery(std::unordered_set<TokenKind> followSet);
-  void            parseParams(Directive& directive);
-  void            parseParams(BlockDirective& blockDirective);
+  bool            expect(TokenKind expect, SyntacticContext context);
+  bool            unexpected(SyntacticContext context, std::string_view = "");
+  void            panicRecovery(SyntacticContext context);
+  void            panicRecoveryBlock();
   Directive       parseDirective(Identifier context);
   void            parseBlock(BlockDirective& blockDirective);
   BlockDirective  parseBlockDirective(Identifier context);
   void            parseMainContext(void);
+  void            printError(std::string_view expectedMessage);
 
   BlockDirective                configs_;
   Lexer&                        lexer_;
   Token                         currentToken_;
-  std::unordered_set<TokenKind> followSetMain_{TokenKind::String, TokenKind::Events, TokenKind::Http, TokenKind::Server, TokenKind::Location};
-  std::unordered_set<TokenKind> followSetDir_{TokenKind::Semicolon};
-  std::unordered_set<TokenKind> followSetBlockDir_{TokenKind::RBrace};
 
   // printing
   Identifier  kindToIdentifier(TokenKind kind);
@@ -95,6 +101,10 @@ private:
   void        printParams(const std::vector<std::string>& params, size_t level);
   void        printDirective(const Directive& directive, size_t level);
   void        printBlockDirective(const BlockDirective& blockDirective, size_t level);
+
+  const std::string red_ = "\033[31m";
+  const std::string reset_ = "\033[0m";
+
 };
 
 #endif
