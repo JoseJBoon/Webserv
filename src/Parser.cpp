@@ -121,7 +121,7 @@ bool  Parser::accept(TokenKind accept)
   return (false);
 }
 
-bool  Parser::expect(TokenKind expect, SyntacticContext context)
+bool  Parser::expect(TokenKind expect)
 {
   if (accept(expect))
   {
@@ -141,7 +141,7 @@ bool  Parser::expect(TokenKind expect, SyntacticContext context)
   {
     expected_message.append("`;`");
   }
-  unexpected(context, expected_message);
+  unexpected(expected_message);
   return (false);
 }
 
@@ -166,48 +166,14 @@ void  Parser::printError(std::string_view expectedMessage)
   std::cerr << message << std::endl;
 }
 
-bool  Parser::unexpected(SyntacticContext context, std::string_view expectedMessage)
+bool  Parser::unexpected(std::string_view expectedMessage)
 {
   printError(expectedMessage);
-  panicRecovery(context);
-  return (true);
-}
-
-void  Parser::panicRecoveryBlock()
-{
-  int count = 1;
-  while (!isEnd() && count > 0)
+  if (!isEnd())
   {
     next();
-    if (isStartBlock())
-    {
-      ++count;
-    }
-    else if (isEndBlock())
-    {
-      --count;
-    }
   }
-}
-
-void  Parser::panicRecovery(SyntacticContext context)
-{
-  switch (context)
-  {
-    case SyntacticContext::Main:
-      next();
-      break;
-    case SyntacticContext::Directive:
-      next();
-      break;
-    case SyntacticContext::Block:
-      panicRecoveryBlock();
-      next();
-      break;
-    case SyntacticContext::BlockParams:
-      next();
-      break;
-  }
+  return (true);
 }
 
 Directive  Parser::parseDirective(Identifier context)
@@ -222,7 +188,7 @@ Directive  Parser::parseDirective(Identifier context)
   {
     if (!isParam())
     {
-      directive.error = unexpected(SyntacticContext::Directive, " expected: <Parameter>");
+      directive.error = unexpected(" expected: <Parameter>");
     }
     else
     {
@@ -230,13 +196,13 @@ Directive  Parser::parseDirective(Identifier context)
       next();
     }
   }
-  directive.error = !expect(TokenKind::Semicolon, SyntacticContext::Directive) || directive.error;
+  directive.error = !expect(TokenKind::Semicolon) || directive.error;
   return (directive);
 }
 
 void  Parser::parseBlock(BlockDirective& blockDirective)
 {
-  blockDirective.error = !expect(TokenKind::LBrace, SyntacticContext::Block) || blockDirective.error;
+  blockDirective.error = !expect(TokenKind::LBrace) || blockDirective.error;
   while (!isEndBlock() && !isEnd())
   {
     if (isDirective())
@@ -249,10 +215,10 @@ void  Parser::parseBlock(BlockDirective& blockDirective)
     }
     else
     {
-      blockDirective.error = unexpected(SyntacticContext::Block, " expected: <Directive> or <BlockDirective>");
+      blockDirective.error = unexpected(" expected: <Directive> or <BlockDirective>");
     }
   }
-  blockDirective.error = !expect(TokenKind::RBrace, SyntacticContext::Block) || blockDirective.error;
+  blockDirective.error = !expect(TokenKind::RBrace) || blockDirective.error;
 }
 
 BlockDirective Parser::parseBlockDirective(Identifier context)
@@ -267,7 +233,7 @@ BlockDirective Parser::parseBlockDirective(Identifier context)
   {
     if (!isParam())
     {
-      blockDirective.error = unexpected(SyntacticContext::BlockParams, " expected: <Parameter>");
+      blockDirective.error = unexpected(" expected: <Parameter> or <LBrace>");
     }
     else
     {
@@ -295,7 +261,7 @@ void  Parser::parseMainContext()
     }
     else
     {
-      configs_.error = unexpected(SyntacticContext::Main, " expected: <Directive> or <BlockDirective>");
+      configs_.error = unexpected(" expected: <Directive> or <BlockDirective>");
     }
   }
 }

@@ -30,14 +30,6 @@ enum class  Identifier
   Location,
 };
 
-enum class  SyntacticContext
-{
-  Main,
-  Directive,
-  Block,
-  BlockParams
-};
-
 struct  Directive
 {
   std::string               name;
@@ -80,10 +72,8 @@ private:
   bool            isParam(void);
   void            next(void);
   bool            accept(TokenKind accept);
-  bool            expect(TokenKind expect, SyntacticContext context);
-  bool            unexpected(SyntacticContext context, std::string_view = "");
-  void            panicRecovery(SyntacticContext context);
-  void            panicRecoveryBlock();
+  bool            expect(TokenKind expect);
+  bool            unexpected(std::string_view);
   Directive       parseDirective(Identifier context);
   void            parseBlock(BlockDirective& blockDirective);
   BlockDirective  parseBlockDirective(Identifier context);
