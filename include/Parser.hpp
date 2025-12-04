@@ -62,7 +62,7 @@ public:
   void  printDetailedAST(void);
 
 private:
-  // parsing
+  // helper functions
   bool            isEnd(void);
   bool            isBlockDirective(void);
   bool            isStartBlock(void);
@@ -70,29 +70,32 @@ private:
   bool            isDirective(void);
   bool            isEndDirective(void);
   bool            isParam(void);
+  Identifier      kindToIdentifier(TokenKind kind);
   void            next(void);
+  std::string     buildExpMessage(TokenKind expect);
+  void            printError(std::string_view expectedMessage);
+
+  // accept-expect-unexpected idiom
   bool            accept(TokenKind accept);
   bool            expect(TokenKind expect);
   bool            unexpected(std::string_view);
+
+  // parsing logic
   Directive       parseDirective(Identifier context);
   void            parseBlock(BlockDirective& blockDirective);
   BlockDirective  parseBlockDirective(Identifier context);
   void            parseMainContext(void);
-  std::string     buildExpMessage(TokenKind expect);
-  void            printError(std::string_view expectedMessage);
 
-  BlockDirective                configs_;
-  Lexer&                        lexer_;
-  Token                         currentToken_;
-
-  // printing
-  Identifier  kindToIdentifier(TokenKind kind);
+  // printAST
   std::string makeSpaces(size_t level);
   std::string identifierToString(Identifier identifier);
   void        printParams(const std::vector<std::string>& params, size_t level);
   void        printDirective(const Directive& directive, size_t level);
   void        printBlockDirective(const BlockDirective& blockDirective, size_t level);
 
+  BlockDirective  configs_;
+  Lexer&          lexer_;
+  Token           currentToken_;
   const std::string red_ = "\033[31m";
   const std::string reset_ = "\033[0m";
 

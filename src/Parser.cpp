@@ -24,7 +24,7 @@ Parser::~Parser()
 
 }
 
-//  public
+//  PUBLIC
 void  Parser::parse()
 {
   parseMainContext();
@@ -54,7 +54,9 @@ void  Parser::printDetailedAST()
   std::cout << "\n############################\n##### END CONFIGS TREE #####\n############################\n\n";
 }
 
-// private
+
+// PRIVATE
+// helper functions
 bool  Parser::isEnd()
 {
   return (currentToken_.kind == TokenKind::End);
@@ -114,16 +116,6 @@ void  Parser::next()
   currentToken_ = lexer_.next();
 }
 
-bool  Parser::accept(TokenKind accept)
-{
-  if (currentToken_.kind == accept)
-  {
-    next();
-    return (true);
-  }
-  return (false);
-}
-
 std::string  Parser::buildExpMessage(TokenKind expect)
 {
   std::string expected_message;
@@ -141,16 +133,6 @@ std::string  Parser::buildExpMessage(TokenKind expect)
     expected_message.append("`;`");
   }
   return (expected_message);
-}
-
-bool  Parser::expect(TokenKind expect)
-{
-  if (accept(expect))
-  {
-    return (true);
-  }
-  unexpected(buildExpMessage(expect));
-  return (false);
 }
 
 void  Parser::printError(std::string_view expectedMessage)
@@ -174,6 +156,28 @@ void  Parser::printError(std::string_view expectedMessage)
   std::cerr << message << std::endl;
 }
 
+
+// accept-expect-unexpected idiom
+bool  Parser::accept(TokenKind accept)
+{
+  if (currentToken_.kind == accept)
+  {
+    next();
+    return (true);
+  }
+  return (false);
+}
+
+bool  Parser::expect(TokenKind expect)
+{
+  if (accept(expect))
+  {
+    return (true);
+  }
+  unexpected(buildExpMessage(expect));
+  return (false);
+}
+
 bool  Parser::unexpected(std::string_view expectedMessage)
 {
   printError(expectedMessage);
@@ -184,6 +188,8 @@ bool  Parser::unexpected(std::string_view expectedMessage)
   return (true);
 }
 
+
+// parsing logic
 Directive  Parser::parseDirective(Identifier context)
 {
   Directive directive;
@@ -274,7 +280,8 @@ void  Parser::parseMainContext()
   }
 }
 
-// printing
+
+// print AST
 std::string Parser::makeSpaces(size_t level)
 {
   std::string spaces;
