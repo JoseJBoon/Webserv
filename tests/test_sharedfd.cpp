@@ -1,5 +1,6 @@
 #include "SharedFD.hpp"
 #include "catch_amalgamated.hpp"
+#include "exception/FileDescriptorException.hpp"
 #include "fcntl.h"
 
 void RequireAllFdsClosed(std::vector<int>& open_fds)
@@ -11,10 +12,9 @@ void RequireAllFdsClosed(std::vector<int>& open_fds)
   }
 }
 
-TEST_CASE("Constructors and deconstructor", "[sharedfd]")
+TEST_CASE("Object creation", "[sharedfd]")
 {
   const char* dummy_file = "tests/test_files/dummy_rw";
-  (void)dummy_file;
   auto open_fds = SharedFD::GetSharedCountVector();
 
   RequireAllFdsClosed(open_fds);
@@ -49,7 +49,7 @@ TEST_CASE("Constructors and deconstructor", "[sharedfd]")
     REQUIRE(moveassign_fd.GetFD() == -1);
   }
 
-  SECTION("Copy/move/assign from open sharedfd")
+  SECTION("Copy/move/assign from an open sharedfd")
   {
     SharedFD dummy = SharedFD::Open(dummy_file, O_RDONLY, 0);
     REQUIRE(dummy.GetFD() != -1);
@@ -58,40 +58,78 @@ TEST_CASE("Constructors and deconstructor", "[sharedfd]")
     SECTION("Copy")
     {
       SharedFD copy{dummy};
-      REQUIRE(copy.GetFD() != -1);
+      REQUIRE(copy.GetFD() == dummy.GetFD());
       REQUIRE(dummy.SharedCount() == 2);
       REQUIRE(copy.SharedCount() == 2);
     }
 
-    SECTION("MOVE")
+    SECTION("Move")
     {
-      SharedFD move{dummy};
+      SharedFD tmp{dummy};
+      SharedFD move{std::move(tmp)};
+
+      REQUIRE(tmp.GetFD() == -1);
+      REQUIRE(move.GetFD() == dummy.GetFD());
+      REQUIRE(tmp.SharedCount() == 0);
+      REQUIRE(move.SharedCount() == 2);
+    }
+
+    SECTION("Copy assignment")
+    {
+      SharedFD copy;
+      REQUIRE(copy.GetFD() == -1);
+
+      copy = dummy;
+      REQUIRE(copy.GetFD() == dummy.GetFD());
+      REQUIRE(copy.SharedCount() == 2);
+      REQUIRE(dummy.SharedCount() == 2);
+    }
+
+    SECTION("Move assignment")
+    {
+      SharedFD tmp{dummy};
+      SharedFD move;
+      REQUIRE(move.GetFD() == -1);
+
+      move = std::move(tmp);
+      REQUIRE(tmp.GetFD() == -1);
+      REQUIRE(move.GetFD() == dummy.GetFD());
+      REQUIRE(move.SharedCount() == 2);
+      REQUIRE(dummy.SharedCount() == 2);
     }
 
     REQUIRE(dummy.SharedCount() == 1);
   }
 
-  // TEST_CASE("Static interface", "[sharedfd]")
-  // {
-  //   // open
-  //   // dup
-  //   // dup2
-  //   // pipe
-  //   // socket
-  //   // socketpair
-  // }
+  RequireAllFdsClosed(open_fds);
+}
+
+TEST_CASE("Static SharedFD creation")
+{
+  const char* dummy_file = "tests/test_files/dummy_rw";
+  auto open_fds = SharedFD::GetSharedCountVector();
+
+  RequireAllFdsClosed(open_fds);
+
+  SECTION("Open")
+  {
+    SharedFD dummy;
+    REQUIRE_NOTHROW((dummy = SharedFD::Open(dummy_file, O_RDONLY, 0)));
+    REQUIRE_FALSE(dummy.GetFD() == -1);
+
+    SharedFD nofd;
+    REQUIRE_THROWS_AS((nofd = SharedFD::Open("nothing_to_see_here", O_RDONLY, 0)), FileDescriptorException);
+  }
 
   RequireAllFdsClosed(open_fds);
 }
 
-/*
-
-
-    // copy/move/assignment of empty fd
-    // single fd
-    // copy
-    // move
-    // assignments
-
-
-*/
+// TEST_CASE("Static interface", "[sharedfd]")
+// {
+//   // open
+//   // dup
+//   // dup2
+//   // pipe
+//   // socket
+//   // socketpair
+// }

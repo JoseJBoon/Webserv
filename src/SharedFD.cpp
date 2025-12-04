@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 17:20:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/02 18:11:04 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/03 22:50:56 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -140,7 +140,7 @@ SharedFD::~SharedFD(void)
   Close();
 }
 
-void SharedFD::Close(void)
+void SharedFD::Close(void) noexcept
 {
   if (fd_ == -1)
     return;

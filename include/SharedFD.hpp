@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 13:59:33 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/02 16:16:07 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/03 22:37:44 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,7 +28,7 @@ class SharedFD
 
     explicit SharedFD(int fd);
 
-    void Close(void);
+    void Close(void) noexcept;
 
   public:
     static SharedFD Open(const char* pathname, int flags, mode_t mode = (S_IRWXU & S_IRWXG));
