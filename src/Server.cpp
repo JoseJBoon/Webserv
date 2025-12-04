@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/01 17:13:30 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/04 18:30:27 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,6 +25,7 @@
 #include <string>
 
 #include "Logger.hpp"
+#include "exception/EPollManagerException.hpp"
 #include "exception/ServerException.hpp"
 #include "webserv.hpp"
 
@@ -96,16 +97,45 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
 {
   struct sockaddr_storage client_addr;
   socklen_t client_addr_len = sizeof(client_addr);
-  int clientfd = accept4(socket_fd_, (struct sockaddr*)&client_addr, &client_addr_len, SOCK_NONBLOCK);
-  if (clientfd == -1)
+  int client_fd = accept4(socket_fd_, (struct sockaddr*)&client_addr, &client_addr_len, SOCK_NONBLOCK);
+  if (client_fd == -1)
     throw ServerException("Accept", errno);
-  // TODO: What to do if the clientfd is already in the connection list? (or just replace by using emplace, since the fd
-  // was closed before)
-  connections_.try_emplace(clientfd);
-  manager.addFd(clientfd, EPOLLIN /* | EPOLLOUT | EPOLLERR | EPOLLHUP */,
-                [this](EpollManager& manager, const struct epoll_event& event) { this->Recv(manager, event); });
-  Logger::Log(LogLevel::INFO, "Server {} {} accepted socket connection {} {}", socket_fd_, socket_info_, clientfd,
-              GetSocketInfo(clientfd));
+
+  auto [it, status] = connections_.emplace(client_fd);
+  if (!status)
+  {
+    it->second.Clear();
+    Logger::Log(
+        LogLevel::WARNING,
+        "Server {} tried to emplace for {} but an entry was already there and will now reset the Connection state",
+        socket_fd_, client_fd);
+  }
+
+  uint32_t events = EPOLLIN /* | EPOLLOUT | EPOLLERR | EPOLLHUP */;
+  auto callback = [this](EpollManager& manager, const struct epoll_event& event) { this->Recv(manager, event); };
+  try
+  {
+    manager.addFd(client_fd, events, callback);
+  }
+  catch (const ExistInEPollException& e)
+  {
+    // TODO: what is next if modify fails?
+    manager.modifyFd(client_fd, events, callback);
+    Logger::Log(LogLevel::WARNING, "Server {} overwriten an existing fd event and callback {} in the EPollManager",
+                socket_fd_, client_fd);
+  }
+  catch (const std::exception& e)
+  {
+    Logger::Log(LogLevel::CRITICAL, "Server {} failed to add {} to the epollmanager: {}", socket_fd_, client_fd,
+                e.what());
+    connections_.erase(it, std::next(it));
+    close(client_fd);
+    Logger::Log(LogLevel::CRITICAL, "Server {} dropped the {} {} connection", socket_fd_, client_fd,
+                GetSocketInfo(client_fd));
+    return;
+  }
+  Logger::Log(LogLevel::INFO, "Server {} {} accepted socket connection {} {}", socket_fd_, socket_info_, client_fd,
+              GetSocketInfo(client_fd));
 }
 
 void Server::Recv(EpollManager& manager, const struct epoll_event& event)

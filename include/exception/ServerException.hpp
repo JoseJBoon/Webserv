@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/25 11:36:51 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/02 15:04:53 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/04 17:16:02 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,6 +25,7 @@ class ServerException : public std::exception
   public:
     ServerException(const char* func_name, const int err, const std::error_category& cat = std::system_category());
     ServerException(const char* prefix, const char* msg);
+    ~ServerException(void) = default;
     const char* what() const noexcept override;
 };
 
