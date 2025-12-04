@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 17:20:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/03 22:50:56 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/04 15:01:31 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -55,6 +55,14 @@ std::pair<SharedFD, SharedFD> SharedFD::Pipe(void)
   int pipefd[2];
   if (pipe(pipefd) == -1)
     throw FileDescriptorException("pipe", errno);
+  return (std::make_pair<SharedFD, SharedFD>(SharedFD(pipefd[0]), SharedFD(pipefd[1])));
+}
+
+std::pair<SharedFD, SharedFD> SharedFD::Pipe2(int flags)
+{
+  int pipefd[2];
+  if (pipe2(pipefd, flags) == -1)
+    throw FileDescriptorException("pipe2", errno);
   return (std::make_pair<SharedFD, SharedFD>(SharedFD(pipefd[0]), SharedFD(pipefd[1])));
 }
 

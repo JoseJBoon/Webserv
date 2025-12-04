@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 13:59:33 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/03 22:37:44 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/04 14:59:24 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,6 +35,7 @@ class SharedFD
     static SharedFD Socket(int domain, int type, int protocol);
     static std::pair<SharedFD, SharedFD> SocketPair(int domain, int type, int protocol);
     static std::pair<SharedFD, SharedFD> Pipe(void);
+    static std::pair<SharedFD, SharedFD> Pipe2(int flags);
     static SharedFD Dup(const SharedFD& oldfd);
     static SharedFD Dup2(const SharedFD& oldfd, int newfd);
     static void Dup2(const SharedFD& oldfd, SharedFD& newfd);
