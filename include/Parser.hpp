@@ -61,6 +61,7 @@ public:
   void  parse(void);
   void  printDetailedAST(void);
   void  printConfigTree(void);
+  void  printConfigDebug(void);
 
 private:
   // helper functions
@@ -73,6 +74,7 @@ private:
   bool            isParam(void);
   Identifier      kindToIdentifier(TokenKind kind);
   void            next(void);
+  void            nextNonTrivia(void);
   std::string     buildExpMessage(TokenKind expect);
   void            printError(std::string_view expectedMessage);
 

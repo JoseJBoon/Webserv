@@ -17,8 +17,6 @@
 
 int main(int argc, char* argv[])
 {
-  setupSignals();
-
   if (load_configs(argc, argv) != EXIT_SUCCESS)
   {
     return (EXIT_FAILURE);

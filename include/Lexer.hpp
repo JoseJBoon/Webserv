@@ -34,7 +34,9 @@ enum class TokenKind
   Server,
   String,
   Number,
-  End
+  End,
+  WhiteSpace,
+  Comment
 };
 
 struct Token
@@ -43,6 +45,7 @@ struct Token
   std::string lexeme;
   size_t      line;
   size_t      col;
+  bool        error;
 };
 
 class Lexer
@@ -55,23 +58,25 @@ class Lexer
     Lexer& operator=(Lexer&& other) noexcept = delete;
     ~Lexer(void);
 
-    void    lex(void);
-    void    printTokenList(void);
-    void    printToken(const Token& token);
-    void    printTokenKind(TokenKind kind);
-    Token&  next(void);
-    Token&  current(void);
-    void    resetIdxCurrentToken(void);
+    void        lex(void);
+    void        printTokenList(void);
+    void        printToken(const Token& token);
+    std::string getTokenKind(TokenKind kind);
+    Token&      next(void);
+    Token&      current(void);
+    void        resetIdxCurrentToken(void);
+    void        setTokenError(bool error);
 
   private:
     void        advance(size_t steps = 1);
     void        skipWhitespaceAndComments(void);
-    bool        isHttp(void);
-    bool        isServer(void);
-    bool        isLocation(void);
-    bool        isEvents(void);
+    bool        is(char c);
+    bool        is(std::string_view);
+    bool        isSeparator(char c);
     TokenKind   detKind(void);
     std::string extractLexeme(void);
+    std::string extractWhiteSpace(void);
+    std::string extractComment(void);
     std::string detLexeme(TokenKind kind);
     void        makeToken(void);
     void        traverseLexeme(TokenKind kind, const std::string& lexeme);
@@ -82,6 +87,8 @@ class Lexer
     size_t              col_;
     size_t              posBuffer_;
     size_t              idxCurrentToken_;
+    const std::string   red_ = "\033[31m";
+    const std::string   reset_ = "\033[0m";
 };
 
 #endif
