@@ -78,6 +78,7 @@ private:
   void            parseBlock(BlockDirective& blockDirective);
   BlockDirective  parseBlockDirective(Identifier context);
   void            parseMainContext(void);
+  std::string     buildExpMessage(TokenKind expect);
   void            printError(std::string_view expectedMessage);
 
   BlockDirective                configs_;

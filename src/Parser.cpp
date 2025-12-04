@@ -24,8 +24,7 @@ Parser::~Parser()
 
 }
 
-// public
-// parsing
+//  public
 void  Parser::parse()
 {
   parseMainContext();
@@ -35,11 +34,11 @@ void  Parser::printDetailedAST()
 {
   size_t  level = 0;
   std::cout << "\n########################\n##### CONFIGS TREE #####\n########################\n";
-  std::cout << "\nCONFIGS:\n";
   if (configs_.error == true)
   {
-    std::cout << red_ << "ERROR in context main\n" << reset_;
+    std::cout << red_ << "ERROR in main >>>\n" << reset_;
   }
+  std::cout << "CONFIGS:\n";
   for (auto dir : configs_.directives)
   {
     printDirective(dir, level + 1);
@@ -47,6 +46,10 @@ void  Parser::printDetailedAST()
   for (auto blockDir : configs_.nestedBlocks)
   {
     printBlockDirective(blockDir, level + 1);
+  }
+  if (configs_.error == true)
+  {
+    std::cout << red_ << "<<< ERROR in main\n" << reset_;
   }
   std::cout << "\n############################\n##### END CONFIGS TREE #####\n############################\n\n";
 }
@@ -121,12 +124,8 @@ bool  Parser::accept(TokenKind accept)
   return (false);
 }
 
-bool  Parser::expect(TokenKind expect)
+std::string  Parser::buildExpMessage(TokenKind expect)
 {
-  if (accept(expect))
-  {
-    return (true);
-  }
   std::string expected_message;
   expected_message.append(" expected: ");
   if (expect == TokenKind::LBrace)
@@ -141,7 +140,16 @@ bool  Parser::expect(TokenKind expect)
   {
     expected_message.append("`;`");
   }
-  unexpected(expected_message);
+  return (expected_message);
+}
+
+bool  Parser::expect(TokenKind expect)
+{
+  if (accept(expect))
+  {
+    return (true);
+  }
+  unexpected(buildExpMessage(expect));
   return (false);
 }
 
