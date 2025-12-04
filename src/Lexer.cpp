@@ -162,6 +162,11 @@ Token&  Lexer::current()
   return (tokenList_[idxCurrentToken_]);
 }
 
+void  Lexer::resetIdxCurrentToken()
+{
+  idxCurrentToken_ = 0;
+}
+
 // private
 void  Lexer::advance(size_t steps)
 {

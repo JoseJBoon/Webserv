@@ -52,6 +52,7 @@ int load_configs(int argc, char* argv[])
     Parser parser(lexer);
     parser.parse();
     parser.printDetailedAST();
+    parser.printConfigTree();
   }
   catch (const std::runtime_error& e)
   {

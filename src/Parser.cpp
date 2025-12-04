@@ -27,6 +27,8 @@ Parser::~Parser()
 //  PUBLIC
 void  Parser::parse()
 {
+  lexer_.resetIdxCurrentToken();
+  currentToken_ = lexer_.current();
   parseMainContext();
 }
 
@@ -52,6 +54,17 @@ void  Parser::printDetailedAST()
     std::cout << red_ << "<<< ERROR in main\n" << reset_;
   }
   std::cout << "\n############################\n##### END CONFIGS TREE #####\n############################\n\n";
+}
+
+void  Parser::printConfigTree()
+{
+  if (configTree_.empty())
+  {
+    lexer_.resetIdxCurrentToken();
+    currentToken_ = lexer_.current();
+    buildConfigTreeString();
+  }
+  std::cout << "Config Tree:\n" << configTree_ << std::endl;
 }
 
 
@@ -206,7 +219,7 @@ Directive  Parser::parseDirective(Identifier context)
     }
     else
     {
-      directive.params.push_back(currentToken_.lexeme);
+      directive.params.emplace_back(currentToken_.lexeme);
       next();
     }
   }
@@ -221,11 +234,11 @@ void  Parser::parseBlock(BlockDirective& blockDirective)
   {
     if (isDirective())
     {
-      blockDirective.directives.push_back(parseDirective(blockDirective.name));
+      blockDirective.directives.emplace_back(parseDirective(blockDirective.name));
     }
     else if (isBlockDirective())
     {
-      blockDirective.nestedBlocks.push_back(parseBlockDirective(blockDirective.name));
+      blockDirective.nestedBlocks.emplace_back(parseBlockDirective(blockDirective.name));
     }
     else
     {
@@ -251,7 +264,7 @@ BlockDirective Parser::parseBlockDirective(Identifier context)
     }
     else
     {
-      blockDirective.params.push_back(currentToken_.lexeme);
+      blockDirective.params.emplace_back(currentToken_.lexeme);
       next();
     }
   }
@@ -267,11 +280,11 @@ void  Parser::parseMainContext()
   {
     if (isBlockDirective())
     {
-      configs_.nestedBlocks.push_back(parseBlockDirective(Identifier::Main));
+      configs_.nestedBlocks.emplace_back(parseBlockDirective(Identifier::Main));
     }
     else if (isDirective())
     {
-      configs_.directives.push_back(parseDirective(Identifier::Main));
+      configs_.directives.emplace_back(parseDirective(Identifier::Main));
     }
     else
     {
@@ -281,7 +294,7 @@ void  Parser::parseMainContext()
 }
 
 
-// print AST
+// print detailed AST
 std::string Parser::makeSpaces(size_t level)
 {
   std::string spaces;
@@ -360,5 +373,114 @@ void  Parser::printBlockDirective(const BlockDirective& blockDirective, size_t l
   if (blockDirective.error == true)
   {
     std::cout << spaces << red_ << "<<< ERROR in " << identifierToString(blockDirective.name) << reset_ << "\n";
+  }
+}
+
+
+// build config tree string
+void  Parser::appendError()
+{
+  configTree_.append(red_ + currentToken_.lexeme + reset_);
+  next();
+}
+
+void  Parser::appendCorrect()
+{
+  configTree_.append(currentToken_.lexeme);
+  next();
+}
+
+void  Parser::appendIndentation(int level)
+{
+  configTree_.append("\n");
+  for (int i = 0; i < level; ++i)
+  {
+    configTree_.append("    ");
+  }
+}
+
+void  Parser::appendSpace()
+{
+  configTree_.push_back(' ');
+}
+
+void  Parser::appendNL()
+{
+  configTree_.push_back('\n');
+}
+
+void  Parser::buildDirectiveString(int level)
+{
+  appendIndentation(level);
+  appendCorrect();
+  while (!isEndDirective() && !isEnd())
+  {
+    appendSpace();
+    isParam() ? appendCorrect() : appendError();
+  }
+  if (isEndDirective())
+  {
+    appendCorrect();
+  }
+}
+
+void  Parser::buildBlockDirectiveString(int level)
+{
+  appendNL();
+  appendIndentation(level);
+  appendCorrect();
+  while (!isStartBlock() && !isEnd())
+  {
+    appendSpace();
+    isParam() ? appendCorrect() : appendError();
+  }
+  if (isStartBlock())
+  {
+    appendSpace();
+    appendCorrect();
+  }
+  while (!isEndBlock() && !isEnd())
+  {
+    if (isDirective())
+    {
+      buildDirectiveString(level + 1);
+    }
+    else if (isBlockDirective())
+    {
+      buildBlockDirectiveString(level + 1);
+    }
+    else
+    {
+      appendSpace();
+      appendError();
+    }
+  }
+  if (isEndBlock())
+  {
+    appendIndentation(level);
+    appendCorrect();
+    appendNL();
+  }
+}
+
+void  Parser::buildConfigTreeString()
+{
+  int level = 0;
+
+  while (!isEnd())
+  {
+    if (isBlockDirective())
+    {
+      buildBlockDirectiveString(level + 1);
+    }
+    else if (isDirective())
+    {
+      buildDirectiveString(level + 1);
+    }
+    else
+    {
+      appendIndentation(level + 1);
+      appendError();
+    }
   }
 }

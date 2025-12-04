@@ -60,6 +60,7 @@ public:
 
   void  parse(void);
   void  printDetailedAST(void);
+  void  printConfigTree(void);
 
 private:
   // helper functions
@@ -93,11 +94,22 @@ private:
   void        printDirective(const Directive& directive, size_t level);
   void        printBlockDirective(const BlockDirective& blockDirective, size_t level);
 
-  BlockDirective  configs_;
-  Lexer&          lexer_;
-  Token           currentToken_;
+  // build config tree string
+  void  appendError(void);
+  void  appendCorrect(void);
+  void  appendIndentation(int level);
+  void  appendSpace(void);
+  void  appendNL(void);
+  void  buildDirectiveString(int level);
+  void  buildBlockDirectiveString(int level);
+  void  buildConfigTreeString(void);
+
+  BlockDirective    configs_;
+  Lexer&            lexer_;
+  Token             currentToken_;
   const std::string red_ = "\033[31m";
   const std::string reset_ = "\033[0m";
+  std::string       configTree_;
 
 };
 

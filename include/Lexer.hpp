@@ -61,6 +61,7 @@ class Lexer
     void    printTokenKind(TokenKind kind);
     Token&  next(void);
     Token&  current(void);
+    void    resetIdxCurrentToken(void);
 
   private:
     void        advance(size_t steps = 1);
