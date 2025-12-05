@@ -73,9 +73,7 @@ private:
   bool            isEndDirective(void);
   bool            isParam(void);
   Identifier      kindToIdentifier(TokenKind kind);
-  bool            isTrivia(void);
   void            next(void);
-  void            nextNonTrivia(void);
   std::string     buildExpMessage(TokenKind expect);
   void            printError(std::string_view expectedMessage);
 

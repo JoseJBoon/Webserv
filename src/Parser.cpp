@@ -29,10 +29,6 @@ void  Parser::parse()
 {
   lexer_.resetIdxCurrentToken();
   currentToken_ = lexer_.current();
-  if (isTrivia())
-  {
-    nextNonTrivia();
-  }
   parseMainContext();
 }
 
@@ -79,11 +75,11 @@ void  Parser::printConfigsDebug()
   {
     if (currentToken_.error == true)
     {
-      std::cout << red_ << currentToken_.lexeme << reset_;
+      std::cout << red_ << currentToken_.lexeme << reset_ << currentToken_.trivia;
     }
     else
     {
-      std::cout << currentToken_.lexeme;
+      std::cout << currentToken_.lexeme << currentToken_.trivia;
     }
     next();
   }
@@ -147,25 +143,9 @@ Identifier  Parser::kindToIdentifier(TokenKind kind)
   }
 }
 
-bool  Parser::isTrivia()
-{
-  return (currentToken_.kind == TokenKind::HorizontalWhiteSpace
-    || currentToken_.kind == TokenKind::Comment
-    || currentToken_.kind == TokenKind::VerticalWhiteSpace);
-}
-
 void  Parser::next()
 {
   currentToken_ = lexer_.next();
-}
-
-void  Parser::nextNonTrivia()
-{
-  do
-  {
-    currentToken_ = lexer_.next();
-  }
-  while (isTrivia());
 }
 
 std::string  Parser::buildExpMessage(TokenKind expect)
@@ -214,7 +194,7 @@ bool  Parser::accept(TokenKind accept)
 {
   if (currentToken_.kind == accept)
   {
-    nextNonTrivia();
+    next();
     return (true);
   }
   return (false);
@@ -236,7 +216,7 @@ bool  Parser::unexpected(std::string_view expectedMessage)
   lexer_.setTokenErrorTrue();
   if (!isEnd())
   {
-    nextNonTrivia();
+    next();
   }
   return (true);
 }
@@ -250,7 +230,7 @@ Directive  Parser::parseDirective(Identifier context)
   directive.name = currentToken_.lexeme;
   directive.context = context;
   directive.error = false;
-  nextNonTrivia();
+  next();
   while (!isEndDirective() && !isEnd())
   {
     if (!isParam())
@@ -260,7 +240,7 @@ Directive  Parser::parseDirective(Identifier context)
     else
     {
       directive.params.emplace_back(currentToken_.lexeme);
-      nextNonTrivia();
+      next();
     }
   }
   directive.error = !expect(TokenKind::Semicolon) || directive.error;
@@ -295,7 +275,7 @@ BlockDirective Parser::parseBlockDirective(Identifier context)
   blockDirective.error = false;
   blockDirective.name = kindToIdentifier(currentToken_.kind);
   blockDirective.context = context;
-  nextNonTrivia();
+  next();
   while (!isStartBlock() && !isEnd())
   {
     if (!isParam())
@@ -305,7 +285,7 @@ BlockDirective Parser::parseBlockDirective(Identifier context)
     else
     {
       blockDirective.params.emplace_back(currentToken_.lexeme);
-      nextNonTrivia();
+      next();
     }
   }
   parseBlock(blockDirective);
@@ -421,13 +401,13 @@ void  Parser::printBlockDirective(const BlockDirective& blockDirective, size_t l
 void  Parser::appendError()
 {
   configTree_.append(red_ + currentToken_.lexeme + reset_);
-  nextNonTrivia();
+  next();
 }
 
 void  Parser::appendCorrect()
 {
   configTree_.append(currentToken_.lexeme);
-  nextNonTrivia();
+  next();
 }
 
 void  Parser::appendIndentation(int level)

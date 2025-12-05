@@ -34,16 +34,14 @@ enum class TokenKind
   Server,
   String,
   Number,
-  End,
-  HorizontalWhiteSpace,
-  VerticalWhiteSpace,
-  Comment
+  End
 };
 
 struct Token
 {
   TokenKind   kind;
   std::string lexeme;
+  std::string trivia;
   size_t      line;
   size_t      col;
   bool        error;
@@ -77,10 +75,12 @@ class Lexer
     std::string extractVerticalWhiteSpace(void);
     std::string extractComment(void);
     std::string detLexeme(TokenKind kind);
+    std::string extractTrivia(void);
     std::string tokenKindToString(TokenKind kind);
     void        makeToken(void);
-    void        traverseLexeme(TokenKind kind, const std::string& lexeme);
+    void        traverse(TokenKind kind, const std::string& lexeme);
     void        printToken(const Token& token);
+    void        printWarning(void);
 
     std::string         buffer_;
     std::vector<Token>  tokenList_;

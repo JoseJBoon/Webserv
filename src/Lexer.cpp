@@ -35,7 +35,6 @@ void  Lexer::lex()
   while (buffer_[posBuffer_] != '\0')
   {
     makeToken();
-    traverseLexeme(tokenList_.back().kind, tokenList_.back().lexeme);
   }
   makeToken();
 }
@@ -48,19 +47,6 @@ void  Lexer::printTokenList()
     printToken(token);
   }
   std::cout << "#########################\n##### END TOKENLIST #####\n#########################\n\n";
-}
-
-void  Lexer::printToken(const Token& token)
-{
-  std::cout << "Token:\n";
-  if (token.error == true)
-  {
-    std::cout << red_ << "  ERROR" << reset_ << "\n";
-  }
-  std::cout << "  TokenKind: " << tokenKindToString(token.kind) << "\n"
-    << "  lexeme:    '" << token.lexeme << "'" << "\n"
-    << "  line:      " << token.line << "\n"
-    << "  col:       " << token.col << "\n\n";
 }
 
 std::string  Lexer::tokenKindToString(TokenKind kind)
@@ -87,12 +73,6 @@ std::string  Lexer::tokenKindToString(TokenKind kind)
       return ("Number");
     case TokenKind::End:
       return ("End");
-    case TokenKind::Comment:
-      return ("Comment");
-    case TokenKind::HorizontalWhiteSpace:
-      return ("HorizontalWhiteSpace");
-    case TokenKind::VerticalWhiteSpace:
-      return ("VerticalWhiteSpace");
   }
     assert(false && "Invalid Identifier passed to tokenKindToString");
   __builtin_unreachable();
@@ -159,10 +139,6 @@ bool  Lexer::is(std::string_view lexeme)
 
 TokenKind  Lexer::detKind()
 {
-  if (is(' ') || is('\t') || is('\f') || is('\r'))
-  {
-    return (TokenKind::HorizontalWhiteSpace);
-  }
   if (is('{'))
   {
     return (TokenKind::LBrace);
@@ -178,10 +154,6 @@ TokenKind  Lexer::detKind()
   if (is('\0'))
   {
     return (TokenKind::End);
-  }
-  if (is('\n') || is('\v'))
-  {
-    return (TokenKind::VerticalWhiteSpace);
   }
   if (std::isdigit(buffer_[posBuffer_]))
   {
@@ -203,10 +175,6 @@ TokenKind  Lexer::detKind()
   {
     return (TokenKind::Location);
   }
-  if (is('#'))
-  {
-    return (TokenKind::Comment);
-  }
   return (TokenKind::String);
 }
 
@@ -215,39 +183,6 @@ std::string Lexer::extractLexeme()
   size_t  start = posBuffer_;
   size_t  end = posBuffer_;
   while (!isSeparator(buffer_[end]))
-  {
-    ++end;
-  }
-  return (buffer_.substr(start, end - start));
-}
-
-std::string Lexer::extractHorizontalWhiteSpace()
-{
-  size_t  start = posBuffer_;
-  size_t  end = posBuffer_;
-  while (buffer_[end] == ' ' || buffer_[end] == '\t' || buffer_[end] == '\f' || buffer_[end] == '\r')
-  {
-    ++end;
-  }
-  return (buffer_.substr(start, end - start));
-}
-
-std::string Lexer::extractComment()
-{
-  size_t  start = posBuffer_;
-  size_t  end = posBuffer_;
-  while (buffer_[end] != '\n')
-  {
-    ++end;
-  }
-  return (buffer_.substr(start, end - start));
-}
-
-std::string Lexer::extractVerticalWhiteSpace()
-{
-  size_t  start = posBuffer_;
-  size_t  end = posBuffer_;
-  while (buffer_[end] == '\n' || buffer_[end] == '\v')
   {
     ++end;
   }
@@ -272,21 +207,37 @@ std::string  Lexer::detLexeme(TokenKind kind)
       return ("location");
     case TokenKind::Server:
       return ("server");
-    case TokenKind::VerticalWhiteSpace:
-      return (extractVerticalWhiteSpace());
     case TokenKind::String:
       return (extractLexeme());
     case TokenKind::Number:
       return (extractLexeme());
-    case TokenKind::HorizontalWhiteSpace:
-      return (extractHorizontalWhiteSpace());
-    case TokenKind::Comment:
-      return (extractComment());
     case TokenKind::End:
       return ("\0");
   }
   assert(false && "Invalid TokenKind passed to detLexeme");
   __builtin_unreachable();
+}
+
+std::string  Lexer::extractTrivia()
+{
+  size_t  start = posBuffer_;
+  size_t  end = posBuffer_;
+  while (std::isspace(static_cast<unsigned char>(buffer_[end])) || '#' == buffer_[end])
+  {
+    while (std::isspace(static_cast<unsigned char>(buffer_[end])))
+    {
+      ++end;
+    }
+    if ('#' == buffer_[end])
+    {
+      ++end;
+      while (buffer_[end] != '\n' && buffer_[end] != '\v')
+      {
+        ++end;
+      }
+    }
+  }
+  return (buffer_.substr(start, end - start));
 }
 
 void  Lexer::makeToken()
@@ -295,16 +246,33 @@ void  Lexer::makeToken()
 
   token.kind = detKind();
   token.lexeme = detLexeme(token.kind);
+  traverse(token.kind, token.lexeme);
+  token.trivia = extractTrivia();
+  traverse(token.kind, token.trivia);
   token.line = line_;
   token.col = col_;
   token.error = false;
   tokenList_.push_back(token);
 }
 
-void  Lexer::traverseLexeme(TokenKind kind, const std::string& lexeme)
+void  Lexer::traverse(TokenKind kind, const std::string& str)
 {
   if (kind != TokenKind::End)
   {
-    advance(lexeme.length());
+    advance(str.length());
   }
+}
+
+void  Lexer::printToken(const Token& token)
+{
+  std::cout << "Token:\n";
+  if (token.error == true)
+  {
+    std::cout << red_ << "  ERROR" << reset_ << "\n";
+  }
+  std::cout << "  TokenKind: " << tokenKindToString(token.kind) << "\n"
+    << "  lexeme:   '" << token.lexeme << "'" << "\n"
+    << "  trivia:   '" << token.trivia << "'" << "\n"
+    << "  line:      " << token.line << "\n"
+    << "  col:       " << token.col << "\n\n";
 }
