@@ -57,13 +57,13 @@ void  Lexer::printToken(const Token& token)
   {
     std::cout << red_ << "  ERROR" << reset_ << "\n";
   }
-  std::cout << "  TokenKind: " << getTokenKind(token.kind) << "\n"
+  std::cout << "  TokenKind: " << tokenKindToString(token.kind) << "\n"
     << "  lexeme:    '" << token.lexeme << "'" << "\n"
     << "  line:      " << token.line << "\n"
     << "  col:       " << token.col << "\n\n";
 }
 
-std::string  Lexer::getTokenKind(TokenKind kind)
+std::string  Lexer::tokenKindToString(TokenKind kind)
 {
   switch (kind)
   {
@@ -92,7 +92,7 @@ std::string  Lexer::getTokenKind(TokenKind kind)
     case TokenKind::WhiteSpace:
       return ("WhiteSpace");
   }
-    assert(false && "Invalid Identifier passed to getTokenKind");
+    assert(false && "Invalid Identifier passed to tokenKindToString");
   __builtin_unreachable();
 }
 

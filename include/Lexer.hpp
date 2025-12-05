@@ -61,7 +61,6 @@ class Lexer
     void        lex(void);
     void        printTokenList(void);
     void        printToken(const Token& token);
-    std::string getTokenKind(TokenKind kind);
     Token&      next(void);
     Token&      current(void);
     void        resetIdxCurrentToken(void);
@@ -78,6 +77,7 @@ class Lexer
     std::string extractWhiteSpace(void);
     std::string extractComment(void);
     std::string detLexeme(TokenKind kind);
+    std::string tokenKindToString(TokenKind kind);
     void        makeToken(void);
     void        traverseLexeme(TokenKind kind, const std::string& lexeme);
 
