@@ -80,7 +80,6 @@ class Lexer
     void        makeToken(void);
     void        traverse(TokenKind kind, const std::string& lexeme);
     void        printToken(const Token& token);
-    void        printWarning(void);
 
     std::string         buffer_;
     std::vector<Token>  tokenList_;
