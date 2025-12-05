@@ -61,7 +61,7 @@ public:
   void  parse(void);
   void  printDetailedAST(void);
   void  printConfigTree(void);
-  void  printConfigDebug(void);
+  void  printConfigsDebug(void);
 
 private:
   // helper functions

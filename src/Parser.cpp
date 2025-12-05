@@ -35,7 +35,7 @@ void  Parser::parse()
 void  Parser::printDetailedAST()
 {
   size_t  level = 0;
-  std::cout << "\n########################\n##### CONFIGS TREE #####\n########################\n";
+  std::cout << "\n###############\n##### AST #####\n###############\n";
   if (configs_.error == true)
   {
     std::cout << red_ << "ERROR in main >>>\n" << reset_;
@@ -53,23 +53,22 @@ void  Parser::printDetailedAST()
   {
     std::cout << red_ << "<<< ERROR in main\n" << reset_;
   }
-  std::cout << "\n############################\n##### END CONFIGS TREE #####\n############################\n\n";
+  std::cout << "\n###################\n##### END AST #####\n###################\n\n";
 }
 
 void  Parser::printConfigTree()
 {
-  if (configTree_.empty())
-  {
-    lexer_.resetIdxCurrentToken();
-    currentToken_ = lexer_.current();
-    buildConfigTreeString();
-  }
-  std::cout << "Config Tree:\n" << configTree_ << std::endl;
+  
+  lexer_.resetIdxCurrentToken();
+  currentToken_ = lexer_.current();
+  buildConfigTreeString();
+  std::cout << "\n########################\n##### CONFIGS TREE #####\n########################\n\n"
+  << configTree_ << "\n\n############################\n##### END CONFIGS TREE #####\n############################\n\n" << std::endl;
 }
 
-void  Parser::printConfigDebug()
+void  Parser::printConfigsDebug()
 {
-  std::cout << "\n########################\n##### CONFIGS FILE #####\n########################\n\n";
+  std::cout << "\n##############################\n##### CONFIGS FILE DEBUG #####\n##############################\n\n";
   lexer_.resetIdxCurrentToken();
   currentToken_ = lexer_.current();
   while (currentToken_.kind != TokenKind::End)
@@ -84,7 +83,7 @@ void  Parser::printConfigDebug()
     }
     next();
   }
-  std::cout << "\n\n############################\n##### END CONFIGS FILE #####\n############################\n\n";
+  std::cout << "\n\n##################################\n##### END CONFIGS FILE DEBUG #####\n##################################\n\n";
 }
 
 
@@ -290,7 +289,7 @@ BlockDirective Parser::parseBlockDirective(Identifier context)
   {
     if (!isParam())
     {
-      blockDirective.error = unexpected(" expected: <Parameter> or <LBrace>");
+      blockDirective.error = unexpected(" expected: <Parameter> or `{`");
     }
     else
     {
