@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/04 18:30:27 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/05 11:12:50 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,6 +45,8 @@ Server::addrinfo_t* Server::GetAddrinfo(std::string_view service)
   return (result);
 }
 
+// TODO: look into dual stack socket (Linux defaults to dual stack and for Windows you must set the flag (IPV6_V6ONLY));
+// however, if it is not supported what should happen next?
 int Server::SocketAndBind(const addrinfo_t* result)
 {
   for (const addrinfo_t* curr = result; curr != nullptr; curr = curr->ai_next)
@@ -61,10 +63,6 @@ int Server::SocketAndBind(const addrinfo_t* result)
       close(sfd);
       continue;
     }
-
-    // TODO: look into dual stack socket (this seems to be the default behaviour)
-    // int ipv6only = 1;
-    // setsockopt(sfd, IPPROTO_IPV6, IPV6_V6ONLY, &ipv6only, sizeof(int));
 
     const int yes = 1;
     if (setsockopt(sfd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)) == -1)
@@ -126,11 +124,10 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
   }
   catch (const std::exception& e)
   {
-    Logger::Log(LogLevel::CRITICAL, "Server {} failed to add {} to the epollmanager: {}", socket_fd_, client_fd,
-                e.what());
+    Logger::Log(LogLevel::ERROR, "Server {} failed to add {} to the epollmanager: {}", socket_fd_, client_fd, e.what());
     connections_.erase(it, std::next(it));
     close(client_fd);
-    Logger::Log(LogLevel::CRITICAL, "Server {} dropped the {} {} connection", socket_fd_, client_fd,
+    Logger::Log(LogLevel::ERROR, "Server {} dropped the {} {} connection", socket_fd_, client_fd,
                 GetSocketInfo(client_fd));
     return;
   }
@@ -163,14 +160,18 @@ Server::Server(std::string_view service)
 
 Server::~Server(void)
 {
-  std::string server_info{GetSocketInfo(socket_fd_)};
   for (auto it = connections_.begin(); it != connections_.end(); ++it)
   {
-    Logger::Log(LogLevel::INFO, "Server {} {} closing client {} connection {}", socket_fd_, server_info, it->first,
-                GetSocketInfo(it->first));
-    close(it->first);
+    if (close(it->first) == 0)
+      Logger::Log(LogLevel::INFO, "Server {} {} closed client {} connection {}", socket_fd_, socket_info_, it->first,
+                  GetSocketInfo(it->first));
+    else
+      Logger::Log(LogLevel::ERROR, "Server {} failed to close client {} {}: {}", socket_fd_, it->first,
+                  GetSocketInfo(it->first), strerror(errno));
   }
 
-  Logger::Log(LogLevel::INFO, "Server {} {} closed", socket_fd_, socket_info_);
-  close(socket_fd_);
+  if (close(socket_fd_) == 0)
+    Logger::Log(LogLevel::INFO, "Server {} {} closed the socket", socket_fd_, socket_info_);
+  else
+    Logger::Log(LogLevel::ERROR, "Server {} was unable to close the socket: {}", socket_fd_, strerror(errno));
 }

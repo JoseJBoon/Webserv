@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:09 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/02 15:28:44 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/04 18:37:04 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,7 +25,7 @@ extern std::atomic<bool> g_shutdown;
 class EpollManager
 {
   public:
-    using EventCallback = std::function<void(EpollManager& manager, const struct epoll_event&)>;
+    using EventCallback = std::function<void(EpollManager&, const struct epoll_event&)>;
 
     EpollManager(void);
     EpollManager(const EpollManager& other) = delete;
