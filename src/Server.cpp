@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/05 11:12:50 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/05 11:31:29 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -109,7 +109,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
         socket_fd_, client_fd);
   }
 
-  uint32_t events = EPOLLIN /* | EPOLLOUT | EPOLLERR | EPOLLHUP */;
+  uint32_t events = EPOLLIN | EPOLLOUT;
   auto callback = [this](EpollManager& manager, const struct epoll_event& event) { this->Recv(manager, event); };
   try
   {
