@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/25 12:08:23 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/04 16:51:05 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/05 11:52:15 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,12 +24,12 @@ class Connection
     Connection(void) = default;
     ~Connection(void) = default;
 
-    Connection(const Connection& other) = delete;
-    Connection(Connection&& other) noexcept = delete;
+    Connection(const Connection& other) = default;
+    Connection(Connection&& other) noexcept = default;
     Connection& operator=(const Connection& rhs) = delete;
     Connection& operator=(Connection&& rhs) noexcept = delete;
 
-    void Clear();
+    void Clear() {};
 };
 
 #endif  // CONNECTION_H_

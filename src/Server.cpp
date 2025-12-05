@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/05 11:31:29 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/05 11:50:35 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -99,7 +99,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
   if (client_fd == -1)
     throw ServerException("Accept", errno);
 
-  auto [it, status] = connections_.emplace(client_fd);
+  auto [it, status] = connections_.emplace(client_fd, Connection{});
   if (!status)
   {
     it->second.Clear();

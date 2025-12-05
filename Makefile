@@ -8,7 +8,7 @@ SRC_DIR	:= src/
 BIN		:= bin/
 MAIN	:= $(BIN)main.o
 BIN_DIRS:= $(BIN) $(BIN)exception/
-SRCS	:= EpollManager.cpp Logger.cpp signal.cpp Server.cpp socket_info.cpp exception/ServerException.cpp
+SRCS	:= EpollManager.cpp Logger.cpp signal.cpp Server.cpp socket_info.cpp exception/ServerException.cpp exception/EPollManagerException.cpp
 OBJS	:= $(SRCS:%.cpp=$(BIN)%.o)
 DEPS	:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 
