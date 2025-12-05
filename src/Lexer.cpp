@@ -89,8 +89,10 @@ std::string  Lexer::tokenKindToString(TokenKind kind)
       return ("End");
     case TokenKind::Comment:
       return ("Comment");
-    case TokenKind::WhiteSpace:
-      return ("WhiteSpace");
+    case TokenKind::HorizontalWhiteSpace:
+      return ("HorizontalWhiteSpace");
+    case TokenKind::VerticalWhiteSpace:
+      return ("VerticalWhiteSpace");
   }
     assert(false && "Invalid Identifier passed to tokenKindToString");
   __builtin_unreachable();
@@ -111,9 +113,9 @@ void  Lexer::resetIdxCurrentToken()
   idxCurrentToken_ = 0;
 }
 
-void  Lexer::setTokenError(bool error)
+void  Lexer::setTokenErrorTrue()
 {
-  tokenList_[idxCurrentToken_].error = error;
+  tokenList_[idxCurrentToken_].error = true;
 }
 
 // private
@@ -157,9 +159,9 @@ bool  Lexer::is(std::string_view lexeme)
 
 TokenKind  Lexer::detKind()
 {
-  if (std::isspace(static_cast<unsigned char>(buffer_[posBuffer_])))
+  if (is(' ') || is('\t') || is('\f') || is('\r'))
   {
-    return (TokenKind::WhiteSpace);
+    return (TokenKind::HorizontalWhiteSpace);
   }
   if (is('{'))
   {
@@ -176,6 +178,10 @@ TokenKind  Lexer::detKind()
   if (is('\0'))
   {
     return (TokenKind::End);
+  }
+  if (is('\n') || is('\v'))
+  {
+    return (TokenKind::VerticalWhiteSpace);
   }
   if (std::isdigit(buffer_[posBuffer_]))
   {
@@ -215,11 +221,11 @@ std::string Lexer::extractLexeme()
   return (buffer_.substr(start, end - start));
 }
 
-std::string Lexer::extractWhiteSpace()
+std::string Lexer::extractHorizontalWhiteSpace()
 {
   size_t  start = posBuffer_;
   size_t  end = posBuffer_;
-  while (std::isspace(static_cast<unsigned char>(buffer_[end])))
+  while (buffer_[end] == ' ' || buffer_[end] == '\t' || buffer_[end] == '\f' || buffer_[end] == '\r')
   {
     ++end;
   }
@@ -231,6 +237,17 @@ std::string Lexer::extractComment()
   size_t  start = posBuffer_;
   size_t  end = posBuffer_;
   while (buffer_[end] != '\n')
+  {
+    ++end;
+  }
+  return (buffer_.substr(start, end - start));
+}
+
+std::string Lexer::extractVerticalWhiteSpace()
+{
+  size_t  start = posBuffer_;
+  size_t  end = posBuffer_;
+  while (buffer_[end] == '\n' || buffer_[end] == '\v')
   {
     ++end;
   }
@@ -255,12 +272,14 @@ std::string  Lexer::detLexeme(TokenKind kind)
       return ("location");
     case TokenKind::Server:
       return ("server");
+    case TokenKind::VerticalWhiteSpace:
+      return (extractVerticalWhiteSpace());
     case TokenKind::String:
       return (extractLexeme());
     case TokenKind::Number:
       return (extractLexeme());
-    case TokenKind::WhiteSpace:
-      return (extractWhiteSpace());
+    case TokenKind::HorizontalWhiteSpace:
+      return (extractHorizontalWhiteSpace());
     case TokenKind::Comment:
       return (extractComment());
     case TokenKind::End:

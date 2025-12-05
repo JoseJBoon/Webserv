@@ -29,13 +29,17 @@ void  Parser::parse()
 {
   lexer_.resetIdxCurrentToken();
   currentToken_ = lexer_.current();
+  if (isTrivia())
+  {
+    nextNonTrivia();
+  }
   parseMainContext();
 }
 
 void  Parser::printDetailedAST()
 {
   size_t  level = 0;
-  std::cout << "\n###############\n##### AST #####\n###############\n";
+  std::cout << "\n###############\n##### AST #####\n###############\n\n";
   if (configs_.error == true)
   {
     std::cout << red_ << "ERROR in main >>>\n" << reset_;
@@ -143,6 +147,13 @@ Identifier  Parser::kindToIdentifier(TokenKind kind)
   }
 }
 
+bool  Parser::isTrivia()
+{
+  return (currentToken_.kind == TokenKind::HorizontalWhiteSpace
+    || currentToken_.kind == TokenKind::Comment
+    || currentToken_.kind == TokenKind::VerticalWhiteSpace);
+}
+
 void  Parser::next()
 {
   currentToken_ = lexer_.next();
@@ -154,7 +165,7 @@ void  Parser::nextNonTrivia()
   {
     currentToken_ = lexer_.next();
   }
-  while (currentToken_.kind == TokenKind::WhiteSpace || currentToken_.kind == TokenKind::Comment);
+  while (isTrivia());
 }
 
 std::string  Parser::buildExpMessage(TokenKind expect)
@@ -222,7 +233,7 @@ bool  Parser::expect(TokenKind expect)
 bool  Parser::unexpected(std::string_view expectedMessage)
 {
   printError(expectedMessage);
-  lexer_.setTokenError(true);
+  lexer_.setTokenErrorTrue();
   if (!isEnd())
   {
     nextNonTrivia();

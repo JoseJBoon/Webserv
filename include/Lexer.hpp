@@ -35,7 +35,8 @@ enum class TokenKind
   String,
   Number,
   End,
-  WhiteSpace,
+  HorizontalWhiteSpace,
+  VerticalWhiteSpace,
   Comment
 };
 
@@ -60,26 +61,26 @@ class Lexer
 
     void        lex(void);
     void        printTokenList(void);
-    void        printToken(const Token& token);
     Token&      next(void);
     Token&      current(void);
     void        resetIdxCurrentToken(void);
-    void        setTokenError(bool error);
+    void        setTokenErrorTrue(void);
 
   private:
     void        advance(size_t steps = 1);
-    void        skipWhitespaceAndComments(void);
     bool        is(char c);
     bool        is(std::string_view);
     bool        isSeparator(char c);
     TokenKind   detKind(void);
     std::string extractLexeme(void);
-    std::string extractWhiteSpace(void);
+    std::string extractHorizontalWhiteSpace(void);
+    std::string extractVerticalWhiteSpace(void);
     std::string extractComment(void);
     std::string detLexeme(TokenKind kind);
     std::string tokenKindToString(TokenKind kind);
     void        makeToken(void);
     void        traverseLexeme(TokenKind kind, const std::string& lexeme);
+    void        printToken(const Token& token);
 
     std::string         buffer_;
     std::vector<Token>  tokenList_;
