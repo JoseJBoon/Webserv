@@ -49,35 +49,6 @@ void  Lexer::printTokenList()
   std::cout << "#########################\n##### END TOKENLIST #####\n#########################\n\n";
 }
 
-std::string  Lexer::tokenKindToString(TokenKind kind)
-{
-  switch (kind)
-  {
-    case TokenKind::LBrace:
-      return ("LBrace");
-    case TokenKind::RBrace:
-      return ("RBrace");
-    case TokenKind::Semicolon:
-      return ("Semicolon");
-    case TokenKind::Http:
-      return ("Http");
-    case TokenKind::Server:
-      return ("Server");
-    case TokenKind::Location:
-      return ("Location");
-    case TokenKind::Events:
-      return ("Events");
-    case TokenKind::String:
-      return ("String");
-    case TokenKind::Number:
-      return ("Number");
-    case TokenKind::End:
-      return ("End");
-  }
-    assert(false && "Invalid Identifier passed to tokenKindToString");
-  __builtin_unreachable();
-}
-
 Token& Lexer::next()
 {
   return (tokenList_[++idxCurrentToken_]);
@@ -98,6 +69,7 @@ void  Lexer::setTokenErrorTrue()
   tokenList_[idxCurrentToken_].error = true;
 }
 
+
 // private
 void  Lexer::advance(size_t steps)
 {
@@ -116,16 +88,6 @@ void  Lexer::advance(size_t steps)
   }
 }
 
-bool  Lexer::isSeparator(char c)
-{
-  return (std::isspace(static_cast<unsigned char>(c))
-    || c == '{'
-    || c == '}'
-    || c == ';'
-    || c == '#'
-    || c == '\0');
-}
-
 bool  Lexer::is(char c)
 {
   return (buffer_[posBuffer_] == c);
@@ -135,6 +97,16 @@ bool  Lexer::is(std::string_view lexeme)
 {
   return (!buffer_.compare(posBuffer_, lexeme.length(), lexeme)
     && isSeparator(buffer_[posBuffer_ + lexeme.length()]));
+}
+
+bool  Lexer::isSeparator(char c)
+{
+  return (std::isspace(static_cast<unsigned char>(c))
+    || c == '{'
+    || c == '}'
+    || c == ';'
+    || c == '#'
+    || c == '\0');
 }
 
 TokenKind  Lexer::detKind()
@@ -238,6 +210,35 @@ std::string  Lexer::extractTrivia()
     }
   }
   return (buffer_.substr(start, end - start));
+}
+
+std::string  Lexer::tokenKindToString(TokenKind kind)
+{
+  switch (kind)
+  {
+    case TokenKind::LBrace:
+      return ("LBrace");
+    case TokenKind::RBrace:
+      return ("RBrace");
+    case TokenKind::Semicolon:
+      return ("Semicolon");
+    case TokenKind::Http:
+      return ("Http");
+    case TokenKind::Server:
+      return ("Server");
+    case TokenKind::Location:
+      return ("Location");
+    case TokenKind::Events:
+      return ("Events");
+    case TokenKind::String:
+      return ("String");
+    case TokenKind::Number:
+      return ("Number");
+    case TokenKind::End:
+      return ("End");
+  }
+    assert(false && "Invalid Identifier passed to tokenKindToString");
+  __builtin_unreachable();
 }
 
 void  Lexer::makeToken()

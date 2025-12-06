@@ -71,9 +71,6 @@ class Lexer
     bool        isSeparator(char c);
     TokenKind   detKind(void);
     std::string extractLexeme(void);
-    std::string extractHorizontalWhiteSpace(void);
-    std::string extractVerticalWhiteSpace(void);
-    std::string extractComment(void);
     std::string detLexeme(TokenKind kind);
     std::string extractTrivia(void);
     std::string tokenKindToString(TokenKind kind);
