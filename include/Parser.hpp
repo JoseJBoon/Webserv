@@ -74,13 +74,9 @@ private:
   bool            isParam(void);
   Identifier      kindToIdentifier(TokenKind kind);
   void            next(void);
-  std::string     buildExpMessage(TokenKind expect);
   void            printError(std::string_view expectedMessage);
 
-  // accept-expect-unexpected idiom
-  bool            accept(TokenKind accept);
-  bool            expect(TokenKind expect);
-  bool            unexpected(std::string_view);
+  void            unexpected(std::string_view);
 
   // parsing logic
   Directive       parseDirective(Identifier context);

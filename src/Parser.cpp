@@ -148,25 +148,6 @@ void  Parser::next()
   currentToken_ = lexer_.next();
 }
 
-std::string  Parser::buildExpMessage(TokenKind expect)
-{
-  std::string expected_message;
-  expected_message.append(" expected: ");
-  if (expect == TokenKind::LBrace)
-  {
-    expected_message.append("`{`");
-  }
-  else if (expect == TokenKind::RBrace)
-  {
-    expected_message.append("`}`");
-  }
-  else if (expect == TokenKind::Semicolon)
-  {
-    expected_message.append("`;`");
-  }
-  return (expected_message);
-}
-
 void  Parser::printError(std::string_view expectedMessage)
 {
   std::string message;
@@ -188,29 +169,7 @@ void  Parser::printError(std::string_view expectedMessage)
   std::cerr << message << std::endl;
 }
 
-
-// accept-expect-unexpected idiom
-bool  Parser::accept(TokenKind accept)
-{
-  if (currentToken_.kind == accept)
-  {
-    next();
-    return (true);
-  }
-  return (false);
-}
-
-bool  Parser::expect(TokenKind expect)
-{
-  if (accept(expect))
-  {
-    return (true);
-  }
-  unexpected(buildExpMessage(expect));
-  return (false);
-}
-
-bool  Parser::unexpected(std::string_view expectedMessage)
+void  Parser::unexpected(std::string_view expectedMessage)
 {
   printError(expectedMessage);
   lexer_.setTokenErrorTrue();
@@ -218,7 +177,6 @@ bool  Parser::unexpected(std::string_view expectedMessage)
   {
     next();
   }
-  return (true);
 }
 
 
@@ -235,7 +193,8 @@ Directive  Parser::parseDirective(Identifier context)
   {
     if (!isParam())
     {
-      directive.error = unexpected(" expected: <Parameter>");
+      unexpected(" expected: PARAMETER");
+      directive.error = true;
     }
     else
     {
@@ -243,13 +202,29 @@ Directive  Parser::parseDirective(Identifier context)
       next();
     }
   }
-  directive.error = !expect(TokenKind::Semicolon) || directive.error;
+  if (isEndDirective())
+  {
+    next();
+  }
+  else
+  {
+    unexpected(" expected: `;`");
+    directive.error = true;
+  }
   return (directive);
 }
 
 void  Parser::parseBlock(BlockDirective& blockDirective)
 {
-  blockDirective.error = !expect(TokenKind::LBrace) || blockDirective.error;
+  if (isStartBlock())
+  {
+    next();
+  }
+  else
+  {
+    unexpected(" expected: `{`");
+    blockDirective.error = true;
+  }
   while (!isEndBlock() && !isEnd())
   {
     if (isDirective())
@@ -262,10 +237,19 @@ void  Parser::parseBlock(BlockDirective& blockDirective)
     }
     else
     {
-      blockDirective.error = unexpected(" expected: <Directive> or <BlockDirective>");
+      unexpected(" expected: DIRECTIVE or BLOCKDIRECTIVE");
+      blockDirective.error = true;
     }
   }
-  blockDirective.error = !expect(TokenKind::RBrace) || blockDirective.error;
+  if (isEndBlock())
+  {
+    next();
+  }
+  else
+  {
+    unexpected(" expected: `}`");
+    blockDirective.error = true;
+  }
 }
 
 BlockDirective Parser::parseBlockDirective(Identifier context)
@@ -280,7 +264,8 @@ BlockDirective Parser::parseBlockDirective(Identifier context)
   {
     if (!isParam())
     {
-      blockDirective.error = unexpected(" expected: <Parameter> or `{`");
+      unexpected(" expected: PARAMETER");
+      blockDirective.error = true;
     }
     else
     {
@@ -308,7 +293,8 @@ void  Parser::parseMainContext()
     }
     else
     {
-      configs_.error = unexpected(" expected: <Directive> or <BlockDirective>");
+      unexpected(" expected: DIRECTIVE or BLOCKDIRECTIVE");
+      configs_.error = true;
     }
   }
 }
