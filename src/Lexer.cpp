@@ -20,6 +20,7 @@ Lexer::Lexer(const std::string& buffer)
   , col_(1)
   , posBuffer_(0)
   , idxCurrentToken_(0)
+  , madeEofToken_(false)
 {
 
 }
@@ -32,11 +33,10 @@ Lexer::~Lexer()
 // public
 void  Lexer::lex()
 {
-  while (buffer_[posBuffer_] != '\0')
+  while (!madeEofToken_)
   {
     makeToken();
   }
-  makeToken();
 }
 
 void  Lexer::printTokenList()
@@ -125,7 +125,7 @@ TokenKind  Lexer::detKind()
   }
   if (is('\0'))
   {
-    return (TokenKind::End);
+    return (TokenKind::Eof);
   }
   if (std::isdigit(buffer_[posBuffer_]))
   {
@@ -183,7 +183,7 @@ std::string  Lexer::detLexeme(TokenKind kind)
       return (extractLexeme());
     case TokenKind::Number:
       return (extractLexeme());
-    case TokenKind::End:
+    case TokenKind::Eof:
       return ("\0");
   }
   assert(false && "Invalid TokenKind passed to detLexeme");
@@ -234,8 +234,8 @@ std::string  Lexer::tokenKindToString(TokenKind kind)
       return ("String");
     case TokenKind::Number:
       return ("Number");
-    case TokenKind::End:
-      return ("End");
+    case TokenKind::Eof:
+      return ("Eof");
   }
     assert(false && "Invalid Identifier passed to tokenKindToString");
   __builtin_unreachable();
@@ -246,19 +246,23 @@ void  Lexer::makeToken()
   Token token;
 
   token.leadingTrivia = extractTrivia();
-  traverse(token.kind, token.leadingTrivia);
+  traverse(token.leadingTrivia);
   token.kind = detKind();
   token.lexeme = detLexeme(token.kind);
   token.line = line_;
   token.col = col_;
-  traverse(token.kind, token.lexeme);
+  traverse(token.lexeme);
   token.error = false;
   tokenList_.push_back(token);
+  if (token.kind == TokenKind::Eof)
+  {
+    madeEofToken_ = true;
+  }
 }
 
-void  Lexer::traverse(TokenKind kind, const std::string& str)
+void  Lexer::traverse(const std::string& str)
 {
-  if (kind != TokenKind::End)
+  if (!is('\0'))
   {
     advance(str.length());
   }
@@ -272,8 +276,8 @@ void  Lexer::printToken(const Token& token)
     std::cout << red_ << "  ERROR" << reset_ << "\n";
   }
   std::cout << "  TokenKind: " << tokenKindToString(token.kind) << "\n"
-    << "  lexeme:   '" << token.lexeme << "'" << "\n"
-    << "  trivia:   '" << token.leadingTrivia << "'" << "\n"
+    << "  lexeme:    '" << token.lexeme << "'" << "\n"
+    << "  trivia:    '" << token.leadingTrivia << "'" << "\n"
     << "  line:      " << token.line << "\n"
     << "  col:       " << token.col << "\n\n";
 }

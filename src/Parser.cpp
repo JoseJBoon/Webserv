@@ -71,7 +71,7 @@ void  Parser::printConfigsDebug()
   std::cout << "\n##############################\n##### CONFIGS FILE DEBUG #####\n##############################\n\n";
   lexer_.resetIdxCurrentToken();
   currentToken_ = lexer_.current();
-  while (currentToken_.kind != TokenKind::End)
+  while (currentToken_.kind != TokenKind::Eof)
   {
     if (currentToken_.error == true)
     {
@@ -91,7 +91,7 @@ void  Parser::printConfigsDebug()
 // helper functions
 bool  Parser::isEnd()
 {
-  return (currentToken_.kind == TokenKind::End);
+  return (currentToken_.kind == TokenKind::Eof);
 }
 
 bool  Parser::isBlockDirective()
@@ -155,7 +155,7 @@ void  Parser::printError(std::string_view expectedMessage)
   message.append(":");
   message.append(std::to_string(static_cast<int>(currentToken_.col)));
   message.append(": " + red_ + "error:" + reset_ + " unexpected token: ");
-  if (currentToken_.kind == TokenKind::End)
+  if (currentToken_.kind == TokenKind::Eof)
   {
     message.append(red_ + "EOF" + reset_);
   }

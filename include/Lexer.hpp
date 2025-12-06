@@ -34,7 +34,7 @@ enum class TokenKind
   Server,
   String,
   Number,
-  End
+  Eof
 };
 
 struct Token
@@ -75,7 +75,7 @@ class Lexer
     std::string extractTrivia(void);
     std::string tokenKindToString(TokenKind kind);
     void        makeToken(void);
-    void        traverse(TokenKind kind, const std::string& lexeme);
+    void        traverse(const std::string& lexeme);
     void        printToken(const Token& token);
 
     std::string         buffer_;
@@ -84,6 +84,7 @@ class Lexer
     size_t              col_;
     size_t              posBuffer_;
     size_t              idxCurrentToken_;
+    bool                madeEofToken_;
     const std::string   red_ = "\033[31m";
     const std::string   reset_ = "\033[0m";
 };
