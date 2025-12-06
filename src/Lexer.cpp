@@ -203,7 +203,7 @@ std::string  Lexer::extractTrivia()
     if ('#' == buffer_[end])
     {
       ++end;
-      while (buffer_[end] != '\n' && buffer_[end] != '\v')
+      while (buffer_[end] != '\n' && buffer_[end] != '\v' && buffer_[end] != '\0')
       {
         ++end;
       }

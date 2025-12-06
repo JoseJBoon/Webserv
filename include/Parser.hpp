@@ -60,7 +60,6 @@ public:
 
   void  parse(void);
   void  printDetailedAST(void);
-  void  printConfigTree(void);
   void  printConfigsDebug(void);
 
 private:
@@ -90,16 +89,6 @@ private:
   void        printParams(const std::vector<std::string>& params, size_t level);
   void        printDirective(const Directive& directive, size_t level);
   void        printBlockDirective(const BlockDirective& blockDirective, size_t level);
-
-  // build config tree string
-  void  appendError(void);
-  void  appendCorrect(void);
-  void  appendIndentation(int level);
-  void  appendSpace(void);
-  void  appendNL(void);
-  void  buildDirectiveString(int level);
-  void  buildBlockDirectiveString(int level);
-  void  buildConfigTreeString(void);
 
   BlockDirective    configs_;
   Lexer&            lexer_;
