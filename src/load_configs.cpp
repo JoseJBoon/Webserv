@@ -44,22 +44,15 @@ int load_configs(int argc, char* argv[])
     std::cerr << "Please provide exactly one paramater. Valid input: ./webserv <config_file>" << std::endl;
     return (EXIT_FAILURE);
   }
-  try
-  {
-    Lexer lexer(readFile(argv[1]));
-    lexer.lex();
-    lexer.printTokenList();
-    //Parser parser(lexer);
-    //parser.parse();
-    //parser.printDetailedAST();
-    //lexer.printTokenList();
-    //parser.printConfigTree();
-    //parser.printConfigsDebug();
-  }
-  catch (const std::runtime_error& e)
-  {
-    std::cerr << e.what() << std::endl;
-    return (EXIT_FAILURE);
-  }
+  Lexer lexer(readFile(argv[1]));
+  lexer.lex();
+  lexer.printTokenList();
+  //Parser parser(lexer);
+  //parser.parse();
+  //parser.printDetailedAST();
+  //lexer.printTokenList();
+  //parser.printConfigTree();
+  //
+  parser.printConfigsDebug();
   return (EXIT_SUCCESS);
 }

@@ -65,7 +65,6 @@ class Lexer
     void        setTokenErrorTrue(void);
 
   private:
-    void        advance(size_t steps = 1);
     bool        is(char c);
     bool        is(std::string_view);
     bool        isSeparator(char c);
@@ -75,6 +74,7 @@ class Lexer
     std::string extractTrivia(void);
     std::string tokenKindToString(TokenKind kind);
     void        makeToken(void);
+    void        advance(size_t steps = 1);
     void        traverse(const std::string& lexeme);
     void        printToken(const Token& token);
 

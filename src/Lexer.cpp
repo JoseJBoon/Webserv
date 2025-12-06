@@ -71,23 +71,6 @@ void  Lexer::setTokenErrorTrue()
 
 
 // private
-void  Lexer::advance(size_t steps)
-{
-  for (size_t i = 0; i < steps; ++i)
-  {
-    if (buffer_[posBuffer_] == '\n' || buffer_[posBuffer_] == '\v')
-    {
-      ++line_;
-      col_ = 1;
-    }
-    else
-    {
-      ++col_;
-    }
-    ++posBuffer_;
-  }
-}
-
 bool  Lexer::is(char c)
 {
   return (buffer_[posBuffer_] == c);
@@ -257,6 +240,23 @@ void  Lexer::makeToken()
   if (token.kind == TokenKind::Eof)
   {
     madeEofToken_ = true;
+  }
+}
+
+void  Lexer::advance(size_t steps)
+{
+  for (size_t i = 0; i < steps; ++i)
+  {
+    if (buffer_[posBuffer_] == '\n' || buffer_[posBuffer_] == '\v')
+    {
+      ++line_;
+      col_ = 1;
+    }
+    else
+    {
+      ++col_;
+    }
+    ++posBuffer_;
   }
 }
 
