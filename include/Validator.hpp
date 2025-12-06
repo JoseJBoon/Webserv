@@ -25,7 +25,12 @@ public:
   Validator& operator=(Validator&& other) noexcept = delete;
   ~Validator(void);
 
+  void  validate(void);
+
 private:
+
+  
+
 };
 
 #endif

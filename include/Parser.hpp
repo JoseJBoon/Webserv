@@ -74,7 +74,6 @@ private:
   Identifier      kindToIdentifier(TokenKind kind);
   void            next(void);
   void            printError(std::string_view expectedMessage);
-
   void            unexpected(std::string_view);
 
   // parsing logic

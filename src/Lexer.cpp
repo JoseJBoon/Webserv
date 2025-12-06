@@ -236,7 +236,7 @@ void  Lexer::makeToken()
   token.col = col_;
   traverse(token.lexeme);
   token.error = false;
-  tokenList_.push_back(token);
+  tokenList_.emplace_back(token);
   if (token.kind == TokenKind::Eof)
   {
     madeEofToken_ = true;

@@ -12,3 +12,14 @@
 
 
 #include "Validator.hpp"
+
+Validator::Validator()
+{
+
+}
+
+Validator::~Validator()
+{
+
+}
+
