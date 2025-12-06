@@ -41,7 +41,7 @@ struct Token
 {
   TokenKind   kind;
   std::string lexeme;
-  std::string trivia;
+  std::string leadingTrivia;
   size_t      line;
   size_t      col;
   bool        error;

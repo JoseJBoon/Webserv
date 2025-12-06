@@ -75,11 +75,11 @@ void  Parser::printConfigsDebug()
   {
     if (currentToken_.error == true)
     {
-      std::cout << red_ << currentToken_.lexeme << reset_ << currentToken_.trivia;
+      std::cout << currentToken_.leadingTrivia << red_ << currentToken_.lexeme << reset_;
     }
     else
     {
-      std::cout << currentToken_.lexeme << currentToken_.trivia;
+      std::cout << currentToken_.leadingTrivia << currentToken_.lexeme;
     }
     next();
   }

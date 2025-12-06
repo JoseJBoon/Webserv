@@ -75,16 +75,16 @@ void  Lexer::advance(size_t steps)
 {
   for (size_t i = 0; i < steps; ++i)
   {
-    if (buffer_[posBuffer_] == '\n')
+    if (buffer_[posBuffer_] == '\n' || buffer_[posBuffer_] == '\v')
     {
-      line_++;
+      ++line_;
       col_ = 1;
     }
     else
     {
-      col_++;
+      ++col_;
     }
-    posBuffer_++;
+    ++posBuffer_;
   }
 }
 
@@ -245,13 +245,13 @@ void  Lexer::makeToken()
 {
   Token token;
 
+  token.leadingTrivia = extractTrivia();
+  traverse(token.kind, token.leadingTrivia);
   token.kind = detKind();
   token.lexeme = detLexeme(token.kind);
-  traverse(token.kind, token.lexeme);
-  token.trivia = extractTrivia();
-  traverse(token.kind, token.trivia);
   token.line = line_;
   token.col = col_;
+  traverse(token.kind, token.lexeme);
   token.error = false;
   tokenList_.push_back(token);
 }
@@ -273,7 +273,7 @@ void  Lexer::printToken(const Token& token)
   }
   std::cout << "  TokenKind: " << tokenKindToString(token.kind) << "\n"
     << "  lexeme:   '" << token.lexeme << "'" << "\n"
-    << "  trivia:   '" << token.trivia << "'" << "\n"
+    << "  trivia:   '" << token.leadingTrivia << "'" << "\n"
     << "  line:      " << token.line << "\n"
     << "  col:       " << token.col << "\n\n";
 }

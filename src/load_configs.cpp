@@ -48,7 +48,7 @@ int load_configs(int argc, char* argv[])
   {
     Lexer lexer(readFile(argv[1]));
     lexer.lex();
-    lexer.printTokenList();
+    //lexer.printTokenList();
     Parser parser(lexer);
     parser.parse();
     parser.printDetailedAST();
