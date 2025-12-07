@@ -27,9 +27,25 @@ Parser::~Parser()
 //  PUBLIC
 void  Parser::parse()
 {
-  lexer_.resetIdxCurrentToken();
-  currentToken_ = lexer_.current();
-  parseMainContext();
+  configs_.name = Identifier::Main;
+  configs_.error = false;
+  while (!isEof())
+  {
+    if (isDirective())
+    {
+      configs_.directives.emplace_back(parseDirective(Identifier::Main));
+    }
+    else if (isBlockDirective())
+    {
+      configs_.nestedBlocks.emplace_back(parseBlockDirective(Identifier::Main));
+    }
+    
+    else
+    {
+      unexpected(" expected: DIRECTIVE or BLOCKDIRECTIVE");
+      configs_.error = true;
+    }
+  }
 }
 
 void  Parser::printDetailedAST()
@@ -56,30 +72,10 @@ void  Parser::printDetailedAST()
   std::cout << "\n###################\n##### END AST #####\n###################\n\n";
 }
 
-void  Parser::printConfigsDebug()
-{
-  std::cout << "\n##############################\n##### CONFIGS FILE DEBUG #####\n##############################\n\n";
-  lexer_.resetIdxCurrentToken();
-  currentToken_ = lexer_.current();
-  while (currentToken_.kind != TokenKind::Eof)
-  {
-    if (currentToken_.error == true)
-    {
-      std::cout << currentToken_.leadingTrivia << red_ << currentToken_.lexeme << reset_;
-    }
-    else
-    {
-      std::cout << currentToken_.leadingTrivia << currentToken_.lexeme;
-    }
-    next();
-  }
-  std::cout << "\n\n##################################\n##### END CONFIGS FILE DEBUG #####\n##################################\n\n";
-}
-
 
 // PRIVATE
 // helper functions
-bool  Parser::isEnd()
+bool  Parser::isEof()
 {
   return (currentToken_.kind == TokenKind::Eof);
 }
@@ -90,12 +86,12 @@ bool  Parser::isBlockDirective()
     || currentToken_.kind == TokenKind:: Server || currentToken_.kind == TokenKind::Location);
 }
 
-bool  Parser::isStartBlock()
+bool  Parser::isLBrace()
 {
   return (currentToken_.kind == TokenKind::LBrace);
 }
 
-bool  Parser::isEndBlock()
+bool  Parser::isRBrace()
 {
   return (currentToken_.kind == TokenKind::RBrace);
 }
@@ -105,7 +101,7 @@ bool  Parser::isDirective()
   return (currentToken_.kind == TokenKind::String);
 }
 
-bool  Parser::isEndDirective()
+bool  Parser::isSemicolon()
 {
   return (currentToken_.kind == TokenKind::Semicolon);
 }
@@ -138,32 +134,25 @@ void  Parser::next()
   currentToken_ = lexer_.next();
 }
 
-void  Parser::printError(std::string_view expectedMessage)
+void  Parser::printErrorUnexp(std::string_view expectedMessage)
 {
-  std::string message;
-  message.append(std::to_string(static_cast<int>(currentToken_.line)));
-  message.append(":");
-  message.append(std::to_string(static_cast<int>(currentToken_.col)));
-  message.append(": " + red_ + "error:" + reset_ + " unexpected token: ");
+  std::cerr << currentToken_.line << ": " << currentToken_.col << ": " << red_ << "error: " << reset_ << "unexpected token: ";
   if (currentToken_.kind == TokenKind::Eof)
   {
-    message.append(red_ + "EOF" + reset_);
+    std::cerr << red_ << "EOF" << reset_;
   }
   else
   {
-    message.append("`" + red_);
-    message.append(currentToken_.lexeme);
-    message.append(reset_ + "`");
+    std::cerr << "`" << red_ << currentToken_.lexeme << reset_ << "`";
   }
-  message.append(expectedMessage);
-  std::cerr << message << std::endl;
+  std::cerr << expectedMessage << "\n";
 }
 
 void  Parser::unexpected(std::string_view expectedMessage)
 {
-  printError(expectedMessage);
+  printErrorUnexp(expectedMessage);
   lexer_.setTokenErrorTrue();
-  if (!isEnd())
+  if (!isEof())
   {
     next();
   }
@@ -179,7 +168,7 @@ Directive  Parser::parseDirective(Identifier context)
   directive.context = context;
   directive.error = false;
   next();
-  while (!isEndDirective() && !isEnd())
+  while (!isSemicolon() && !isEof())
   {
     if (!isParam())
     {
@@ -192,7 +181,7 @@ Directive  Parser::parseDirective(Identifier context)
       next();
     }
   }
-  if (isEndDirective())
+  if (isSemicolon())
   {
     next();
   }
@@ -204,18 +193,43 @@ Directive  Parser::parseDirective(Identifier context)
   return (directive);
 }
 
-void  Parser::parseBlock(BlockDirective& blockDirective)
+void  Parser::parseLBrace(BlockDirective& blockDirective)
 {
-  if (isStartBlock())
+  if (isLBrace())
   {
     next();
   }
   else
   {
-    unexpected(" expected: `{`");
     blockDirective.error = true;
+    while (!isLBrace() && !isEof())
+    {
+      unexpected(" expected: `{`");
+    }
+    if (isLBrace())
+    {
+      next();
+    }
   }
-  while (!isEndBlock() && !isEnd())
+}
+
+void  Parser::parseRBrace(BlockDirective& blockDirective)
+{
+  if (isRBrace())
+  {
+    next();
+  }
+  else
+  {
+    blockDirective.error = true;
+    unexpected(" expected: `}`");
+  }
+}
+
+void  Parser::parseBlock(BlockDirective& blockDirective)
+{
+  parseLBrace(blockDirective);
+  while (!isRBrace() && !isEof())
   {
     if (isDirective())
     {
@@ -231,15 +245,25 @@ void  Parser::parseBlock(BlockDirective& blockDirective)
       blockDirective.error = true;
     }
   }
-  if (isEndBlock())
-  {
-    next();
-  }
-  else
-  {
-    unexpected(" expected: `}`");
-    blockDirective.error = true;
-  }
+  parseRBrace(blockDirective);
+}
+
+void  Parser::parseLocationParam(BlockDirective& blockDirective)
+{
+    if (blockDirective.name != Identifier::Location)
+    {
+      return;
+    }
+    while (!isEof() && !isParam())
+    {
+      unexpected(" expected: PARAMETER");
+      blockDirective.error = true;
+    }
+    if (isParam())
+    {
+      blockDirective.params.emplace_back(currentToken_.lexeme);
+      next();
+    }
 }
 
 BlockDirective Parser::parseBlockDirective(Identifier context)
@@ -250,43 +274,9 @@ BlockDirective Parser::parseBlockDirective(Identifier context)
   blockDirective.name = kindToIdentifier(currentToken_.kind);
   blockDirective.context = context;
   next();
-  while (!isStartBlock() && !isEnd())
-  {
-    if (!isParam())
-    {
-      unexpected(" expected: PARAMETER");
-      blockDirective.error = true;
-    }
-    else
-    {
-      blockDirective.params.emplace_back(currentToken_.lexeme);
-      next();
-    }
-  }
+  parseLocationParam(blockDirective);
   parseBlock(blockDirective);
   return (blockDirective);
-}
-
-void  Parser::parseMainContext()
-{
-  configs_.name = Identifier::Main;
-  configs_.error = false;
-  while (!isEnd())
-  {
-    if (isBlockDirective())
-    {
-      configs_.nestedBlocks.emplace_back(parseBlockDirective(Identifier::Main));
-    }
-    else if (isDirective())
-    {
-      configs_.directives.emplace_back(parseDirective(Identifier::Main));
-    }
-    else
-    {
-      unexpected(" expected: DIRECTIVE or BLOCKDIRECTIVE");
-      configs_.error = true;
-    }
-  }
 }
 
 

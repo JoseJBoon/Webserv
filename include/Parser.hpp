@@ -27,7 +27,7 @@ enum class  Identifier
   Events,
   Http,
   Server,
-  Location,
+  Location
 };
 
 struct  Directive
@@ -60,27 +60,28 @@ public:
 
   void  parse(void);
   void  printDetailedAST(void);
-  void  printConfigsDebug(void);
 
 private:
   // helper functions
-  bool            isEnd(void);
+  bool            isEof(void);
   bool            isBlockDirective(void);
-  bool            isStartBlock(void);
-  bool            isEndBlock(void);
+  bool            isLBrace(void);
+  bool            isRBrace(void);
   bool            isDirective(void);
-  bool            isEndDirective(void);
+  bool            isSemicolon(void);
   bool            isParam(void);
   Identifier      kindToIdentifier(TokenKind kind);
   void            next(void);
-  void            printError(std::string_view expectedMessage);
+  void            printErrorUnexp(std::string_view expectedMessage);
   void            unexpected(std::string_view);
 
   // parsing logic
   Directive       parseDirective(Identifier context);
+  void            parseLBrace(BlockDirective& blockDirective);
+  void            parseRBrace(BlockDirective& blockDirective);
   void            parseBlock(BlockDirective& blockDirective);
+  void            parseLocationParam(BlockDirective& blockDirective);
   BlockDirective  parseBlockDirective(Identifier context);
-  void            parseMainContext(void);
 
   // printAST
   std::string makeSpaces(size_t level);
@@ -94,7 +95,6 @@ private:
   Token             currentToken_;
   const std::string red_ = "\033[31m";
   const std::string reset_ = "\033[0m";
-  std::string       configTree_;
 
 };
 

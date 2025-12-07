@@ -46,13 +46,11 @@ int load_configs(int argc, char* argv[])
   }
   Lexer lexer(readFile(argv[1]));
   lexer.lex();
-  lexer.printTokenList();
-  //Parser parser(lexer);
-  //parser.parse();
-  //parser.printDetailedAST();
   //lexer.printTokenList();
-  //parser.printConfigTree();
-  //
-  parser.printConfigsDebug();
+  Parser parser(lexer);
+  parser.parse();
+  parser.printDetailedAST();
+  //lexer.printTokenList();
+  lexer.printConfigsDebug();
   return (EXIT_SUCCESS);
 }

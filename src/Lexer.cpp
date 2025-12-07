@@ -49,6 +49,16 @@ void  Lexer::printTokenList()
   std::cout << "#########################\n##### END TOKENLIST #####\n#########################\n\n";
 }
 
+void  Lexer::printConfigsDebug()
+{
+  std::cout << "\n##############################\n##### CONFIGS FILE DEBUG #####\n##############################\n\n";
+  for (auto token : tokenList_)
+  {
+    printLexemeTrivia(token);
+  }
+  std::cout << "\n\n##################################\n##### END CONFIGS FILE DEBUG #####\n##################################\n\n";
+}
+
 Token& Lexer::next()
 {
   return (tokenList_[++idxCurrentToken_]);
@@ -57,11 +67,6 @@ Token& Lexer::next()
 Token&  Lexer::current()
 {
   return (tokenList_[idxCurrentToken_]);
-}
-
-void  Lexer::resetIdxCurrentToken()
-{
-  idxCurrentToken_ = 0;
 }
 
 void  Lexer::setTokenErrorTrue()
@@ -280,4 +285,16 @@ void  Lexer::printToken(const Token& token)
     << "  trivia:    '" << token.leadingTrivia << "'" << "\n"
     << "  line:      " << token.line << "\n"
     << "  col:       " << token.col << "\n\n";
+}
+
+void  Lexer::printLexemeTrivia(const Token& token)
+{
+  if (token.error == true)
+  {
+    std::cout << token.leadingTrivia << red_ << token.lexeme << reset_;
+  }
+  else
+  {
+    std::cout << token.leadingTrivia << token.lexeme;
+  }
 }

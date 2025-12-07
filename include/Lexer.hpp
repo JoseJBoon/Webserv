@@ -59,9 +59,9 @@ class Lexer
 
     void        lex(void);
     void        printTokenList(void);
+    void        printConfigsDebug();
     Token&      next(void);
     Token&      current(void);
-    void        resetIdxCurrentToken(void);
     void        setTokenErrorTrue(void);
 
   private:
@@ -77,6 +77,7 @@ class Lexer
     void        advance(size_t steps = 1);
     void        traverse(const std::string& lexeme);
     void        printToken(const Token& token);
+    void        printLexemeTrivia(const Token& token);
 
     std::string         buffer_;
     std::vector<Token>  tokenList_;
