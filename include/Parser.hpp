@@ -95,7 +95,6 @@ private:
   Token             currentToken_;
   const std::string red_ = "\033[31m";
   const std::string reset_ = "\033[0m";
-
 };
 
 #endif
