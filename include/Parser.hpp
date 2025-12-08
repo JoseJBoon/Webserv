@@ -78,7 +78,9 @@ private:
   void            next(void);
   void            printError(std::string_view errorType, std::string_view expectedMessage = "");
   void            error(std::string_view error_type, std::string_view message, bool skip);
-  bool            is_valid_context(Identifier current_context);
+  void            context_error(BlockDirective& blockDirective);
+  void            validate_context(BlockDirective& blockDirective);
+  void            validate_num_events_http(BlockDirective& blockDirective);
 
   // parsing logic
   Directive       parseDirective(Identifier context);
@@ -100,6 +102,8 @@ private:
   Token             currentToken_;
   const std::string red_ = "\033[31m";
   const std::string reset_ = "\033[0m";
+  int               num_events_;
+  int               num_http_;
 };
 
 #endif

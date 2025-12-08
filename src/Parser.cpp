@@ -15,6 +15,8 @@
 
 Parser::Parser(Lexer& lexer)
   : lexer_(lexer)
+  , num_events_(0)
+  , num_http_(0)
 {
   currentToken_ = lexer_.current();
 }
@@ -37,11 +39,8 @@ void  Parser::parse()
     }
     else if (isBlockDirective())
     {
-      if (!is_valid_context(Identifier::Main))
-      {
-        error("incorrect context", " not allowed in context main", false);
-        configs_.error = true;
-      }
+      validate_num_events_http(configs_);
+      validate_context(configs_);
       configs_.nestedBlocks.emplace_back(parseBlockDirective(Identifier::Main));
     }
     
@@ -161,7 +160,7 @@ void  Parser::next()
 
 void  Parser::printError(std::string_view errorType, std::string_view expectedMessage)
 {
-  std::cerr << currentToken_.line << ": " << currentToken_.col << ": " << red_ << "error: " << reset_ << errorType << ": ";
+  std::cerr << currentToken_.line << ":" << currentToken_.col << ": " << red_ << "error: " << reset_ << errorType << ": ";
   if (currentToken_.kind == TokenKind::Eof)
   {
     std::cerr << red_ << "EOF" << reset_;
@@ -186,23 +185,77 @@ void  Parser::error(std::string_view error_type, std::string_view message, bool 
   }
 }
 
-bool  Parser::is_valid_context(Identifier current_context)
+void  Parser::context_error(BlockDirective& blockDirective)
 {
-  switch (current_context)
+  error("incorrect context", " not allowed in context " + identifierToString(blockDirective.name), false);
+  blockDirective.error = true;
+}
+
+void  Parser::validate_context(BlockDirective& blockDirective)
+{
+  switch (blockDirective.name)
   {
     case Identifier::Main:
-      return (isEvents() || isHttp());
+    {
+      if (!isEvents() && !isHttp())
+      {
+        context_error(blockDirective);
+      }
+      break;
+    }
     case Identifier::Events:
-      return false;
+    {
+      context_error(blockDirective);
+      break;
+    }
     case Identifier::Http:
-      return (isServer());
+    {
+      if (!isServer())
+      {
+        context_error(blockDirective);
+      }
+      break;
+    }
     case Identifier::Server:
-      return (isLocation());
+    {
+      if (!isLocation())
+      {
+        context_error(blockDirective);
+      }
+      break;
+    }
     case Identifier::Location:
-      return false;
+    {
+      context_error(blockDirective);
+      break;
+    }
     default:
       assert(false && "Invalid Identifier passed to is_valid_context");
       __builtin_unreachable();
+  }
+}
+
+void  Parser::validate_num_events_http(BlockDirective& blockDirective)
+{
+  if (isEvents())
+  {
+    ++num_events_;
+    if (num_events_ > 1)
+    {
+      error("duplicate `events`", "", false);
+      blockDirective.error = true;
+      return;
+    }
+  }
+  if (isHttp())
+  {
+    ++num_http_;
+    if (num_http_ > 1)
+    {
+      error("duplicate `http`", "", false);
+      blockDirective.error = true;
+      return;
+    }
   }
 }
 
@@ -286,11 +339,8 @@ void  Parser::parseBlock(BlockDirective& blockDirective)
     }
     else if (isBlockDirective())
     {
-      if (!is_valid_context(blockDirective.name))
-      {
-        error("incorrect context", " not allowed in context " + identifierToString(blockDirective.name), false);
-        blockDirective.error = true;
-      }
+      validate_context(blockDirective);
+      validate_num_events_http(blockDirective);
       blockDirective.nestedBlocks.emplace_back(parseBlockDirective(blockDirective.name));
     }
     else
