@@ -39,7 +39,7 @@ void  Parser::parse()
     {
       if (!is_valid_context(Identifier::Main))
       {
-        incorrect_context(" not allowed in context main");
+        error("incorrect context", " not allowed in context main", false);
         configs_.error = true;
       }
       configs_.nestedBlocks.emplace_back(parseBlockDirective(Identifier::Main));
@@ -47,7 +47,7 @@ void  Parser::parse()
     
     else
     {
-      unexpected(" expected: DIRECTIVE or BLOCKDIRECTIVE");
+      error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true);
       configs_.error = true;
     }
   }
@@ -173,26 +173,17 @@ void  Parser::printError(std::string_view errorType, std::string_view expectedMe
   std::cerr << expectedMessage << "\n";
 }
 
-void  Parser::unexpected(std::string_view expectedMessage)
+void  Parser::error(std::string_view error_type, std::string_view message, bool skip)
 {
-  printError("unexpected token", expectedMessage);
+  printError(error_type, message);
   lexer_.setTokenErrorTrue();
-  if (!isEof())
+  if (skip)
   {
-    next();
+    if (!isEof())
+    {
+      next();
+    }
   }
-}
-
-void  Parser::missing_param(std::string_view expectedMessage)
-{
-  printError("missing parameter", expectedMessage);
-  lexer_.setTokenErrorTrue();
-}
-
-void  Parser::incorrect_context(std::string_view message)
-{
-  printError("incorrect context", message);
-  lexer_.setTokenErrorTrue();
 }
 
 bool  Parser::is_valid_context(Identifier current_context)
@@ -229,7 +220,7 @@ Directive  Parser::parseDirective(Identifier context)
   {
     if (!isParam())
     {
-      unexpected(" expected: PARAMETER");
+      error("unexpected token", " expected: PARAMETER", true);
       directive.error = true;
     }
     else
@@ -244,7 +235,7 @@ Directive  Parser::parseDirective(Identifier context)
   }
   else
   {
-    unexpected(" expected: `;`");
+    error("unexpected token", " expected: `;`", true);
     directive.error = true;
   }
   return (directive);
@@ -259,10 +250,11 @@ void  Parser::parseLBrace(BlockDirective& blockDirective)
   else
   {
     blockDirective.error = true;
-    while (!isLBrace() && !isEof())
+    do
     {
-      unexpected(" expected: `{`");
+      error("unexpected token", " expected: `{`", true);
     }
+    while (!isLBrace() && !isEof());
     if (isLBrace())
     {
       next();
@@ -279,7 +271,7 @@ void  Parser::parseRBrace(BlockDirective& blockDirective)
   else
   {
     blockDirective.error = true;
-    unexpected(" expected: `}`");
+    error("unexpected token", " expected: `}`", true);
   }
 }
 
@@ -296,14 +288,14 @@ void  Parser::parseBlock(BlockDirective& blockDirective)
     {
       if (!is_valid_context(blockDirective.name))
       {
-        incorrect_context(" not allowed in context " + identifierToString(blockDirective.name));
+        error("incorrect context", " not allowed in context " + identifierToString(blockDirective.name), false);
         blockDirective.error = true;
       }
       blockDirective.nestedBlocks.emplace_back(parseBlockDirective(blockDirective.name));
     }
     else
     {
-      unexpected(" expected: DIRECTIVE or BLOCKDIRECTIVE");
+      error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true);
       blockDirective.error = true;
     }
   }
@@ -316,14 +308,21 @@ void  Parser::parseLocationParam(BlockDirective& blockDirective)
     {
       return;
     }
-    while (!isEof() && !isParam())
+    while (!isParam())
     {
-      missing_param(" expected: URI");
+      if (isEof())
+      {
+        error("missing parameter", " expected: URI", false);
+        blockDirective.error = true;
+        return;
+      }
+      error("missing parameter", " expected: URI", false);
       blockDirective.error = true;
       if (isLBrace())
       {
         return;
       }
+      next();
     }
     if (isParam())
     {

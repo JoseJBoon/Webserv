@@ -77,9 +77,7 @@ private:
   Identifier      kindToIdentifier(TokenKind kind);
   void            next(void);
   void            printError(std::string_view errorType, std::string_view expectedMessage = "");
-  void            unexpected(std::string_view);
-  void            missing_param(std::string_view expectedMessage);
-  void            incorrect_context(std::string_view message);
+  void            error(std::string_view error_type, std::string_view message, bool skip);
   bool            is_valid_context(Identifier current_context);
 
   // parsing logic
