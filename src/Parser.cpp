@@ -40,6 +40,7 @@ void  Parser::parse()
       if (!is_valid_context(Identifier::Main))
       {
         incorrect_context(" not allowed in context main");
+        configs_.error = true;
       }
       configs_.nestedBlocks.emplace_back(parseBlockDirective(Identifier::Main));
     }
@@ -296,6 +297,7 @@ void  Parser::parseBlock(BlockDirective& blockDirective)
       if (!is_valid_context(blockDirective.name))
       {
         incorrect_context(" not allowed in context " + identifierToString(blockDirective.name));
+        blockDirective.error = true;
       }
       blockDirective.nestedBlocks.emplace_back(parseBlockDirective(blockDirective.name));
     }
