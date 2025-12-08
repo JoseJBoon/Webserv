@@ -37,6 +37,10 @@ void  Parser::parse()
     }
     else if (isBlockDirective())
     {
+      if (!is_valid_context(Identifier::Main))
+      {
+        incorrect_context(" not allowed in context main");
+      }
       configs_.nestedBlocks.emplace_back(parseBlockDirective(Identifier::Main));
     }
     
@@ -84,6 +88,26 @@ bool  Parser::isBlockDirective()
 {
   return (currentToken_.kind == TokenKind::Events || currentToken_.kind == TokenKind::Http
     || currentToken_.kind == TokenKind:: Server || currentToken_.kind == TokenKind::Location);
+}
+
+bool  Parser::isHttp()
+{
+  return (currentToken_.kind == TokenKind::Http);
+}
+
+bool  Parser::isEvents()
+{
+  return (currentToken_.kind == TokenKind::Events);
+}
+
+bool  Parser::isServer()
+{
+  return (currentToken_.kind == TokenKind::Server);
+}
+
+bool  Parser::isLocation()
+{
+  return (currentToken_.kind == TokenKind::Location);
 }
 
 bool  Parser::isLBrace()
@@ -134,9 +158,9 @@ void  Parser::next()
   currentToken_ = lexer_.next();
 }
 
-void  Parser::printErrorUnexp(std::string_view expectedMessage)
+void  Parser::printError(std::string_view errorType, std::string_view expectedMessage)
 {
-  std::cerr << currentToken_.line << ": " << currentToken_.col << ": " << red_ << "error: " << reset_ << "unexpected token: ";
+  std::cerr << currentToken_.line << ": " << currentToken_.col << ": " << red_ << "error: " << reset_ << errorType << ": ";
   if (currentToken_.kind == TokenKind::Eof)
   {
     std::cerr << red_ << "EOF" << reset_;
@@ -150,11 +174,43 @@ void  Parser::printErrorUnexp(std::string_view expectedMessage)
 
 void  Parser::unexpected(std::string_view expectedMessage)
 {
-  printErrorUnexp(expectedMessage);
+  printError("unexpected token", expectedMessage);
   lexer_.setTokenErrorTrue();
   if (!isEof())
   {
     next();
+  }
+}
+
+void  Parser::missing_param(std::string_view expectedMessage)
+{
+  printError("missing parameter", expectedMessage);
+  lexer_.setTokenErrorTrue();
+}
+
+void  Parser::incorrect_context(std::string_view message)
+{
+  printError("incorrect context", message);
+  lexer_.setTokenErrorTrue();
+}
+
+bool  Parser::is_valid_context(Identifier current_context)
+{
+  switch (current_context)
+  {
+    case Identifier::Main:
+      return (isEvents() || isHttp());
+    case Identifier::Events:
+      return false;
+    case Identifier::Http:
+      return (isServer());
+    case Identifier::Server:
+      return (isLocation());
+    case Identifier::Location:
+      return false;
+    default:
+      assert(false && "Invalid Identifier passed to is_valid_context");
+      __builtin_unreachable();
   }
 }
 
@@ -237,6 +293,10 @@ void  Parser::parseBlock(BlockDirective& blockDirective)
     }
     else if (isBlockDirective())
     {
+      if (!is_valid_context(blockDirective.name))
+      {
+        incorrect_context(" not allowed in context " + identifierToString(blockDirective.name));
+      }
       blockDirective.nestedBlocks.emplace_back(parseBlockDirective(blockDirective.name));
     }
     else
@@ -256,8 +316,12 @@ void  Parser::parseLocationParam(BlockDirective& blockDirective)
     }
     while (!isEof() && !isParam())
     {
-      unexpected(" expected: PARAMETER");
+      missing_param(" expected: URI");
       blockDirective.error = true;
+      if (isLBrace())
+      {
+        return;
+      }
     }
     if (isParam())
     {

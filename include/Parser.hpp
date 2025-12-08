@@ -65,6 +65,10 @@ private:
   // helper functions
   bool            isEof(void);
   bool            isBlockDirective(void);
+  bool            isHttp(void);
+  bool            isEvents(void);
+  bool            isServer(void);
+  bool            isLocation(void);
   bool            isLBrace(void);
   bool            isRBrace(void);
   bool            isDirective(void);
@@ -72,8 +76,11 @@ private:
   bool            isParam(void);
   Identifier      kindToIdentifier(TokenKind kind);
   void            next(void);
-  void            printErrorUnexp(std::string_view expectedMessage);
+  void            printError(std::string_view errorType, std::string_view expectedMessage = "");
   void            unexpected(std::string_view);
+  void            missing_param(std::string_view expectedMessage);
+  void            incorrect_context(std::string_view message);
+  bool            is_valid_context(Identifier current_context);
 
   // parsing logic
   Directive       parseDirective(Identifier context);
