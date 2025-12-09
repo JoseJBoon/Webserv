@@ -110,7 +110,7 @@ TEST_CASE("rule-of-five", "[sharedfd]")
   RequireAllFdsClosed(open_fds);
 }
 
-TEST_CASE("SharedFD creation")
+TEST_CASE("SharedFD creation", "[sharedfd]")
 {
   const char* dummy_file = "tests/test_files/dummy_rw";
   auto& open_fds = SharedFD::GetSharedCountVector();
@@ -220,7 +220,7 @@ TEST_CASE("SharedFD creation")
   RequireAllFdsClosed(open_fds);
 }
 
-TEST_CASE("SharedFD counter")
+TEST_CASE("SharedFD counter/Clean up", "[sharedfd]")
 {
   const char* dummy_file = "tests/test_files/dummy_rw";
   auto& open_fds = SharedFD::GetSharedCountVector();
@@ -241,13 +241,59 @@ TEST_CASE("SharedFD counter")
       CAPTURE(dummy.SharedCount(), count);
       REQUIRE(dummy.SharedCount() == (count + 1));
 
-      fds.erase(fds.begin(), fds.begin() + 1);
+      fds.erase(fds.begin());
       REQUIRE(dummy.SharedCount() == count);
 
       int removal = count >> 1;
       fds.erase(fds.begin(), fds.begin() + removal);
       REQUIRE(dummy.SharedCount() == (count - removal));
     }
+  }
+
+  SECTION("Open many fds")
+  {
+    int count = GENERATE(1, 5, 10, 20, 40, 80, 120, 240);
+    std::vector<SharedFD> fds;
+    fds.reserve(count);
+
+    for (int i = 0; i < count; ++i)
+      fds.emplace_back(SharedFD::Open(dummy_file, O_RDONLY));
+
+    int open_file_count{};
+    for (int n : open_fds)
+      if (n > 0)
+        ++open_file_count;
+
+    REQUIRE(open_file_count == count);
+  }
+
+  RequireAllFdsClosed(open_fds);
+}
+
+TEST_CASE("Error Handling", "[sharedfd]")
+{
+  auto& open_fds = SharedFD::GetSharedCountVector();
+  RequireAllFdsClosed(open_fds);
+
+  // Test opening non-existent file
+  SECTION("Open non-existent file")
+  {
+    REQUIRE_THROWS_AS(SharedFD::Open("non_existent_file.txt", O_RDONLY), FileDescriptorException);
+  }
+
+  // Test invalid socket parameters
+  SECTION("Invalid socket parameters")
+  {
+    REQUIRE_THROWS_AS(SharedFD::Socket(-1, -1, -1),  // Invalid parameters
+                      FileDescriptorException);
+  }
+
+  // Test invalid pipe creation
+  SECTION("Invalid pipe creation")
+  {
+    // Test with invalid flags
+    REQUIRE_THROWS_AS(SharedFD::Pipe2(-1),  // Invalid flags
+                      FileDescriptorException);
   }
 
   RequireAllFdsClosed(open_fds);
