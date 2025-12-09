@@ -6,11 +6,12 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/09 18:17:22 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/09 18:35:39 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "HTTPParser.hpp"
+#include "Logger.hpp"
 
 #include <sstream>
 #include <algorithm>
@@ -27,7 +28,7 @@ static std::string trim(const std::string& str)
 
 // METHOD REQUEST_URI HTTP/VERSION\r\n 
 // GET /index.html HTTP/1.1
-static parseRequestLine(HTTPRequest& req, ParserState& state, const std::string& buf, size_t& pos)
+static bool parseRequestLine(HTTPRequest& req, ParserState& state, const std::string& buf, size_t& pos)
 {
 
 }
@@ -36,29 +37,29 @@ static parseRequestLine(HTTPRequest& req, ParserState& state, const std::string&
 //Host: example.com
 // Content-Type: text/html
 // Content-Length: 42
-static parserHeaderLine(HTTPRequest& req, ParserState& state, const std::string& buf, size_t& pos)
+static bool parserHeaderLine(HTTPRequest& req, ParserState& state, const std::string& buf, size_t& pos)
 {
   
 }
 
 // read exactly Content-Length bytes
-static parseFixedBodyChunk(HTTPRequest& req, ParserState& state, const std::string& buf, size_t& pos)
+static bool parseFixedBodyChunk(HTTPRequest& req, ParserState& state, const std::string& buf, size_t& pos)
 {
   
 }
 
 // size is in hexa, format: SIZE\r\n
 // Mozzila\r\n or 7\r\n
-static parseChunkSize(ParserState& state, const std::string& buf, size_t& pos)
+static bool parseChunkSize(ParserState& state, const std::string& buf, size_t& pos)
 {
 
 }
 
 // handle the actual chunk data in chunked transfer encoding
 // read the specified number of bytes, expect \r\n after each chunk
-static parseChunkData(HTTPRequest& req, ParserState& state, const std::string& buf, size_t& pos)
+static bbol parseChunkData(HTTPRequest& req, ParserState& state, const std::string& buf, size_t& pos)
 {
-
+  
 }
 
 bool parseHttpRequest(HTTPRequest& req, ParserState& state, const std::string& data)
@@ -78,7 +79,9 @@ bool parseHttpRequest(HTTPRequest& req, ParserState& state, const std::string& d
           return false;
         break;
       case ParserState::Body:
-        return parseFixedBodyChunk(req, state, data, pos);
+        if (!parseFixedBodyChunk(req, state, data, pos))
+          return false;
+        break;
       case ParserState::ChunkSize:
         if (!parseChunkSize(state, data, pos))
           return false;
@@ -87,7 +90,8 @@ bool parseHttpRequest(HTTPRequest& req, ParserState& state, const std::string& d
         if (!parseChunkData(req, state, data, pos))
           return (false);
         break;
-      case ParserState::Error:  // Explicit error state handling
+      case ParserState::Error:
+        Logger::Log(LogLevel::ERROR, "Parser error in data: {}", data);
         return false;
       default:
         return false;
