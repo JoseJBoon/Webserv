@@ -59,7 +59,7 @@ class Lexer
 
     void        lex(void);
     void        printTokenList(void);
-    void        printConfigsDebug();
+    void        printConfigsDebug(void);
     Token&      next(void);
     Token&      current(void);
     void        setTokenErrorTrue(void);

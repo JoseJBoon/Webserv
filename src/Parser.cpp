@@ -160,7 +160,7 @@ void  Parser::next()
 
 void  Parser::printError(std::string_view errorType, std::string_view expectedMessage)
 {
-  std::cerr << currentToken_.line << ":" << currentToken_.col << ": " << red_ << "error: " << reset_ << errorType << ": ";
+  std::cerr << currentToken_.line << ":" << currentToken_.col << ": " << red_ << "error:" << reset_ << " " << errorType << ": ";
   if (currentToken_.kind == TokenKind::Eof)
   {
     std::cerr << red_ << "EOF" << reset_;

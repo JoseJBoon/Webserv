@@ -49,7 +49,7 @@ int load_configs(int argc, char* argv[])
   //lexer.printTokenList();
   Parser parser(lexer);
   parser.parse();
-  //parser.printDetailedAST();
+  parser.printDetailedAST();
   //lexer.printTokenList();
   lexer.printConfigsDebug();
   return (EXIT_SUCCESS);
