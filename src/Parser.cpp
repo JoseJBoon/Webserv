@@ -360,17 +360,13 @@ void  Parser::parseLocationParam(BlockDirective& blockDirective)
     }
     while (!isParam())
     {
-      error("missing parameter", " expected: URI", false);
-      blockDirective.error = true;
-      if (isEof())
+      if (isEof() || isLBrace())
       {
+        error("unexpected token", " expected: PARAMETER", false);
+        blockDirective.error = true;
         return;
       }
-      if (isLBrace())
-      {
-        return;
-      }
-      next();
+      error("unexpected token", " expected: PARAMETER", true);
     }
     if (isParam())
     {
