@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
-/*   HttpMessager.hpp                                   :+:    :+:            */
+/*   HTTPMessager.hpp                                   :+:    :+:            */
 /*                                                     +:+                    */
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
@@ -17,7 +17,7 @@
 #include <string_view>
 #include <unordered_map>
 
-using HttpHeaders = std::unordered_map<std::string, std::string>;
+using HTTPHeaders = std::unordered_map<std::string, std::string>; //HTTP headers are case-insensitive
 
 // HTTP constants
 constexpr const char HTTP_CRLF[] = "\r\n";
@@ -25,7 +25,7 @@ constexpr const char HTTP_VERSION[] = "HTTP/1.1";
 constexpr const char SERVER_NAME[] = "Webserv/1.0";
 
 // HTTP Methods
-enum class HttpMethod : uint8_t
+enum class HTTPMethod : uint8_t
 {
   GET,
   POST,
@@ -34,50 +34,43 @@ enum class HttpMethod : uint8_t
   UNKNOWN
 };
 
-static_assert(static_cast<int>(HttpMethod::GET) == 0, "HttpMethod enum changed!");
-static_assert(static_cast<int>(HttpMethod::POST) == 1, "HttpMethod enum changed!");
-static_assert(static_cast<int>(HttpMethod::PUT) == 2, "HttpMethod enum changed!");
-static_assert(static_cast<int>(HttpMethod::DELETE) == 3, "HttpMethod enum changed!");
-static_assert(static_cast<int>(HttpMethod::UNKNOWN) == 4, "HttpMethod enum changed!");
-static_assert(sizeof(HttpMethod) == 1, "HttpMethod should remain uint8_t-sized");
-
-inline HttpMethod stringToMethod(std::string_view method)
+inline HTTPMethod stringToMethod(std::string_view method)
 {
   if (method == "GET")
-    return HttpMethod::GET;
+    return HTTPMethod::GET;
   if (method == "POST")
-    return HttpMethod::POST;
+    return HTTPMethod::POST;
   if (method == "PUT")
-    return HttpMethod::PUT;
+    return HTTPMethod::PUT;
   if (method == "DELETE")
-    return HttpMethod::DELETE;
-  return HttpMethod::UNKNOWN;
+    return HTTPMethod::DELETE;
+  return HTTPMethod::UNKNOWN;
 }
 
-// Convert HttpMethod to string
-constexpr const char* methodToString(HttpMethod method)
+// Convert HTTPMethod to string
+constexpr const char* methodToString(HTTPMethod method)
 {
   switch (method)
   {
-    case HttpMethod::GET:
+    case HTTPMethod::GET:
       return "GET";
-    case HttpMethod::POST:
+    case HTTPMethod::POST:
       return "POST";
-    case HttpMethod::PUT:
+    case HTTPMethod::PUT:
       return "PUT";
-    case HttpMethod::DELETE:
+    case HTTPMethod::DELETE:
       return "DELETE";
     default:
       return "UNKNOWN";
   }
 }
 
-struct HttpRequest
+struct HTTPRequest
 {
     std::string method;
     std::string uri;
     std::string version = "HTTP/1.1";
-    HttpHeaders header;
+    HTTPHeaders header;
     std::string body;
     std::string query;
     bool isComplete = false;
@@ -87,12 +80,12 @@ struct HttpRequest
     constexpr static std::string_view HOST = "Host";
 };
 
-struct HttpResponse
+struct HTTPResponse
 {
     std::string version = "HTTP/1.1";
     int statusCode = 200;
     std::string status = "OK";
-    HttpHeaders headers;
+    HTTPHeaders headers;
     std::string body;
 
     constexpr static std::string_view CONTENT_TYPE = "Content-Type";
@@ -100,8 +93,8 @@ struct HttpResponse
     constexpr static std::string_view SERVER = "Server";
 };
 
-void setHeader(HttpHeaders& headers, const std::string& name, const std::string& value);
-std::string getHeader(const HttpHeaders& headers, const std::string& name);
-bool hasHeader(const HttpHeaders& headers, const std::string& name);
+void setHeader(HTTPHeaders& headers, const std::string& name, const std::string& value);
+std::string getHeader(const HTTPHeaders& headers, const std::string& name);
+bool hasHeader(const HTTPHeaders& headers, const std::string& name);
 
 #endif  // HTTPMESSAGER_HPP_

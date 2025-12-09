@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
-/*   HttpUtils.hpp                                      :+:    :+:            */
+/*   HTTPUtils.hpp                                      :+:    :+:            */
 /*                                                     +:+                    */
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
@@ -14,8 +14,10 @@
 #define HTTPUTILS_HPP
 
 #include <string>
+#include <unordered_map>
+#include <filesystem>
 
-#include "HttpMessager.hpp"
+#include "HTTPMessager.hpp"
 
 // URL encoding/decoding
 std::string UrlEncode(const std::string& str);
@@ -32,7 +34,7 @@ std::string MakeChunk(const std::string& data);
 std::string MakeLastChunk();
 
 // Response helpers
-HttpResponse MakeErrorResponse(int code, const std::string& message);
-HttpResponse MakeFileResponse(const std::string& filepath);
+HTTPResponse MakeErrorResponse(int code, const std::string& message);
+HTTPResponse MakeFileResponse(const std::string& filepath);
 
 #endif

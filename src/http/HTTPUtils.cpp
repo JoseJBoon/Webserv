@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
-/*   HttpUtils.cpp                                      :+:    :+:            */
+/*   HTTPUtils.cpp                                      :+:    :+:            */
 /*                                                     +:+                    */
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "HttpUtils.hpp"
+#include "HTTPUtils.hpp"
 
 #include <sys/stat.h>
 
@@ -25,13 +25,14 @@
 std::string httpURLEncode(const std::string& str)
 {
   std::ostringstream oss;
+  oss << std::uppercase;
 
   for (unsigned char c : str)
   {
     if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~')
       oss << c;
     else
-      oss << '%' << std::uppercase << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(c);
+      oss << '%' << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(c);
   }
   return oss.str();
 }
@@ -39,17 +40,22 @@ std::string httpURLEncode(const std::string& str)
 std::string httpURLDecode(const std::string& str)
 {
   std::string result;
+  result.reserve(str.size());
 
   for (int i = 0; i < str.size(); i++)
   {
-    if (str[i] == '%' && i + 2 < str.size())
+    if (str[i] == '%' && i + 2 < (int)str.size())
     {
-      int value;
-      std::istringstream(str.substr(i + 1, 2)) >> std::hex >> value;
-      result += static_cast<char> value;
-      i += 2;  // next 2 hex digits
+      if (std::isxdigit(str[i + 1]) && std::isxdigit(str[i + 2]))
+      {
+        int value = 0;
+        std::istringstream(str.substr(i + 1, 2)) >> std::hex >> value;
+        result += static_cast<char>(value); 
+        i += 2;
+        continue;
+      }
     }
-    else if (str[i] == '+')  // convert + to space
+    if (str[i] == '+')  // convert + to space
       result += ' ';
     else
       result += str[i];
@@ -94,7 +100,8 @@ std::string httpGetDate(void)
   char buf[64];
   if (strftime(buf, sizeof(buf), "%a, %d %b %Y %H:%M:%S GMT", &tm) > 0)
     return std::string(buf);
-  return Logger::Log(LogLevel::ERROR, "strftime exceeded the maximum size of `buf`!");
+  Logger::Log(LogLevel::ERROR, "strftime exceeded buffer size");
+  return "";
 }
 
 // MakeChunk("Hello") → "5\r\nHello\r\n"
