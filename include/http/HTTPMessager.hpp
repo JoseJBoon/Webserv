@@ -21,9 +21,9 @@ using HTTPHeaders = std::unordered_map<std::string, std::string>; //HTTP headers
 
 // HTTP constants
 constexpr const char HTTP_CRLF[] = "\r\n";
+constexpr const char HTTP_WHITESPACE[] = " \t\v\r\n";
 constexpr const char HTTP_VERSION[] = "HTTP/1.1";
 constexpr const char SERVER_NAME[] = "Webserv/1.0";
-
 // HTTP Methods
 enum class HTTPMethod : uint8_t
 {
