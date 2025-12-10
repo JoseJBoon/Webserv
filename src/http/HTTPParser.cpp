@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/10 17:02:54 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/10 19:38:13 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,7 +39,7 @@ inline bool http_is_crlf_at(const std::string& str, size_t pos)
 // GET /index.html HTTP/1.1
 static bool parseRequestLine(HTTPRequest& req, ParserState& state, const std::string& buf, size_t& pos)
 {
-  size_t end = buf.find(HTTP_CRLF);
+  size_t end = buf.find(HTTP_CRLF, pos);
   if (end == std::string::npos)
   {
     Logger::Log(LogLevel::ERROR, "Incomplete request line - no CRLF found");
@@ -122,7 +122,7 @@ static bool parseChunkSize(ParserState& state, const std::string& buf, size_t& p
   }
 
   size_t end = buf.find(HTTP_CRLF, pos);
-  if (!http_is_crlf_at(buf, end - 1))
+  if (end == std::string::npos || !http_is_crlf_at(buf, end))
   {
     Logger::Log(LogLevel::ERROR, "Invalid chunk size format - missing CRLF");
     return false;
