@@ -38,16 +38,16 @@ class Server
     using addrinfo_t = struct addrinfo;
     using sockaddr_storage_t = struct sockaddr_storage;
 
-    int socket_fd_ = -1;
-    std::string socket_info_;
-    std::unordered_map<int, Connection> connections_;
-
     addrinfo_t* GetAddrinfo(std::string_view service);
     int SocketAndBind(const addrinfo_t* result);
 
     void Accept(EpollManager& manager, const struct epoll_event&);
     void Recv(EpollManager& manager, const struct epoll_event&);
     void Send(EpollManager& manager, const struct epoll_event&);
+
+    int socket_fd_ = -1;
+    std::string socket_info_;
+    std::unordered_map<int, Connection> connections_;
 };
 
 #endif  // SERVER_H_

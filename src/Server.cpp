@@ -20,7 +20,6 @@
 #include <unistd.h>
 
 #include <cstring>
-#include <functional>
 #include <stdexcept>
 #include <string>
 

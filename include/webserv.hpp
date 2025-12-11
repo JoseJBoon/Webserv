@@ -14,11 +14,12 @@
 #define WEBSERV_H_
 
 #include <atomic>
+#include <string>
 
 extern std::atomic<bool> g_shutdown;
 
 void setupSignals(void);
-std::string GetNameInfo(struct sockaddr* addr, socklen_t addrlen);
+std::string GetNameInfo(struct sockaddr* addr, struct socklen_t addrlen);
 std::string GetSocketInfo(int sfd);
 
 #endif  // WEBSERV_H_
