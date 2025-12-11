@@ -15,6 +15,9 @@
 #include "Parser.hpp"
 #include "Lexer.hpp"
 
+#include <fstream>
+#include <sstream>
+
 static std::string  readFile(const std::string& filename)
 {
   std::ifstream file(filename);

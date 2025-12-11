@@ -17,8 +17,8 @@
 # include "Lexer.hpp"
 
 # include <vector>
-# include <unordered_set>
-# include <cassert>
+# include <iostream>
+# include <string>
 
 enum class  Identifier
 {
@@ -56,7 +56,7 @@ public:
   Parser(Parser&& other) noexcept = delete;
   Parser& operator=(const Parser& other) = delete;
   Parser& operator=(Parser&& other) noexcept = delete;
-  ~Parser();
+  ~Parser() = default;
 
   void  parse(void);
   void  printDetailedAST(void);
@@ -100,8 +100,8 @@ private:
   BlockDirective    configs_;
   Lexer&            lexer_;
   Token             currentToken_;
-  const std::string red_ = "\033[31m";
-  const std::string reset_ = "\033[0m";
+  static constexpr std::string_view kRed_ = "\033[31m";
+  static constexpr std::string_view kReset_ = "\033[0m";
   int               num_events_;
   int               num_http_;
 };

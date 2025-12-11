@@ -13,15 +13,10 @@
 #ifndef LEXER_HPP
 # define LEXER_HPP
 
-# include <fstream>
-# include <string>
-# include <cstring>
-# include <sstream>
-# include <cctype>
 # include <vector>
-
+# include <string>
 # include <iostream>
-# include <cassert>
+
 
 enum class TokenKind
 {
@@ -55,7 +50,7 @@ class Lexer
     Lexer(Lexer&& other) noexcept = delete;
     Lexer& operator=(const Lexer& other) = delete;
     Lexer& operator=(Lexer&& other) noexcept = delete;
-    ~Lexer(void);
+    ~Lexer() = default;
 
     void        lex(void);
     void        printTokenList(void);
@@ -71,9 +66,13 @@ class Lexer
     TokenKind   detKind(void);
     std::string extractLexeme(void);
     std::string detLexeme(TokenKind kind);
+    bool        isWhiteSpace(size_t pos);
+    bool        isHash(size_t pos);
+    bool        isEndComment(size_t pos);
     std::string extractTrivia(void);
     std::string tokenKindToString(TokenKind kind);
     void        makeToken(void);
+    bool        isLineBreak(void);
     void        advance(size_t steps = 1);
     void        traverse(const std::string& lexeme);
     void        printToken(const Token& token);
@@ -86,8 +85,8 @@ class Lexer
     size_t              posBuffer_;
     size_t              idxCurrentToken_;
     bool                madeEofToken_;
-    const std::string   red_ = "\033[31m";
-    const std::string   reset_ = "\033[0m";
+    static constexpr std::string_view   kRed_ = "\033[31m";
+    static constexpr std::string_view   kReset_ = "\033[0m";
 };
 
 #endif

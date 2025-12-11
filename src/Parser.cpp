@@ -11,7 +11,13 @@
 /* ************************************************************************** */
 
 
+#include "Lexer.hpp"
 #include "Parser.hpp"
+
+#include <vector>
+#include <cassert>
+#include <iostream>
+#include <string>
 
 Parser::Parser(Lexer& lexer)
   : lexer_(lexer)
@@ -19,11 +25,6 @@ Parser::Parser(Lexer& lexer)
   , num_http_(0)
 {
   currentToken_ = lexer_.current();
-}
-
-Parser::~Parser()
-{
-
 }
 
 //  PUBLIC
@@ -58,7 +59,7 @@ void  Parser::printDetailedAST()
   std::cout << "\n###############\n##### AST #####\n###############\n\n";
   if (configs_.error == true)
   {
-    std::cout << red_ << "ERROR in main >>>\n" << reset_;
+    std::cout << kRed_ << "ERROR in main >>>\n" << kReset_;
   }
   std::cout << "CONFIGS:\n";
   for (auto dir : configs_.directives)
@@ -71,7 +72,7 @@ void  Parser::printDetailedAST()
   }
   if (configs_.error == true)
   {
-    std::cout << red_ << "<<< ERROR in main\n" << reset_;
+    std::cout << kRed_ << "<<< ERROR in main\n" << kReset_;
   }
   std::cout << "\n###################\n##### END AST #####\n###################\n\n";
 }
@@ -160,14 +161,14 @@ void  Parser::next()
 
 void  Parser::printError(std::string_view errorType, std::string_view expectedMessage)
 {
-  std::cerr << currentToken_.line << ":" << currentToken_.col << ": " << red_ << "error:" << reset_ << " " << errorType << ": ";
+  std::cerr << currentToken_.line << ":" << currentToken_.col << ": " << kRed_ << "error:" << kReset_ << " " << errorType << ": ";
   if (currentToken_.kind == TokenKind::Eof)
   {
-    std::cerr << red_ << "EOF" << reset_;
+    std::cerr << kRed_ << "EOF" << kReset_;
   }
   else
   {
-    std::cerr << "`" << red_ << currentToken_.lexeme << reset_ << "`";
+    std::cerr << "`" << kRed_ << currentToken_.lexeme << kReset_ << "`";
   }
   std::cerr << expectedMessage << "\n";
 }
@@ -176,12 +177,9 @@ void  Parser::error(std::string_view error_type, std::string_view message, bool 
 {
   printError(error_type, message);
   lexer_.setTokenErrorTrue();
-  if (skip)
+  if (skip &&!isEof())
   {
-    if (!isEof())
-    {
-      next();
-    }
+    next();
   }
 }
 
@@ -435,14 +433,14 @@ void  Parser::printDirective(const Directive& directive, size_t level)
   std::string spaces = makeSpaces(level);
   if (directive.error == true)
   {
-    std::cout << "\n" << spaces << red_ << "ERROR >>>" << reset_;
+    std::cout << "\n" << spaces << kRed_ << "ERROR >>>" << kReset_;
   }
   std::cout << "\n" << spaces << "DIRECTIVE:" << "   Name: " << directive.name
     << "   Context: " << identifierToString(directive.context) << "\n";
   printParams(directive.params, level + 1);
   if (directive.error == true)
   {
-    std::cout << spaces << red_ << "<<< ERROR\n" << reset_;
+    std::cout << spaces << kRed_ << "<<< ERROR\n" << kReset_;
   }
 }
 
@@ -451,7 +449,7 @@ void  Parser::printBlockDirective(const BlockDirective& blockDirective, size_t l
   std::string spaces = makeSpaces(level);
   if (blockDirective.error == true)
   {
-    std::cout << "\n" << spaces << red_ << "ERROR in " << identifierToString(blockDirective.name) << " >>>" << reset_;
+    std::cout << "\n" << spaces << kRed_ << "ERROR in " << identifierToString(blockDirective.name) << " >>>" << kReset_;
   }
   std::cout << "\n" << spaces << "BLOCKDIRECTIVE:" << "   Name: "
     << identifierToString(blockDirective.name) << "   Context: "
@@ -467,6 +465,6 @@ void  Parser::printBlockDirective(const BlockDirective& blockDirective, size_t l
   }
   if (blockDirective.error == true)
   {
-    std::cout << spaces << red_ << "<<< ERROR in " << identifierToString(blockDirective.name) << reset_ << "\n";
+    std::cout << spaces << kRed_ << "<<< ERROR in " << identifierToString(blockDirective.name) << kReset_ << "\n";
   }
 }

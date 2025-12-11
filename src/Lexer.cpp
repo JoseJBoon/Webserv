@@ -12,6 +12,11 @@
 
 
 #include "../include/Lexer.hpp"
+#include <string>
+#include <vector>
+#include <cassert>
+#include <iostream>
+
 
 // constructor, destructor
 Lexer::Lexer(const std::string& buffer)
@@ -21,11 +26,6 @@ Lexer::Lexer(const std::string& buffer)
   , posBuffer_(0)
   , idxCurrentToken_(0)
   , madeEofToken_(false)
-{
-
-}
-
-Lexer::~Lexer()
 {
 
 }
@@ -178,20 +178,35 @@ std::string  Lexer::detLexeme(TokenKind kind)
   __builtin_unreachable();
 }
 
+bool  Lexer::isWhiteSpace(size_t pos)
+{
+  return (std::isspace(static_cast<unsigned char>(buffer_[pos])));
+}
+
+bool  Lexer::isHash(size_t pos)
+{
+  return ('#' == buffer_[pos]);
+}
+
+bool  Lexer::isEndComment(size_t pos)
+{
+  return (buffer_[pos] == '\n' || buffer_[pos] == '\v' || buffer_[pos] == '\0');
+}
+
 std::string  Lexer::extractTrivia()
 {
   size_t  start = posBuffer_;
   size_t  end = posBuffer_;
-  while (std::isspace(static_cast<unsigned char>(buffer_[end])) || '#' == buffer_[end])
+  while (isWhiteSpace(end) || isHash(end))
   {
-    while (std::isspace(static_cast<unsigned char>(buffer_[end])))
+    while (isWhiteSpace(end))
     {
       ++end;
     }
-    if ('#' == buffer_[end])
+    if (isHash(end))
     {
       ++end;
-      while (buffer_[end] != '\n' && buffer_[end] != '\v' && buffer_[end] != '\0')
+      while (!isEndComment(end))
       {
         ++end;
       }
@@ -248,11 +263,16 @@ void  Lexer::makeToken()
   }
 }
 
+bool  Lexer::isLineBreak()
+{
+  return (buffer_[posBuffer_] == '\n' || buffer_[posBuffer_] == '\v');
+}
+
 void  Lexer::advance(size_t steps)
 {
   for (size_t i = 0; i < steps; ++i)
   {
-    if (buffer_[posBuffer_] == '\n' || buffer_[posBuffer_] == '\v')
+    if (isLineBreak())
     {
       ++line_;
       col_ = 1;
@@ -278,7 +298,7 @@ void  Lexer::printToken(const Token& token)
   std::cout << "Token:\n";
   if (token.error == true)
   {
-    std::cout << red_ << "  ERROR" << reset_ << "\n";
+    std::cout << kRed_ << "  ERROR" << kReset_ << "\n";
   }
   std::cout << "  TokenKind: " << tokenKindToString(token.kind) << "\n"
     << "  lexeme:    '" << token.lexeme << "'" << "\n"
@@ -291,7 +311,7 @@ void  Lexer::printLexemeTrivia(const Token& token)
 {
   if (token.error == true)
   {
-    std::cout << token.leadingTrivia << red_ << token.lexeme << reset_;
+    std::cout << token.leadingTrivia << kRed_ << token.lexeme << kReset_;
   }
   else
   {
