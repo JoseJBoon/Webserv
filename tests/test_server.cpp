@@ -28,14 +28,14 @@ TEST_CASE("Basic server connection", "[server]")
     REQUIRE_NOTHROW((server = std::make_unique<Server>("8080")));
     REQUIRE_NOTHROW(server->ListenAndRegister(*manager, 5));
     REQUIRE_NOTHROW(client.Connect("localhost", "8080"));
-    REQUIRE_NOTHROW(manager->addFd(pipefd[0], EPOLLIN, endcallback));
+    REQUIRE_NOTHROW(manager->AddFd(pipefd[0], EPOLLIN, endcallback));
 
     g_shutdown = false;
     close(pipefd[1]);
     pipefd[1] = -1;
 
     client.Ping("Hello, world!");
-    std::thread loop_thread{[&manager] { manager->eventLoop(); }};
+    std::thread loop_thread{[&manager] { manager->EventLoop(); }};
     loop_thread.join();
   }
 

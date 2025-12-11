@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/05 11:50:35 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/11 23:12:08 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -86,7 +86,7 @@ void Server::ListenAndRegister(EpollManager& manager, int max_connections = SOMA
 {
   if (listen(socket_fd_, max_connections) == -1)
     throw ServerException("listen", errno);
-  manager.addFd(socket_fd_, EPOLLIN | EPOLLERR,
+  manager.AddFd(socket_fd_, EPOLLIN | EPOLLERR,
                 [this](EpollManager& manager, const struct epoll_event& event) { this->Accept(manager, event); });
   Logger::Log(LogLevel::INFO, "Server {} is now listening on socket: {}", socket_fd_, socket_info_);
 }
@@ -113,12 +113,12 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
   auto callback = [this](EpollManager& manager, const struct epoll_event& event) { this->Recv(manager, event); };
   try
   {
-    manager.addFd(client_fd, events, callback);
+    manager.AddFd(client_fd, events, callback);
   }
   catch (const ExistInEPollException& e)
   {
     // TODO: what is next if modify fails?
-    manager.modifyFd(client_fd, events, callback);
+    manager.ModifyFd(client_fd, events, callback);
     Logger::Log(LogLevel::WARNING, "Server {} overwriten an existing fd event and callback {} in the EPollManager",
                 socket_fd_, client_fd);
   }
