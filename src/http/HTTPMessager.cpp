@@ -10,22 +10,12 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-
 #include "HTTPMessager.hpp"
-#include <algorithm>
 
-void  setHeader(HTTPHeaders& headers, const std::string& name, const std::string& value)
-{
-  headers[name] = value;
-}
+bool HTTPMessager::feed(const std::string& data) {}
 
-std::string getHeader(const HTTPHeaders& headers, const std::string& name)
-{
-  auto it = headers.find(name);
-  return (it != headers.end() ? it->second() : " ");
-}
+bool HTTPMessager::hasRequest(void) const {}
 
-bool hasHeader(const HTTPHeaders& headers, const std::string& name)
-{
-  return (headers.find(name) != headers.end());
-}
+HTTPRequest HTTPMessager::getRequest(void) {}
+
+std::string HTTPMessager::buildResponse(const HTTPResponse& res) {}

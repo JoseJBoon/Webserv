@@ -22,7 +22,7 @@
 #include <sstream>
 //  A-Z, a-z, 0-9 and - _ . ~ do not need encoding
 // eg input "hello world?test=1&value=2" -> output "hello%20world%3Ftest%3D1%26value%3D2"
-std::string httpURLEncode(const std::string& str)
+std::string URLEncode(const std::string& str)
 {
   std::ostringstream oss;
   oss << std::uppercase;
@@ -37,7 +37,7 @@ std::string httpURLEncode(const std::string& str)
   return oss.str();
 }
 
-std::string httpURLDecode(const std::string& str)
+std::string URLDecode(const std::string& str)
 {
   std::string result;
   result.reserve(str.size());
@@ -50,7 +50,7 @@ std::string httpURLDecode(const std::string& str)
       {
         int value = 0;
         std::istringstream(str.substr(i + 1, 2)) >> std::hex >> value;
-        result += static_cast<char>(value); 
+        result += static_cast<char>(value);
         i += 2;
         continue;
       }
@@ -64,7 +64,7 @@ std::string httpURLDecode(const std::string& str)
 }
 
 // if no . in the path, return default MIME type application/octet-stream
-std::string getMimeType(const std::string& path)
+std::string GetMimeType(const std::string& path)
 {
   static const std::unordered_map<std::string, std::string> mimeTypes = {
       // decide what we handle, remove some of them
@@ -87,9 +87,8 @@ std::string getMimeType(const std::string& path)
 }
 
 // RFC 7231 Section 7.1.1.1 Date, Last-Modified, Expires eg Sun, 06 Nov 1994 08:49:37 GMT
-std::string httpGetDate(void)
+std::string GetDate(void)
 {
-  
   using sclock = std::chrono::system_clock;
   auto now = sclock::now();
   std::time_t t = sclock::to_time_t(now);
@@ -121,4 +120,42 @@ std::string MakeLastChunk(void)
 {
   return "0\r\n\r\n";
 }
+
+void setHeader(HTTPHeaders& headers, const std::string& name, const std::string& value)
+{
+  headers[name] = value;
+}
+
+std::string_view getHeader(const HTTPHeaders& headers, const std::string& name)
+{
+  auto it = headers.find(name);
+  return (it != headers.end() ? it->second() : " ");
+}
+
+bool hasHeader(const HTTPHeaders& headers, const std::string& name)
+{
+  return (headers.find(name) != headers.end());
+}
+
+std::string trim(const std::string& str)
+{
+  size_t start = str.find_first_not_of(HTTP_WHITESPACE);
+  if (start == std::string::npos)
+    return "";
+  size_t end = str.find_last_not_of(HTTP_WHITESPACE);
+  return (start == end ? std::string() : str.substr(start, end - start + 1));
+}
+
+std::string toLower(std::string str)
+{
+
+}
+
+HTTPResponse MakeErrorResponse(int code, const std::string& message) {}
+
+HTTPResponse MakeFileResponse(const std::string& filepath) {}
+
+size_t getContentLength(const HTTPHeaders&){}
+
+bool isChunked(const HTTPHeaders&){}
 

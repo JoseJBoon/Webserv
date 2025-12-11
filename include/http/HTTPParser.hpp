@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPParser.hpp                                     :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/12/02 15:28:21 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/09 17:57:49 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPParser.hpp                                     :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/12/02 15:28:21 by bewong        #+#    #+#                 */
+/*   Updated: 2025/12/11 15:36:11 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,33 +16,38 @@
 #include <string>
 
 #include "HTTPMessager.hpp"
+#include "HTTPTypes.hpp"
 
 struct HTTPRequest;
-struct HTTPResponse;
 
-struct ParserState
+class HTTPParser
 {
+  public:
     enum State
     {
-      StartLine,
-      Headers,
-      Body,
-      ChunkSize,
-      ChunkData,
-      Complete,
-      Error
-    } state = StartLine;
+      START_LINE,
+      HEADERS,
+      BODY,
+      CHUNKED,
+      DONE
+    };
 
-    size_t contentLength = 0;
-    size_t bodyBytesRead = 0;
-    size_t chunkSize = 0;
-    std::string currentHeader;
+    HTTPParser(void);
+
+    bool parse(std::string_view data);
+    bool parseStartLine(void);
+    bool parseHeaders(void);
+    bool parseBody(void);
+    bool parseChunked(void);
+    bool isComplete(void) const;
+    HTTPRequest takeRequest(void);
+
+  private:
+    HTTPRequest req_;
+    State state_;
+    std::string buffer_;
+    size_t pos_;
 };
 
-// Parse HTTP request from raw data
-bool parseHttpRequest(HTTPRequest& req, ParserState& state, const std::string& data);
-
-// Serialize HTTP response to string
-std::string serializeResponse(const HTTPResponse& res);
-
 #endif
+

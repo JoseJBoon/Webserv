@@ -14,27 +14,39 @@
 #define HTTPUTILS_HPP
 
 #include <string>
-#include <unordered_map>
-#include <filesystem>
+#include <string_view>
 
-#include "HTTPMessager.hpp"
+struct HTTPResponse;
+struct HTTPHeaders;
 
 // URL encoding/decoding
-std::string UrlEncode(const std::string& str);
-std::string UrlDecode(const std::string& str);
+std::string URLEncode(const std::string& str);
+std::string URLDecode(const std::string& str);
 
 // MIME type detection
 std::string GetMimeType(const std::string& path);
 
 // RFC-7231 date formatting (for Date header)
-std::string GetDate();
+std::string GetDate(void);
 
 // Chunked transfer encoding
 std::string MakeChunk(const std::string& data);
-std::string MakeLastChunk();
+std::string MakeLastChunk(void);
 
 // Response helpers
 HTTPResponse MakeErrorResponse(int code, const std::string& message);
 HTTPResponse MakeFileResponse(const std::string& filepath);
 
+std::string trim(const std::string& str);
+std::string toLower(std::string str);
+
+bool hasHeader(const HTTPHeaders&, const std::string& name);
+std::string_view getHeader(const HTTPHeaders&, const std::string& name);
+void setHeader(HTTPHeaders&, const std::string& key, const std::string& val);
+
+size_t getContentLength(const HTTPHeaders&);
+bool isChunked(const HTTPHeaders&);
+
 #endif
+
+

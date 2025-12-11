@@ -1,3 +1,5 @@
+
+
 NAME	:= webserv
 CC		:= c++ -std=c++17
 CXXFLAGS:= -Wall -Wextra -Werror
@@ -9,6 +11,8 @@ BIN		:= bin/
 BIN_DIRS:= $(BIN)
 MAIN	:= $(BIN)main.o
 SRCS	:= EpollManager.cpp Logger.cpp signal.cpp
+SRCS_HTTP := HTTPMessager.cpp HTTPParser.cpp HTTPUtils.cpp http/HTTPMessager.cpp http/HTTPParser.cpp \
+			 http/HTTPUtils.cpp http/HTTPBuilder.cpp
 OBJS	:= $(SRCS:%.cpp=$(BIN)%.o)
 DEPS	:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 
