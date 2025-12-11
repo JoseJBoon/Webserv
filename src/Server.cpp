@@ -19,6 +19,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <cerrno>
 #include <cstring>
 #include <stdexcept>
 #include <string>
@@ -78,7 +79,7 @@ int Server::SocketAndBind(const addrinfo_t* result)
     }
     return sfd;
   }
-  throw ServerException("SocketAndBind", "Failed to create and bind a socket for this server!");
+  return (-1);
 }
 
 void Server::ListenAndRegister(EpollManager& manager, int max_connections = SOMAXCONN)
@@ -87,7 +88,7 @@ void Server::ListenAndRegister(EpollManager& manager, int max_connections = SOMA
     throw ServerException("listen", errno);
   manager.addFd(socket_fd_, EPOLLIN | EPOLLERR,
                 [this](EpollManager& manager, const struct epoll_event& event) { this->Accept(manager, event); });
-  Logger::Log(LogLevel::INFO, "Server {} is now listing on socket: {}", socket_fd_, socket_info_);
+  Logger::Log(LogLevel::INFO, "Server {} is now listening on socket: {}", socket_fd_, socket_info_);
 }
 
 void Server::Accept(EpollManager& manager, const struct epoll_event&)
@@ -123,11 +124,10 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
   }
   catch (const std::exception& e)
   {
-    Logger::Log(LogLevel::ERROR, "Server {} failed to add {} to the epollmanager: {}", socket_fd_, client_fd, e.what());
-    connections_.erase(it, std::next(it));
+    Logger::Log(LogLevel::ERROR, "Server {} failed to add {} {} to the epollmanager and has dropped the connection: {}",
+                socket_fd_, client_fd, GetSocketInfo(client_fd), e.what());
+    connections_.erase(it);
     close(client_fd);
-    Logger::Log(LogLevel::ERROR, "Server {} dropped the {} {} connection", socket_fd_, client_fd,
-                GetSocketInfo(client_fd));
     return;
   }
   Logger::Log(LogLevel::INFO, "Server {} {} accepted socket connection {} {}", socket_fd_, socket_info_, client_fd,
@@ -152,21 +152,21 @@ Server::Server(std::string_view service)
 {
   addrinfo_t* result = GetAddrinfo(service);
   socket_fd_ = SocketAndBind(result);
-  socket_info_ = GetSocketInfo(socket_fd_);
   freeaddrinfo(result);
+  if (socket_fd_ == -1)
+    throw ServerException("SocketAndBind", "Failed to create and bind a socket for this server!");
+  socket_info_ = GetSocketInfo(socket_fd_);
   Logger::Log(LogLevel::INFO, "Server {} succesfully created and is bound to the socket {}", socket_fd_, socket_info_);
 }
 
 Server::~Server(void)
 {
-  for (auto it = connections_.begin(); it != connections_.end(); ++it)
+  for (const auto& [client_fd, connection] : connections_)
   {
-    if (close(it->first) == 0)
-      Logger::Log(LogLevel::INFO, "Server {} {} closed client {} connection {}", socket_fd_, socket_info_, it->first,
-                  GetSocketInfo(it->first));
-    else
-      Logger::Log(LogLevel::ERROR, "Server {} failed to close client {} {}: {}", socket_fd_, it->first,
-                  GetSocketInfo(it->first), strerror(errno));
+    Logger::Log(LogLevel::INFO, "Server {} {} closing client {} connection {}", socket_fd_, socket_info_, client_fd,
+                GetSocketInfo(client_fd));
+    if (close(client_fd) == -1)
+      Logger::Log(LogLevel::ERROR, "Server {} failed to close client {}: {}", socket_fd_, client_fd, strerror(errno));
   }
 
   if (close(socket_fd_) == 0)

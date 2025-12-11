@@ -15,7 +15,6 @@
 
 #include <Logger.hpp>
 #include <cstring>
-#include <stdexcept>
 #include <string>
 
 std::string GetNameInfo(struct sockaddr* addr, socklen_t addrlen)
@@ -45,7 +44,7 @@ std::string GetSocketInfo(int sfd)
   if (getsockname(sfd, (struct sockaddr*)&addr_storage, &addrlen) == -1)
   {
     Logger::Log(LogLevel::WARNING, "Failed to execute getsockname on fd {}: {}", sfd, strerror(errno));
-    return std::string("UNKOWN SOCKNAME");
+    return std::string("UNKNOWN SOCKNAME");
   }
   return (GetNameInfo((struct sockaddr*)&addr_storage, addrlen));
 }
