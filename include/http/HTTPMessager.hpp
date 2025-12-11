@@ -15,21 +15,19 @@
 
 #include <string>
 
-#include "HTTPBuilder.hpp"
 #include "HTTPParser.hpp"
 
 class HTTPMessager
 {
   public:
-    bool feed(const std::string& data);
-    bool hasRequest(void) const;
+    bool Feed(const std::string& data);
+    bool HasRequest(void) const;
 
-    HTTPRequest getRequest(void);
-    std::string buildResponse(const HTTPResponse& res);
+    HTTPRequest GetRequest(void);
+    static std::string BuildResponse(const HTTPResponse& res);
 
   private:
     HTTPParser parser_;
-    HTTPBuilder builder_;
     bool ready_ = false;
 };
 

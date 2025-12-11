@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/02 15:28:21 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/11 15:36:11 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/11 18:33:07 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,15 +32,15 @@ class HTTPParser
       DONE
     };
 
-    HTTPParser(void);
+    HTTPParser(void) = default;
 
-    bool parse(std::string_view data);
-    bool parseStartLine(void);
-    bool parseHeaders(void);
-    bool parseBody(void);
-    bool parseChunked(void);
-    bool isComplete(void) const;
-    HTTPRequest takeRequest(void);
+    bool Parse(std::string_view data);
+    bool ParseStartLine(void);
+    bool ParseHeaders(void);
+    bool ParseBody(void);
+    bool ParseChunked(void);
+    bool IsComplete(void) const;
+    HTTPRequest TakeRequest(void);
 
   private:
     HTTPRequest req_;

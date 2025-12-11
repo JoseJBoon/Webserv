@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 14:54:12 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/11 16:06:21 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/11 18:32:22 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,7 +35,7 @@ enum class HTTPMethod : uint8_t
   UNSUPPORT
 };
 
-inline HTTPMethod stringToMethod(std::string_view method)
+inline HTTPMethod StringToMethod(std::string_view method)
 {
   if (method == "GET")
     return HTTPMethod::GET;
@@ -49,7 +49,7 @@ inline HTTPMethod stringToMethod(std::string_view method)
 }
 
 // Convert HTTPMethod to string
-constexpr const char* methodToString(HTTPMethod method)
+constexpr const char* MethodToString(HTTPMethod method)
 {
   switch (method)
   {
@@ -62,7 +62,7 @@ constexpr const char* methodToString(HTTPMethod method)
     case HTTPMethod::DELETE:
       return "DELETE";
     default:
-      return "UNKNOWN";
+      return "UNSUPPORT";
   }
 }
 

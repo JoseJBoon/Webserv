@@ -12,10 +12,10 @@
 
 #include "HTTPMessager.hpp"
 
-bool HTTPMessager::feed(const std::string& data) {}
+bool HTTPMessager::Feed(const std::string& data) {}
 
-bool HTTPMessager::hasRequest(void) const {}
+bool HTTPMessager::HasRequest(void) const {}
 
-HTTPRequest HTTPMessager::getRequest(void) {}
+HTTPRequest HTTPMessager::GetRequest(void) {}
 
-std::string HTTPMessager::buildResponse(const HTTPResponse& res) {}
+std::string HTTPMessager::BuildResponse(const HTTPResponse& res) {}

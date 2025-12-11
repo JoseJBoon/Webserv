@@ -37,16 +37,14 @@ std::string MakeLastChunk(void);
 HTTPResponse MakeErrorResponse(int code, const std::string& message);
 HTTPResponse MakeFileResponse(const std::string& filepath);
 
-std::string trim(const std::string& str);
-std::string toLower(std::string str);
+std::string Trim(const std::string& str);
+std::string ToLower(std::string str);
 
-bool hasHeader(const HTTPHeaders&, const std::string& name);
-std::string_view getHeader(const HTTPHeaders&, const std::string& name);
-void setHeader(HTTPHeaders&, const std::string& key, const std::string& val);
+bool HasHeader(const HTTPHeaders&, const std::string& name);
+std::string_view GetHeader(const HTTPHeaders&, const std::string& name);
+void SetHeader(HTTPHeaders&, const std::string& key, const std::string& val);
 
-size_t getContentLength(const HTTPHeaders&);
-bool isChunked(const HTTPHeaders&);
+size_t GetContentLength(const HTTPHeaders&);
+bool IsChunked(const HTTPHeaders&);
 
 #endif
-
-

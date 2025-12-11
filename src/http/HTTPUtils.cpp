@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "HTTPUtils.hpp"
+#include "http/HTTPUtils.hpp"
 
 #include <sys/stat.h>
 
@@ -20,6 +20,10 @@
 #include <fstream>
 #include <iomanip>
 #include <sstream>
+
+#include "Logger.hpp"
+#include "http/HTTPTypes.hpp"
+
 //  A-Z, a-z, 0-9 and - _ . ~ do not need encoding
 // eg input "hello world?test=1&value=2" -> output "hello%20world%3Ftest%3D1%26value%3D2"
 std::string URLEncode(const std::string& str)
@@ -107,6 +111,7 @@ std::string GetDate(void)
 std::string MakeChunk(const std::string& data)
 {
   std::ostringstream oss;
+  // check out if there is better way e.g append()
   oss << std::hex << data.size() << "\r\n" << data << "\r\n";
   return oss.str();
 }
@@ -121,23 +126,23 @@ std::string MakeLastChunk(void)
   return "0\r\n\r\n";
 }
 
-void setHeader(HTTPHeaders& headers, const std::string& name, const std::string& value)
+void SetHeader(HTTPHeaders& headers, const std::string& name, const std::string& value)
 {
   headers[name] = value;
 }
 
-std::string_view getHeader(const HTTPHeaders& headers, const std::string& name)
+std::string_view HetHeader(const HTTPHeaders& headers, const std::string& name)
 {
   auto it = headers.find(name);
   return (it != headers.end() ? it->second() : " ");
 }
 
-bool hasHeader(const HTTPHeaders& headers, const std::string& name)
+bool HasHeader(const HTTPHeaders& headers, const std::string& name)
 {
   return (headers.find(name) != headers.end());
 }
 
-std::string trim(const std::string& str)
+std::string Trim(const std::string& str)
 {
   size_t start = str.find_first_not_of(HTTP_WHITESPACE);
   if (start == std::string::npos)
@@ -146,16 +151,12 @@ std::string trim(const std::string& str)
   return (start == end ? std::string() : str.substr(start, end - start + 1));
 }
 
-std::string toLower(std::string str)
-{
-
-}
+std::string ToLower(std::string str) {}
 
 HTTPResponse MakeErrorResponse(int code, const std::string& message) {}
 
 HTTPResponse MakeFileResponse(const std::string& filepath) {}
 
-size_t getContentLength(const HTTPHeaders&){}
+size_t GetContentLength(const HTTPHeaders&) {}
 
-bool isChunked(const HTTPHeaders&){}
-
+bool IsChunked(const HTTPHeaders&) {}

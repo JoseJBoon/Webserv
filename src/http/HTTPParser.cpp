@@ -6,11 +6,11 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/11 16:07:18 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/11 18:39:04 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "HTTPParser.hpp"
+#include "http/HTTPParser.hpp"
 
 #include <algorithm>
 #include <sstream>
@@ -26,9 +26,14 @@ inline bool http_is_crlf_at(const std::string& str, size_t pos)
 {
   return (pos + 1 < str.size() && str[pos] == '\r' && str[pos + 1] == '\n');
 }
+
+bool HTTPParser::Parse(std::string_view data)
+{
+	
+}
 // METHOD REQUEST_URI HTTP/VERSION\r\n
 // GET /index.html HTTP/1.1
-bool HTTPParser::parseStartLine(void)
+bool HTTPParser::ParseStartLine(void)
 {
   for (size_t i = pos_; i + 1 < buffer_.size(); ++i)
   {
@@ -41,7 +46,7 @@ bool HTTPParser::parseStartLine(void)
       size_t second_space = line.find(' ', first_space + 1);
       if (first_space == std::string::npos || second_space == std::string::npos)
       {
-        Logger::Log(LogLevel::DEBUG, "can't find first_ or second_ space");  // testing purpose
+        Logger::Log(LogLevel::LDEBUG, "can't find first_ or second_ space");  // testing purpose
         return false;                                                        // Malformed start line
       }
 
@@ -74,12 +79,12 @@ bool HTTPParser::parseStartLine(void)
 // Host: example.com
 //  Content-Type: text/html
 //  Content-Length: 42
-bool HTTPParser::parserHeaders(void) {}
+bool HTTPParser::ParseHeaders(void) {}
 
-bool HTTPParser::parseBody(void) {}
+bool HTTPParser::ParseBody(void) {}
 
-bool HTTPParser::parseChunked(void) {}
+bool HTTPParser::ParseChunked(void) {}
 
-bool HTTPParser::isComplete(void) const {}
+bool HTTPParser::IsComplete(void) const {}
 
-HTTPRequest HTTPParser::takeRequest(void) {}
+HTTPRequest HTTPParser::TakeRequest(void) {}
