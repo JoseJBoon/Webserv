@@ -10,22 +10,22 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-
-#include "webserv.hpp"
-#include "Parser.hpp"
-#include "Lexer.hpp"
-
 #include <fstream>
+#include <iostream>
 #include <sstream>
 
-static std::string  readFile(const std::string& filename)
+#include "config/Lexer.hpp"
+#include "config/Parser.hpp"
+#include "webserv.hpp"
+
+static std::string readFile(const std::string& filename)
 {
   std::ifstream file(filename);
   if (!file)
   {
     throw std::runtime_error("Error: cannot open file: " + filename);
   }
-  std::ostringstream  stream;
+  std::ostringstream stream;
   stream << file.rdbuf();
   std::string buffer = stream.str();
   if (buffer.empty())
@@ -35,7 +35,7 @@ static std::string  readFile(const std::string& filename)
   return (buffer);
 }
 
-int load_configs(int argc, char* argv[])
+int LoadConfigs(int argc, char* argv[])
 {
   if (argc < 2)
   {
@@ -47,13 +47,15 @@ int load_configs(int argc, char* argv[])
     std::cerr << "Please provide exactly one paramater. Valid input: ./webserv <config_file>" << std::endl;
     return (EXIT_FAILURE);
   }
+
   Lexer lexer(readFile(argv[1]));
-  lexer.lex();
-  //lexer.printTokenList();
+  lexer.Lex();
+  // lexer.printTokenList();
   Parser parser(lexer);
-  parser.parse();
-  parser.printDetailedAST();
-  //lexer.printTokenList();
-  lexer.printConfigsDebug();
+  parser.Parse();
+  parser.PrintDetailedAST();
+  // lexer.printTokenList();
+  lexer.PrintConfigsDebug();
+
   return (EXIT_SUCCESS);
 }
