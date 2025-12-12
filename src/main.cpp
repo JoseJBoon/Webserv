@@ -6,15 +6,20 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/13 17:24:28 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/11 10:25:53 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/12 11:37:28 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <cstdlib>
+
 #include "webserv.hpp"
 
-int main(void)
+int main(int argc, char* argv[])
 {
   setupSignals();
 
-  return (0);
+  if (LoadConfigs(argc, argv) != EXIT_SUCCESS)
+    return (EXIT_FAILURE);
+
+  return (EXIT_SUCCESS);
 }

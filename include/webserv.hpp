@@ -20,6 +20,7 @@
 extern std::atomic<bool> g_shutdown;
 
 void setupSignals(void);
+int LoadConfigs(int argc, char* argv[]);
 std::size_t NextPOT(std::size_t n);
 std::string GetNameInfo(struct sockaddr* addr, socklen_t addrlen);
 std::string GetSocketInfo(int sfd);
