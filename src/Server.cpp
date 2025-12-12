@@ -21,7 +21,6 @@
 
 #include <cerrno>
 #include <cstring>
-#include <stdexcept>
 #include <string>
 
 #include "Logger.hpp"
@@ -207,6 +206,8 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   // try parse and update parser state
   //  find empty newline to handle the header/meta data part
 
+  // TODO: Log received request message from client
+
   // parse of the data complete goto next state
   auto callback = [this](EpollManager& manager, const struct epoll_event& event)
   {
@@ -230,7 +231,7 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
   if (!Send(client_fd, msg, tmp))
     return (CloseConnection(manager, it));
 
-  // when complete
+  // TODO: Log received response message to client (without the body)
 
   auto callback = [this](EpollManager& manager, const struct epoll_event& event)
   {
@@ -271,8 +272,8 @@ Server::~Server(void)
 
 void Server::Connection::Clear(void)
 {
-  request.release();
-  response.release();
+  request.reset();
+  response.reset();
   client_info_.clear();
   bytes_remaining = 0;
 }

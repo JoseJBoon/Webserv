@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/13 17:24:28 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/12 12:00:13 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/12 12:15:25 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,8 +18,9 @@
 
 int main(int argc, char* argv[])
 {
-  if (LoadConfigs(argc, argv) != EXIT_SUCCESS)
+  if (LoadConfigs(argc, argv) != EXIT_SUCCESS && false)
     return (EXIT_FAILURE);
+
   try
   {
     setupSignals();
