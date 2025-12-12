@@ -14,18 +14,52 @@
 
 #include <string>
 
-const std::string& GetVersion(void) const {}
+const std::string& HTTPMessage::GetVersion(void) const
+{
+  return version_;
+}
 
-const HTTPHeaders& GetHeaders(void) const {}
+const HTTPHeaders& HTTPMessage::GetHeaders(void) const
+{
+  return headers_;
+}
 
-std::string GetHeader(const std::string& name) const {}
+std::string HTTPMessage::GetHeader(const std::string& name) const
+{
+  return headers_.at(name);
+}
 
-const std::string& GetBody(void) const {}
+const std::string& HTTPMessage::GetBody(void) const
+{
+  return body_;
+}
 
-void SetVersion(const std::string& ver) {}
-void SetBody(const std::string& body) {}
-void SetHeader(const std::string& name, const std::string& value) {}
-void AddHeader(const std::string& name, const std::string& value) {}
-void RemoveHeader(const std::string& name) {}
+void HTTPMessage::SetVersion(const std::string& ver)
+{
+  version_ = ver;
+}
+void HTTPMessage::SetBody(const std::string& body)
+{
+  body_ = body;
+}
+void HTTPMessage::SetHeader(const std::string& name, const std::string& value)
+{
+  headers_[name] = value;
+}
+void HTTPMessage::AddHeader(const std::string& name, const std::string& value)
+{
+  headers_.insert({name, value});
+}
+void HTTPMessage::RemoveHeader(const std::string& name)
+{
+  auto it = headers_.find(name);
+    if (it != headers_.end())
+        headers_.erase(it);
+}
 
-bool HasHeader(const std::string& name) const {}
+bool HTTPMessage::HasHeader(const std::string& name) const
+{
+  if (headers_.find(name) != headers_.end())
+    return true;
+  return false;
+}

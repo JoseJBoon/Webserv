@@ -17,8 +17,7 @@
 #include <string_view>
 #include <cstddef>
 
-struct HTTPResponse;
-struct HTTPHeaders;
+#include "HTTPResponse.hpp"
 
 // URL encoding/decoding
 std::string URLEncode(const std::string& str);

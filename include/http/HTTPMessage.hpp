@@ -1,11 +1,8 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
-<<<<<<< HEAD
 /*   HTTPMessage.hpp                                   :+:    :+:            */
-=======
 /*   HTTPMessager.hpp                                   :+:    :+:            */
->>>>>>> main
 /*                                                     +:+                    */
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
@@ -19,11 +16,9 @@
 
 #include <string>
 #include <string_view>
-
+#include <stdexcept> 
 #include "HTTPTypes.hpp"
-
-using HTTPHeaders = std::unordered_map<std::string, std::string>;
-
+             
 class HTTPMessage
 {
   public:
@@ -41,25 +36,15 @@ class HTTPMessage
 
     void SetVersion(const std::string& ver);
     void SetBody(const std::string& body);
-<<<<<<< HEAD
     void SetHeader(const std::string& name, const std::string& value);
 
     void AddHeader(const std::string& name, const std::string& value);
-=======
-    void SetHeader(const std::string& name, const std::string& value); //replace exisitng header
-
-    void AddHeader(const std::string& name, const std::string& value); //add if the header already exists
->>>>>>> main
     void RemoveHeader(const std::string& name);
 
     bool HasHeader(const std::string& name) const;
 
   private:
-<<<<<<< HEAD
-    std::string_view version_ = HTTP_VERSION;
-=======
     std::string version_ = HTTP_VERSION;
->>>>>>> main
     HTTPHeaders headers_;
     std::string body_;
 };

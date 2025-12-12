@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPTypes.hpp                                      :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/11 14:54:12 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/12 12:32:29 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPTypes.hpp                                      :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/11 14:54:12 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/12 14:08:56 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,7 @@ using HTTPHeaders = std::unordered_map<std::string, std::string>;
 
 constexpr std::string_view HTTP_CRLF = "\r\n";
 constexpr std::string_view HTTP_WHITESPACE = " \t\v\r\n";
-constexpr std::string_view HTTP_VERSION = "HTTP/1.1";
+inline constexpr const char HTTP_VERSION[] = "HTTP/1.1";
 constexpr std::string_view SERVER_NAME = "Webserv/1.0";
 
 enum class HTTPMethod : uint8_t

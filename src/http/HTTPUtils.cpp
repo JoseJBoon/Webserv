@@ -46,7 +46,7 @@ std::string URLDecode(const std::string& str)
   std::string result;
   result.reserve(str.size());
 
-  for (int i = 0; i < str.size(); i++)
+  for (int i = 0; i < static_cast<int>(str.size()); i++)
   {
     if (str[i] == '%' && i + 2 < (int)str.size())
     {
@@ -134,7 +134,7 @@ void SetHeader(HTTPHeaders& headers, const std::string& name, const std::string&
 std::string_view HetHeader(const HTTPHeaders& headers, const std::string& name)
 {
   auto it = headers.find(name);
-  return (it != headers.end() ? it->second() : " ");
+  return (it != headers.end() ? it->second : " ");
 }
 
 bool HasHeader(const HTTPHeaders& headers, const std::string& name)
@@ -151,12 +151,32 @@ std::string Trim(const std::string& str)
   return (start == end ? std::string() : str.substr(start, end - start + 1));
 }
 
-std::string ToLower(std::string str) {}
+std::string ToLower(std::string str)
+{
+  (void)str;
+  return "hello";
+}
 
-HTTPResponse MakeErrorResponse(int code, const std::string& message) {}
+HTTPResponse MakeErrorResponse(int code, const std::string& message)
+{
+  (void)code;
+  (void)message;
+  return HTTPResponse();
+}
 
-HTTPResponse MakeFileResponse(const std::string& filepath) {}
+HTTPResponse MakeFileResponse(const std::string& filepath)
+{
+  (void)filepath;
+  return HTTPResponse();
 
-size_t GetContentLength(const HTTPHeaders&) {}
+}
 
-bool IsChunked(const HTTPHeaders&) {}
+size_t GetContentLength(const HTTPHeaders&)
+{
+  return 0;
+}
+
+bool IsChunked(const HTTPHeaders&)
+{
+ return false;
+}
