@@ -13,6 +13,8 @@
 #ifndef WEBSERV_H_
 #define WEBSERV_H_
 
+#include <sys/socket.h>
+
 #include <atomic>
 #include <cstddef>
 #include <string>
