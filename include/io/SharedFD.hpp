@@ -46,11 +46,12 @@ class SharedFD
   protected:
     explicit SharedFD(int fd);
 
+    int fd_ = -1;
+
   private:
     void Close(void) noexcept;
 
     static std::vector<int> shared_count_fds;
-    int fd_ = -1;
 
 #ifdef UNIT_TEST
   public:

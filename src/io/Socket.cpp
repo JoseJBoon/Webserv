@@ -17,9 +17,10 @@
 
 #include <cerrno>
 #include <cstring>
+#include <string>
+#include <string_view>
 
 #include "exception/FileDescriptorException.hpp"
-#include "webserv.hpp"
 
 Socket Socket::CreateSocket(int domain, int type, int protocol)
 {
@@ -68,17 +69,54 @@ Socket::addrinfo_t* Socket::GetAddrInfo(std::string_view service)
   return (result);
 }
 
-void Socket::Bind()
+std::string Socket::GetSocketInfo(const Socket socket)
+{
+  SocketAddress address;
+  if (getsockname(socket.fd_, address.GetAddrPointer(), address.GetAddrlenPointer()) == -1)
+    throw FileDescriptorException("GetSocketInfo", errno);
+
+  return (socket.GetNameInfo(address.GetAddrPointer(), address.addrlen));
+}
+
+void Socket::Bind(void)
 {
   //
 }
 
-int Socket::SetSockOpt(int)
+void Socket::Listen(void) {}
+
+int Accept4()
+
+    int Socket::SetSockOpt(int)
 {
   return (0);
 }
 
+std::string_view Socket::GetSocketInfo(void) const
+{
+  return (socket_info_);
+}
+
+/* +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ PRIVATE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ */
+
 Socket::Socket(int socket_fd) : SharedFD(socket_fd)
 {
-  // socket_info_ = GetSocketInfo(socket_fd);
+  socket_info_ = GetSocketInfo(*this);
+}
+
+std::string Socket::GetNameInfo(struct sockaddr* addr, socklen_t addrlen) const
+{
+  std::string str;
+  char host[NI_MAXHOST];
+  char serv[NI_MAXSERV];
+
+  int status = getnameinfo(addr, addrlen, host, NI_MAXHOST, serv, NI_MAXSERV, NI_NUMERICHOST | NI_NUMERICSERV);
+  if (status != 0)
+    throw FileDescriptorException("GetNameInfo", gai_strerror(status));
+
+  str.reserve(NI_MAXSERV + NI_MAXHOST + 1);
+  str += host;
+  str += ":";
+  str += serv;
+  return (str);
 }

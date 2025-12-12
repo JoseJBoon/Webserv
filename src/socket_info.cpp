@@ -29,6 +29,7 @@ std::string GetNameInfo(struct sockaddr* addr, socklen_t addrlen)
     Logger::Log(LogLevel::WARNING, "Failed to execute getnameinfo: {}", gai_strerror(status));
     return (std::string("UNKNOWN NAMEINFO"));
   }
+
   str.reserve(NI_MAXSERV + NI_MAXHOST + 1);
   str += host;
   str += ":";

@@ -38,12 +38,14 @@ class Socket : public SharedFD
     static Socket CreateSocket(std::string_view service);
     static std::pair<Socket, Socket> SocketPair(int domain, int type, int protocol);
     static addrinfo_t* GetAddrInfo(std::string_view service);
+    static std::string GetSocketInfo(const Socket socket);
 
-    void Bind(const struct sockaddr* addr, socklen_t addrlen);
+    void Bind(void);
     void Listen(int backlog);
     int Accept4(int flags);
     int Connect(std::string_view host, std::string_view port);
     int SetSockOpt(int level, int optname, const void* optval, socklen_t optlen);
+    std::string_view GetSocketInfo(void) const;
 
     ssize_t Recv(std::string& msg, int flags = 0, std::size_t max_chunk_size = 1024);
     ssize_t Send(std::string_view msg, int flags = 0, std::size_t max_chunk_size = 4096);
@@ -51,7 +53,24 @@ class Socket : public SharedFD
     friend std::ostream& operator<<(std::ostream& out, const Socket& socket);
 
   private:
+    struct SocketAddress
+    {
+        struct sockaddr_storage addr_storage;
+        socklen_t addrlen = sizeof(addr_storage);
+
+        struct sockaddr* GetAddrPointer(void)
+        {
+          return (struct sockaddr*)&addr_storage;
+        }
+
+        socklen_t* GetAddrlenPointer(void)
+        {
+          return (&addrlen);
+        }
+    };
+
     Socket(int socket_fd);
+    std::string GetNameInfo(struct sockaddr* addr, socklen_t addrlen) const;
 
     std::string socket_info_;
 };
