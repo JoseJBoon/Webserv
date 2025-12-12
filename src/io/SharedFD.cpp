@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "SharedFD.hpp"
+#include "io/SharedFD.hpp"
 
 #include <fcntl.h>
 #include <sys/socket.h>
@@ -18,8 +18,9 @@
 #include <unistd.h>
 
 #include <cerrno>
-#include <memory>
-#include <stdexcept>
+#include <cstdarg>
+#include <variant>
+#include <vector>
 
 #include "exception/FileDescriptorException.hpp"
 #include "webserv.hpp"
@@ -32,22 +33,6 @@ SharedFD SharedFD::Open(const char* pathname, int flags, mode_t mode)
   if (fd == -1)
     throw FileDescriptorException(pathname, errno);
   return (SharedFD(fd));
-}
-
-SharedFD SharedFD::Socket(int domain, int type, int protocol)
-{
-  int fd = socket(domain, type, protocol);
-  if (fd == -1)
-    throw FileDescriptorException("socket", errno);
-  return (SharedFD(fd));
-}
-
-std::pair<SharedFD, SharedFD> SharedFD::SocketPair(int domain, int type, int protocol)
-{
-  int sv[2];
-  if (socketpair(domain, type, protocol, sv) == -1)
-    throw FileDescriptorException("socketpair", errno);
-  return (std::make_pair<SharedFD, SharedFD>(SharedFD(sv[0]), SharedFD(sv[1])));
 }
 
 std::pair<SharedFD, SharedFD> SharedFD::Pipe(void)
@@ -125,6 +110,11 @@ SharedFD& SharedFD::operator=(const SharedFD& rhs)
   return (*this);
 }
 
+SharedFD::operator int() const
+{
+  return (fd_);
+}
+
 SharedFD::SharedFD(SharedFD&& other) noexcept
 {
   Swap(other);
@@ -179,7 +169,12 @@ void SharedFD::Reset(void)
   Close();
 }
 
-SharedFD::operator int() const
+int SharedFD::Fcntl(int cmd, ...)
 {
-  return (fd_);
+  va_list params;
+  va_start(params, cmd);
+  int status = fcntl(fd_, cmd, params);
+  va_end(params);
+
+  return (status);
 }

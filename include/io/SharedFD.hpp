@@ -14,8 +14,8 @@
 #define SHARED_FD_H_
 
 #include <fcntl.h>
+#include <netdb.h>
 
-#include <memory>
 #include <utility>
 #include <vector>
 
@@ -28,11 +28,9 @@ class SharedFD
     SharedFD& operator=(const SharedFD& rhs);
     SharedFD& operator=(SharedFD&& rhs) noexcept;
     explicit operator int() const;
-    ~SharedFD(void);
+    virtual ~SharedFD(void);
 
     static SharedFD Open(const char* pathname, int flags, mode_t mode = (S_IRWXU & S_IRWXG));
-    static SharedFD Socket(int domain, int type, int protocol);
-    static std::pair<SharedFD, SharedFD> SocketPair(int domain, int type, int protocol);
     static std::pair<SharedFD, SharedFD> Pipe(void);
     static std::pair<SharedFD, SharedFD> Pipe2(int flags);
     static SharedFD Dup(const SharedFD& oldfd);
@@ -43,14 +41,15 @@ class SharedFD
     int GetFD(void) const;
     void Swap(SharedFD& other);
     void Reset(void);
+    int Fcntl(int cmd, ...);
 
-  private:
-    static std::vector<int> shared_count_fds;
-
+  protected:
     explicit SharedFD(int fd);
 
+  private:
     void Close(void) noexcept;
 
+    static std::vector<int> shared_count_fds;
     int fd_ = -1;
 
 #ifdef UNIT_TEST

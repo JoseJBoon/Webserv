@@ -1,0 +1,59 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        ::::::::            */
+/*   Socket.hpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/12/11 14:37:22 by jboon         #+#    #+#                 */
+/*   Updated: 2025/12/11 15:17:42 by jboon         ########   odam.nl         */
+/*                                                                            */
+/* ************************************************************************** */
+
+#ifndef SOCKET_H_
+#define SOCKET_H_
+
+#include <sys/socket.h>
+#include <sys/types.h>
+
+#include <ostream>
+#include <string_view>
+
+#include "SharedFD.hpp"
+
+class Socket : public SharedFD
+{
+  public:
+    using addrinfo_t = struct addrinfo;
+    using sockaddr_storage_t = struct sockaddr_storage;
+
+    Socket(void) = default;
+    Socket(const Socket& other) = default;
+    Socket(Socket&& other) noexcept = default;
+    Socket& operator=(const Socket& rhs) = default;
+    Socket& operator=(Socket&& rhs) = default;
+    ~Socket(void) = default;
+
+    static Socket CreateSocket(int domain, int type, int protocol);
+    static Socket CreateSocket(std::string_view service);
+    static std::pair<Socket, Socket> SocketPair(int domain, int type, int protocol);
+    static addrinfo_t* GetAddrInfo(std::string_view service);
+
+    void Bind(const struct sockaddr* addr, socklen_t addrlen);
+    void Listen(int backlog);
+    int Accept4(int flags);
+    int Connect(std::string_view host, std::string_view port);
+    int SetSockOpt(int level, int optname, const void* optval, socklen_t optlen);
+
+    ssize_t Recv(std::string& msg, int flags = 0, std::size_t max_chunk_size = 1024);
+    ssize_t Send(std::string_view msg, int flags = 0, std::size_t max_chunk_size = 4096);
+
+    friend std::ostream& operator<<(std::ostream& out, const Socket& socket);
+
+  private:
+    Socket(int socket_fd);
+
+    std::string socket_info_;
+};
+
+#endif  // SOCKET_H_
