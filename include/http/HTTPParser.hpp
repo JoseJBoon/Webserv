@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPParser.hpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/02 15:28:21 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/11 18:33:07 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPParser.hpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/02 15:28:21 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/12 13:22:44 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,12 +14,11 @@
 #define HTTPPARSER_HPP
 
 #include <string>
+#include <string_view>
 
-#include "HTTPMessager.hpp"
-#include "HTTPTypes.hpp"
-
-struct HTTPRequest;
-
+#include "HTTPMessage.hpp"
+class HTTPRequest;
+class HTTPResponse;
 class HTTPParser
 {
   public:
@@ -33,6 +32,24 @@ class HTTPParser
     };
 
     HTTPParser(void) = default;
+    HTTPParser(const HTTPParser&) = default;
+    HTTPParser& operator=(const HTTPParser&) = default;
+    HTTPParser(HTTPParser&& other) noexcept = default;
+    HTTPParser& operator=(HTTPParser&& other) noexcept = default;
+    ~HTTPParser(void) = default;
+
+    bool Parse(const std::string& rawData);
+
+    HTTPRequest GetRequest(void) const;
+    HTTPResponse GetResponse(void) const;
+
+    HTTPRequest TakeRequest(void);
+
+  private:
+    HTTPRequest req_;
+    State state_ = START_LINE;
+    std::string buffer_;
+    size_t pos_ = 0;
 
     bool Parse(std::string_view data);
     bool ParseStartLine(void);
@@ -40,14 +57,6 @@ class HTTPParser
     bool ParseBody(void);
     bool ParseChunked(void);
     bool IsComplete(void) const;
-    HTTPRequest TakeRequest(void);
-
-  private:
-    HTTPRequest req_;
-    State state_;
-    std::string buffer_;
-    size_t pos_;
 };
 
 #endif
-

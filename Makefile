@@ -8,10 +8,10 @@ CXXEXTRA:=
 D_FLAGS	:= -MMD -MP
 SRC_DIR	:= src/
 BIN		:= bin/
-BIN_DIRS:= $(BIN) $(BIN)exception/
+BIN_DIRS:= $(BIN) $(BIN)exception/ $(BIN)http/
 MAIN	:= $(BIN)main.o
 SRCS	:= EpollManager.cpp Logger.cpp SharedFD.cpp helper.cpp exception/FileDescriptorException.cpp signal.cpp \
-		   http/HTTPMessager.cpp http/HTTPParser.cpp http/HTTPUtils.cpp http/HTTPBuilder.cpp
+		   http/HTTPMessage.cpp http/HTTPParser.cpp http/HTTPUtils.cpp http/HTTPRequest.cpp http/HTTPResponse.cpp
 OBJS	:= $(SRCS:%.cpp=$(BIN)%.o)
 DEPS	:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 

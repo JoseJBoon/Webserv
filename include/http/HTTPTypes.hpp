@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 14:54:12 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/11 18:32:22 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/12 12:32:29 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,16 +15,15 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 
 using HTTPHeaders = std::unordered_map<std::string, std::string>;
 
-constexpr const char HTTP_CRLF[] = "\r\n";
-constexpr const char HTTP_WHITESPACE[] = " \t\v\r\n";
-constexpr const char HTTP_VERSION[] = "HTTP/1.1";
-constexpr const char SERVER_NAME[] = "Webserv/1.0";
-
-// Method enum
+constexpr std::string_view HTTP_CRLF = "\r\n";
+constexpr std::string_view HTTP_WHITESPACE = " \t\v\r\n";
+constexpr std::string_view HTTP_VERSION = "HTTP/1.1";
+constexpr std::string_view SERVER_NAME = "Webserv/1.0";
 
 enum class HTTPMethod : uint8_t
 {
@@ -35,59 +34,32 @@ enum class HTTPMethod : uint8_t
   UNSUPPORT
 };
 
-inline HTTPMethod StringToMethod(std::string_view method)
+constexpr std::string_view METHOD_STR[] = {"GET", "POST", "PUT", "DELETE", "UNSUPPORT"};
+
+struct MethodPair
 {
-  if (method == "GET")
-    return HTTPMethod::GET;
-  if (method == "POST")
-    return HTTPMethod::POST;
-  if (method == "PUT")
-    return HTTPMethod::PUT;
-  if (method == "DELETE")
-    return HTTPMethod::DELETE;
+    std::string_view name;
+    HTTPMethod method;
+};
+
+constexpr MethodPair METHOD_MAP[] = {
+    {"GET", HTTPMethod::GET},
+    {"POST", HTTPMethod::POST},
+    {"PUT", HTTPMethod::PUT},
+    {"DELETE", HTTPMethod::DELETE},
+};
+
+constexpr HTTPMethod StringToMethod(std::string_view s)
+{
+  for (auto& p : METHOD_MAP)
+    if (p.name == s)
+      return p.method;
   return HTTPMethod::UNSUPPORT;
 }
 
-// Convert HTTPMethod to string
-constexpr const char* MethodToString(HTTPMethod method)
+constexpr std::string_view MethodToString(HTTPMethod m)
 {
-  switch (method)
-  {
-    case HTTPMethod::GET:
-      return "GET";
-    case HTTPMethod::POST:
-      return "POST";
-    case HTTPMethod::PUT:
-      return "PUT";
-    case HTTPMethod::DELETE:
-      return "DELETE";
-    default:
-      return "UNSUPPORT";
-  }
+  return METHOD_STR[static_cast<size_t>(m)];
 }
-
-// Common base
-struct HTTPMessage
-{
-    std::string version = HTTP_VERSION;
-    HTTPHeaders headers;
-    std::string body;
-};
-
-// Request
-struct HTTPRequest : public HTTPMessage
-{
-    std::string method;
-    std::string uri;
-    std::string query;
-    bool isComplete = false;
-};
-
-// Response
-struct HTTPResponse : public HTTPMessage
-{
-    int statusCode = 200;
-    std::string reason = "OK";
-};
 
 #endif

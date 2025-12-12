@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/11 18:39:04 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/12 12:28:57 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,7 +14,7 @@
 
 #include <algorithm>
 #include <sstream>
-
+#include <string_view>
 #include "Logger.hpp"
 
 inline bool http_ends_with_crlf(const std::string& str)
@@ -27,10 +27,7 @@ inline bool http_is_crlf_at(const std::string& str, size_t pos)
   return (pos + 1 < str.size() && str[pos] == '\r' && str[pos + 1] == '\n');
 }
 
-bool HTTPParser::Parse(std::string_view data)
-{
-	
-}
+bool HTTPParser::Parse(std::string_view data) {}
 // METHOD REQUEST_URI HTTP/VERSION\r\n
 // GET /index.html HTTP/1.1
 bool HTTPParser::ParseStartLine(void)
@@ -47,7 +44,7 @@ bool HTTPParser::ParseStartLine(void)
       if (first_space == std::string::npos || second_space == std::string::npos)
       {
         Logger::Log(LogLevel::LDEBUG, "can't find first_ or second_ space");  // testing purpose
-        return false;                                                        // Malformed start line
+        return false;                                                         // Malformed start line
       }
 
       req_.method = line.substr(0, first_space);

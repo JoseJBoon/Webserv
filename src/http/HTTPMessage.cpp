@@ -10,60 +10,22 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "HTTPMessage.hpp"
+#include "http/HTTPMessage.hpp"
 
-HTTPMessage::HTTPMessage(HTTPMessage&& other) noexcept
-{
-  
-}
+#include <string>
 
-HTTPMessage::HTTPMessage& operator=(HTTPMessage&& other) noexcept
-{
+const std::string& GetVersion(void) const {}
 
-}
+const HTTPHeaders& GetHeaders(void) const {}
 
-const std::string& GetVersion(void) const
-{
+std::string GetHeader(const std::string& name) const {}
 
-}
+const std::string& GetBody(void) const {}
 
-const HTTPHeaders& GetHeaders(void) const
-{
+void SetVersion(const std::string& ver) {}
+void SetBody(const std::string& body) {}
+void SetHeader(const std::string& name, const std::string& value) {}
+void AddHeader(const std::string& name, const std::string& value) {}
+void RemoveHeader(const std::string& name) {}
 
-}
-
-std::string GetHeader(const std::string& name) const
-{
-
-}
-
-const std::string& GetBody(void) const
-{
-
-}
-
-void SetVersion(const std::string& ver)
-{
-
-}
-void SetBody(const std::string& body)
-{
-
-}
-void SetHeader(const std::string& name, const std::string& value)
-{
-
-}
-void AddHeader(const std::string& name, const std::string& value)
-{
-
-}
-void RemoveHeader(const std::string& name)
-{
-
-}
-
-bool HasHeader(const std::string& name) const
-{
-
-}
+bool HasHeader(const std::string& name) const {}
