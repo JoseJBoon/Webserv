@@ -16,9 +16,9 @@
 
 #include <string>
 #include <string_view>
-#include <stdexcept> 
+#include <stdexcept>
 #include "HTTPTypes.hpp"
-             
+
 class HTTPMessage
 {
   public:

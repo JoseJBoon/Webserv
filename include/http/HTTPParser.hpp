@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/02 15:28:21 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/12 14:11:08 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/12 16:55:49 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,10 +15,9 @@
 
 #include <string>
 #include <string_view>
-
 #include "HTTPMessage.hpp"
 #include "HTTPRequest.hpp"
-#include "HTTPResponse.hpp" 
+#include "HTTPResponse.hpp"
 class HTTPParser
 {
   public:
@@ -51,12 +50,13 @@ class HTTPParser
     std::string buffer_;
     size_t pos_ = 0;
 
-    bool Parse(std::string_view data);
+    bool Parse(std::string_view);
     bool ParseStartLine(void);
     bool ParseHeaders(void);
     bool ParseBody(void);
     bool ParseChunked(void);
     bool IsComplete(void) const;
+    void Reset(void);
 };
 
 #endif

@@ -153,7 +153,7 @@ std::string Trim(const std::string& str)
 
 std::string ToLower(std::string str)
 {
-  (void)str;
+  (void)
   return "hello";
 }
 
