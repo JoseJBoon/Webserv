@@ -30,7 +30,11 @@ class HTTPRequest : public HTTPMessage
     const std::string& GetMethod(void) const;
     const std::string& GetUri(void) const;
     const std::string& GetQuery(void) const;
+<<<<<<< HEAD
 
+=======
+    
+>>>>>>> main
     void SetMethod(const std::string& method);
     void SetUri(const std::string& uri);
     void SetQuery(const std::string& query);

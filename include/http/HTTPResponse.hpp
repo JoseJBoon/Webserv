@@ -29,7 +29,6 @@ class HTTPResponse : public HTTPMessage
 
     int GetStatusCode(void) const;
     const std::string& GetReason(void) const;
-
     void SetStatusCode(int code);
     void SetReason(const std::string& reason);
     void SetStatus(int code, const std::string& reason);
