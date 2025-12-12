@@ -105,7 +105,7 @@ TEST_CASE("token list is correct and lexer.next() returns next token", "[lexer]"
 
 TEST_CASE("lexer.PrintTokenList() prints expected token list for test.conf", "[lexer]")
 {
-  std::ifstream infile("config/lexer_test_files/valid/test.conf");
+  std::ifstream infile("tests/config/lexer_test_files/valid/test.conf");
   REQUIRE(infile.is_open());
 
   std::stringstream configBuffer;
@@ -122,7 +122,7 @@ TEST_CASE("lexer.PrintTokenList() prints expected token list for test.conf", "[l
   std::cout.rdbuf(oldBuf);
   std::string actual = buffer.str();
 
-  std::ifstream expectedFile("config/lexer_test_files/valid/expected/test_expected");
+  std::ifstream expectedFile("tests/config/lexer_test_files/valid/expected/test_expected");
   REQUIRE(expectedFile.is_open());
 
   std::stringstream expectedBuffer;
@@ -134,7 +134,7 @@ TEST_CASE("lexer.PrintTokenList() prints expected token list for test.conf", "[l
 
 TEST_CASE("lexer.PrintTokenList() prints expected token list for test_comments.conf", "[lexer]")
 {
-  std::ifstream infile("config/lexer_test_files/valid/test_comments.conf");
+  std::ifstream infile("tests/config/lexer_test_files/valid/test_comments.conf");
   REQUIRE(infile.is_open());
 
   std::stringstream configBuffer;
@@ -151,7 +151,7 @@ TEST_CASE("lexer.PrintTokenList() prints expected token list for test_comments.c
   std::cout.rdbuf(oldBuf);
   std::string actual = buffer.str();
 
-  std::ifstream expectedFile("config/lexer_test_files/valid/expected/test_comments_expected");
+  std::ifstream expectedFile("tests/config/lexer_test_files/valid/expected/test_comments_expected");
   REQUIRE(expectedFile.is_open());
 
   std::stringstream expectedBuffer;
@@ -163,7 +163,7 @@ TEST_CASE("lexer.PrintTokenList() prints expected token list for test_comments.c
 
 TEST_CASE("lexer.PrintTokenList() prints expected token list for test_whitespace.conf", "[lexer]")
 {
-  std::ifstream infile("config/lexer_test_files/valid/test_whitespace.conf");
+  std::ifstream infile("tests/config/lexer_test_files/valid/test_whitespace.conf");
   REQUIRE(infile.is_open());
 
   std::stringstream configBuffer;
@@ -180,7 +180,7 @@ TEST_CASE("lexer.PrintTokenList() prints expected token list for test_whitespace
   std::cout.rdbuf(oldBuf);
   std::string actual = buffer.str();
 
-  std::ifstream expectedFile("config/lexer_test_files/valid/expected/test_whitespace_expected");
+  std::ifstream expectedFile("tests/config/lexer_test_files/valid/expected/test_whitespace_expected");
   REQUIRE(expectedFile.is_open());
 
   std::stringstream expectedBuffer;
