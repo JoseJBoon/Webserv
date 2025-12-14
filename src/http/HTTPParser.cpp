@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/12 17:24:33 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/14 14:14:13 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,15 +25,15 @@
 #include <string_view>
 #include "Logger.hpp"
 
-static size_t  FindCrlf(const std::string& str, size_t pos)
-{
-  return str.find(HTTP_CRLF, pos);
-}
+// static size_t  FindCrlf(const std::string& str, size_t pos)
+// {
+//   return str.find(HTTP_CRLF, pos);
+// }
 
-static bool IsHex(char c)
-{
-  return std::isxdigit(static_cast<unsigned char>(c)) != 0;
-}
+// static bool IsHex(char c)
+// {
+//   return std::isxdigit(static_cast<unsigned char>(c)) != 0;
+// }
 void HTTPParser::Reset(void)
 {
   req_ = HTTPRequest();
@@ -121,5 +121,5 @@ bool HTTPParser::ParseChunked(void)
 
 bool HTTPParser::IsComplete(void) const
 {
-  return req_.IsComplete();
+  return false;
 }

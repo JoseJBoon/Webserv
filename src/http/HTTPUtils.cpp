@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPUtils.cpp                                      :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 13:31:19 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/09 13:31:19 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPUtils.cpp                                      :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/14 14:12:34 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,21 +24,30 @@
 #include "Logger.hpp"
 #include "http/HTTPTypes.hpp"
 
+static void AppendHex(std::string& result, unsigned char c)
+{
+  static const char hex[] = "0123456789ABCDEF";
+
+  result += '%';
+  result += hex[c >> 4];
+  result += hex[c & 0x0F];
+}
+
 //  A-Z, a-z, 0-9 and - _ . ~ do not need encoding
 // eg input "hello world?test=1&value=2" -> output "hello%20world%3Ftest%3D1%26value%3D2"
 std::string URLEncode(const std::string& str)
 {
-  std::ostringstream oss;
-  oss << std::uppercase;
+  std::string result;
+  result.reserve(str.length() * 3);
 
   for (unsigned char c : str)
   {
     if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~')
-      oss << c;
+      result += c;
     else
-      oss << '%' << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(c);
+      AppendHex(result, c);
   }
-  return oss.str();
+  return result;
 }
 
 std::string URLDecode(const std::string& str)
@@ -110,10 +119,25 @@ std::string GetDate(void)
 // MakeChunk("Hello") → "5\r\nHello\r\n"
 std::string MakeChunk(const std::string& data)
 {
-  std::ostringstream oss;
-  // check out if there is better way e.g append()
-  oss << std::hex << data.size() << "\r\n" << data << "\r\n";
-  return oss.str();
+  std::string result;
+  // Reserve space for hex size + \r\n + data + \r\n
+  result.reserve(16 + data.size() + 4);
+  static const char hexDigits[] = "0123456789abcdef";
+  char hex[16];
+  char* p = hex + sizeof(hex);
+  size_t size = data.size();
+  do
+  {
+    *--p = hexDigits[size & 0x0F];
+    size >>= 4;
+  } while (size > 0);
+
+  result.append(p, hex + sizeof(hex) - p);  // Add hex digits
+  result += "\r\n";                        // Add CRLF
+  result += data;                          // Add data
+  result += "\r\n";                        // Add final CRLF
+
+  return result;
 }
 
 // MakeLastChunk creates the final chunk in a chunked transfer.
@@ -153,8 +177,9 @@ std::string Trim(const std::string& str)
 
 std::string ToLower(std::string str)
 {
-  (void)
-  return "hello";
+  std::transform(str.begin(), str.end(), str.begin(),
+        [](unsigned char c) { return std::tolower(c); });
+    return str;
 }
 
 HTTPResponse MakeErrorResponse(int code, const std::string& message)
