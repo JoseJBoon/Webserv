@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:41:29 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/12 12:14:12 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/14 11:28:24 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,7 +35,7 @@ class Server
     Server& operator=(const Server& rhs) = delete;
     Server& operator=(Server&& rhs) noexcept = delete;
 
-    void ListenAndRegister(EpollManager& manager, int max_connections);
+    void ListenAndRegister(EpollManager& manager, int max_connections = SOMAXCONN);
     bool Recv(int fd, std::string& msg, std::size_t max_chunk_size = 1024);
     bool Send(int fd, const std::string& msg, std::size_t& leftover, std::size_t max_chunk_size = 4096);
 

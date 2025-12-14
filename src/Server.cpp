@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/12 12:12:02 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/14 11:27:51 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -81,7 +81,7 @@ int Server::SocketAndBind(const addrinfo_t* result)
   return (-1);
 }
 
-void Server::ListenAndRegister(EpollManager& manager, int max_connections = SOMAXCONN)
+void Server::ListenAndRegister(EpollManager& manager, int max_connections)
 {
   if (listen(socket_fd_, max_connections) == -1)
     throw ServerException("listen", errno);
