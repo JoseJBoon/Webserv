@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/14 11:27:51 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/14 20:21:04 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <cassert>
 #include <cerrno>
 #include <cstring>
 #include <string>
@@ -152,9 +153,10 @@ bool Server::Recv(int fd, std::string& msg, std::size_t max_chunk_size)
   constexpr std::size_t buf_size = 1024;
   char buf[buf_size];
 
+  assert(max_chunk_size >= buf_size && "buf_size is greater than maximum chunk size");
   for (std::size_t total{}; total < max_chunk_size;)
   {
-    ssize_t bytes = recv(fd, buf, max_chunk_size, 0);
+    ssize_t bytes = recv(fd, buf, buf_size, 0);
     if (bytes == 0)
       return (false);  // Connection close by client => close connection
     else if (bytes == -1)
