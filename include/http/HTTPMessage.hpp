@@ -29,6 +29,7 @@ class HTTPMessage
     HTTPMessage& operator=(HTTPMessage&& other) noexcept = default;
     virtual ~HTTPMessage(void) = default;
 
+	HTTPMessage(std::string ver, HTTPHeaders headers, std::string body);
     const std::string& GetVersion(void) const;
     const HTTPHeaders& GetHeaders(void) const;
     std::string GetHeader(const std::string& name) const;

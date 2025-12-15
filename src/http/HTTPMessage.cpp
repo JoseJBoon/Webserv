@@ -1,18 +1,23 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPMessage.cpp                                    :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/14 14:14:17 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPMessage.cpp                                    :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/12/09 17:28:14 by bewong        #+#    #+#                 */
+/*   Updated: 2025/12/15 10:12:30 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPMessage.hpp"
 
 #include <string>
+
+HTTPMessage::HTTPMessage(std::string ver, HTTPHeaders headers, std::string body)
+    : version_(std::move(ver)), headers_(std::move(headers)), body_(std::move(body))
+{
+}
 
 const std::string& HTTPMessage::GetVersion(void) const
 {
@@ -53,8 +58,8 @@ void HTTPMessage::AddHeader(const std::string& name, const std::string& value)
 void HTTPMessage::RemoveHeader(const std::string& name)
 {
   auto it = headers_.find(name);
-    if (it != headers_.end())
-        headers_.erase(it);
+  if (it != headers_.end())
+    headers_.erase(it);
 }
 
 bool HTTPMessage::HasHeader(const std::string& name) const

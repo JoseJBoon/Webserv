@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPParser.cpp                                     :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/14 14:14:13 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPParser.cpp                                     :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
+/*   Updated: 2025/12/15 10:19:00 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,9 +42,9 @@ void HTTPParser::Reset(void)
   pos_ = 0;
 }
 
-bool HTTPParser::Parse(const std::string& rawData)
+bool HTTPParser::Parse(std::string_view data)
 {
-  buffer_.append(rawData);
+  buffer_.append(data);
   return Parse(std::string_view(buffer_));
 }
 
