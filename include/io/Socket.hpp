@@ -38,11 +38,10 @@ class Socket : public SharedFD
     static Socket CreateSocket(std::string_view service);
     static std::pair<Socket, Socket> SocketPair(int domain, int type, int protocol);
     static addrinfo_t* GetAddrInfo(std::string_view service);
-    static std::string GetSocketInfo(const Socket socket);
 
     void Bind(void);
-    void Listen(int backlog);
-    int Accept4(int flags);
+    void Listen(int backlog = SOMAXCONN);
+    Socket Accept4(int flags);
     int Connect(std::string_view host, std::string_view port);
     int SetSockOpt(int level, int optname, const void* optval, socklen_t optlen);
     std::string_view GetSocketInfo(void) const;
@@ -69,10 +68,13 @@ class Socket : public SharedFD
         }
     };
 
-    Socket(int socket_fd);
-    std::string GetNameInfo(struct sockaddr* addr, socklen_t addrlen) const;
+    Socket(int socket_fd, bool is_non_blocking);
+
+    std::string GetNameInfo(void) const;
+    void GetSockName(SocketAddress& address) const;
 
     std::string socket_info_;
+    bool is_non_blocking_ = false;
 };
 
 #endif  // SOCKET_H_

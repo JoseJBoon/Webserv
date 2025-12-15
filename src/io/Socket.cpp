@@ -17,6 +17,7 @@
 
 #include <cerrno>
 #include <cstring>
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -69,25 +70,32 @@ Socket::addrinfo_t* Socket::GetAddrInfo(std::string_view service)
   return (result);
 }
 
-std::string Socket::GetSocketInfo(const Socket socket)
-{
-  SocketAddress address;
-  if (getsockname(socket.fd_, address.GetAddrPointer(), address.GetAddrlenPointer()) == -1)
-    throw FileDescriptorException("GetSocketInfo", errno);
-
-  return (socket.GetNameInfo(address.GetAddrPointer(), address.addrlen));
-}
-
 void Socket::Bind(void)
 {
-  //
+  SocketAddress address;
+  GetSockName(address);
+
+  if (bind(fd_, address.GetAddrPointer(), address.addrlen) == -1)
+    throw FileDescriptorException("Bind", errno);
 }
 
-void Socket::Listen(void) {}
+void Socket::Listen(int backlog)
+{
+  if (listen(fd_, backlog) == -1)
+    throw FileDescriptorException("Listen", errno);
+}
 
-int Accept4()
+Socket Socket::Accept4(int flags)
+{
+  SocketAddress address;
 
-    int Socket::SetSockOpt(int)
+  int client_fd = accept4(fd_, address.GetAddrPointer(), address.GetAddrlenPointer(), flags);
+  if (client_fd == -1 && !is_non_blocking_)
+    throw FileDescriptorException("Accept4", errno);
+  return (Socket(client_fd, (SOCK_NONBLOCK & flags != 0)));
+}
+
+int Socket::SetSockOpt(int)
 {
   return (0);
 }
@@ -97,20 +105,30 @@ std::string_view Socket::GetSocketInfo(void) const
   return (socket_info_);
 }
 
+// Recv and Send
+
+std::ostream& operator<<(std::ostream& os, const Socket& socket)
+{
+  return (os << socket.socket_info_);
+}
+
 /* +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ PRIVATE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ */
 
 Socket::Socket(int socket_fd) : SharedFD(socket_fd)
 {
-  socket_info_ = GetSocketInfo(*this);
+  socket_info_ = GetNameInfo();
 }
 
-std::string Socket::GetNameInfo(struct sockaddr* addr, socklen_t addrlen) const
+std::string Socket::GetNameInfo(void) const
 {
+  SocketAddress address;
   std::string str;
   char host[NI_MAXHOST];
   char serv[NI_MAXSERV];
 
-  int status = getnameinfo(addr, addrlen, host, NI_MAXHOST, serv, NI_MAXSERV, NI_NUMERICHOST | NI_NUMERICSERV);
+  GetSockName(address);
+  int status = getnameinfo(address.GetAddrPointer(), address.addrlen, host, NI_MAXHOST, serv, NI_MAXSERV,
+                           NI_NUMERICHOST | NI_NUMERICSERV);
   if (status != 0)
     throw FileDescriptorException("GetNameInfo", gai_strerror(status));
 
@@ -119,4 +137,10 @@ std::string Socket::GetNameInfo(struct sockaddr* addr, socklen_t addrlen) const
   str += ":";
   str += serv;
   return (str);
+}
+
+void Socket::GetSockName(SocketAddress& address) const
+{
+  if (getsockname(fd_, address.GetAddrPointer(), address.GetAddrlenPointer()) == -1)
+    throw FileDescriptorException("GetSocketInfo", errno);
 }
