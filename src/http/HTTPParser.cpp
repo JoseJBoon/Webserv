@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/15 14:23:57 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/15 18:14:54 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,35 +45,40 @@ void HTTPParser::Reset(void)
 bool HTTPParser::Parse(std::string_view data)
 {
   buffer_.append(data);
-  return Parse(std::string_view(buffer_));
-}
+  bool progressed = false;
 
-bool HTTPParser::Parse(std::string_view)
-{
-  bool progressed = true;
-  while (progressed && !IsComplete())
+  while (true)
   {
+    const State before = state_;
     switch (state_)
     {
       case State::StartLine:
-        progressed = ParseStartLine();
+        if (!ParseStartLine())
+          return progressed;
         break;
+
       case State::Headers:
-        progressed = ParseHeaders();
+        if (!ParseHeaders())
+          return progressed;
         break;
+
       case State::Body:
-        progressed = ParseBody();
+        if (!ParseBody())
+          return progressed;
         break;
+
       case State::Chunked:
-        progressed = ParseChunked();
+        if (!ParseChunked())
+          return progressed;
         break;
+
       case State::Done:
-        break;
-      default:
-        return false;
+      case State::Error:
+        return true;
     }
+
+    progressed = progressed || (state_ != before);
   }
-  return IsComplete();
 }
 
 const HTTPRequest& HTTPParser::GetRequest(void) const
@@ -88,9 +93,26 @@ HTTPParser::State HTTPParser::GetState(void) const
 
 HTTPRequest HTTPParser::TakeRequest(void)
 {
-  HTTPRequest req = req_;
+  HTTPRequest req = std::move(req_);
   Reset();
   return req;
+}
+
+static bool ReadTokenSP(const std::string& s, size_t& i, size_t end, size_t& tokBegin, size_t& tokEnd)
+{
+  if (i >= end)
+    return false;
+
+  tokBegin = i;
+  size_t sp = s.find(' ', i);
+  if (sp == std::string::npos || sp >= end)
+    return false;
+
+  tokEnd = sp;
+  i = sp + 1;
+  while (i < end && s[i] == ' ')
+    ++i;  // skip extra spaces
+  return (tokEnd > tokBegin);
 }
 
 // METHOD REQUEST_URI HTTP/VERSION\r\n
@@ -100,7 +122,23 @@ HTTPRequest HTTPParser::TakeRequest(void)
       implementations might not properly support these lengths*/
 bool HTTPParser::ParseStartLine(void)
 {
-  return false;
+  const size_t lineEnd = buffer_.find(HTTP_CRLF, pos_);
+  if (lineEnd == std::string::npos)
+    return false;
+  size_t i = pos_;
+  pos_ = lineEnd + 2;
+  size_t mBegin, mEnd, tBegin, tEnd;
+
+  if (!ReadTokenSP(buffer_, i, lineEnd, mBegin, mEnd))
+  {
+    state_ = State::Error;
+    return true;
+  }
+  if (!ReadTokenSP(buffer_, i, lineEnd, tBegin, tEnd))
+  {
+    state_ = State::Error;
+    return true;
+  }
 }
 
 // Header-Name: value\r\n
@@ -124,5 +162,5 @@ bool HTTPParser::ParseChunked(void)
 
 bool HTTPParser::IsComplete(void) const
 {
-  return false;
+  return state_ == State::Done || state_ == State::Error;
 }
