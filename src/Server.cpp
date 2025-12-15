@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/14 20:21:04 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/15 14:22:38 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,10 +31,9 @@
 
 Server::addrinfo_t* Server::GetAddrinfo(std::string_view service)
 {
-  addrinfo_t hints;
   addrinfo_t* result;
+  addrinfo_t hints{};
 
-  memset(&hints, 0, sizeof(hints));
   hints.ai_family = AF_INET6;
   hints.ai_socktype = SOCK_STREAM;
   hints.ai_flags = AI_PASSIVE;
