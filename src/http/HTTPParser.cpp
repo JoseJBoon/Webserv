@@ -6,16 +6,11 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/15 10:19:00 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/15 14:23:57 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPParser.hpp"
-
-#include "http/HTTPRequest.hpp"
-#include "http/HTTPResponse.hpp"
-#include "http/HTTPTypes.hpp"
-#include "http/HTTPUtils.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -23,7 +18,12 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+
 #include "Logger.hpp"
+#include "http/HTTPRequest.hpp"
+#include "http/HTTPResponse.hpp"
+#include "http/HTTPTypes.hpp"
+#include "http/HTTPUtils.hpp"
 
 // static size_t  FindCrlf(const std::string& str, size_t pos)
 // {
@@ -37,7 +37,7 @@
 void HTTPParser::Reset(void)
 {
   req_ = HTTPRequest();
-  state_ = START_LINE;
+  state_ = State::StartLine;
   buffer_.clear();
   pos_ = 0;
 }
@@ -55,19 +55,19 @@ bool HTTPParser::Parse(std::string_view)
   {
     switch (state_)
     {
-      case START_LINE:
+      case State::StartLine:
         progressed = ParseStartLine();
         break;
-      case HEADERS:
+      case State::Headers:
         progressed = ParseHeaders();
         break;
-      case BODY:
+      case State::Body:
         progressed = ParseBody();
         break;
-      case CHUNKED:
+      case State::Chunked:
         progressed = ParseChunked();
         break;
-      case DONE:
+      case State::Done:
         break;
       default:
         return false;
@@ -76,14 +76,14 @@ bool HTTPParser::Parse(std::string_view)
   return IsComplete();
 }
 
-HTTPRequest HTTPParser::GetRequest(void) const
+const HTTPRequest& HTTPParser::GetRequest(void) const
 {
   return req_;
 }
 
-HTTPResponse HTTPParser::GetResponse(void) const
+HTTPParser::State HTTPParser::GetState(void) const
 {
-  return HTTPResponse();
+  return state_;
 }
 
 HTTPRequest HTTPParser::TakeRequest(void)
@@ -92,9 +92,12 @@ HTTPRequest HTTPParser::TakeRequest(void)
   Reset();
   return req;
 }
-//
+
 // METHOD REQUEST_URI HTTP/VERSION\r\n
 // GET /index.html HTTP/1.1
+/*Servers ought to be cautious about depending on URI lengths
+      above 255 bytes, because some older client or proxy
+      implementations might not properly support these lengths*/
 bool HTTPParser::ParseStartLine(void)
 {
   return false;
