@@ -20,6 +20,7 @@
 #include <unordered_map>
 
 #include "EpollManager.hpp"
+#include "io/Socket.hpp"
 
 struct Connection;
 struct HTTPMessage;
@@ -63,8 +64,8 @@ class Server
     void HandleResponse(EpollManager& manager, const struct epoll_event&);
     void CloseConnection(EpollManager& manager, ConnectionIterator it);
 
-    int socket_fd_ = -1;
-    std::string socket_info_;
+    Socket socket_;
+    // TODO: int to Socket
     std::unordered_map<int, Connection> connections_;
 };
 

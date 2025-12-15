@@ -19,7 +19,6 @@
 
 #include <cerrno>
 #include <cstdarg>
-#include <variant>
 #include <vector>
 
 #include "exception/FileDescriptorException.hpp"
@@ -169,12 +168,13 @@ void SharedFD::Reset(void)
   Close();
 }
 
-int SharedFD::Fcntl(int cmd, ...)
+void SharedFD::Fcntl(int cmd, ...)
 {
   va_list params;
   va_start(params, cmd);
   int status = fcntl(fd_, cmd, params);
   va_end(params);
 
-  return (status);
+  if (status == -1)
+    throw FileDescriptorException("Fcntl", errno);
 }

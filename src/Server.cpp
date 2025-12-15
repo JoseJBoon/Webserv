@@ -27,21 +27,31 @@
 #include "Logger.hpp"
 #include "exception/EPollManagerException.hpp"
 #include "exception/ServerException.hpp"
-#include "webserv.hpp"
+#include "io/Socket.hpp"
 
-Server::addrinfo_t* Server::GetAddrinfo(std::string_view service)
+Server::Server(std::string_view service)
 {
-  addrinfo_t* result;
-  addrinfo_t hints{};
+  socket_ = Socket::CreateSocket(service);
+  socket_.Bind();
+  Logger::Log(LogLevel::INFO, "Server succesfully created and is bound to the socket {}", socket_);
+}
 
-  hints.ai_family = AF_INET6;
-  hints.ai_socktype = SOCK_STREAM;
-  hints.ai_flags = AI_PASSIVE;
+Server::~Server(void)
+{
+  // TODO: Server has no access to EPollManager... How will the deconstructor remove the entry from the poll queue?
+  // Closing fds does implicitly remove them from the poll queue, but only if all references to the file have been
+  // closed (think about dup fds for example)
 
-  int status = getaddrinfo(NULL, service.data(), &hints, &result);
-  if (status != 0)
-    throw ServerException("GetAddrinfo", gai_strerror(status));
-  return (result);
+  // TODO: What about connections
+  for (const auto& [client_fd, connection] : connections_)
+  {
+    Logger::Log(LogLevel::INFO, "Server {} {} closing client {} connection {}", socket_fd_, socket_info_, client_fd,
+                GetSocketInfo(client_fd));
+    if (close(client_fd) == -1)
+      Logger::Log(LogLevel::ERROR, "Server {} failed to close client {}: {}", socket_fd_, client_fd, strerror(errno));
+  }
+
+  Logger::Log(LogLevel::INFO, "Server {} shutting down", socket_);
 }
 
 // TODO: look into dual stack socket (Linux defaults to dual stack and for Windows you must set the flag (IPV6_V6ONLY));
@@ -147,45 +157,6 @@ void Server::CloseConnection(EpollManager& manager, ConnectionIterator it)
   connections_.erase(it);
 }
 
-bool Server::Recv(int fd, std::string& msg, std::size_t max_chunk_size)
-{
-  constexpr std::size_t buf_size = 1024;
-  char buf[buf_size];
-
-  assert(max_chunk_size >= buf_size && "buf_size is greater than maximum chunk size");
-  for (std::size_t total{}; total < max_chunk_size;)
-  {
-    ssize_t bytes = recv(fd, buf, buf_size, 0);
-    if (bytes == 0)
-      return (false);  // Connection close by client => close connection
-    else if (bytes == -1)
-      return (true);  // everything read from buffer and is now giving EAGAIN OR EWOULDBLOCK
-    msg.append(buf, static_cast<std::size_t>(bytes));
-    total += static_cast<std::size_t>(bytes);
-  }
-  return (true);  // reached maximum chunk size (try again next tick)
-}
-
-bool Server::Send(int fd, const std::string& msg, std::size_t& leftover, std::size_t max_chunk_size)
-{
-  const char* buf = msg.data() + (msg.size() - leftover);
-
-  for (std::size_t bytes_sent{}; bytes_sent < max_chunk_size && leftover > 0;)
-  {
-    std::size_t chunk = leftover > max_chunk_size ? max_chunk_size : leftover;
-    ssize_t bytes = send(fd, buf, chunk, 0);
-    if (bytes == 0)
-      return (false);  // Connection closed by client => close connection
-    else if (bytes == -1)
-      return (true);  // EAGAIN OR EWOULDBLOCK => send next tick (any other error will be picked up by the poll manager)
-
-    bytes_sent += static_cast<std::size_t>(bytes);
-    leftover -= static_cast<std::size_t>(bytes);
-    buf += static_cast<std::size_t>(bytes);
-  }
-  return (true);  // reached the maximum chunk size => send next tick
-}
-
 void Server::HandleRequest(EpollManager& manager, const struct epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
@@ -239,36 +210,6 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
     this->HandleRequest(manager, event);
   };
   manager.ModifyFd(client_fd, EPOLLIN, callback);  // client must close the connection or timeout
-}
-
-Server::Server(std::string_view service)
-{
-  addrinfo_t* result = GetAddrinfo(service);
-  socket_fd_ = SocketAndBind(result);
-  freeaddrinfo(result);
-  if (socket_fd_ == -1)
-    throw ServerException("SocketAndBind", "Failed to create and bind a socket for this server!");
-  socket_info_ = GetSocketInfo(socket_fd_);
-  Logger::Log(LogLevel::INFO, "Server {} succesfully created and is bound to the socket {}", socket_fd_, socket_info_);
-}
-
-Server::~Server(void)
-{
-  // TODO: Server has no access to EPollManager... How will the deconstructor remove the entry from the poll queue?
-  // Closing fds does implicitly remove them from the poll queue, but only if all references to the file have been
-  // closed (think about dup fds for example)
-  for (const auto& [client_fd, connection] : connections_)
-  {
-    Logger::Log(LogLevel::INFO, "Server {} {} closing client {} connection {}", socket_fd_, socket_info_, client_fd,
-                GetSocketInfo(client_fd));
-    if (close(client_fd) == -1)
-      Logger::Log(LogLevel::ERROR, "Server {} failed to close client {}: {}", socket_fd_, client_fd, strerror(errno));
-  }
-
-  if (close(socket_fd_) == 0)
-    Logger::Log(LogLevel::INFO, "Server {} {} closed the socket", socket_fd_, socket_info_);
-  else
-    Logger::Log(LogLevel::ERROR, "Server {} was unable to close the socket: {}", socket_fd_, strerror(errno));
 }
 
 void Server::Connection::Clear(void)

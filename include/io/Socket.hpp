@@ -37,18 +37,18 @@ class Socket : public SharedFD
     static Socket CreateSocket(int domain, int type, int protocol);
     static Socket CreateSocket(std::string_view service);
     static std::pair<Socket, Socket> SocketPair(int domain, int type, int protocol);
-    static addrinfo_t* GetAddrInfo(std::string_view service);
+    static addrinfo_t* GetAddrInfo(addrinfo_t& hints, const char* host, const char* service);
 
     void Bind(void);
     void Listen(int backlog = SOMAXCONN);
     Socket Accept4(int flags);
-    int Connect(std::string_view host, std::string_view port);
-    int SetSockOpt(int level, int optname, const void* optval, socklen_t optlen);
-    std::string_view GetSocketInfo(void) const;
-
+    void Connect(std::string_view host, std::string_view port);
+    void SetSockOpt(int level, int optname, const void* optval, socklen_t optlen);
+    void SetNonBlocking(bool flag);
     ssize_t Recv(std::string& msg, int flags = 0, std::size_t max_chunk_size = 1024);
-    ssize_t Send(std::string_view msg, int flags = 0, std::size_t max_chunk_size = 4096);
+    ssize_t Send(const std::string& msg, std::size_t& leftover, int flags = 0, std::size_t max_chunk_size = 4096);
 
+    std::string_view GetSocketInfo(void) const;
     friend std::ostream& operator<<(std::ostream& out, const Socket& socket);
 
   private:
@@ -68,13 +68,13 @@ class Socket : public SharedFD
         }
     };
 
-    Socket(int socket_fd, bool is_non_blocking);
+    Socket(int socket_fd, bool is_non_blocking = false);
 
     std::string GetNameInfo(void) const;
     void GetSockName(SocketAddress& address) const;
 
     std::string socket_info_;
-    bool is_non_blocking_ = false;
+    bool is_non_blocking_;
 };
 
 #endif  // SOCKET_H_

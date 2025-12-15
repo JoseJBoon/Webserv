@@ -19,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+// TODO: Add functionality for hash function (unordered map)
 class SharedFD
 {
   public:
@@ -41,7 +42,7 @@ class SharedFD
     int GetFD(void) const;
     void Swap(SharedFD& other);
     void Reset(void);
-    int Fcntl(int cmd, ...);
+    void Fcntl(int cmd, ...);
 
   protected:
     explicit SharedFD(int fd);
