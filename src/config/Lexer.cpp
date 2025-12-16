@@ -17,13 +17,12 @@
 #include <string>
 #include <vector>
 
-// constructor, destructor
 Lexer::Lexer(const std::string& buffer)
     : buffer_(buffer), line_(1), col_(1), posBuffer_(0), idxCurrentToken_(0), madeEofToken_(false)
 {
 }
 
-// public
+//////////////////// PUBLIC ////////////////////
 void Lexer::Lex()
 {
   while (!madeEofToken_)
@@ -68,7 +67,7 @@ void Lexer::SetTokenErrorTrue()
   tokenList_[idxCurrentToken_].error = true;
 }
 
-// private
+//////////////////// PRIVATE ////////////////////
 bool Lexer::Is(char c)
 {
   return (buffer_[posBuffer_] == c);

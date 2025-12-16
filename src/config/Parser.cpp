@@ -24,7 +24,7 @@ Parser::Parser(Lexer& lexer) : lexer_(lexer), num_events_(0), num_http_(0)
   currentToken_ = lexer_.Current();
 }
 
-//  PUBLIC
+//////////////////// PUBLIC ////////////////////
 void Parser::Parse()
 {
   configs_.name = Identifier::Main;
@@ -74,8 +74,8 @@ void Parser::PrintDetailedAST()
   std::cout << "\n###################\n##### END AST #####\n###################\n\n";
 }
 
-// PRIVATE
-// helper functions
+//////////////////// PRIVATE ////////////////////
+//////////////////// helper functions ////////////////////
 bool Parser::IsEof()
 {
   return (currentToken_.kind == TokenKind::Eof);
@@ -186,6 +186,7 @@ void Parser::ContextError(BlockDirective& blockDirective)
   blockDirective.error = true;
 }
 
+//////////////////// validation ////////////////////
 void Parser::ValidateContext(BlockDirective& blockDirective)
 {
   switch (blockDirective.name)
@@ -254,7 +255,7 @@ void Parser::ValidateNumberOfEventsAndHtpp(BlockDirective& blockDirective)
   }
 }
 
-// parsing logic
+//////////////////// parsing logic ////////////////////
 Directive Parser::ParseDirective(Identifier context)
 {
   Directive directive;
@@ -381,7 +382,7 @@ BlockDirective Parser::ParseBlockDirective(Identifier context)
   return (blockDirective);
 }
 
-// print detailed AST
+//////////////////// print detailed AST ////////////////////
 std::string Parser::MakeSpaces(size_t level)
 {
   std::string spaces;

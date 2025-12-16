@@ -77,6 +77,8 @@ class Parser
     void PrintError(std::string_view errorType, std::string_view expectedMessage = "");
     void Error(std::string_view error_type, std::string_view message, bool skip);
     void ContextError(BlockDirective& blockDirective);
+
+    // validation
     void ValidateContext(BlockDirective& blockDirective);
     void ValidateNumberOfEventsAndHtpp(BlockDirective& blockDirective);
 
