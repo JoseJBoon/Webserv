@@ -21,22 +21,27 @@
 enum class Identifier
 {
   Main,
-  Directive,
+  Listen,
+  Server_name,
+  Root,
+  Index,
+  Try_files,
+  Alias,
   Events,
   Http,
   Server,
   Location
 };
 
-struct Directive
-{
-    std::string name;
-    Identifier context;
-    std::vector<std::string> params;
-    bool error;
-};
+// struct Directive
+// {
+//     std::string name;
+//     Identifier context;
+//     std::vector<std::string> params;
+//     bool error;
+// };
 
-struct BlockDirective
+struct Directive
 {
     Identifier name;
     Identifier context;
