@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:28:14 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/16 16:42:41 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/16 19:23:11 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,10 +15,13 @@
 
 #include <charconv>   // std::from_chars
 #include <system_error> // std::errc
+#include <cassert>
 
 HTTPMessage::HTTPMessage(std::string ver, HTTPHeaders headers, std::string body)
     : version_(std::move(ver)), headers_(std::move(headers)), body_(std::move(body))
 {
+    for (const auto& [name, _] : headers_)
+        assert(HTTPValidation::IsValidHeaderName(name));
 }
 
 /************************************************** Getter ***********************************************************/

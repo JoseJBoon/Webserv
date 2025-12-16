@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.cpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/15 14:22:38 by jboon         ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.cpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
+/*   Updated: 2025/12/16 19:22:33 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,6 +28,10 @@
 #include "exception/EPollManagerException.hpp"
 #include "exception/ServerException.hpp"
 #include "webserv.hpp"
+#include "http/HTTPRequest.hpp"
+#include "http/HTTPResponse.hpp"
+#include "http/HTTPParser.hpp"
+#include "http/HTTPUtils.hpp"
 
 Server::addrinfo_t* Server::GetAddrinfo(std::string_view service)
 {
@@ -134,14 +138,14 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
     CloseConnection(manager, it);
     return;
   }
-  it->second.client_info_ = GetSocketInfo(client_fd);
+  it->second.client_info = GetSocketInfo(client_fd);
   Logger::Log(LogLevel::INFO, "Server {} {} accepted socket connection {} {}", socket_fd_, socket_info_, client_fd,
-              it->second.client_info_);
+              it->second.client_info);
 }
 
 void Server::CloseConnection(EpollManager& manager, ConnectionIterator it)
 {
-  Logger::Log(LogLevel::INFO, "Server {} closing {} {} connection", socket_fd_, it->first, it->second.client_info_);
+  Logger::Log(LogLevel::INFO, "Server {} closing {} {} connection", socket_fd_, it->first, it->second.client_info);
   manager.RemoveFd(it->first);
   close(it->first);
   connections_.erase(it);
@@ -201,20 +205,32 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
     return (CloseConnection(manager, it));
   }
 
-  if (msg.size() == 0 || msg.find('\n') == std::string::npos)
-    return;
+  if (!msg.empty())
+    {
+        if (!connection.parser.Parse(msg))
+            return;
 
-  // try parse and update parser state
-  //  find empty newline to handle the header/meta data part
+        if (connection.parser.GetState() == HTTPParser::State::Error)
+        {
+            connection.response.emplace(HTTPResponse::MakeError(400, "Bad Request"));
+            connection.send_buffer = HTTPUtils::SerializeResponse(*connection.response);
+            connection.bytes_remaining = connection.send_buffer.size();
+            manager.ModifyFd(client_fd, EPOLLOUT,
+                [this](EpollManager& m, const epoll_event& e){ this->HandleResponse(m, e); });
+            return;
+        }
 
-  // TODO: Log received request message from client
-
-  // parse of the data complete goto next state
-  auto callback = [this](EpollManager& manager, const struct epoll_event& event)
-  {
-    this->HandleResponse(manager, event);
-  };
-  manager.ModifyFd(client_fd, EPOLLOUT, callback);
+        if (connection.parser.IsComplete())
+        {
+            connection.request.emplace(connection.parser.TakeRequest());
+            // TODO: build real response from request
+            connection.response.emplace(HTTPResponse::MakeError(200, "OK"));
+            connection.send_buffer = HTTPUtils::SerializeResponse(*connection.response);
+            connection.bytes_remaining = connection.send_buffer.size();
+            manager.ModifyFd(client_fd, EPOLLOUT,
+                [this](EpollManager& m, const epoll_event& e){ this->HandleResponse(m, e); });
+        }
+    }
 }
 
 void Server::HandleResponse(EpollManager& manager, const struct epoll_event& event)
@@ -232,7 +248,9 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
   if (!Send(client_fd, msg, tmp))
     return (CloseConnection(manager, it));
 
-  // TODO: Log received response message to client (without the body)
+  if (connection.bytes_remaining > 0)
+    return;
+  connection.Clear();
 
   auto callback = [this](EpollManager& manager, const struct epoll_event& event)
   {
@@ -275,6 +293,7 @@ void Server::Connection::Clear(void)
 {
   request.reset();
   response.reset();
-  client_info_.clear();
+  client_info.clear();
+  send_buffer.clear();
   bytes_remaining = 0;
 }

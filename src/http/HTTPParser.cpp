@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/16 16:42:43 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/16 19:23:13 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,44 +42,6 @@ void HTTPParser::Reset(void)
   pos_ = 0;
 }
 
-bool HTTPParser::Parse(std::string_view data)
-{
-  buffer_.append(data);
-  bool progressed = false;
-
-  while (true)
-  {
-    const State before = state_;
-    switch (state_)
-    {
-      case State::StartLine:
-        if (!ParseStartLine())
-          return progressed;
-        break;
-
-      case State::Headers:
-        if (!ParseHeaders())
-          return progressed;
-        break;
-
-      case State::Body:
-        if (!ParseBody())
-          return progressed;
-        break;
-
-      case State::Chunked:
-        if (!ParseChunked())
-          return progressed;
-        break;
-
-      case State::Done:
-      case State::Error:
-        return true;
-    }
-
-    progressed = progressed || (state_ != before);
-  }
-}
 
 const HTTPRequest& HTTPParser::GetRequest(void) const
 {
@@ -164,4 +126,45 @@ bool HTTPParser::ParseChunked(void)
 bool HTTPParser::IsComplete(void) const
 {
   return state_ == State::Done || state_ == State::Error;
+}
+
+
+
+bool HTTPParser::Parse(std::string_view data)
+{
+  buffer_.append(data);
+  bool progressed = false;
+
+  while (true)
+  {
+    const State before = state_;
+    switch (state_)
+    {
+      case State::StartLine:
+        if (!ParseStartLine())
+          return progressed;
+        break;
+
+      case State::Headers:
+        if (!ParseHeaders())
+          return progressed;
+        break;
+
+      case State::Body:
+        if (!ParseBody())
+          return progressed;
+        break;
+
+      case State::Chunked:
+        if (!ParseChunked())
+          return progressed;
+        break;
+
+      case State::Done:
+      case State::Error:
+        return true;
+    }
+
+    progressed = progressed || (state_ != before);
+  }
 }

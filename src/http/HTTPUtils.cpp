@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 13:31:19 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/16 16:43:23 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/16 19:23:18 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,6 +28,8 @@
 #include "Logger.hpp"
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
+#include "http/HTTPResponse.hpp"
+
 
 
 namespace HTTPUtils {
@@ -202,4 +204,37 @@ std::string MakeLastChunk(void)
 {
   return "0\r\n\r\n";
 }
+}
+
+namespace HTTPUtils {
+    std::string SerializeResponse(const HTTPResponse& res)
+    {
+        std::string out;
+
+        //status line
+        out += res.GetVersion();
+        out += ' ';
+        out += std::to_string(res.GetStatusCode());
+        out += ' ';
+        out += res.GetReason();
+        out += HTTP_CRLF;
+
+        //header
+        const auto& headers = res.GetHeaders();
+        for (const auto& [key, value] : headers)
+        {
+            out += key;
+            out += ' ';
+            out += value;
+            out += HTTP_CRLF;
+        }
+
+        //end of headers
+        out += HTTP_CRLF;
+
+        //body
+        out += res.GetBody();
+
+        return out;
+    }
 }

@@ -18,6 +18,8 @@
 #include <string>
 #include <string_view>
 
+class HTTPResponse;
+
 namespace HTTPUtils {
 
 // String utilities
@@ -79,5 +81,21 @@ inline bool IsValidHeaderName(std::string_view name)
 }
 
 } // namespace HTTPValidation
+
+/*HTTPResponse {
+    status = 200
+    reason = "OK"
+    headers = { "content-length": "5" }
+    body = "Hello"
+  }
+-->HTTP/1.1 200 OK\r\n
+Content-Length: 5\r\n
+\r\n
+Hello
+
+*/
+namespace HTTPUtils {
+    std::string SerializeResponse(const HTTPResponse& res);
+}
 
 #endif  // HTTPUTILS_HPP

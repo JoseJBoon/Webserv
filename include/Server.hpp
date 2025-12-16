@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.hpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/11/18 12:41:29 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/14 11:28:24 by jboon         ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.hpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/11/18 12:41:29 by jboon             #+#    #+#             */
+/*   Updated: 2025/12/16 19:07:11 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,11 +18,14 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <optional>
 
 #include "EpollManager.hpp"
-
+#include "http/HTTPRequest.hpp"
+#include "http/HTTPResponse.hpp"
+#include "http/HTTPParser.hpp"
 struct Connection;
-struct HTTPMessage;
+
 
 class Server
 {
@@ -42,11 +45,12 @@ class Server
   private:
     struct Connection
     {
-        // TODO: Remove pointer (incomplete type)
-        std::unique_ptr<HTTPMessage*> request;
-        std::unique_ptr<HTTPMessage*> response;
-        std::string client_info_;
-        std::size_t bytes_remaining;  // Without this member the Connection size is equal to 64 bytes
+        HTTPParser parser;
+        std::optional<HTTPRequest> request;
+        std::optional<HTTPResponse> response;
+        std::string client_info;
+        std::size_t bytes_remaining = 0;  // Without this member the Connection size is equal to 64 bytes
+        std::string send_buffer;      // serialized HTTP response
 
         void Clear(void);
     };  // Current size 72 bytes
