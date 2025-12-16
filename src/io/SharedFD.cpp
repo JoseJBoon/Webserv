@@ -21,6 +21,7 @@
 #include <cstdarg>
 #include <vector>
 
+#include "Logger.hpp"
 #include "exception/FileDescriptorException.hpp"
 #include "webserv.hpp"
 
@@ -109,6 +110,11 @@ SharedFD& SharedFD::operator=(const SharedFD& rhs)
   return (*this);
 }
 
+bool SharedFD::operator==(const SharedFD& rhs) const
+{
+  return (fd_ == rhs.fd_);
+}
+
 SharedFD::operator int() const
 {
   return (fd_);
@@ -134,6 +140,7 @@ SharedFD& SharedFD::operator=(SharedFD&& rhs) noexcept
 
 SharedFD::~SharedFD(void)
 {
+  Logger::Log(LogLevel::LDEBUG, "SharedFD: closing {} with {} remaining", fd_, (SharedCount() - 1));
   Close();
 }
 
@@ -168,7 +175,7 @@ void SharedFD::Reset(void)
   Close();
 }
 
-void SharedFD::Fcntl(int cmd, ...)
+int SharedFD::Fcntl(int cmd, ...)
 {
   va_list params;
   va_start(params, cmd);
@@ -177,4 +184,5 @@ void SharedFD::Fcntl(int cmd, ...)
 
   if (status == -1)
     throw FileDescriptorException("Fcntl", errno);
+  return (status);
 }

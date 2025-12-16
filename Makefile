@@ -12,7 +12,7 @@ SRCS		:= Logger.cpp helper.cpp signal.cpp  Server.cpp EpollManager.cpp
 SRCS_CONFIG	:= $(addprefix config/, Lexer.cpp Parser.cpp load_configs.cpp)
 SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp ServerException.cpp EPollManagerException.cpp)
 SRCS_IO		:= $(addprefix io/, SharedFD.cpp Socket.cpp)
-SRCS		+= $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_IO)
+SRCS		:= $(SRCS) $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_IO)
 OBJS		:= $(SRCS:%.cpp=$(BIN)%.o)
 DEPS		:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 

@@ -15,8 +15,10 @@
 #include <sys/epoll.h>
 
 #include <csignal>
+#include <exception>
 #include <system_error>
 
+#include "Logger.hpp"
 #include "exception/EPollManagerException.hpp"
 
 EpollManager::EpollManager(void)
@@ -34,9 +36,37 @@ EpollManager::~EpollManager(void)
   close(ep_fd_);
 }
 
+bool EpollManager::TryAddFd(int fd, uint32_t events, EventCallback cb)
+{
+  try
+  {
+    AddFd(fd, events, cb);
+  }
+  catch (const ExistInEPollException& e)
+  {
+    try
+    {
+      ModifyFd(fd, events, cb);
+    }
+    catch (const std::exception& e)
+    {
+      Logger::Log(LogLevel::ERROR, "EPollManager failed to add/modify {}", fd);
+      return (false);
+    }
+  }
+  catch (const std::exception& e)
+  {
+    Logger::Log(LogLevel::ERROR, "EPollManager failed to add {}", fd);
+    return (false);
+  }
+  return (true);
+}
+
 void EpollManager::AddFd(int fd, uint32_t events, EventCallback cb)
 {
-  struct epoll_event ev{};
+  struct epoll_event ev
+  {
+  };
 
   ev.data.fd = fd;
   ev.events = events;
@@ -52,7 +82,9 @@ void EpollManager::AddFd(int fd, uint32_t events, EventCallback cb)
 
 void EpollManager::ModifyFd(int fd, uint32_t events)
 {
-  struct epoll_event ev{};
+  struct epoll_event ev
+  {
+  };
 
   ev.data.fd = fd;
   ev.events = events;

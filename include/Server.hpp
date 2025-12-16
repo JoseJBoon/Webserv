@@ -43,11 +43,13 @@ class Server
   private:
     struct Connection
     {
+        Socket socket;
         // TODO: Remove pointer (incomplete type)
         std::unique_ptr<HTTPMessage*> request;
         std::unique_ptr<HTTPMessage*> response;
-        std::string client_info_;
         std::size_t bytes_remaining;  // Without this member the Connection size is equal to 64 bytes
+
+        Connection(Socket s) : socket(s) {}
 
         void Clear(void);
     };  // Current size 72 bytes
@@ -65,7 +67,6 @@ class Server
     void CloseConnection(EpollManager& manager, ConnectionIterator it);
 
     Socket socket_;
-    // TODO: int to Socket
     std::unordered_map<int, Connection> connections_;
 };
 

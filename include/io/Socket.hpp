@@ -44,7 +44,7 @@ class Socket : public SharedFD
     Socket Accept4(int flags);
     void Connect(std::string_view host, std::string_view port);
     void SetSockOpt(int level, int optname, const void* optval, socklen_t optlen);
-    void SetNonBlocking(bool flag);
+    void SetNonBlocking(bool is_non_blocking);
     ssize_t Recv(std::string& msg, int flags = 0, std::size_t max_chunk_size = 1024);
     ssize_t Send(const std::string& msg, std::size_t& leftover, int flags = 0, std::size_t max_chunk_size = 4096);
 

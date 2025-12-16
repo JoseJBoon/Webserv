@@ -17,7 +17,6 @@
 
 #include <atomic>
 #include <functional>
-#include <string>
 #include <unordered_map>
 
 extern std::atomic<bool> g_shutdown;
@@ -34,6 +33,7 @@ class EpollManager
     EpollManager& operator=(EpollManager&& other) noexcept = delete;
     ~EpollManager(void);
 
+    bool TryAddFd(int fd, uint32_t events, EventCallback cb);
     void AddFd(int fd, uint32_t events, EventCallback cb);
     void ModifyFd(int fd, uint32_t events);
     void ModifyFd(int fd, uint32_t events, EventCallback cb);

@@ -28,6 +28,8 @@ class SharedFD
     SharedFD(SharedFD&& other) noexcept;
     SharedFD& operator=(const SharedFD& rhs);
     SharedFD& operator=(SharedFD&& rhs) noexcept;
+
+    bool operator==(const SharedFD& rhs) const;
     explicit operator int() const;
     virtual ~SharedFD(void);
 
@@ -42,7 +44,7 @@ class SharedFD
     int GetFD(void) const;
     void Swap(SharedFD& other);
     void Reset(void);
-    void Fcntl(int cmd, ...);
+    int Fcntl(int cmd, ...);
 
   protected:
     explicit SharedFD(int fd);
