@@ -119,7 +119,9 @@ bool Parser::IsRBrace()
 
 bool Parser::IsDirective()
 {
-  return (currentToken_.kind == TokenKind::String);
+  return (currentToken_.kind == TokenKind::Listen || currentToken_.kind == TokenKind::Server_name ||
+          currentToken_.kind == TokenKind::Root || currentToken_.kind == TokenKind::Index ||
+          currentToken_.kind == TokenKind::Try_files || currentToken_.kind == TokenKind::Alias);
 }
 
 bool Parser::IsSemicolon()

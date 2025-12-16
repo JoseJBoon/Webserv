@@ -97,13 +97,29 @@ TokenKind Lexer::DetermineKind()
   {
     return (TokenKind::Semicolon);
   }
-  if (Is('\0'))
+  if (Is("listen"))
   {
-    return (TokenKind::Eof);
+    return (TokenKind::Listen);
   }
-  if (std::isdigit(buffer_[posBuffer_]))
+  if (Is("server_name"))
   {
-    return (TokenKind::Number);
+    return (TokenKind::Server_name);
+  }
+  if (Is("root"))
+  {
+    return (TokenKind::Root);
+  }
+  if (Is("index"))
+  {
+    return (TokenKind::Index);
+  }
+  if (Is("try_files"))
+  {
+    return (TokenKind::Try_files);
+  }
+  if (Is("alias"))
+  {
+    return (TokenKind::Alias);
   }
   if (Is("events"))
   {
@@ -120,6 +136,14 @@ TokenKind Lexer::DetermineKind()
   if (Is("location"))
   {
     return (TokenKind::Location);
+  }
+  if (std::isdigit(buffer_[posBuffer_]))
+  {
+    return (TokenKind::Number);
+  }
+  if (Is('\0'))
+  {
+    return (TokenKind::Eof);
   }
   return (TokenKind::String);
 }
@@ -145,6 +169,18 @@ std::string Lexer::DetermineLexeme(TokenKind kind)
       return ("}");
     case TokenKind::Semicolon:
       return (";");
+    case TokenKind::Listen:
+      return ("listen");
+    case TokenKind::Server_name:
+      return ("server_name");
+    case TokenKind::Root:
+      return ("root");
+    case TokenKind::Index:
+      return ("index");
+    case TokenKind::Try_files:
+      return ("try_files");
+    case TokenKind::Alias:
+      return ("alias");
     case TokenKind::Events:
       return ("events");
     case TokenKind::Http:
@@ -211,6 +247,18 @@ std::string Lexer::TokenKindToString(TokenKind kind)
       return ("RBrace");
     case TokenKind::Semicolon:
       return ("Semicolon");
+    case TokenKind::Listen:
+      return ("Listen");
+    case TokenKind::Server_name:
+      return ("Server_name");
+    case TokenKind::Root:
+      return ("Root");
+    case TokenKind::Index:
+      return ("Index");
+    case TokenKind::Try_files:
+      return ("Try_files");
+    case TokenKind::Alias:
+      return ("Alias");
     case TokenKind::Http:
       return ("Http");
     case TokenKind::Server:
