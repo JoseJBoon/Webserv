@@ -37,7 +37,7 @@ void Parser::Parse()
     }
     else if (IsBlockDirective())
     {
-      ValidateNumberOfEventsAndHtpp(configs_);
+      ValidateNumberOfEventsAndHttp(configs_);
       ValidateContext(configs_);
       configs_.nestedBlocks.emplace_back(ParseBlockDirective(Identifier::Main));
     }
@@ -233,7 +233,7 @@ void Parser::ValidateContext(BlockDirective& blockDirective)
   }
 }
 
-void Parser::ValidateNumberOfEventsAndHtpp(BlockDirective& blockDirective)
+void Parser::ValidateNumberOfEventsAndHttp(BlockDirective& blockDirective)
 {
   if (IsEvents())
   {
@@ -336,7 +336,7 @@ void Parser::ParseBlock(BlockDirective& blockDirective)
     else if (IsBlockDirective())
     {
       ValidateContext(blockDirective);
-      ValidateNumberOfEventsAndHtpp(blockDirective);
+      ValidateNumberOfEventsAndHttp(blockDirective);
       blockDirective.nestedBlocks.emplace_back(ParseBlockDirective(blockDirective.name));
     }
     else

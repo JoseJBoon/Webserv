@@ -80,7 +80,7 @@ class Parser
 
     // validation
     void ValidateContext(BlockDirective& blockDirective);
-    void ValidateNumberOfEventsAndHtpp(BlockDirective& blockDirective);
+    void ValidateNumberOfEventsAndHttp(BlockDirective& blockDirective);
 
     // parsing logic
     Directive ParseDirective(Identifier context);
