@@ -14,6 +14,7 @@
 #define HTTPRESPONSE_HPP
 
 #include <string>
+#include <string_view>
 
 #include "HTTPMessage.hpp"
 
@@ -23,12 +24,16 @@ class HTTPResponse : public HTTPMessage
     HTTPResponse() = default;
     HTTPResponse(const HTTPResponse&) = default;
     HTTPResponse& operator=(const HTTPResponse&) = default;
-    HTTPResponse(HTTPResponse&& other) noexcept = default;
-    HTTPResponse& operator=(HTTPResponse&& other) noexcept = default;
-    ~HTTPResponse() = default;
+    HTTPResponse(HTTPResponse&&) noexcept = default;
+    HTTPResponse& operator=(HTTPResponse&&) noexcept = default;
+    ~HTTPResponse() override = default;
 
-    int GetStatusCode(void) const;
-    const std::string& GetReason(void) const;
+    static HTTPResponse MakeError(int code, std::string_view message);
+    static HTTPResponse FromFile(std::string_view filepath);
+
+    int GetStatusCode() const;
+    const std::string& GetReason() const;
+
     void SetStatusCode(int code);
     void SetReason(const std::string& reason);
     void SetStatus(int code, const std::string& reason);
@@ -38,4 +43,4 @@ class HTTPResponse : public HTTPMessage
     std::string reason_ = "OK";
 };
 
-#endif
+#endif  // HTTPRESPONSE_HPP

@@ -13,38 +13,70 @@
 #ifndef HTTPUTILS_HPP
 #define HTTPUTILS_HPP
 
+#include <cctype>
+#include <cstddef>
 #include <string>
 #include <string_view>
-#include <cstddef>
 
-#include "HTTPResponse.hpp"
+namespace HTTPUtils {
 
-// URL encoding/decoding
-std::string URLEncode(const std::string& str);
-std::string URLDecode(const std::string& str);
-
-// MIME type detection
-std::string GetMimeType(const std::string& path);
-
-// RFC-7231 date formatting (for Date header)
-std::string GetDate(void);
-
-// Chunked transfer encoding
-std::string MakeChunk(const std::string& data);
-std::string MakeLastChunk(void);
-
-// Response helpers
-HTTPResponse MakeErrorResponse(int code, const std::string& message);
-HTTPResponse MakeFileResponse(const std::string& filepath);
-
-std::string Trim(const std::string& str);
+// String utilities
+std::string_view Trim(std::string_view str);
 std::string ToLower(std::string str);
 
-bool HasHeader(const HTTPHeaders&, const std::string& name);
-std::string_view GetHeader(const HTTPHeaders&, const std::string& name);
-void SetHeader(HTTPHeaders&, const std::string& key, const std::string& val);
+// URL handling
+std::string URLEncode(std::string_view str);
+std::string URLDecode(std::string_view str);
 
-size_t GetContentLength(const HTTPHeaders&);
-bool IsChunked(const HTTPHeaders&);
+// MIME type detection (simple implementation)
+std::string_view GetMimeType(std::string_view path);
 
-#endif
+// Date handling
+std::string GetCurrentHTTPDate();
+
+// Chunked encoding
+std::string MakeChunk(std::string_view data);
+std::string MakeLastChunk();
+}
+
+namespace HTTPValidation {
+
+constexpr bool IsValidVersion(std::string_view version)
+{
+  return version == "HTTP/1.1";
+}
+
+constexpr bool IsValidMethod(std::string_view method)
+{
+  return method == "GET" || method == "POST" || method == "PUT" || method == "DELETE" ||
+         method == "HEAD" || method == "OPTIONS";
+}
+
+constexpr bool IsSingleValueHeader(std::string_view header)
+{
+  return header == "content-length" || header == "host" || header == "content-type" ||
+         header == "content-encoding" || header == "connection";
+}
+
+inline bool IsValidHeaderName(std::string_view name)
+{
+  if (name.empty())
+    return false;
+
+  auto is_alpha = [](unsigned char c) { return std::isalpha(c) != 0; };
+  auto is_alnum = [](unsigned char c) { return std::isalnum(c) != 0; };
+
+  if (!is_alpha(static_cast<unsigned char>(name[0])) && name[0] != '*')
+    return false;
+
+  for (unsigned char c : name)
+  {
+    if (!is_alnum(c) && c != '-' && c != '_' && c != '.')
+      return false;
+  }
+  return true;
+}
+
+} // namespace HTTPValidation
+
+#endif  // HTTPUTILS_HPP

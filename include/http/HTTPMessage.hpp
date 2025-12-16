@@ -14,40 +14,43 @@
 #ifndef HTTPMESSAGE_HPP
 #define HTTPMESSAGE_HPP
 
+#include <optional>
 #include <string>
 #include <string_view>
-#include <stdexcept>
+
 #include "HTTPTypes.hpp"
 
 class HTTPMessage
 {
   public:
-    HTTPMessage(void) = default;
+    HTTPMessage() = default;
     HTTPMessage(const HTTPMessage&) = default;
     HTTPMessage& operator=(const HTTPMessage&) = default;
-    HTTPMessage(HTTPMessage&& other) noexcept = default;
-    HTTPMessage& operator=(HTTPMessage&& other) noexcept = default;
-    virtual ~HTTPMessage(void) = default;
+    HTTPMessage(HTTPMessage&&) noexcept = default;
+    HTTPMessage& operator=(HTTPMessage&&) noexcept = default;
+    virtual ~HTTPMessage() = default;
 
-	HTTPMessage(std::string ver, HTTPHeaders headers, std::string body);
-    const std::string& GetVersion(void) const;
-    const HTTPHeaders& GetHeaders(void) const;
-    std::string GetHeader(const std::string& name) const;
-    const std::string& GetBody(void) const;
+    HTTPMessage(std::string ver, HTTPHeaders headers, std::string body);
+
+    const std::string& GetVersion() const;
+    const HTTPHeaders& GetHeaders() const;
+    std::string_view GetHeader(std::string_view name) const;
+    const std::string& GetBody() const;
 
     void SetVersion(const std::string& ver);
     void SetBody(const std::string& body);
-    void SetHeader(const std::string& name, const std::string& value);
+    void SetHeader(std::string_view name, std::string_view value);
+    void AddHeader(std::string_view name, std::string_view value);
+    void RemoveHeader(std::string_view name);
 
-    void AddHeader(const std::string& name, const std::string& value);
-    void RemoveHeader(const std::string& name);
-
-    bool HasHeader(const std::string& name) const;
+    bool HasHeader(std::string_view name) const;
+    std::optional<std::size_t> GetContentLength() const;
+    bool IsChunked() const;
 
   private:
-    std::string version_ = HTTP_VERSION;
+    std::string version_ = std::string(HTTP_VERSION);
     HTTPHeaders headers_;
     std::string body_;
 };
 
-#endif  // HTTPMESSAGE_HPP_
+#endif  // HTTPMESSAGE_HPP

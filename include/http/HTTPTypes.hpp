@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 14:54:12 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/15 10:05:53 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/16 12:24:21 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,52 +14,54 @@
 #define HTTPTYPES_HPP
 
 #include <cstdint>
+#include <cstddef>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 
 using HTTPHeaders = std::unordered_map<std::string, std::string>;
 
-constexpr std::string_view HTTP_CRLF = "\r\n";
-constexpr std::string_view HTTP_WHITESPACE = " \t\v\r\n";
+inline constexpr std::string_view HTTP_CRLF = "\r\n";
+inline constexpr std::string_view HTTP_WHITESPACE = " \t\v\r\n";
 inline constexpr const char HTTP_VERSION[] = "HTTP/1.1";
-constexpr std::string_view SERVER_NAME = "Webserv/1.0";
+inline constexpr std::string_view SERVER_NAME = "Webserv/1.0";
 
-enum class HTTPMethod : uint8_t
+enum class HTTPMethod : std::uint8_t
 {
   GET,
   POST,
   PUT,
-  DELETE,
-  UNSUPPORT
+  DELETE_,
+  UNSUPPORTED
 };
 
-constexpr std::string_view METHOD_STR[] = {"GET", "POST", "PUT", "DELETE", "UNSUPPORT"};
+inline constexpr std::string_view METHOD_STR[] = {"GET", "POST", "PUT", "DELETE", "UNSUPPORTED"};
 
 struct MethodPair
 {
-    std::string_view name;
-    HTTPMethod method;
+  std::string_view name;
+  HTTPMethod method;
 };
 
-constexpr MethodPair METHOD_MAP[] = {
+inline constexpr MethodPair METHOD_MAP[] = {
     {"GET", HTTPMethod::GET},
     {"POST", HTTPMethod::POST},
     {"PUT", HTTPMethod::PUT},
-    {"DELETE", HTTPMethod::DELETE},
+    {"DELETE", HTTPMethod::DELETE_},
 };
 
 constexpr HTTPMethod StringToMethod(std::string_view s)
 {
-  for (auto& p : METHOD_MAP)
+  for (const MethodPair& p : METHOD_MAP)
     if (p.name == s)
       return p.method;
-  return HTTPMethod::UNSUPPORT;
+  return HTTPMethod::UNSUPPORTED;
 }
 
 constexpr std::string_view MethodToString(HTTPMethod m)
 {
-  return METHOD_STR[static_cast<size_t>(m)];
+  const std::size_t idx = static_cast<std::size_t>(m);
+  return (idx < (sizeof(METHOD_STR) / sizeof(METHOD_STR[0]))) ? METHOD_STR[idx] : "UNSUPPORTED";
 }
 
-#endif
+#endif  // HTTPTYPES_HPP
