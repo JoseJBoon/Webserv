@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPMessage.cpp                                    :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/16 14:46:32 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPMessage.cpp                                    :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/12/09 17:28:14 by bewong        #+#    #+#                 */
+/*   Updated: 2025/12/16 16:42:41 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,6 +21,7 @@ HTTPMessage::HTTPMessage(std::string ver, HTTPHeaders headers, std::string body)
 {
 }
 
+/************************************************** Getter ***********************************************************/
 const std::string& HTTPMessage::GetVersion(void) const
 {
   return version_;
@@ -44,6 +45,7 @@ const std::string& HTTPMessage::GetBody(void) const
   return body_;
 }
 
+/************************************************** Setter ***********************************************************/
 void HTTPMessage::SetVersion(const std::string& ver)
 {
   version_ = ver;
@@ -57,6 +59,7 @@ void HTTPMessage::SetHeader(std::string_view name, std::string_view value)
   headers_[HTTPUtils::ToLower(name)] = std::string(value);
 }
 
+/************************************************** Helper ***********************************************************/
 //append with comma for “list headers”
 void HTTPMessage::AddHeader(std::string_view name, std::string_view value)
 {

@@ -33,11 +33,11 @@ std::string URLDecode(std::string_view str);
 std::string_view GetMimeType(std::string_view path);
 
 // Date handling
-std::string GetCurrentHTTPDate();
+std::string GetDate(void);
 
 // Chunked encoding
 std::string MakeChunk(std::string_view data);
-std::string MakeLastChunk();
+std::string MakeLastChunk(void);
 }
 
 namespace HTTPValidation {

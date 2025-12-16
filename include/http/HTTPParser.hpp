@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/02 15:28:21 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/16 12:24:14 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/16 16:43:01 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,28 +32,28 @@ class HTTPParser
       Error
     };
 
-    HTTPParser() = default;
+    HTTPParser(void) = default;
     HTTPParser(const HTTPParser&) = default;
     HTTPParser& operator=(const HTTPParser&) = default;
     HTTPParser(HTTPParser&&) noexcept = default;
     HTTPParser& operator=(HTTPParser&&) noexcept = default;
-    ~HTTPParser() = default;
+    ~HTTPParser(void) = default;
 
     bool Parse(std::string_view data);
-    bool IsComplete() const;
-    bool HasError() const;
+    bool IsComplete(void) const;
+    bool HasError(void) const;
 
-    const HTTPRequest& GetRequest() const;
-    HTTPRequest TakeRequest();
+    const HTTPRequest& GetRequest(void) const;
+    HTTPRequest TakeRequest(void);
 
-    State GetState() const;
-    void Reset();
+    State GetState(void) const;
+    void Reset(void);
 
   private:
-    bool ParseStartLine();
-    bool ParseHeaders();
-    bool ParseBody();
-    bool ParseChunked();
+    bool ParseStartLine(void);
+    bool ParseHeaders(void);
+    bool ParseBody(void);
+    bool ParseChunked(void);
 
     HTTPRequest req_;
     State state_ = State::StartLine;
