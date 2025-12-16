@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPUtils.cpp                                      :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 13:31:19 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/15 10:05:41 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPUtils.cpp                                      :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/16 14:54:53 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -175,33 +175,24 @@ std::string Trim(const std::string& str)
   return (start == end ? std::string() : str.substr(start, end - start + 1));
 }
 
-std::string ToLower(std::string str)
+std::string ToLower(std::string_view str)
 {
-  std::transform(str.begin(), str.end(), str.begin(),
-        [](unsigned char c) { return std::tolower(c); });
-    return str;
+    std::string out;
+    out.reserve(str.size());
+
+    for (char c : str)
+    {
+        unsigned char uc = static_cast<unsigned char>(c);
+        out.push_back(static_cast<char>(std::tolower(uc)));
+    }
+    return out;
 }
 
-HTTPResponse MakeErrorResponse(int code, const std::string& message)
+void ToLowerInPlace(std::string& str)
 {
-  (void)code;
-  (void)message;
-  return HTTPResponse();
-}
-
-HTTPResponse MakeFileResponse(const std::string& filepath)
-{
-  (void)filepath;
-  return HTTPResponse();
-
-}
-
-size_t GetContentLength(const HTTPHeaders&)
-{
-  return 0;
-}
-
-bool IsChunked(const HTTPHeaders&)
-{
- return false;
+    for (char& c : str)
+    {
+        unsigned char uc = static_cast<unsigned char>(c);
+        c = static_cast<char>(std::tolower(uc));
+    }
 }

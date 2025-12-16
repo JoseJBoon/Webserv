@@ -1,20 +1,22 @@
 
 
-NAME	:= webserv
-CC		:= c++ -std=c++17
-CXXFLAGS:= -Wall -Wextra -Werror
-CXXINC	:= -I./include
-CXXEXTRA:=
-D_FLAGS	:= -MMD -MP
-SRC_DIR	:= src/
-BIN		:= bin/
-BIN_DIRS:= $(BIN) $(BIN)exception/ $(BIN)config/ $(BIN)http/
-MAIN	:= $(BIN)main.o
-SRCS	:= EpollManager.cpp Logger.cpp SharedFD.cpp helper.cpp exception/FileDescriptorException.cpp signal.cpp \
-         config/Lexer.cpp config/Parser.cpp config/load_configs.cpp Server.cpp socket_info.cpp exception/ServerException.cpp exception/EPollManagerException.cpp \
-         http/HTTPMessage.cpp http/HTTPParser.cpp http/HTTPUtils.cpp http/HTTPRequest.cpp http/HTTPResponse.cpp
-OBJS	:= $(SRCS:%.cpp=$(BIN)%.o)
-DEPS	:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
+NAME		:= webserv
+CC			:= c++ -std=c++17
+CXXFLAGS	:= -Wall -Wextra -Werror
+CXXINC		:= -I./include
+CXXEXTRA	:=
+D_FLAGS		:= -MMD -MP
+SRC_DIR		:= src/
+BIN			:= bin/
+BIN_DIRS	:= $(BIN) $(BIN)exception/ $(BIN)config/ $(BIN)http/
+MAIN		:= $(BIN)main.o
+SRCS		:= EpollManager.cpp Logger.cpp SharedFD.cpp helper.cpp signal.cpp Server.cpp socket_info.cpp
+SRC_HTTP	:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp)
+SRCS_CONFIG	:= $(addprefix config/, Lexer.cpp Parser.cpp load_configs.cpp)
+SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp ServerException.cpp EPollManagerException.cpp)
+SRCS			+= $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_HTTP)
+OBJS		:= $(SRCS:%.cpp=$(BIN)%.o)
+DEPS		:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 
 # UNIT TEST VARIABLES
 TEST_DIR	:= tests/

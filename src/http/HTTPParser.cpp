@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPParser.cpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/15 18:14:54 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPParser.cpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/16 13:54:49 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -139,6 +139,7 @@ bool HTTPParser::ParseStartLine(void)
     state_ = State::Error;
     return true;
   }
+  return false;
 }
 
 // Header-Name: value\r\n

@@ -22,7 +22,8 @@ namespace HTTPUtils {
 
 // String utilities
 std::string_view Trim(std::string_view str);
-std::string ToLower(std::string str);
+std::string ToLower(std::string_view str);
+void ToLowerInPlace(std::string& s);
 
 // URL handling
 std::string URLEncode(std::string_view str);
