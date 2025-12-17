@@ -28,7 +28,6 @@ Parser::Parser(Lexer& lexer) : lexer_(lexer), num_events_(0), num_http_(0)
 void Parser::Parse()
 {
   ast_.name = Identifier::Main;
-  ast_.error = false;
   while (!IsEof())
   {
     if (IsDirective())
@@ -44,8 +43,7 @@ void Parser::Parse()
 
     else
     {
-      Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true);
-      ast_.error = true;
+      Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true, ast_);
     }
   }
 }
@@ -184,10 +182,11 @@ void Parser::PrintError(std::string_view errorType, std::string_view expectedMes
   std::cerr << expectedMessage << "\n";
 }
 
-void Parser::Error(std::string_view error_type, std::string_view message, bool skip)
+void Parser::Error(std::string_view error_type, std::string_view message, bool skip, Node& node)
 {
   PrintError(error_type, message);
   lexer_.SetTokenErrorTrue();
+  node.error = true;
   if (skip && !IsEof())
   {
     Next();
@@ -196,8 +195,8 @@ void Parser::Error(std::string_view error_type, std::string_view message, bool s
 
 void Parser::ContextError(Node& blockDirective)
 {
-  Error("incorrect context", " not allowed in context " + IdentifierToString(blockDirective.name), false);
-  blockDirective.error = true;
+  Error("incorrect context", " not allowed in context " + IdentifierToString(blockDirective.name), false, blockDirective);
+  //blockDirective.error = true;
 }
 
 //////////////////// validation ////////////////////
@@ -252,8 +251,8 @@ void Parser::ValidateNumberOfEventsAndHttp(Node& blockDirective)
     ++num_events_;
     if (num_events_ > 1)
     {
-      Error("duplicate `events`", "", false);
-      blockDirective.error = true;
+      Error("duplicate `events`", "", false, blockDirective);
+      //blockDirective.error = true;
       return;
     }
   }
@@ -262,8 +261,8 @@ void Parser::ValidateNumberOfEventsAndHttp(Node& blockDirective)
     ++num_http_;
     if (num_http_ > 1)
     {
-      Error("duplicate `http`", "", false);
-      blockDirective.error = true;
+      Error("duplicate `http`", "", false, blockDirective);
+      //blockDirective.error = true;
       return;
     }
   }
@@ -276,14 +275,13 @@ Node Parser::ParseDirective(Identifier context)
 
   directive.name = TokenKindToIdentifier(currentToken_.kind);
   directive.context = context;
-  directive.error = false;
+  directive.token = &currentToken_;
   Next();
   while (!IsSemicolon() && !IsEof())
   {
     if (!IsParam())
     {
-      Error("unexpected token", " expected: PARAMETER", true);
-      directive.error = true;
+      Error("unexpected token", " expected: PARAMETER", true, directive);
     }
     else
     {
@@ -300,8 +298,7 @@ Node Parser::ParseDirective(Identifier context)
   }
   else
   {
-    Error("unexpected token", " expected: `;`", true);
-    directive.error = true;
+    Error("unexpected token", " expected: `;`", true, directive);
   }
   return (directive);
 }
@@ -314,10 +311,9 @@ void Parser::ParseLBrace(Node& blockDirective)
   }
   else
   {
-    blockDirective.error = true;
     do
     {
-      Error("unexpected token", " expected: `{`", true);
+      Error("unexpected token", " expected: `{`", true, blockDirective);
     } while (!IsLBrace() && !IsEof());
     if (IsLBrace())
     {
@@ -334,8 +330,7 @@ void Parser::ParseRBrace(Node& blockDirective)
   }
   else
   {
-    blockDirective.error = true;
-    Error("unexpected token", " expected: `}`", true);
+    Error("unexpected token", " expected: `}`", true, blockDirective);
   }
 }
 
@@ -356,8 +351,7 @@ void Parser::ParseBlock(Node& blockDirective)
     }
     else
     {
-      Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true);
-      blockDirective.error = true;
+      Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true, blockDirective);
     }
   }
   ParseRBrace(blockDirective);
@@ -373,17 +367,16 @@ void Parser::ParseLocationParam(Node& blockDirective)
   {
     if (IsEof() || IsLBrace())
     {
-      Error("unexpected token", " expected: PARAMETER", false);
-      blockDirective.error = true;
+      Error("unexpected token", " expected: PARAMETER", false, blockDirective);
       return;
     }
-    Error("unexpected token", " expected: PARAMETER", true);
+    Error("unexpected token", " expected: PARAMETER", true, blockDirective);
   }
   if (IsParam())
   {
     Node param;
     param.token = &currentToken_;
-    param.context = blockDirective.name;
+    param.token->error = true;
     blockDirective.params.emplace_back(param);
     Next();
   }
@@ -393,9 +386,9 @@ Node Parser::ParseBlockDirective(Identifier context)
 {
   Node blockDirective;
 
-  blockDirective.error = false;
   blockDirective.name = TokenKindToIdentifier(currentToken_.kind);
   blockDirective.context = context;
+  blockDirective.token = &currentToken_;
   Next();
   ParseLocationParam(blockDirective);
   ParseBlock(blockDirective);

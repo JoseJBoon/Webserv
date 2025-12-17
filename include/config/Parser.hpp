@@ -40,7 +40,7 @@ struct Node
     std::vector<Node> params;
     std::vector<Node> directives;
     std::vector<Node> nestedBlocks;
-    Token* token = nullptr;
+    const Token* token = nullptr;
     bool error = false;
 };
 
@@ -73,7 +73,7 @@ class Parser
     Identifier TokenKindToIdentifier(TokenKind kind);
     void Next();
     void PrintError(std::string_view errorType, std::string_view expectedMessage = "");
-    void Error(std::string_view error_type, std::string_view message, bool skip);
+    void Error(std::string_view error_type, std::string_view message, bool skip, Node& node);
     void ContextError(Node& node);
 
     // validation
