@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Server.cpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
-/*   Updated: 2025/12/17 12:19:43 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Server.cpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
+/*   Updated: 2025/12/17 18:21:40 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -190,6 +190,17 @@ bool Server::Send(int fd, const std::string& msg, std::size_t& leftover, std::si
   return (true);  // reached the maximum chunk size => send next tick
 }
 
+void Server::QueueResponse(EpollManager& manager, int client_fd,
+    Connection& connection, HTTPResponse res)
+{
+connection.response.emplace(std::move(res));
+connection.send_buffer = HTTPUtils::SerializeResponse(*connection.response);
+connection.bytes_remaining = connection.send_buffer.size();
+
+manager.ModifyFd(client_fd, EPOLLOUT,
+[this](EpollManager& m, const epoll_event& e){ this->HandleResponse(m, e); });
+}
+
 void Server::HandleRequest(EpollManager& manager, const struct epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
@@ -205,32 +216,20 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
     return (CloseConnection(manager, it));
   }
 
-  if (!msg.empty())
-    {
-        if (!connection.parser.Parse(msg))
-            return;
+  if (msg.empty())
+    return;
 
-        if (connection.parser.HasError())
-        {
-            connection.response.emplace(HTTPResponse::MakeError(400, "Bad Request"));
-            connection.send_buffer = HTTPUtils::SerializeResponse(*connection.response);
-            connection.bytes_remaining = connection.send_buffer.size();
-            manager.ModifyFd(client_fd, EPOLLOUT,
-                [this](EpollManager& m, const epoll_event& e){ this->HandleResponse(m, e); });
-            return;
-        }
+  connection.parser.Parse(msg);
 
-        if (connection.parser.IsComplete())
-        {
-            connection.request.emplace(connection.parser.TakeRequest());
-            // TODO: build real response from request
-            connection.response.emplace(HTTPResponse::MakeError(200, "OK"));
-            connection.send_buffer = HTTPUtils::SerializeResponse(*connection.response);
-            connection.bytes_remaining = connection.send_buffer.size();
-            manager.ModifyFd(client_fd, EPOLLOUT,
-                [this](EpollManager& m, const epoll_event& e){ this->HandleResponse(m, e); });
-        }
-    }
+  if (connection.parser.HasError())
+    return QueueResponse(manager, client_fd, connection,
+                         HTTPResponse::MakeError(400, "Bad Request"));
+// MakeError is temporary
+  if (!connection.parser.IsComplete())
+    return; // wait for more data
+  connection.request.emplace(connection.parser.TakeRequest());
+  // TODO: build real response from request
+  QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));
 }
 
 void Server::HandleResponse(EpollManager& manager, const struct epoll_event& event)

@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Server.hpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/11/18 12:41:29 by jboon             #+#    #+#             */
-/*   Updated: 2025/12/16 19:07:11 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Server.hpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/11/18 12:41:29 by jboon         #+#    #+#                 */
+/*   Updated: 2025/12/17 18:21:58 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -66,6 +66,9 @@ class Server
     void HandleRequest(EpollManager& manager, const struct epoll_event&);
     void HandleResponse(EpollManager& manager, const struct epoll_event&);
     void CloseConnection(EpollManager& manager, ConnectionIterator it);
+    void QueueResponse(EpollManager& manager, int client_fd, Connection& connection, HTTPResponse res);
+    void ParseRequest(std::string_view data);
+
 
     int socket_fd_ = -1;
     std::string socket_info_;

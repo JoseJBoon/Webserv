@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   EpollManager.cpp                                   :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:18 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/11 23:10:53 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/17 18:21:43 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 

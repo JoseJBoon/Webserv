@@ -42,6 +42,7 @@ class HTTPMessage
     void SetHeader(std::string_view name, std::string_view value);
 
     void AddHeader(std::string_view name, std::string_view value);
+    void AppendBody(std::string_view body);
     void RemoveHeader(std::string_view name);
 
     bool HasHeader(std::string_view name) const;

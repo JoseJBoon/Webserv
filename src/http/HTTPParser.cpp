@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/17 17:10:58 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/17 18:21:50 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -232,11 +232,28 @@ bool HTTPParser::ParseHeaders(void)
       return Fail();
   }
 }
-
-
+// read exactly contentLength bytes from the stream
+// TODO(VALIDATE): max body size -> 413
+// TODO(VALIDATE): reject Content-Length for GET/HEAD?
+// TODO(VALIDATE): handle multiple Content-Length
 bool HTTPParser::ParseBody(void)
 {
-  return false;
+  const size_t available = buffer_.size() - pos_;
+  const size_t remaining = contentLength_ - bodyRead_;
+  if (remaining == 0)
+  {
+    state_ = State::Done;
+    return true;
+  }
+  const size_t take = std::min(available, remaining);
+  req_.AppendBody(std::string_view(buffer_.data() + pos_, take));
+  pos_ += take;
+  bodyRead_ += take;
+  if (bodyRead_ < contentLength_)
+    return false;
+
+  state_ = State::Done;
+  return true;
 }
 
 bool HTTPParser::ParseChunked(void)

@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:28:14 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/17 17:10:56 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/17 18:21:48 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -72,6 +72,11 @@ void HTTPMessage::AddHeader(std::string_view name, std::string_view value)
         it->second.append(", ");
         it->second.append(value);
     }
+}
+
+void HTTPMessage::AppendBody(std::string_view body)
+{
+  body_.append(body.data(), body.size());
 }
 void HTTPMessage::RemoveHeader(std::string_view name)
 {
