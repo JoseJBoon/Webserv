@@ -33,20 +33,15 @@ enum class Identifier
   Location
 };
 
-struct Param
-{
-  Token* token = nullptr;
-};
-
 struct Node
 {
     Identifier name;
     Identifier context;
-    std::vector<Param> params;
+    std::vector<Node> params;
     std::vector<Node> directives;
     std::vector<Node> nestedBlocks;
     Token* token = nullptr;
-    bool error;
+    bool error = false;
 };
 
 class Parser
@@ -59,24 +54,24 @@ class Parser
     Parser& operator=(Parser&& other) noexcept = delete;
     ~Parser() = default;
 
-    void Parse(void);
-    void PrintDetailedAST(void);
+    void Parse();
+    void PrintDetailedAST();
 
   private:
     // helper functions
-    bool IsEof(void);
-    bool IsBlockDirective(void);
-    bool IsHttp(void);
-    bool IsEvents(void);
-    bool IsServer(void);
-    bool IsLocation(void);
-    bool IsLBrace(void);
-    bool IsRBrace(void);
-    bool IsDirective(void);
-    bool IsSemicolon(void);
-    bool IsParam(void);
+    bool IsEof();
+    bool IsBlockDirective();
+    bool IsHttp();
+    bool IsEvents();
+    bool IsServer();
+    bool IsLocation();
+    bool IsLBrace();
+    bool IsRBrace();
+    bool IsDirective();
+    bool IsSemicolon();
+    bool IsParam();
     Identifier TokenKindToIdentifier(TokenKind kind);
-    void Next(void);
+    void Next();
     void PrintError(std::string_view errorType, std::string_view expectedMessage = "");
     void Error(std::string_view error_type, std::string_view message, bool skip);
     void ContextError(Node& node);

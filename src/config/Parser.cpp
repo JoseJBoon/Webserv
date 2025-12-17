@@ -287,8 +287,9 @@ Node Parser::ParseDirective(Identifier context)
     }
     else
     {
-      Param param;
+      Node param;
       param.token = &currentToken_;
+      param.context = directive.name;
       directive.params.emplace_back(param);
       Next();
     }
@@ -380,8 +381,9 @@ void Parser::ParseLocationParam(Node& blockDirective)
   }
   if (IsParam())
   {
-    Param param;
+    Node param;
     param.token = &currentToken_;
+    param.context = blockDirective.name;
     blockDirective.params.emplace_back(param);
     Next();
   }

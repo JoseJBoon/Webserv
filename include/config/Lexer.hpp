@@ -56,27 +56,27 @@ class Lexer
     Lexer& operator=(Lexer&& other) noexcept = delete;
     ~Lexer() = default;
 
-    void Lex(void);
-    void PrintTokenList(void);
-    void PrintConfigsDebug(void);
-    Token& Next(void);
-    Token& Current(void);
-    void SetTokenErrorTrue(void);
+    void Lex();
+    void PrintTokenList();
+    void PrintConfigsDebug();
+    Token& Next();
+    Token& Current();
+    void SetTokenErrorTrue();
 
   private:
     bool Is(char c);
     bool Is(std::string_view);
     bool IsSeparator(char c);
-    TokenKind DetermineKind(void);
-    std::string ExtractLexeme(void);
+    TokenKind DetermineKind();
+    std::string ExtractLexeme();
     std::string DetermineLexeme(TokenKind kind);
     bool IsWhiteSpace(size_t pos);
     bool IsHash(size_t pos);
     bool IsEndComment(size_t pos);
-    std::string ExtractTrivia(void);
+    std::string ExtractTrivia();
     std::string TokenKindToString(TokenKind kind);
-    void MakeToken(void);
-    bool IsLineBreak(void);
+    void MakeToken();
+    bool IsLineBreak();
     void Advance(size_t steps = 1);
     void Traverse(const std::string& lexeme);
     void PrintToken(const Token& token);
