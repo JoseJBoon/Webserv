@@ -49,9 +49,9 @@ class Parser
   public:
     Parser(Lexer& lexer);
     Parser(const Parser& other) = delete;
-    Parser(Parser&& other) noexcept = delete;
+    Parser(Parser&& other) = delete;
     Parser& operator=(const Parser& other) = delete;
-    Parser& operator=(Parser&& other) noexcept = delete;
+    Parser& operator=(Parser&& other) = delete;
     ~Parser() = default;
 
     void Parse();

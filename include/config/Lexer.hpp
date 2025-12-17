@@ -51,9 +51,9 @@ class Lexer
   public:
     Lexer(const std::string& buffer);
     Lexer(const Lexer& other) = delete;
-    Lexer(Lexer&& other) noexcept = delete;
+    Lexer(Lexer&& other) = delete;
     Lexer& operator=(const Lexer& other) = delete;
-    Lexer& operator=(Lexer&& other) noexcept = delete;
+    Lexer& operator=(Lexer&& other) = delete;
     ~Lexer() = default;
 
     void Lex();
