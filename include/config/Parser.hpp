@@ -96,7 +96,7 @@ class Parser
     // printAST
     std::string MakeSpaces(size_t level);
     std::string IdentifierToString(Identifier identifier);
-    void PrintParams(const std::vector<std::string>& params, size_t level);
+    void PrintParam(std::string_view param, size_t level);
     void PrintDirective(const Node& directive, size_t level);
     void PrintBlockDirective(const Node& blockDirective, size_t level);
 

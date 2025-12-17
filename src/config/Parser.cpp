@@ -146,6 +146,18 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind)
       return (Identifier::Server);
     case TokenKind::Location:
       return (Identifier::Location);
+    case TokenKind::Listen:
+      return (Identifier::Listen);
+    case TokenKind::Server_name:
+      return (Identifier::Server_name);
+    case TokenKind::Root:
+      return (Identifier::Root);
+    case TokenKind::Index:
+      return (Identifier::Index);
+    case TokenKind::Try_files:
+      return (Identifier::Try_files);
+    case TokenKind::Alias:
+      return (Identifier::Alias);
     default:
       assert(false && "Invalid TokenKind passed to kindToIdentifier");
       __builtin_unreachable();
@@ -430,10 +442,10 @@ std::string Parser::IdentifierToString(Identifier identifier)
   __builtin_unreachable();
 }
 
-void Parser::PrintParam(const Token& param, size_t level)
+void Parser::PrintParam(std::string_view param, size_t level)
 {
   std::string spaces = MakeSpaces(level);
-  std::cout << spaces << "PARAM:   " << token->lexeme << "\n";
+  std::cout << spaces << "PARAM:   " << param << "\n";
 }
 
 void Parser::PrintDirective(const Node& directive, size_t level)
@@ -446,7 +458,10 @@ void Parser::PrintDirective(const Node& directive, size_t level)
   std::cout << "\n"
             << spaces << "DIRECTIVE:"
             << "   Name: " << IdentifierToString(directive.name) << "   Context: " << IdentifierToString(directive.context) << "\n";
-  PrintParams(directive.params, level + 1);
+  for (auto param : directive.params)
+  {
+    PrintParam(param.token->lexeme, level + 1);
+  }
   if (directive.error == true)
   {
     std::cout << spaces << kRed_ << "<<< ERROR\n" << kReset_;
@@ -466,7 +481,7 @@ void Parser::PrintBlockDirective(const Node& blockDirective, size_t level)
             << "   Context: " << IdentifierToString(blockDirective.context) << "\n";
   for (auto param : blockDirective.params)
   {
-    PrintParam(param, level + 1);
+    PrintParam(param.token->lexeme, level + 1);
   }
   for (auto dir : blockDirective.directives)
   {
