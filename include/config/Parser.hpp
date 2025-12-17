@@ -33,21 +33,19 @@ enum class Identifier
   Location
 };
 
-// struct Directive
-// {
-//     std::string name;
-//     Identifier context;
-//     std::vector<std::string> params;
-//     bool error;
-// };
+struct Param
+{
+  Token* token = nullptr;
+};
 
-struct Directive
+struct Node
 {
     Identifier name;
     Identifier context;
-    std::vector<std::string> params;
-    std::vector<Directive> directives;
-    std::vector<BlockDirective> nestedBlocks;
+    std::vector<Param> params;
+    std::vector<Node> directives;
+    std::vector<Node> nestedBlocks;
+    Token* token = nullptr;
     bool error;
 };
 
@@ -81,28 +79,28 @@ class Parser
     void Next(void);
     void PrintError(std::string_view errorType, std::string_view expectedMessage = "");
     void Error(std::string_view error_type, std::string_view message, bool skip);
-    void ContextError(BlockDirective& blockDirective);
+    void ContextError(Node& node);
 
     // validation
-    void ValidateContext(BlockDirective& blockDirective);
-    void ValidateNumberOfEventsAndHttp(BlockDirective& blockDirective);
+    void ValidateContext(Node& blockDirective);
+    void ValidateNumberOfEventsAndHttp(Node& blockDirective);
 
     // parsing logic
-    Directive ParseDirective(Identifier context);
-    void ParseLBrace(BlockDirective& blockDirective);
-    void ParseRBrace(BlockDirective& blockDirective);
-    void ParseBlock(BlockDirective& blockDirective);
-    void ParseLocationParam(BlockDirective& blockDirective);
-    BlockDirective ParseBlockDirective(Identifier context);
+    Node ParseDirective(Identifier context);
+    void ParseLBrace(Node& blockDirective);
+    void ParseRBrace(Node& blockDirective);
+    void ParseBlock(Node& blockDirective);
+    void ParseLocationParam(Node& blockDirective);
+    Node ParseBlockDirective(Identifier context);
 
     // printAST
     std::string MakeSpaces(size_t level);
     std::string IdentifierToString(Identifier identifier);
     void PrintParams(const std::vector<std::string>& params, size_t level);
-    void PrintDirective(const Directive& directive, size_t level);
-    void PrintBlockDirective(const BlockDirective& blockDirective, size_t level);
+    void PrintDirective(const Node& directive, size_t level);
+    void PrintBlockDirective(const Node& blockDirective, size_t level);
 
-    BlockDirective configs_;
+    Node ast_;
     Lexer& lexer_;
     Token currentToken_;
     int num_events_;

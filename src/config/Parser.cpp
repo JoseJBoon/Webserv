@@ -27,25 +27,25 @@ Parser::Parser(Lexer& lexer) : lexer_(lexer), num_events_(0), num_http_(0)
 //////////////////// PUBLIC ////////////////////
 void Parser::Parse()
 {
-  configs_.name = Identifier::Main;
-  configs_.error = false;
+  ast_.name = Identifier::Main;
+  ast_.error = false;
   while (!IsEof())
   {
     if (IsDirective())
     {
-      configs_.directives.emplace_back(ParseDirective(Identifier::Main));
+      ast_.directives.emplace_back(ParseDirective(Identifier::Main));
     }
     else if (IsBlockDirective())
     {
-      ValidateNumberOfEventsAndHttp(configs_);
-      ValidateContext(configs_);
-      configs_.nestedBlocks.emplace_back(ParseBlockDirective(Identifier::Main));
+      ValidateNumberOfEventsAndHttp(ast_);
+      ValidateContext(ast_);
+      ast_.nestedBlocks.emplace_back(ParseBlockDirective(Identifier::Main));
     }
 
     else
     {
       Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true);
-      configs_.error = true;
+      ast_.error = true;
     }
   }
 }
@@ -54,20 +54,20 @@ void Parser::PrintDetailedAST()
 {
   size_t level = 0;
   std::cout << "\n###############\n##### AST #####\n###############\n\n";
-  if (configs_.error == true)
+  if (ast_.error == true)
   {
     std::cout << kRed_ << "ERROR in main >>>\n" << kReset_;
   }
   std::cout << "CONFIGS:\n";
-  for (auto dir : configs_.directives)
+  for (auto dir : ast_.directives)
   {
     PrintDirective(dir, level + 1);
   }
-  for (auto blockDir : configs_.nestedBlocks)
+  for (auto blockDir : ast_.nestedBlocks)
   {
     PrintBlockDirective(blockDir, level + 1);
   }
-  if (configs_.error == true)
+  if (ast_.error == true)
   {
     std::cout << kRed_ << "<<< ERROR in main\n" << kReset_;
   }
@@ -182,14 +182,14 @@ void Parser::Error(std::string_view error_type, std::string_view message, bool s
   }
 }
 
-void Parser::ContextError(BlockDirective& blockDirective)
+void Parser::ContextError(Node& blockDirective)
 {
   Error("incorrect context", " not allowed in context " + IdentifierToString(blockDirective.name), false);
   blockDirective.error = true;
 }
 
 //////////////////// validation ////////////////////
-void Parser::ValidateContext(BlockDirective& blockDirective)
+void Parser::ValidateContext(Node& blockDirective)
 {
   switch (blockDirective.name)
   {
@@ -233,7 +233,7 @@ void Parser::ValidateContext(BlockDirective& blockDirective)
   }
 }
 
-void Parser::ValidateNumberOfEventsAndHttp(BlockDirective& blockDirective)
+void Parser::ValidateNumberOfEventsAndHttp(Node& blockDirective)
 {
   if (IsEvents())
   {
@@ -258,11 +258,11 @@ void Parser::ValidateNumberOfEventsAndHttp(BlockDirective& blockDirective)
 }
 
 //////////////////// parsing logic ////////////////////
-Directive Parser::ParseDirective(Identifier context)
+Node Parser::ParseDirective(Identifier context)
 {
-  Directive directive;
+  Node directive;
 
-  directive.name = currentToken_.lexeme;
+  directive.name = TokenKindToIdentifier(currentToken_.kind);
   directive.context = context;
   directive.error = false;
   Next();
@@ -275,7 +275,9 @@ Directive Parser::ParseDirective(Identifier context)
     }
     else
     {
-      directive.params.emplace_back(currentToken_.lexeme);
+      Param param;
+      param.token = &currentToken_;
+      directive.params.emplace_back(param);
       Next();
     }
   }
@@ -291,7 +293,7 @@ Directive Parser::ParseDirective(Identifier context)
   return (directive);
 }
 
-void Parser::ParseLBrace(BlockDirective& blockDirective)
+void Parser::ParseLBrace(Node& blockDirective)
 {
   if (IsLBrace())
   {
@@ -311,7 +313,7 @@ void Parser::ParseLBrace(BlockDirective& blockDirective)
   }
 }
 
-void Parser::ParseRBrace(BlockDirective& blockDirective)
+void Parser::ParseRBrace(Node& blockDirective)
 {
   if (IsRBrace())
   {
@@ -324,7 +326,7 @@ void Parser::ParseRBrace(BlockDirective& blockDirective)
   }
 }
 
-void Parser::ParseBlock(BlockDirective& blockDirective)
+void Parser::ParseBlock(Node& blockDirective)
 {
   ParseLBrace(blockDirective);
   while (!IsRBrace() && !IsEof())
@@ -348,7 +350,7 @@ void Parser::ParseBlock(BlockDirective& blockDirective)
   ParseRBrace(blockDirective);
 }
 
-void Parser::ParseLocationParam(BlockDirective& blockDirective)
+void Parser::ParseLocationParam(Node& blockDirective)
 {
   if (blockDirective.name != Identifier::Location)
   {
@@ -366,14 +368,16 @@ void Parser::ParseLocationParam(BlockDirective& blockDirective)
   }
   if (IsParam())
   {
-    blockDirective.params.emplace_back(currentToken_.lexeme);
+    Param param;
+    param.token = &currentToken_;
+    blockDirective.params.emplace_back(param);
     Next();
   }
 }
 
-BlockDirective Parser::ParseBlockDirective(Identifier context)
+Node Parser::ParseBlockDirective(Identifier context)
 {
-  BlockDirective blockDirective;
+  Node blockDirective;
 
   blockDirective.error = false;
   blockDirective.name = TokenKindToIdentifier(currentToken_.kind);
@@ -401,8 +405,18 @@ std::string Parser::IdentifierToString(Identifier identifier)
   {
     case Identifier::Main:
       return ("main");
-    case Identifier::Directive:
-      return ("directive");
+    case Identifier::Listen:
+      return ("listen");
+    case Identifier::Server_name:
+      return ("Server_name");
+    case Identifier::Root:
+      return ("root");
+    case Identifier::Index:
+      return ("index");
+    case Identifier::Try_files:
+      return ("try_files");
+    case Identifier::Alias:
+      return ("alias");
     case Identifier::Events:
       return ("events");
     case Identifier::Http:
@@ -416,16 +430,13 @@ std::string Parser::IdentifierToString(Identifier identifier)
   __builtin_unreachable();
 }
 
-void Parser::PrintParams(const std::vector<std::string>& params, size_t level)
+void Parser::PrintParam(const Token& param, size_t level)
 {
   std::string spaces = MakeSpaces(level);
-  for (auto param : params)
-  {
-    std::cout << spaces << "PARAM:   " << param << "\n";
-  }
+  std::cout << spaces << "PARAM:   " << token->lexeme << "\n";
 }
 
-void Parser::PrintDirective(const Directive& directive, size_t level)
+void Parser::PrintDirective(const Node& directive, size_t level)
 {
   std::string spaces = MakeSpaces(level);
   if (directive.error == true)
@@ -434,7 +445,7 @@ void Parser::PrintDirective(const Directive& directive, size_t level)
   }
   std::cout << "\n"
             << spaces << "DIRECTIVE:"
-            << "   Name: " << directive.name << "   Context: " << IdentifierToString(directive.context) << "\n";
+            << "   Name: " << IdentifierToString(directive.name) << "   Context: " << IdentifierToString(directive.context) << "\n";
   PrintParams(directive.params, level + 1);
   if (directive.error == true)
   {
@@ -442,7 +453,7 @@ void Parser::PrintDirective(const Directive& directive, size_t level)
   }
 }
 
-void Parser::PrintBlockDirective(const BlockDirective& blockDirective, size_t level)
+void Parser::PrintBlockDirective(const Node& blockDirective, size_t level)
 {
   std::string spaces = MakeSpaces(level);
   if (blockDirective.error == true)
@@ -453,7 +464,10 @@ void Parser::PrintBlockDirective(const BlockDirective& blockDirective, size_t le
             << spaces << "BLOCKDIRECTIVE:"
             << "   Name: " << IdentifierToString(blockDirective.name)
             << "   Context: " << IdentifierToString(blockDirective.context) << "\n";
-  PrintParams(blockDirective.params, level + 1);
+  for (auto param : blockDirective.params)
+  {
+    PrintParam(param, level + 1);
+  }
   for (auto dir : blockDirective.directives)
   {
     PrintDirective(dir, level + 1);
