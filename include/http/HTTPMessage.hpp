@@ -32,7 +32,7 @@ class HTTPMessage
 
     HTTPMessage(std::string ver, HTTPHeaders headers, std::string body);
 
-    const std::string& GetVersion(void) const;
+    std::string_view GetVersion(void) const;
     const HTTPHeaders& GetHeaders(void) const;
     std::string_view GetHeader(std::string_view name) const;
     const std::string& GetBody(void) const;
