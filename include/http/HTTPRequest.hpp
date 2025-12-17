@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPRequest.hpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/12 12:12:54 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/16 19:23:02 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPRequest.hpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/12 12:12:54 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/17 12:23:31 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,13 +31,14 @@ class HTTPRequest : public HTTPMessage
     HTTPMethod GetMethod(void) const;
     std::string_view GetMethodString(void) const;
 
-    const std::string& GetUri(void) const;
-    const std::string& GetQuery(void) const;
+    std::string_view GetUri(void) const;
+    std::string_view GetQuery(void) const;
 
     void SetMethod(HTTPMethod method);
+    void SetTarget(std::string_view target);
     void SetMethod(std::string_view method);
-    void SetUri(const std::string& uri);
-    void SetQuery(const std::string& query);
+    void SetUri(std::string_view uri);
+    void SetQuery(std::string_view query);
 
     bool IsComplete() const;
     void SetComplete(bool complete);
@@ -45,8 +46,9 @@ class HTTPRequest : public HTTPMessage
 
   private:
     HTTPMethod method_ = HTTPMethod::UNSUPPORTED;
-    std::string uri_;
-    std::string query_;
+    std::string_view target_;
+    std::string_view uri_;
+    std::string_view query_;
     bool isComplete_ = false;
 };
 

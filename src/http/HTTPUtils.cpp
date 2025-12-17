@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPUtils.cpp                                      :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 13:31:19 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/16 19:23:18 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPUtils.cpp                                      :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/17 10:12:11 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,8 +29,6 @@
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPResponse.hpp"
-
-
 
 namespace HTTPUtils {
 std::string_view Trim(std::string_view str)

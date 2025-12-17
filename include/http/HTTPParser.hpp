@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPParser.hpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/02 15:28:21 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/16 19:23:00 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPParser.hpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/02 15:28:21 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/17 10:39:32 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -60,9 +60,9 @@ class HTTPParser
     std::string buffer_;
     std::size_t pos_ = 0;
 
-    std::size_t content_length_ = 0;
-    std::size_t body_read_ = 0;
-    std::size_t chunk_size_ = 0;
+    std::size_t contentLength_ = 0;
+    std::size_t bodyRead_ = 0;
+    std::size_t chunkSize_ = 0;
 };
 
 #endif  // HTTPPARSER_HPP

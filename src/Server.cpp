@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
-/*   Updated: 2025/12/16 19:22:33 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/17 12:19:43 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -210,7 +210,7 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
         if (!connection.parser.Parse(msg))
             return;
 
-        if (connection.parser.GetState() == HTTPParser::State::Error)
+        if (connection.parser.HasError())
         {
             connection.response.emplace(HTTPResponse::MakeError(400, "Bad Request"));
             connection.send_buffer = HTTPUtils::SerializeResponse(*connection.response);
@@ -296,4 +296,5 @@ void Server::Connection::Clear(void)
   client_info.clear();
   send_buffer.clear();
   bytes_remaining = 0;
+  parser.Reset();
 }
