@@ -36,6 +36,7 @@ private:
   void Error(std::string_view error_type, std::string_view message, Node& node);
 
   // validation logic
+  void ValidateNumHttpAndEvents(Node& main);
   void ValidateMain(Node& node);
   void ValidateEvents(Node& node);
   void ValidateHttp(Node& node);

@@ -87,7 +87,7 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
 {
   int num_http = 0;
   int num_events = 0;
-  for (auto block_dir : node.nestedBlocks)
+  for (auto block_dir : main.nestedBlocks)
   {
     //std::cout << IdentifierToString(block_dir.name) << "\n";
     if (block_dir.name == Identifier::Http)
@@ -109,7 +109,7 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
   }
   if (num_http == 0)
   {
-    Error("missing BLOCKDIRECTIVE", "`http`", node);
+    Error("missing BLOCKDIRECTIVE", "`http`", main);
   }
 }
 
