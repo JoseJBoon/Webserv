@@ -98,7 +98,7 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
       }
       ++num_http;
     }
-    if (block_dir.name == Identifier::Events)
+    else if (block_dir.name == Identifier::Events)
     {
       if (num_events > 0)
       {
@@ -116,6 +116,8 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
 void Validator::ValidateMain(Node& main)
 {
   ValidateNumHttpAndEvents(main);
+  // validate main directives
+  
 }
 
 void Validator::ValidateEvents(Node& node)
