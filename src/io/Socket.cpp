@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 14:19:36 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 14:59:30 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -54,8 +54,10 @@ Socket Socket::CreateSocket(std::string_view service)
   for (const addrinfo_t* curr = addr_info; curr != nullptr; curr = curr->ai_next)
   {
     int socket_fd = socket(curr->ai_family, curr->ai_socktype, curr->ai_protocol);
-    if (socket_fd != -1)
-      return (freeaddrinfo(addr_info), Socket(socket_fd, curr->ai_addr, curr->ai_addrlen));
+    if (socket_fd == -1)
+      continue;
+    Socket sock = Socket(socket_fd, curr->ai_addr, curr->ai_addrlen);
+    return (freeaddrinfo(addr_info), sock);
   }
 
   freeaddrinfo(addr_info);
@@ -122,13 +124,14 @@ void Socket::SetSockOpt(int level, int optname, const void* optval, socklen_t op
 
 void Socket::SetNonBlocking(bool is_non_blocking)
 {
-  int flags = Fcntl(F_GETFL);
-  if (is_non_blocking)
-    flags = (flags | O_NONBLOCK);
-  else
-    flags = (flags | (~O_NONBLOCK));
+  // int flags = Fcntl(F_GETFL);
+  // if (is_non_blocking)
+  //   flags = (flags | O_NONBLOCK);
+  // else
+  //   flags = (flags | (~O_NONBLOCK));
 
-  Fcntl(F_SETFL, flags);
+  // Fcntl(F_SETFL, flags);
+  fcntl(fd_, F_SETFL, O_NONBLOCK);
   is_non_blocking_ = is_non_blocking;
 }
 
