@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 15:24:36 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 16:18:01 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -99,8 +99,14 @@ Socket Socket::Accept4(int flags)
   SocketAddress address{};
 
   int client_fd = accept4(fd_, address.GetAddrPointer(), address.GetAddrlenPointer(), flags);
-  if (client_fd == -1 && /*((errno == EAGAIN || errno == EWOULDBLOCK) &&*/ !is_non_blocking_)  // TODO; fix this
+  if (client_fd == -1 && (is_non_blocking_ == false && (errno == EAGAIN || errno == EWOULDBLOCK)))
     throw FileDescriptorException("Accept4", errno);
+  if (client_fd == -1)
+  {
+    if ((errno == EAGAIN || errno == EWOULDBLOCK) && is_non_blocking_)
+      return (Socket());
+    throw FileDescriptorException("Accept4", errno);
+  }
   return (Socket(client_fd, address, ((flags & SOCK_NONBLOCK) == SOCK_NONBLOCK)));
 }
 
@@ -124,14 +130,18 @@ void Socket::SetSockOpt(int level, int optname, const void* optval, socklen_t op
 
 void Socket::SetNonBlocking(bool is_non_blocking)
 {
-  // int flags = Fcntl(F_GETFL);
-  // if (is_non_blocking)
-  //   flags = (flags | O_NONBLOCK);
-  // else
-  //   flags = (flags | (~O_NONBLOCK));
+  int flags = fcntl(fd_, F_GETFL);
+  if (flags == -1)
+    throw FileDescriptorException("SetNonBlocking", errno);
 
-  // Fcntl(F_SETFL, flags);
-  fcntl(fd_, F_SETFL, O_NONBLOCK);
+  if (is_non_blocking)
+    flags = (flags | O_NONBLOCK);
+  else
+    flags = (flags | (~O_NONBLOCK));
+
+  if (fcntl(fd_, F_SETFL, flags) == -1)
+    throw FileDescriptorException("SetNonBlocking", errno);
+
   is_non_blocking_ = is_non_blocking;
 }
 

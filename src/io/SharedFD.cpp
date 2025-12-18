@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 17:20:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/04 15:01:31 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 16:15:56 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -173,16 +173,4 @@ void SharedFD::Swap(SharedFD& other)
 void SharedFD::Reset(void)
 {
   Close();
-}
-
-int SharedFD::Fcntl(int cmd, ...)
-{
-  va_list params;
-  va_start(params, cmd);
-  int status = fcntl(fd_, cmd, params);
-  va_end(params);
-
-  if (status == -1)
-    throw FileDescriptorException("Fcntl", errno);
-  return (status);
 }

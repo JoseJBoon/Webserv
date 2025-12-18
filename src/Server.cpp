@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 15:08:12 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 16:04:58 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,9 +22,8 @@
 #include "Logger.hpp"
 #include "io/Socket.hpp"
 
-Server::Server(std::string_view service)
+Server::Server(std::string_view service) : socket_(Socket::CreateSocket(service))
 {
-  socket_ = Socket::CreateSocket(service);
   socket_.SetNonBlocking(true);
   const int yes{1};
   socket_.SetSockOpt(SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
@@ -62,7 +61,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
 
   for (int i = 0; i < max_accept; ++i)
   {
-    Socket client = socket_.Accept4(SOCK_NONBLOCK);
+    Socket client{socket_.Accept4(SOCK_NONBLOCK)};
     if (client.GetFD() == -1)
       break;
 
@@ -107,7 +106,7 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
 
   auto& [client_fd, connection] = *it;
   std::string msg;  // TODO: retrieve from HTTP Message Request
-  if (connection.socket.Recv(msg))
+  if (connection.socket.Recv(msg) == 0)
   {
     Logger::Log(LogLevel::INFO, "Server <{}> connection with <{}> got closed by client", socket_, client_fd);
     return (CloseConnection(manager, it));
@@ -141,7 +140,7 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
 
   // construct the http reponse
 
-  if (!connection.socket.Send(msg, tmp))
+  if (connection.socket.Send(msg, tmp) == 0)
     return (CloseConnection(manager, it));
 
   // TODO: Log received response message to client (without the body)

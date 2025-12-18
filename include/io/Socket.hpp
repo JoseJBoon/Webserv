@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 14:37:22 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 14:08:16 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 16:02:15 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -81,8 +81,8 @@ class Socket : public SharedFD
     void GetSockName(SocketAddress& address) const;
 
     std::string info_;
-    SocketAddress address_;
-    bool is_non_blocking_;
+    SocketAddress address_{};
+    bool is_non_blocking_{false};
 };
 
 #endif  // SOCKET_H_

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:41:29 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 15:18:35 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 15:48:16 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,15 +41,16 @@ class Server
   private:
     struct Connection
     {
+        Connection(const Socket& s) : socket(s) {}
+
+        void Clear(void);
+
         Socket socket;
         // TODO: Remove pointer (incomplete type)
         std::unique_ptr<HTTPMessage*> request;
         std::unique_ptr<HTTPMessage*> response;
         std::size_t bytes_remaining;  // Without this member the Connection size is equal to 64 bytes
 
-        Connection(const Socket& s) : socket(s) {}
-
-        void Clear(void);
     };  // Current size 72 bytes
 
     using addrinfo_t = struct addrinfo;

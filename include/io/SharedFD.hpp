@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 13:59:33 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/09 14:26:33 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 16:16:08 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,7 +44,6 @@ class SharedFD
     int GetFD(void) const;
     void Swap(SharedFD& other);
     void Reset(void);
-    int Fcntl(int cmd, ...);
 
   protected:
     explicit SharedFD(int fd);
