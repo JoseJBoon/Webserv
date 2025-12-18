@@ -11,11 +11,13 @@
 /* ************************************************************************** */
 
 
-#include "Lexer.hpp"
-#include "Parser.hpp"
-#include "Validator.hpp"
+#include "config/Lexer.hpp"
+#include "config/Parser.hpp"
+#include "config/Validator.hpp"
+#include <cassert>
+#include <iostream>
 
-Validator::Validator()
+Validator::Validator(Lexer& lexer) : lexer_(lexer)
 {
 
 }
@@ -23,7 +25,7 @@ Validator::Validator()
 bool Validator::ValidateAst(Node& ast)
 {
   ValidateMain(ast);
-  return (error_),
+  return (error_);
 }
 
 //////////////////// PRIVATE ////////////////////
@@ -59,106 +61,104 @@ std::string Validator::IdentifierToString(Identifier identifier)
   __builtin_unreachable();
 }
 
-void Validator::PrintError(std::string_view errorType, std::string_view message, std::string_view context)
+void Validator::PrintError(std::string_view errorType, std::string_view message, Node& node)
 {
-  std::cerr << currentToken_.line << ":" << currentToken_.col << ": " << kRed_ << "error:" << kReset_ << " "
-            << errorType << ": ";
-  if (currentToken_.kind == TokenKind::Eof)
+  //std::cout << "printing error\n";
+  std::cerr << node.line << ":" << node.col << ": " << kRed_ << "error:" << kReset_ << " "
+            << errorType  << ": ";
+  if (!node.lexeme.empty())
   {
-    std::cerr << kRed_ << "EOF" << kReset_;
-  }
-  else
-  {
-    std::cerr << "`" << kRed_ << currentToken_.lexeme << kReset_ << "`";
+    std::cerr << "`" << kRed_ << node.lexeme << kReset_ << "`";
   }
   std::cerr << message;
-  std::cerr << " context: " << context << "\n";
+  std::cerr << "; context: " << IdentifierToString(node.context) << "\n";
 }
 
 void Validator::Error(std::string_view error_type, std::string_view message, Node& node)
 {
-  PrintError(error_type, message, IdentifierToString(node.name));
-  lexer_.SetTokenErrorTrue();
+  PrintError(error_type, message, node);
+  // to do: set token error true
   node.error = true;
   error_ = true;
 }
 
 //////////////////// validation logic ///////////////////
-void Validator::ValidateMain(Node& node)
+void Validator::ValidateNumHttpAndEvents(Node& main)
 {
   int num_http = 0;
   int num_events = 0;
   for (auto block_dir : node.nestedBlocks)
   {
+    //std::cout << IdentifierToString(block_dir.name) << "\n";
     if (block_dir.name == Identifier::Http)
     {
-      ++num_http;
-      if (num_http > 1)
+      if (num_http > 0)
       {
-        Error("duplicate `http`", "", node);
+        Error("duplicate BLOCKDIRECTIVE", "", block_dir);
       }
+      ++num_http;
     }
     if (block_dir.name == Identifier::Events)
     {
-      ++num_events;
-      if (num_events > 1)
+      if (num_events > 0)
       {
-        Error("duplicate `events`", "", node);
+        Error("duplicate BLOCKDIRECTIVE", "", block_dir);
       }
+      ++num_events;
     }
   }
   if (num_http == 0)
   {
-    Error("missing `http`", "", node);
+    Error("missing BLOCKDIRECTIVE", "`http`", node);
   }
+}
+
+void Validator::ValidateMain(Node& main)
+{
+  ValidateNumHttpAndEvents(main);
 }
 
 void Validator::ValidateEvents(Node& node)
 {
-  return (true);
+  (void)node;
 }
 
 void Validator::ValidateHttp(Node& node)
 {
-  return (true);
+  (void)node;
 }
 
 void Validator::ValidateServer(Node& node)
 {
-  return (true);
+  (void)node;
 }
 
 void Validator::ValidateLocation(Node& node)
 {
-  return (true);
+  (void)node;
 }
 
 void Validator::ValidateListen(Node& node)
 {
-  return (true);
+  (void)node;
 }
 
 void Validator::ValidateServer_name(Node& node)
 {
-  return (true);
+  (void)node;
 }
 
 void Validator::ValidateRoot(Node& node)
 {
-  return (true);
+  (void)node;
 }
 
 void Validator::ValidateTry_files(Node& node)
 {
-  return (true);
+  (void)node;
 }
 
 void Validator::ValidateAlias(Node& node)
 {
-  return (true);
-}
-
-void Validator::ValidateMain(Node& node)
-{
-    return (true);
+  (void)node;
 }

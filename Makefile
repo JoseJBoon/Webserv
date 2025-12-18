@@ -8,7 +8,7 @@ SRC_DIR	:= src/
 BIN		:= bin/
 BIN_DIRS:= $(BIN) $(BIN)exception/ $(BIN)config/
 MAIN	:= $(BIN)main.o
-SRCS	:= EpollManager.cpp Logger.cpp SharedFD.cpp helper.cpp exception/FileDescriptorException.cpp signal.cpp config/Lexer.cpp config/Parser.cpp config/load_configs.cpp Server.cpp socket_info.cpp exception/ServerException.cpp exception/EPollManagerException.cpp
+SRCS	:= EpollManager.cpp Logger.cpp SharedFD.cpp helper.cpp exception/FileDescriptorException.cpp signal.cpp config/Lexer.cpp config/Parser.cpp config/Validator.cpp config/load_configs.cpp Server.cpp socket_info.cpp exception/ServerException.cpp exception/EPollManagerException.cpp
 OBJS	:= $(SRCS:%.cpp=$(BIN)%.o)
 DEPS	:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 

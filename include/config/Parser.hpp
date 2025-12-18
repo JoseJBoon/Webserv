@@ -36,11 +36,14 @@ enum class Identifier
 struct Node
 {
     Identifier name;
-    Identifier context;
+    Identifier context = Identifier::Main;
+    std::string lexeme;
+    size_t line = 0;
+    size_t col = 0;
     std::vector<Node> params;
     std::vector<Node> directives;
     std::vector<Node> nestedBlocks;
-    Token* token = nullptr;
+    //Token* token = nullptr;
     bool error = false;
 };
 

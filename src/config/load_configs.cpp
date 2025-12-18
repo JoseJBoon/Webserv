@@ -16,6 +16,7 @@
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
+#include "config/Validator.hpp"
 #include "webserv.hpp"
 
 static std::string readFile(const std::string& filename)
@@ -50,11 +51,13 @@ int LoadConfigs(int argc, char* argv[])
 
   Lexer lexer(readFile(argv[1]));
   lexer.Lex();
-  // lexer.printTokenList();
+  lexer.PrintTokenList();
   Parser parser(lexer);
   Node* ast = parser.Parse();
+  Validator validator(lexer);
+  validator.ValidateAst(*ast);
   parser.PrintDetailedAST();
-  // lexer.printTokenList();
+  lexer.PrintTokenList();
   lexer.PrintConfigsDebug();
 
   (void)ast;

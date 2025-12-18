@@ -36,8 +36,8 @@ Node* Parser::Parse()
     }
     else if (IsBlockDirective())
     {
-      ValidateNumberOfEventsAndHttp(ast_);
-      ValidateContext(ast_);
+      //ValidateNumberOfEventsAndHttp(ast_);
+      //ValidateContext(ast_);
       ast_.nestedBlocks.emplace_back(ParseBlockDirective(Identifier::Main));
     }
 
@@ -276,7 +276,10 @@ Node Parser::ParseDirective(Identifier context)
 
   directive.name = TokenKindToIdentifier(currentToken_.kind);
   directive.context = context;
-  directive.token = &currentToken_;
+  //directive.token = &currentToken_;
+  directive.lexeme = currentToken_.lexeme;
+  directive.line = currentToken_.line;
+  directive.col = currentToken_.col;
   Next();
   while (!IsSemicolon() && !IsEof())
   {
@@ -287,7 +290,10 @@ Node Parser::ParseDirective(Identifier context)
     else
     {
       Node param;
-      param.token = &currentToken_;
+      //param.token = &currentToken_;
+      param.lexeme = currentToken_.lexeme;
+      param.line = currentToken_.line;
+      param.col = currentToken_.col;
       param.context = directive.name;
       directive.params.emplace_back(param);
       Next();
@@ -346,8 +352,8 @@ void Parser::ParseBlock(Node& blockDirective)
     }
     else if (IsBlockDirective())
     {
-      ValidateContext(blockDirective);
-      ValidateNumberOfEventsAndHttp(blockDirective);
+      //ValidateContext(blockDirective);
+      //ValidateNumberOfEventsAndHttp(blockDirective);
       blockDirective.nestedBlocks.emplace_back(ParseBlockDirective(blockDirective.name));
     }
     else
@@ -376,8 +382,11 @@ void Parser::ParseLocationParam(Node& blockDirective)
   if (IsParam())
   {
     Node param;
-    param.token = &currentToken_;
-    param.token->error = true;
+    //param.token = &currentToken_;
+    param.lexeme = currentToken_.lexeme;
+    param.line = currentToken_.line;
+    param.col = currentToken_.col;
+    //param.token->error = true;
     blockDirective.params.emplace_back(param);
     Next();
   }
@@ -389,7 +398,10 @@ Node Parser::ParseBlockDirective(Identifier context)
 
   blockDirective.name = TokenKindToIdentifier(currentToken_.kind);
   blockDirective.context = context;
-  blockDirective.token = &currentToken_;
+  //blockDirective.token = &currentToken_;
+  blockDirective.lexeme = currentToken_.lexeme;
+  blockDirective.line = currentToken_.line;
+  blockDirective.col = currentToken_.col;
   Next();
   ParseLocationParam(blockDirective);
   ParseBlock(blockDirective);
@@ -454,10 +466,10 @@ void Parser::PrintDirective(const Node& directive, size_t level)
   std::cout << "\n"
             << spaces << "DIRECTIVE:"
             << "   Name: " << IdentifierToString(directive.name) << "   Context: " << IdentifierToString(directive.context) << "\n";
-  for (auto param : directive.params)
-  {
-    PrintParam(param.token->lexeme, level + 1);
-  }
+  // for (auto param : directive.params)
+  // {
+  //   PrintParam(param.token->lexeme, level + 1);
+  // }
   if (directive.error == true)
   {
     std::cout << spaces << kRed_ << "<<< ERROR\n" << kReset_;
@@ -475,10 +487,10 @@ void Parser::PrintBlockDirective(const Node& blockDirective, size_t level)
             << spaces << "BLOCKDIRECTIVE:"
             << "   Name: " << IdentifierToString(blockDirective.name)
             << "   Context: " << IdentifierToString(blockDirective.context) << "\n";
-  for (auto param : blockDirective.params)
-  {
-    PrintParam(param.token->lexeme, level + 1);
-  }
+  // for (auto param : blockDirective.params)
+  // {
+  //   PrintParam(param.token->lexeme, level + 1);
+  // }
   for (auto dir : blockDirective.directives)
   {
     PrintDirective(dir, level + 1);
