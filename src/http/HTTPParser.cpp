@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/18 10:22:09 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/18 18:00:00 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
@@ -103,7 +104,7 @@ void HTTPParser::Reset(void)
   pos_ = 0;
   contentLength_ = 0;
   bodyRead_ = 0;
-  chunkSize_ = 0;
+  chunk_ = ChunkState{};
 }
 
 HTTPRequest HTTPParser::TakeRequest(void)
@@ -148,7 +149,7 @@ bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
   req_.SetVersion(std::string(version));
   return true;
 }
-/*If the message has Transfer-Encoding (and it includes chunked), 
+/*If the message has Transfer-Encoding (and it includes chunked),
 then you must not use Content-Length to delimit the body.
 ignore Content-Length for body-length decisions.*/
 void HTTPParser::UpdateState(void)
@@ -254,16 +255,101 @@ bool HTTPParser::ParseBody(void)
   return true;
 }
 
-bool HTTPParser::ParseChunked(void)
+/*
+3\r\n 3(hex) = 3 bytes -> Cod
+Cod\r\n
+2\r\n 2(hex) = 2 bytes -> am
+am\r\n
+0\r\n 0 -> end
+\r\n trailer section
+we get Codam at the end
+*/
+// TODO: check the kMAxBodySize -> return 413
+bool HTTPParser::ParseChunkSize(void)
 {
-  size_t lineEnd = 0;
-  const size_t lineStart = pos_;
+  size_t lineEnd;
+  size_t start = pos_;
 
   if (!ConsumeLine(buffer_, pos_, lineEnd))
     return false;
+  std::string_view line(buffer_.data() + start, lineEnd - pos_);
+  auto semi = line.find(';');
+  if (semi != std::string_view::npos)
+    line.remove_suffix(line.size() - semi);
+  line = http::text::Trim(line);
+  if (line.empty())
+    return Fail();
+  // parse hex
+  std::size_t size = 0;
+  auto [ptr, ec] = std::from_chars(line.data(), line.data() + line.size(), size, 16);
+  // Validation
+  if (ec != std::errc{} || ptr != line.data() + line.size())
+    return Fail();  // invalid chunk size
 
-	
+  chunk_.remaining = size;
+  chunk_.phase = (size == 0) ? ChunkState::Phase::Trailer : ChunkState::Phase::Data;
+
   return true;
+}
+
+bool HTTPParser::ParseChunkData(void)
+{
+  if (buffer_.size() - pos_ >= chunk_.remaining)
+    return false;
+  req_.AppendBody(std::string_view(buffer_.data() + pos_, chunk_.remaining));
+  pos_ += chunk_.remaining;
+  chunk_.remaining = 0;
+  chunk_.phase = ChunkState::Phase::DataCRLF;
+  return true;
+}
+
+bool HTTPParser::ParseChunkCRLF(void)
+{
+  if (buffer_.size() - pos_ >= 2)
+    return false;
+  if (buffer_[pos_] != '\r' || buffer_[pos_ + 1] != '\n')
+    return Fail();
+
+  pos_ += 2;
+  return true;
+}
+
+bool HTTPParser::ParseChunkTrailer(void)
+{
+  return ParseChunkCRLF();
+}
+
+bool HTTPParser::ParseChunked(void)
+{
+  while (true)
+  {
+    switch (chunk_.phase)
+    {
+      case ChunkState::Phase::SizeLine:
+        if (!ParseChunkSize())
+          return false;
+        break;
+
+      case ChunkState::Phase::Data:
+        if (!ParseChunkData())
+          return false;
+        break;
+
+      case ChunkState::Phase::DataCRLF:
+        if (!ParseChunkCRLF())
+          return false;
+        break;
+
+      case ChunkState::Phase::Trailer:
+        if (!ParseChunkTrailer())
+          return false;
+        break;
+
+      case ChunkState::Phase::Done:
+        state_ = State::Done;
+        return true;
+    }
+  }
 }
 
 bool HTTPParser::Parse(std::string_view data)

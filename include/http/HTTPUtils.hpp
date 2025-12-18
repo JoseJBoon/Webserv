@@ -22,7 +22,7 @@ class HTTPResponse;
 
 namespace http
 {
-  namespace text t
+  namespace text
   {
     std::string_view Trim(std::string_view str);
     std::string ToLower(std::string_view str);

@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:28:14 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/18 09:52:34 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/18 16:21:04 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,7 @@ HTTPMessage::HTTPMessage(std::string ver, HTTPHeaders headers, std::string body)
     : version_(std::move(ver)), headers_(std::move(headers)), body_(std::move(body))
 {
   for (const auto& [name, _] : headers_)
-    assert(HTTPValidation::IsValidHeaderName(name));
+    assert(http::validate::IsValidHeaderName(name));
 }
 
 /************************************************** Getter ***********************************************************/
@@ -38,7 +38,7 @@ const HTTPHeaders& HTTPMessage::GetHeaders(void) const
 
 std::string_view HTTPMessage::GetHeader(std::string_view name) const
 {
-  auto it = headers_.find(HTTPUtils::ToLower(name));
+  auto it = headers_.find(http::text::ToLower(name));
   if (it == headers_.end())
     return {};
   return it->second;
@@ -60,14 +60,14 @@ void HTTPMessage::SetBody(const std::string& body)
 }
 void HTTPMessage::SetHeader(std::string_view name, std::string_view value)
 {
-  headers_[HTTPUtils::ToLower(name)] = std::string(value);
+  headers_[http::text::ToLower(name)] = std::string(value);
 }
 
 /************************************************** Helper ***********************************************************/
 // append with comma for “list headers”
 void HTTPMessage::AddHeader(std::string_view name, std::string_view value)
 {
-  auto [it, inserted] = headers_.try_emplace(HTTPUtils::ToLower(name), std::string(value));
+  auto [it, inserted] = headers_.try_emplace(http::text::ToLower(name), std::string(value));
   if (!inserted)
   {
     it->second.append(", ");
@@ -82,12 +82,12 @@ void HTTPMessage::AppendBody(std::string_view body)
 
 void HTTPMessage::RemoveHeader(std::string_view name)
 {
-  headers_.erase(HTTPUtils::ToLower(name));
+  headers_.erase(http::text::ToLower(name));
 }
 
 bool HTTPMessage::HasHeader(std::string_view name) const
 {
-  return headers_.find(HTTPUtils::ToLower(name)) != headers_.end();
+  return headers_.find(http::text::ToLower(name)) != headers_.end();
 }
 
 // use std:::from_chars instead of std::stol as it wont throw exceptions
@@ -96,7 +96,7 @@ std::optional<std::size_t> HTTPMessage::GetContentLength(void) const
   auto it = headers_.find("content-length");
   if (it == headers_.end())
     return std::nullopt;
-  std::string_view val = HTTPUtils::Trim(it->second);
+  std::string_view val = http::text::Trim(it->second);
   if (val.empty())
     return std::nullopt;
   std::size_t res{};
@@ -115,5 +115,5 @@ bool HTTPMessage::IsChunked(void) const
   auto it = headers_.find("transfer-encoding");
   if (it == headers_.end())
     return false;
-  return HTTPUtils::ToLower(it->second).find("chunked") != std::string::npos;
+  return http::text::ToLower(it->second).find("chunked") != std::string::npos;
 }
