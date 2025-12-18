@@ -13,8 +13,8 @@
 #ifndef HTTPTYPES_HPP
 #define HTTPTYPES_HPP
 
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -39,8 +39,8 @@ inline constexpr std::string_view METHOD_STR[] = {"GET", "POST", "PUT", "DELETE"
 
 struct MethodPair
 {
-  std::string_view name;
-  HTTPMethod method;
+    std::string_view name;
+    HTTPMethod method;
 };
 
 inline constexpr MethodPair METHOD_MAP[] = {

@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/18 18:00:00 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/18 18:02:23 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -273,6 +273,7 @@ bool HTTPParser::ParseChunkSize(void)
   if (!ConsumeLine(buffer_, pos_, lineEnd))
     return false;
   std::string_view line(buffer_.data() + start, lineEnd - pos_);
+  // can accept chunk extentsions A;foo=bar\r\n
   auto semi = line.find(';');
   if (semi != std::string_view::npos)
     line.remove_suffix(line.size() - semi);

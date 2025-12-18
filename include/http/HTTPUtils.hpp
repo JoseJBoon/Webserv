@@ -28,7 +28,7 @@ namespace http
     std::string ToLower(std::string_view str);
     void ToLowerInPlace(std::string& s);
     void AppendHex(std::string& result, unsigned char c);
-  }  // namespace text t
+  }  // namespace text
 
   namespace wire
   {

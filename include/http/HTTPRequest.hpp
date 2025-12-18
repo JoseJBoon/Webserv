@@ -43,7 +43,6 @@ class HTTPRequest : public HTTPMessage
     bool IsComplete() const;
     void SetComplete(bool complete);
 
-
   private:
     HTTPMethod method_ = HTTPMethod::UNSUPPORTED;
     std::string_view target_;

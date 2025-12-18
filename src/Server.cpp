@@ -27,11 +27,11 @@
 #include "Logger.hpp"
 #include "exception/EPollManagerException.hpp"
 #include "exception/ServerException.hpp"
-#include "webserv.hpp"
+#include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "http/HTTPParser.hpp"
 #include "http/HTTPUtils.hpp"
+#include "webserv.hpp"
 
 Server::addrinfo_t* Server::GetAddrinfo(std::string_view service)
 {
@@ -190,15 +190,17 @@ bool Server::Send(int fd, const std::string& msg, std::size_t& leftover, std::si
   return (true);  // reached the maximum chunk size => send next tick
 }
 
-void Server::QueueResponse(EpollManager& manager, int client_fd,
-    Connection& connection, HTTPResponse res)
+void Server::QueueResponse(EpollManager& manager, int client_fd, Connection& connection, HTTPResponse res)
 {
-connection.response.emplace(std::move(res));
-connection.send_buffer = http::wire::SerializeResponse(*connection.response);
-connection.bytes_remaining = connection.send_buffer.size();
+  connection.response.emplace(std::move(res));
+  connection.send_buffer = http::wire::SerializeResponse(*connection.response);
+  connection.bytes_remaining = connection.send_buffer.size();
 
-manager.ModifyFd(client_fd, EPOLLOUT,
-[this](EpollManager& m, const epoll_event& e){ this->HandleResponse(m, e); });
+  manager.ModifyFd(client_fd, EPOLLOUT,
+                   [this](EpollManager& m, const epoll_event& e)
+                   {
+                     this->HandleResponse(m, e);
+                   });
 }
 
 void Server::HandleRequest(EpollManager& manager, const struct epoll_event& event)
@@ -222,11 +224,10 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   connection.parser.Parse(msg);
 
   if (connection.parser.HasError())
-    return QueueResponse(manager, client_fd, connection,
-                         HTTPResponse::MakeError(400, "Bad Request"));
-// MakeError is temporary
+    return QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
+  // MakeError is temporary
   if (!connection.parser.IsComplete())
-    return; // wait for more data
+    return;  // wait for more data
   connection.request.emplace(connection.parser.TakeRequest());
   // TODO: build real response from request
   QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));

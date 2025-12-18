@@ -71,7 +71,7 @@ class HTTPParser
     bool ParseBody(void);
     bool ParseChunked(void);
 
-	// for Parsing Chunk
+    // for Parsing Chunk
     bool ParseChunkSize(void);
     bool ParseChunkData(void);
     bool ParseChunkCRLF(void);
