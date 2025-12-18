@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 14:59:30 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 15:20:39 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -96,10 +96,10 @@ void Socket::Listen(int backlog)
 
 Socket Socket::Accept4(int flags)
 {
-  SocketAddress address;
+  SocketAddress address{};
 
   int client_fd = accept4(fd_, address.GetAddrPointer(), address.GetAddrlenPointer(), flags);
-  if (client_fd == -1 && !is_non_blocking_)
+  if (client_fd == -1 && /*((errno == EAGAIN || errno == EWOULDBLOCK) &&*/ !is_non_blocking_))  // TODO; fix this
     throw FileDescriptorException("Accept4", errno);
   return (Socket(client_fd, address, ((flags & SOCK_NONBLOCK) == SOCK_NONBLOCK)));
 }

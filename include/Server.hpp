@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:41:29 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 14:33:57 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 15:18:35 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,8 +37,6 @@ class Server
     Server& operator=(Server&& rhs) noexcept = delete;
 
     void ListenAndRegister(EpollManager& manager, int max_connections = SOMAXCONN);
-    bool Recv(int fd, std::string& msg, std::size_t max_chunk_size = 1024);
-    bool Send(int fd, const std::string& msg, std::size_t& leftover, std::size_t max_chunk_size = 4096);
 
   private:
     struct Connection
@@ -57,9 +55,6 @@ class Server
     using addrinfo_t = struct addrinfo;
     using sockaddr_storage_t = struct sockaddr_storage;
     using ConnectionIterator = std::unordered_map<int, Connection>::iterator;
-
-    addrinfo_t* GetAddrinfo(std::string_view service);
-    int SocketAndBind(const addrinfo_t* result);
 
     void Accept(EpollManager& manager, const struct epoll_event&);
     void HandleRequest(EpollManager& manager, const struct epoll_event&);

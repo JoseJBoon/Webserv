@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 14:45:44 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 15:08:12 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,14 +41,14 @@ Server::~Server(void)
   Logger::Log(LogLevel::INFO, "Server <{}> shutting down with {} active connections", socket_, connections_.size());
 }
 
-void Server::ListenAndRegister(EpollManager& manager, int max_connections)
+void Server::ListenAndRegister(EpollManager& manager2, int max_connections)
 {
   socket_.Listen(max_connections);
-  manager.AddFd(static_cast<int>(socket_), EPOLLIN | EPOLLERR,
-                [this](EpollManager& manager, const struct epoll_event& event)
-                {
-                  this->Accept(manager, event);
-                });
+  manager2.AddFd(static_cast<int>(socket_), EPOLLIN | EPOLLERR,
+                 [this](EpollManager& manager, const struct epoll_event& event)
+                 {
+                   this->Accept(manager, event);
+                 });
   Logger::Log(LogLevel::INFO, "Server is now listening on socket <{}>", socket_);
 }
 
