@@ -25,7 +25,7 @@ Parser::Parser(Lexer& lexer) : lexer_(lexer), num_events_(0), num_http_(0)
 }
 
 //////////////////// PUBLIC ////////////////////
-void Parser::Parse()
+Node* Parser::Parse()
 {
   ast_.name = Identifier::Main;
   while (!IsEof())
@@ -46,6 +46,7 @@ void Parser::Parse()
       Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true, ast_);
     }
   }
+  return (&ast_);
 }
 
 void Parser::PrintDetailedAST()

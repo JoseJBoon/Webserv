@@ -40,7 +40,7 @@ struct Node
     std::vector<Node> params;
     std::vector<Node> directives;
     std::vector<Node> nestedBlocks;
-    const Token* token = nullptr;
+    Token* token = nullptr;
     bool error = false;
 };
 
@@ -54,7 +54,7 @@ class Parser
     Parser& operator=(Parser&& other) = delete;
     ~Parser() = default;
 
-    void Parse();
+    Node* Parse();
     void PrintDetailedAST();
 
   private:

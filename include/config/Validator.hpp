@@ -25,9 +25,12 @@ public:
   Validator(Validator&& other) = delete;
   Validator& operator=(const Validator& other) = delete;
   Validator& operator=(Validator&& other) = delete;
-  ~Validator() = dafault;
+  ~Validator() = default;
+
+  bool ValiadateAst(Node& ast);
 
 private:
+  bool error_ = false;
 };
 
 #endif

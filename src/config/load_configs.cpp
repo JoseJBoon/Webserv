@@ -52,10 +52,11 @@ int LoadConfigs(int argc, char* argv[])
   lexer.Lex();
   // lexer.printTokenList();
   Parser parser(lexer);
-  parser.Parse();
+  Node* ast = parser.Parse();
   parser.PrintDetailedAST();
   // lexer.printTokenList();
   lexer.PrintConfigsDebug();
 
+  (void)ast;
   return (EXIT_SUCCESS);
 }
