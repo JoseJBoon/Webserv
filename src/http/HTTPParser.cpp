@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/17 18:21:50 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/18 10:22:09 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,7 +34,7 @@ bool HTTPParser::IsComplete(void) const
 
 bool HTTPParser::HasError(void) const
 {
-    return state_ == State::Error;
+  return state_ == State::Error;
 }
 
 bool HTTPParser::Fail(void)
@@ -49,8 +49,8 @@ namespace
 {
   struct TargetParts
   {
-    std::string_view uri;
-    std::string_view query;
+      std::string_view uri;
+      std::string_view query;
   };
 
   TargetParts SplitTarget(std::string_view target)
@@ -81,18 +81,18 @@ namespace
       ++i;  // skip extra spaces
     return (tokEnd > tokBegin);
   }
-}
+}  // namespace
 
 /************************************************** Getter ***********************************************************/
 
 const HTTPRequest& HTTPParser::GetRequest(void) const
 {
-    return req_;
+  return req_;
 }
 
 HTTPParser::State HTTPParser::GetState(void) const
 {
-    return state_;
+  return state_;
 }
 
 void HTTPParser::Reset(void)
@@ -102,7 +102,7 @@ void HTTPParser::Reset(void)
   buffer_.clear();
   pos_ = 0;
   contentLength_ = 0;
-  bodyRead_= 0;
+  bodyRead_ = 0;
   chunkSize_ = 0;
 }
 
@@ -117,30 +117,29 @@ HTTPRequest HTTPParser::TakeRequest(void)
 /************************************************** Parser ***********************************************************/
 bool HTTPParser::ConsumeLine(const std::string& buf, size_t& pos, size_t& lineEnd)
 {
-    lineEnd = buf.find(HTTP_CRLF, pos);
-    if (lineEnd == std::string::npos)
-        return false;
-    pos = lineEnd + 2;
-    return true;
+  lineEnd = buf.find(HTTP_CRLF, pos);
+  if (lineEnd == std::string::npos)
+    return false;
+  pos = lineEnd + 2;
+  return true;
 }
 // request-line   = method SP request-target SP HTTP-version CRLF
 // GET http://example.com?foo HTTP/1.1
 bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
 {
- size_t mBegin, mEnd, tBegin, tEnd;
- size_t i = lineStart;
+  size_t mBegin, mEnd, tBegin, tEnd;
+  size_t i = lineStart;
 
- if (!ReadTokenSP(buffer_, i, lineEnd, mBegin, mEnd)
-      || !ReadTokenSP(buffer_, i, lineEnd, tBegin, tEnd)
-      || i >= lineEnd)
+  if (!ReadTokenSP(buffer_, i, lineEnd, mBegin, mEnd) || !ReadTokenSP(buffer_, i, lineEnd, tBegin, tEnd) ||
+      i >= lineEnd)
     return Fail();
   std::string_view method(buffer_.data() + mBegin, mEnd - mBegin);
   std::string_view target(buffer_.data() + tBegin, tEnd - tBegin);
   std::string_view version(buffer_.data() + i, lineEnd - i);
   if (version != HTTP_VERSION)
     return Fail();
-    // TODO(VALIDATE): method support checks (501 vs 400)
-    // if (!HTTPValidation::IsValidMethod(method)) return Fail();
+  // TODO(VALIDATE): method support checks (501 vs 400)
+  // if (!HTTPValidation::IsValidMethod(method)) return Fail();
   TargetParts targetParts = SplitTarget(target);
   req_.SetMethod(method);
   req_.SetTarget(target);
@@ -149,23 +148,24 @@ bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
   req_.SetVersion(std::string(version));
   return true;
 }
-
-
+/*If the message has Transfer-Encoding (and it includes chunked), 
+then you must not use Content-Length to delimit the body.
+ignore Content-Length for body-length decisions.*/
 void HTTPParser::UpdateState(void)
 {
-    if (req_.IsChunked())
-    {
-      state_ = State::Chunked;
-      return;
-    }
-    else if (auto len = req_.GetContentLength())
-    {
-        contentLength_ = *len;
-        // TODO(VALIDATE): content length checks (413 vs 400)
-        state_ = (contentLength_ > 0) ? State::Body : State::Done;
-        return;
-    }
-    state_ = State::Done;
+  if (req_.IsChunked())
+  {
+    state_ = State::Chunked;
+    return;
+  }
+  else if (auto len = req_.GetContentLength())
+  {
+    contentLength_ = *len;
+    // TODO(VALIDATE): content length checks (413 vs 400)
+    state_ = (contentLength_ > 0) ? State::Body : State::Done;
+    return;
+  }
+  state_ = State::Done;
 }
 // Header-Name: value\r\n
 // Host: example.com \r\n
@@ -187,28 +187,26 @@ bool HTTPParser::ParseHeaderLine(const size_t lineStart, size_t lineEnd)
   return true;
 }
 
-
 /* It is RECOMMENDED that all HTTP senders and recipients
 support, at a minimum, request-line lengths of 8000 octets.*/
 // nginx default is ~8k–16k depending on build
 // if there is no CRLF, check if the request line is too long
 bool HTTPParser::ParseStartLine(void)
 {
-    size_t lineEnd = 0;
-    const size_t lineStart = pos_;
+  size_t lineEnd = 0;
+  const size_t lineStart = pos_;
 
-    if (!ConsumeLine(buffer_, pos_, lineEnd))
-    {
-      if (buffer_.size() - lineStart > kMaxRequestLine)
-        return Fail();
-      return false;
-    }
-    if (!ParseRequestLine(lineStart, lineEnd))
-      return true;
-    state_ = State::Headers;
+  if (!ConsumeLine(buffer_, pos_, lineEnd))
+  {
+    if (buffer_.size() - lineStart > kMaxRequestLine)
+      return Fail();
+    return false;
+  }
+  if (!ParseRequestLine(lineStart, lineEnd))
     return true;
+  state_ = State::Headers;
+  return true;
 }
-
 
 /*(A server MUST reject any received request message that contains
 whitespace between a header field-name and colon with a response code
@@ -222,7 +220,7 @@ bool HTTPParser::ParseHeaders(void)
     if (!ConsumeLine(buffer_, pos_, lineEnd))
       return false;
 
-    if (lineEnd == lineStart) // empty line
+    if (lineEnd == lineStart)  // empty line
     {
       UpdateState();
       return true;
@@ -258,7 +256,14 @@ bool HTTPParser::ParseBody(void)
 
 bool HTTPParser::ParseChunked(void)
 {
-  return false;
+  size_t lineEnd = 0;
+  const size_t lineStart = pos_;
+
+  if (!ConsumeLine(buffer_, pos_, lineEnd))
+    return false;
+
+	
+  return true;
 }
 
 bool HTTPParser::Parse(std::string_view data)
