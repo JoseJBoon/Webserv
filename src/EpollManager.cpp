@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:18 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/11 23:10:53 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 14:17:54 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,9 +30,6 @@ EpollManager::EpollManager(void)
 
 EpollManager::~EpollManager(void)
 {
-  // Close all registered file descriptors
-  for (const auto& [fd, callback] : callbacks_)
-    close(fd);
   close(ep_fd_);
 }
 
@@ -64,16 +61,14 @@ bool EpollManager::TryAddFd(int fd, uint32_t events, EventCallback cb)
 
 void EpollManager::AddFd(int fd, uint32_t events, EventCallback cb)
 {
-  struct epoll_event ev
-  {
-  };
+  struct epoll_event ev{};
 
   ev.data.fd = fd;
   ev.events = events;
   if (epoll_ctl(ep_fd_, EPOLL_CTL_ADD, fd, &ev) < 0)
   {
     if (errno == EEXIST)
-      throw ExistInEPollException("epoll_ctl (ADD)", errno);
+      throw ExistInEPollException("epoll_ctl (ADD)", errno);  // Call modify
     else
       throw EPollManagerException("epoll_ctl (ADD)", errno);
   }
@@ -82,9 +77,7 @@ void EpollManager::AddFd(int fd, uint32_t events, EventCallback cb)
 
 void EpollManager::ModifyFd(int fd, uint32_t events)
 {
-  struct epoll_event ev
-  {
-  };
+  struct epoll_event ev{};
 
   ev.data.fd = fd;
   ev.events = events;

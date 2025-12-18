@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/15 14:22:38 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 14:34:41 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,11 +24,13 @@
 
 Server::Server(std::string_view service)
 {
-  Logger::Log(LogLevel::LDEBUG, "{}", service);
   socket_ = Socket::CreateSocket(service);
+
+  fcntl(socket_.GetFD(), F_SETFL, O_NONBLOCK);
+
   // socket_.SetNonBlocking(true);
-  // const int yes{1};
-  // socket_.SetSockOpt(SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+  const int yes{1};
+  socket_.SetSockOpt(SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
   // By default dual stack socket is enabled on linux systems, but on other systems you might need to enable it
   // const int no{0};
   // socket_.SetSockOpt(IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));
@@ -63,11 +65,13 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
 
   for (int i = 0; i < max_accept; ++i)
   {
+    Logger::Log(LogLevel::LDEBUG, "Server {} ACCEPT", socket_);
     Socket client = socket_.Accept4(SOCK_NONBLOCK);
     if (client.GetFD() == -1)
       break;
 
-    auto [it, status] = connections_.emplace(client.GetFD(), client);
+    Logger::Log(LogLevel::LDEBUG, "Server {} adding {} ({})", socket_, client, connections_.size());
+    auto [it, status] = connections_.emplace(client.GetFD(), Connection{client});
     if (status)
     {
       Logger::Log(LogLevel::CRITICAL,
@@ -75,7 +79,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
                   "Connection state",
                   socket_, client);
       it->second.Clear();
-      it->second.socket = client;
+      it->second.socket = std::move(client);
     }
 
     if (manager.TryAddFd(static_cast<int>(client), EPOLLIN, callback))
@@ -85,7 +89,8 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
     else
     {
       Logger::Log(LogLevel::ERROR,
-                  "Server <{}> unable to register the client <{}> into the poll. Dropping the connection!");
+                  "Server <{}> unable to register the client <{}> into the poll. Dropping the connection!", socket_,
+                  client);
       // TODO: Send HTTP response directly before closing the connection
       CloseConnection(manager, it);
     }

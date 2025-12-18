@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/11 15:17:38 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 14:19:36 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,7 @@
 
 #include <fcntl.h>
 #include <netdb.h>
+#include <netinet/in.h>
 #include <sys/socket.h>
 
 #include <algorithm>
@@ -28,40 +29,6 @@
 #include "Logger.hpp"
 #include "exception/FileDescriptorException.hpp"
 #include "io/SharedFD.hpp"
-
-/* ======================================================== */
-static std::string GetNameInfo2(struct sockaddr* addr, socklen_t addrlen)
-{
-  std::string str;
-  char host[NI_MAXHOST];
-  char serv[NI_MAXSERV];
-
-  int status = getnameinfo(addr, addrlen, host, NI_MAXHOST, serv, NI_MAXSERV, NI_NUMERICHOST | NI_NUMERICSERV);
-  if (status != 0)
-  {
-    Logger::Log(LogLevel::WARNING, "Failed to execute getnameinfo: {}", gai_strerror(status));
-    return (std::string("UNKNOWN NAMEINFO"));
-  }
-  str.reserve(NI_MAXSERV + NI_MAXHOST + 1);
-  str += host;
-  str += ":";
-  str += serv;
-  return (str);
-}
-
-static std::string GetSocketInfo2(int sfd)
-{
-  struct sockaddr_storage addr_storage;
-  socklen_t addrlen = sizeof(addr_storage);
-
-  if (getsockname(sfd, (struct sockaddr*)&addr_storage, &addrlen) == -1)
-  {
-    Logger::Log(LogLevel::WARNING, "Failed to execute getsockname on fd {}: {}", sfd, strerror(errno));
-    return std::string("UNKNOWN SOCKNAME");
-  }
-  return (GetNameInfo2((struct sockaddr*)&addr_storage, addrlen));
-}
-/* ======================================================== */
 
 Socket Socket::CreateSocket(int domain, int type, int protocol)
 {
@@ -83,17 +50,12 @@ Socket Socket::CreateSocket(std::string_view service)
   hints.ai_socktype = SOCK_STREAM;
   hints.ai_flags = AI_PASSIVE;
 
-  Logger::Log(LogLevel::LDEBUG, "CreateSocket with [{}]", service.data());
-
   addrinfo_t* addr_info = GetAddrInfo(hints, nullptr, service.data());
   for (const addrinfo_t* curr = addr_info; curr != nullptr; curr = curr->ai_next)
   {
     int socket_fd = socket(curr->ai_family, curr->ai_socktype, curr->ai_protocol);
     if (socket_fd != -1)
-    {
-      Logger::Log(LogLevel::LDEBUG, "Possible socket {}", GetSocketInfo2(socket_fd));
-      return (freeaddrinfo(addr_info), Socket(socket_fd));
-    }
+      return (freeaddrinfo(addr_info), Socket(socket_fd, curr->ai_addr, curr->ai_addrlen));
   }
 
   freeaddrinfo(addr_info);
@@ -120,10 +82,7 @@ Socket::addrinfo_t* Socket::GetAddrInfo(addrinfo_t& hints, const char* host, con
 
 void Socket::Bind(void)
 {
-  SocketAddress address;
-  GetSockName(address);
-
-  if (bind(fd_, address.GetAddrPointer(), address.addrlen) == -1)
+  if (bind(fd_, address_.GetAddrPointer(), address_.addrlen) == -1)
     throw FileDescriptorException("Bind", errno);
 }
 
@@ -140,7 +99,7 @@ Socket Socket::Accept4(int flags)
   int client_fd = accept4(fd_, address.GetAddrPointer(), address.GetAddrlenPointer(), flags);
   if (client_fd == -1 && !is_non_blocking_)
     throw FileDescriptorException("Accept4", errno);
-  return (Socket(client_fd, ((flags & SOCK_NONBLOCK) == SOCK_NONBLOCK)));
+  return (Socket(client_fd, address, ((flags & SOCK_NONBLOCK) == SOCK_NONBLOCK)));
 }
 
 void Socket::Connect(std::string_view host, std::string_view port)
@@ -157,7 +116,7 @@ void Socket::Connect(std::string_view host, std::string_view port)
 
 void Socket::SetSockOpt(int level, int optname, const void* optval, socklen_t optlen)
 {
-  if (setsockopt(fd_, level, optname, optval, sizeof(optlen)) == -1)
+  if (setsockopt(fd_, level, optname, optval, optlen) == -1)
     throw FileDescriptorException("SetSockOpt", errno);
 }
 
@@ -230,31 +189,37 @@ ssize_t Socket::Send(const std::string& msg, std::size_t& leftover, int flags, s
 
 std::string_view Socket::GetSocketInfo(void) const
 {
-  return (socket_info_);
+  return (info_);
 }
 
 std::ostream& operator<<(std::ostream& os, const Socket& socket)
 {
-  return (os << socket.fd_ << ", " << socket.socket_info_);
+  return (os << socket.fd_ << ", " << socket.info_);
 }
 
 /* +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ PRIVATE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ */
 
-Socket::Socket(int socket_fd, bool is_non_blocking) : SharedFD(socket_fd), is_non_blocking_(is_non_blocking)
+Socket::Socket(int socket_fd, bool is_non_blocking) : SharedFD(socket_fd), is_non_blocking_(is_non_blocking) {}
+
+Socket::Socket(int socket_fd, const SocketAddress& address, bool is_non_blocking)
+    : SharedFD(socket_fd), address_(address), is_non_blocking_(is_non_blocking)
 {
-  socket_info_ = GetSocketInfo2(fd_);
-  Logger::Log(LogLevel::LDEBUG, "Socket {}", socket_info_);
 }
 
-std::string Socket::GetNameInfo(void) const
+Socket::Socket(int socket_fd, struct sockaddr* addr, socklen_t addrlen) : SharedFD(socket_fd)
 {
-  SocketAddress address;
+  std::memmove(address_.GetAddrPointer(), addr, addrlen);
+  address_.addrlen = addrlen;
+  info_ = UpdateNameInfo();
+}
+
+std::string Socket::UpdateNameInfo(void) const
+{
   std::string str;
   char host[NI_MAXHOST];
   char serv[NI_MAXSERV];
 
-  GetSockName(address);
-  int status = getnameinfo(address.GetAddrPointer(), address.addrlen, host, NI_MAXHOST, serv, NI_MAXSERV,
+  int status = getnameinfo(address_.GetAddrPointer(), address_.addrlen, host, NI_MAXHOST, serv, NI_MAXSERV,
                            NI_NUMERICHOST | NI_NUMERICSERV);
   if (status != 0)
     throw FileDescriptorException("GetNameInfo", gai_strerror(status));
@@ -264,10 +229,10 @@ std::string Socket::GetNameInfo(void) const
   str += ":";
   str += serv;
 
-  Logger::Log(LogLevel::LDEBUG, "GetNameInfo: {} {} ({} {})", fd_, str, host, serv);
   return (str);
 }
 
+// TODO: What to do with this function??
 void Socket::GetSockName(SocketAddress& address) const
 {
   if (getsockname(fd_, address.GetAddrPointer(), address.GetAddrlenPointer()) == -1)

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 14:37:22 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/11 15:17:42 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 14:08:16 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,6 +62,11 @@ class Socket : public SharedFD
           return (struct sockaddr*)&addr_storage;
         }
 
+        const sockaddr* GetAddrPointer(void) const
+        {
+          return (const struct sockaddr*)&addr_storage;
+        }
+
         socklen_t* GetAddrlenPointer(void)
         {
           return (&addrlen);
@@ -69,11 +74,14 @@ class Socket : public SharedFD
     };
 
     Socket(int socket_fd, bool is_non_blocking = false);
+    Socket(int socket_fd, const SocketAddress& address, bool is_non_blocking = false);
+    Socket(int socket_fd, struct sockaddr* addr, socklen_t socklen);
 
-    std::string GetNameInfo(void) const;
+    std::string UpdateNameInfo(void) const;
     void GetSockName(SocketAddress& address) const;
 
-    std::string socket_info_;
+    std::string info_;
+    SocketAddress address_;
     bool is_non_blocking_;
 };
 

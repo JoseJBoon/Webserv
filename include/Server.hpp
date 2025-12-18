@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:41:29 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/14 11:28:24 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 14:33:57 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,7 +49,7 @@ class Server
         std::unique_ptr<HTTPMessage*> response;
         std::size_t bytes_remaining;  // Without this member the Connection size is equal to 64 bytes
 
-        Connection(Socket s) : socket(s) {}
+        Connection(const Socket& s) : socket(s) {}
 
         void Clear(void);
     };  // Current size 72 bytes
