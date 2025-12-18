@@ -9,7 +9,7 @@
 #include "exception/FileDescriptorException.hpp"
 #include "fcntl.h"
 
-void RequireAllFdsClosed(std::vector<int>& open_fds)
+static void RequireAllFdsClosed(std::vector<int>& open_fds)
 {
   for (std::size_t fd = 0; fd < open_fds.size(); ++fd)
   {
