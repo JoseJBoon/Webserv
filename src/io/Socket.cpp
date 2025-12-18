@@ -26,7 +26,6 @@
 #include <string>
 #include <string_view>
 
-#include "Logger.hpp"
 #include "exception/FileDescriptorException.hpp"
 #include "io/SharedFD.hpp"
 
