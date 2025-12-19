@@ -16,7 +16,7 @@
 #include <string>
 #include <string_view>
 
-#include "HTTPMessage.hpp"
+#include "http/HTTPMessage.hpp"
 
 class HTTPResponse : public HTTPMessage
 {

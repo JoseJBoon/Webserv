@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 13:31:19 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/18 14:38:33 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/19 10:44:30 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,14 +30,14 @@
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 
-namespace http::text
+namespace HTTP::text
 {
   std::string_view Trim(std::string_view str)
   {
-    size_t start = str.find_first_not_of(HTTP_WHITESPACE);
+    size_t start = str.find_first_not_of(HTTP::WHITESPACE);
     if (start == std::string::npos)
       return {};
-    size_t end = str.find_last_not_of(HTTP_WHITESPACE);
+    size_t end = str.find_last_not_of(HTTP::WHITESPACE);
     return str.substr(start, end - start + 1);
   }
 
@@ -71,9 +71,9 @@ namespace http::text
     result += hex[c >> 4];
     result += hex[c & 0x0F];
   }
-}  // namespace http::text
+}  // namespace HTTP::text
 
-namespace http::wire
+namespace HTTP::wire
 {
   //  A-Z, a-z, 0-9 and - _ . ~ do not need encoding
   // space, ?, &, =, %, /, # must be encoded
@@ -89,7 +89,7 @@ namespace http::wire
       if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~')
         result.push_back(static_cast<char>(c));
       else
-        http::text::AppendHex(result, c);
+        HTTP::text::AppendHex(result, c);
     }
     return result;
   }
@@ -185,9 +185,9 @@ namespace http::wire
     } while (size > 0);
 
     result.append(p, hex + sizeof(hex) - p);  // Add hex digits
-    result += HTTP_CRLF;                      // Add CRLF
+    result += HTTP::CRLF;                      // Add CRLF
     result += data;                           // Add data
-    result += HTTP_CRLF;                      // Add final CRLF
+    result += HTTP::CRLF;                      // Add final CRLF
 
     return result;
   }
@@ -212,7 +212,7 @@ namespace http::wire
     out += std::to_string(res.GetStatusCode());
     out += ' ';
     out += res.GetReason();
-    out += HTTP_CRLF;
+    out += HTTP::CRLF;
 
     // header
     const auto& headers = res.GetHeaders();
@@ -221,20 +221,20 @@ namespace http::wire
       out += key;
       out += ' ';
       out += value;
-      out += HTTP_CRLF;
+      out += HTTP::CRLF;
     }
 
     // end of headers
-    out += HTTP_CRLF;
+    out += HTTP::CRLF;
 
     // body
     out += res.GetBody();
 
     return out;
   }
-}  // namespace http::wire
+}  // namespace HTTP::wire
 
-namespace http::validate
+namespace HTTP::validate
 {
   bool IsValidHeaderName(std::string_view name)
   {
@@ -260,4 +260,4 @@ namespace http::validate
     }
     return true;
   }
-}  // namespace http::validate
+}  // namespace HTTP::validate

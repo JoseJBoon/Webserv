@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/02 15:28:21 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/18 17:52:15 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/19 10:37:15 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,7 +17,7 @@
 #include <string>
 #include <string_view>
 
-#include "HTTPRequest.hpp"
+#include "http/HTTPRequest.hpp"
 
 class HTTPParser
 {

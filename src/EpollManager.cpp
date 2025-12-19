@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:18 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/17 18:21:43 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/19 09:37:45 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,7 +21,7 @@
 
 EpollManager::EpollManager(void)
 {
-  ep_fd_ = epoll_create1(O_CLOEXEC);  // will test it out later to see use O_CLOEXEC or 0
+  ep_fd_ = epoll_create1(O_CLOEXEC);
   if (ep_fd_ < 0)
     throw EPollManagerException("epoll_create1", errno);
 }

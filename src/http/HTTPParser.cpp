@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/18 18:02:23 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/19 10:43:22 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -118,7 +118,7 @@ HTTPRequest HTTPParser::TakeRequest(void)
 /************************************************** Parser ***********************************************************/
 bool HTTPParser::ConsumeLine(const std::string& buf, size_t& pos, size_t& lineEnd)
 {
-  lineEnd = buf.find(HTTP_CRLF, pos);
+  lineEnd = buf.find(HTTP::CRLF, pos);
   if (lineEnd == std::string::npos)
     return false;
   pos = lineEnd + 2;
@@ -137,7 +137,7 @@ bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
   std::string_view method(buffer_.data() + mBegin, mEnd - mBegin);
   std::string_view target(buffer_.data() + tBegin, tEnd - tBegin);
   std::string_view version(buffer_.data() + i, lineEnd - i);
-  if (version != HTTP_VERSION)
+  if (version != HTTP::VERSION)
     return Fail();
   // TODO(VALIDATE): method support checks (501 vs 400)
   // if (!HTTPValidation::IsValidMethod(method)) return Fail();
@@ -277,7 +277,7 @@ bool HTTPParser::ParseChunkSize(void)
   auto semi = line.find(';');
   if (semi != std::string_view::npos)
     line.remove_suffix(line.size() - semi);
-  line = http::text::Trim(line);
+  line = HTTP::text::Trim(line);
   if (line.empty())
     return Fail();
   // parse hex

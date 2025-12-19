@@ -20,7 +20,7 @@
 
 class HTTPResponse;
 
-namespace http
+namespace HTTP
 {
   namespace text
   {

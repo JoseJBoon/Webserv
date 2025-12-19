@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 16:19:04 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/19 10:28:19 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -193,7 +193,7 @@ bool Server::Send(int fd, const std::string& msg, std::size_t& leftover, std::si
 void Server::QueueResponse(EpollManager& manager, int client_fd, Connection& connection, HTTPResponse res)
 {
   connection.response.emplace(std::move(res));
-  connection.send_buffer = http::wire::SerializeResponse(*connection.response);
+  connection.send_buffer = HTTP::wire::SerializeResponse(*connection.response);
   connection.bytes_remaining = connection.send_buffer.size();
 
   manager.ModifyFd(client_fd, EPOLLOUT,

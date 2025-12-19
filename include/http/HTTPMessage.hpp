@@ -18,7 +18,7 @@
 #include <string>
 #include <string_view>
 
-#include "HTTPTypes.hpp"
+#include "http/HTTPTypes.hpp"
 
 class HTTPMessage
 {
@@ -30,10 +30,10 @@ class HTTPMessage
     HTTPMessage& operator=(HTTPMessage&&) noexcept = default;
     virtual ~HTTPMessage() = default;
 
-    HTTPMessage(std::string ver, HTTPHeaders headers, std::string body);
+    HTTPMessage(std::string ver, HTTP::Headers headers, std::string body);
 
     std::string_view GetVersion(void) const;
-    const HTTPHeaders& GetHeaders(void) const;
+    const HTTP::Headers& GetHeaders(void) const;
     std::string_view GetHeader(std::string_view name) const;
     const std::string& GetBody(void) const;
 
@@ -50,8 +50,8 @@ class HTTPMessage
     bool IsChunked(void) const;
 
   private:
-    std::string version_ = std::string(HTTP_VERSION);
-    HTTPHeaders headers_;
+    std::string version_ = std::string(HTTP::VERSION);
+    HTTP::Headers headers_;
     std::string body_;
 };
 
