@@ -38,8 +38,8 @@ struct Node
     Identifier name;
     Identifier context = Identifier::Main;
     std::string lexeme;
-    size_t line = 0;
-    size_t col = 0;
+    std::size_t line = 0;
+    std::size_t col = 0;
     std::vector<Node> params;
     std::vector<Node> directives;
     std::vector<Node> nestedBlocks;
@@ -79,10 +79,6 @@ class Parser
     void Error(std::string_view error_type, std::string_view message, bool skip, Node& node);
     void ContextError(Node& node);
 
-    // validation
-    void ValidateContext(Node& blockDirective);
-    void ValidateNumberOfEventsAndHttp(Node& blockDirective);
-
     // parsing logic
     Node ParseDirective(Identifier context);
     void ParseLBrace(Node& blockDirective);
@@ -101,8 +97,6 @@ class Parser
     Node ast_;
     Lexer& lexer_;
     Token currentToken_;
-    int num_events_;
-    int num_http_;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
 };

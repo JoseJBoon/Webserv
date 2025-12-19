@@ -19,7 +19,7 @@
 
 #include "config/Lexer.hpp"
 
-Parser::Parser(Lexer& lexer) : lexer_(lexer), num_events_(0), num_http_(0)
+Parser::Parser(Lexer& lexer) : lexer_(lexer)
 {
   currentToken_ = lexer_.Current();
 }
@@ -36,8 +36,6 @@ Node* Parser::Parse()
     }
     else if (IsBlockDirective())
     {
-      //ValidateNumberOfEventsAndHttp(ast_);
-      //ValidateContext(ast_);
       ast_.nestedBlocks.emplace_back(ParseBlockDirective(Identifier::Main));
     }
 
@@ -200,75 +198,6 @@ void Parser::ContextError(Node& blockDirective)
   //blockDirective.error = true;
 }
 
-//////////////////// validation ////////////////////
-void Parser::ValidateContext(Node& blockDirective)
-{
-  switch (blockDirective.name)
-  {
-    case Identifier::Main:
-    {
-      if (!IsEvents() && !IsHttp())
-      {
-        ContextError(blockDirective);
-      }
-      break;
-    }
-    case Identifier::Events:
-    {
-      ContextError(blockDirective);
-      break;
-    }
-    case Identifier::Http:
-    {
-      if (!IsServer())
-      {
-        ContextError(blockDirective);
-      }
-      break;
-    }
-    case Identifier::Server:
-    {
-      if (!IsLocation())
-      {
-        ContextError(blockDirective);
-      }
-      break;
-    }
-    case Identifier::Location:
-    {
-      ContextError(blockDirective);
-      break;
-    }
-    default:
-      assert(false && "Invalid Identifier passed to is_valid_context");
-      __builtin_unreachable();
-  }
-}
-
-void Parser::ValidateNumberOfEventsAndHttp(Node& blockDirective)
-{
-  if (IsEvents())
-  {
-    ++num_events_;
-    if (num_events_ > 1)
-    {
-      Error("duplicate `events`", "", false, blockDirective);
-      //blockDirective.error = true;
-      return;
-    }
-  }
-  if (IsHttp())
-  {
-    ++num_http_;
-    if (num_http_ > 1)
-    {
-      Error("duplicate `http`", "", false, blockDirective);
-      //blockDirective.error = true;
-      return;
-    }
-  }
-}
-
 //////////////////// parsing logic ////////////////////
 Node Parser::ParseDirective(Identifier context)
 {
@@ -352,8 +281,6 @@ void Parser::ParseBlock(Node& blockDirective)
     }
     else if (IsBlockDirective())
     {
-      //ValidateContext(blockDirective);
-      //ValidateNumberOfEventsAndHttp(blockDirective);
       blockDirective.nestedBlocks.emplace_back(ParseBlockDirective(blockDirective.name));
     }
     else

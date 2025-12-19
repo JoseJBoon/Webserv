@@ -14,10 +14,14 @@
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
 #include "config/Validator.hpp"
+
 #include <cassert>
 #include <iostream>
+#include <vector>
+#include <unordered_map>
+#include <unordered_set>
 
-Validator::Validator(Lexer& lexer) : lexer_(lexer)
+Validator::Validator()
 {
 
 }
@@ -113,11 +117,19 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
   }
 }
 
+void Validator::ValidateContext(Node& node)
+{
+  (void)node;
+}
+
 void Validator::ValidateMain(Node& main)
 {
   ValidateNumHttpAndEvents(main);
-  // validate main directives
-  
+  // for (auto dir : main.directives)
+  // {
+  //   // add legal directives if we want
+  // }
+
 }
 
 void Validator::ValidateEvents(Node& node)
