@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 13:31:19 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/19 10:44:30 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/19 16:10:32 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -202,36 +202,36 @@ namespace HTTP::wire
     return "0\r\n\r\n";
   }
 
-  std::string SerializeResponse(const HTTPResponse& res)
-  {
-    std::string out;
+//   std::string SerializeResponse(const HTTPResponse& res)
+//   {
+//     std::string out;
 
-    // status line
-    out += res.GetVersion();
-    out += ' ';
-    out += std::to_string(res.GetStatusCode());
-    out += ' ';
-    out += res.GetReason();
-    out += HTTP::CRLF;
+//     // status line
+//     out += res.GetVersion();
+//     out += ' ';
+//     out += std::to_string(res.GetStatusCode());
+//     out += ' ';
+//     out += res.GetReason();
+//     out += HTTP::CRLF;
 
-    // header
-    const auto& headers = res.GetHeaders();
-    for (const auto& [key, value] : headers)
-    {
-      out += key;
-      out += ' ';
-      out += value;
-      out += HTTP::CRLF;
-    }
+//     // header
+//     const auto& headers = res.GetHeaders();
+//     for (const auto& [key, value] : headers)
+//     {
+//       out += key;
+//       out += ' ';
+//       out += value;
+//       out += HTTP::CRLF;
+//     }
 
-    // end of headers
-    out += HTTP::CRLF;
+//     // end of headers
+//     out += HTTP::CRLF;
 
-    // body
-    out += res.GetBody();
+//     // body
+//     out += res.GetBody();
 
-    return out;
-  }
+//     return out;
+//   }
 }  // namespace HTTP::wire
 
 namespace HTTP::validate

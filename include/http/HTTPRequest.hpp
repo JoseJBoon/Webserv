@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/12 12:12:54 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/19 11:20:55 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/19 15:39:24 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,13 +42,13 @@ class HTTPRequest : public HTTPMessage
     bool IsComplete(void) const;
     void SetComplete(bool complete);
 
-	std::string NormalizePath(const std::string& path);
+	bool NormalizePath(std::string_view in, std::string& out);
 
   private:
     HTTP::Method method_ = HTTP::Method::UNSUPPORTED;
     std::string target_; // "/path/file?x=1&y=2"
-    std::string_view uri_; // "/path/file"
-    std::string_view query_; // "x=1&y=2"
+    std::string uri_; // "/path/file"
+    std::string query_; // "x=1&y=2"
     bool isComplete_ = false;
 };
 

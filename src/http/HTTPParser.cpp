@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/19 10:43:22 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/19 15:35:20 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -48,23 +48,6 @@ bool HTTPParser::Fail(void)
 
 namespace
 {
-  struct TargetParts
-  {
-      std::string_view uri;
-      std::string_view query;
-  };
-
-  TargetParts SplitTarget(std::string_view target)
-  {
-    TargetParts out{target, {}};
-    size_t q = target.find('?');
-    if (q != std::string_view::npos)
-    {
-      out.uri = target.substr(0, q);
-      out.query = target.substr(q + 1);
-    }
-    return out;
-  }
 
   bool ReadTokenSP(const std::string& s, size_t& i, size_t end, size_t& tokBegin, size_t& tokEnd)
   {
@@ -141,11 +124,8 @@ bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
     return Fail();
   // TODO(VALIDATE): method support checks (501 vs 400)
   // if (!HTTPValidation::IsValidMethod(method)) return Fail();
-  TargetParts targetParts = SplitTarget(target);
   req_.SetMethod(method);
   req_.SetTarget(target);
-  req_.SetUri(targetParts.uri);
-  req_.SetQuery(targetParts.query);
   req_.SetVersion(std::string(version));
   return true;
 }

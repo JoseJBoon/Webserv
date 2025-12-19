@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/12 12:14:12 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/19 12:25:26 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/19 16:00:14 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,7 +24,7 @@
 // | /a/b/..    | /a         |
 // | /a/../../x | reject     | if .. go above root -> false
 
-std::string HTTPRequest::NormalizePath(std::string_view in, std::string& out)
+bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
 {
 	out.clear();
 
@@ -40,10 +40,45 @@ std::string HTTPRequest::NormalizePath(std::string_view in, std::string& out)
 	std::vector<std::string_view> segments;
 	segments.reserve(8);
 
-	std::size_t i = 0;
+	std::size_t segStart = 0;
 	// TODO: will we enfore leading slash -> absolute paths
 	// if yes, if (in[0] != '/) return false;
-	
+	while (segStart < in.size() && segStart < in.size())
+	{
+		while (segStart < in.size() && in[segStart] == '/')
+            ++segStart;
+
+        if (segStart >= in.size())
+            break;
+
+        std::size_t segEnd = segStart;
+        while (segEnd < in.size() && in[segEnd] != '/')
+            ++segEnd;
+		// const std::size_t len = segEnd - segStart;
+		std::string_view segment = in.substr(segStart, segEnd - segStart);
+		
+		if (segment == ".")
+			;//ignore /a/./b/ -> /a/b/
+		else if (segment == "..")
+		{
+			if (segments.empty())
+				return false; //for server reject it (403/400)
+			segments.pop_back(); // /a/b/../c -> /a/b/c
+		}
+		else
+			segments.push_back(segment);
+		segStart = segEnd;
+	}
+	out.push_back('/');
+	for (std::size_t k = 0; k < segments.size(); ++k)
+	{
+		out.append(segments[k].data(), segments[k].size());
+		if (k + 1 < segments.size())
+			out.push_back('/');
+	}
+	if (keepTrailing && out.size() > 1)
+		out.push_back('/');
+	return (true);
 }
 
 /************************************************** Getter ***********************************************************/
@@ -87,7 +122,7 @@ void HTTPRequest::SetTarget(std::string_view target)
 	else
 	{
 		uri_.assign(target_, 0, q);
-		query_.assign(target, q + 1)
+		query_.assign(target, q + 1);
 	}
 }
 
