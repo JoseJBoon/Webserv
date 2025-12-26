@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:41:29 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 15:48:16 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/26 15:30:35 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,6 @@
 #include <netdb.h>
 
 #include <memory>
-#include <string>
 #include <unordered_map>
 
 #include "EpollManager.hpp"
@@ -28,7 +27,7 @@ struct HTTPMessage;
 class Server
 {
   public:
-    Server(std::string_view service);
+    Server(const char* service);
     ~Server(void);
     Server(void) = delete;
     Server(const Server& other) = delete;

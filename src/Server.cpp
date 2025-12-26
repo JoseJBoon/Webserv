@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 16:04:58 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/26 15:32:06 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,15 +14,13 @@
 
 #include <sys/epoll.h>
 
-#include <cassert>
-#include <cerrno>
 #include <cstring>
 #include <string>
 
 #include "Logger.hpp"
 #include "io/Socket.hpp"
 
-Server::Server(std::string_view service) : socket_(Socket::CreateSocket(service))
+Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
 {
   socket_.SetNonBlocking(true);
   const int yes{1};

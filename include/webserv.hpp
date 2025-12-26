@@ -6,14 +6,12 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 17:18:13 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/11 10:28:14 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/22 16:25:02 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef WEBSERV_H_
 #define WEBSERV_H_
-
-#include <sys/socket.h>
 
 #include <atomic>
 #include <cstddef>

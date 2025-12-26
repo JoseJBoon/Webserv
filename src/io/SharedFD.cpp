@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 17:20:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 16:15:56 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/21 17:24:45 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -140,7 +140,6 @@ SharedFD& SharedFD::operator=(SharedFD&& rhs) noexcept
 
 SharedFD::~SharedFD(void)
 {
-  Logger::Log(LogLevel::LDEBUG, "SharedFD: closing {} with {} remaining", fd_, (SharedCount() - 1));
   Close();
 }
 
