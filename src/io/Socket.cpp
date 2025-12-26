@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 16:18:01 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/26 15:17:32 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,9 +17,10 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 
-#include <algorithm>
 #include <cassert>
+#include <cctype>
 #include <cerrno>
+#include <charconv>
 #include <cstdarg>
 #include <cstring>
 #include <ostream>
@@ -28,28 +29,51 @@
 
 #include "exception/FileDescriptorException.hpp"
 #include "io/SharedFD.hpp"
+#include "string.hpp"
+
+namespace
+{
+  /// @brief Checks if the port number is within the range of 0 and 65535
+  /// @note Code found from https://stackoverflow.com/a/56634586
+  bool IsValidPortNumber(std::string_view port)
+  {
+    int result{};
+    const char* end = port.data() + port.length();
+    auto [ptr, ec] = std::from_chars(port.data(), port.data() + port.length(), result);
+    if (ec != std::errc() || ptr != end)
+      return (false);
+    return (result >= 0 && result <= 65535);
+  }
+
+  /// @brief Check if port is a valid argument for getaddrinfo
+  bool IsValidService(const char* port)
+  {
+    if (String::IsEmptyOrNull(port) || !String::IsDigitOnly(port))
+      return (true);
+    return (IsValidPortNumber(port));
+  }
+}  // namespace
 
 Socket Socket::CreateSocket(int domain, int type, int protocol)
 {
   int socket_fd = socket(domain, type, protocol);
   if (socket_fd == -1)
     throw FileDescriptorException("CreateSocket", errno);
-
   return (Socket(socket_fd));
 }
 
 /**
  * @brief Create an IPv6 TCP socket for the specificed service (port)
  */
-Socket Socket::CreateSocket(std::string_view service)
+Socket Socket::CreateSocket(const char* host, const char* service, int flags)
 {
   addrinfo_t hints{};
 
   hints.ai_family = AF_INET6;
   hints.ai_socktype = SOCK_STREAM;
-  hints.ai_flags = AI_PASSIVE;
+  hints.ai_flags = flags;
 
-  addrinfo_t* addr_info = GetAddrInfo(hints, nullptr, service.data());
+  addrinfo_t* addr_info = GetAddrInfo(hints, host, service);
   for (const addrinfo_t* curr = addr_info; curr != nullptr; curr = curr->ai_next)
   {
     int socket_fd = socket(curr->ai_family, curr->ai_socktype, curr->ai_protocol);
@@ -73,8 +97,10 @@ std::pair<Socket, Socket> Socket::SocketPair(int domain, int type, int protocol)
 
 Socket::addrinfo_t* Socket::GetAddrInfo(addrinfo_t& hints, const char* host, const char* service)
 {
-  addrinfo_t* result;
+  if (!IsValidService(service))
+    throw FileDescriptorException("GetAddrInfo", "The `service` argument is not valid");
 
+  addrinfo_t* result;
   int status = getaddrinfo(host, service, &hints, &result);
   if (status != 0)
     throw FileDescriptorException("GetAddrInfo", gai_strerror(status));
@@ -93,6 +119,12 @@ void Socket::Listen(int backlog)
     throw FileDescriptorException("Listen", errno);
 }
 
+void Socket::Connect(void)
+{
+  if (connect(fd_, address_.GetAddrPointer(), address_.addrlen) == -1)
+    throw FileDescriptorException("Connect", errno);
+}
+
 Socket Socket::Accept4(int flags)
 {
   SocketAddress address{};
@@ -107,18 +139,6 @@ Socket Socket::Accept4(int flags)
     throw FileDescriptorException("Accept4", errno);
   }
   return (Socket(client_fd, address, ((flags & SOCK_NONBLOCK) == SOCK_NONBLOCK)));
-}
-
-void Socket::Connect(std::string_view host, std::string_view port)
-{
-  addrinfo_t hints{}, *result;
-
-  hints.ai_family = AF_UNSPEC;
-  hints.ai_socktype = SOCK_STREAM;
-  result = GetAddrInfo(hints, host.data(), port.data());
-
-  if (connect(fd_, result->ai_addr, result->ai_addrlen) == -1)
-    throw FileDescriptorException("Connect", errno);
 }
 
 void Socket::SetSockOpt(int level, int optname, const void* optval, socklen_t optlen)
@@ -157,13 +177,14 @@ void Socket::SetNonBlocking(bool is_non_blocking)
 ssize_t Socket::Recv(std::string& msg, int flags, std::size_t max_chunk_size)
 {
   constexpr std::size_t buf_size = 1024;
-  assert(max_chunk_size >= buf_size && "buf_size is greater than maximum chunk size");
 
   char buf[buf_size];
   std::size_t total{};
+  std::size_t recv_size{std::min(buf_size, max_chunk_size)};
+
   while (total < max_chunk_size)
   {
-    ssize_t bytes = recv(fd_, buf, buf_size, flags);
+    ssize_t bytes = recv(fd_, buf, recv_size, flags);
     if (bytes < 1)
       return (bytes);
     msg.append(buf, static_cast<std::size_t>(bytes));

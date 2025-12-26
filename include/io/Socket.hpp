@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 14:37:22 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 16:02:15 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/26 13:39:08 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,14 +35,14 @@ class Socket : public SharedFD
     ~Socket(void) = default;
 
     static Socket CreateSocket(int domain, int type, int protocol);
-    static Socket CreateSocket(std::string_view service);
+    static Socket CreateSocket(const char* host, const char* service, int flags = 0);
     static std::pair<Socket, Socket> SocketPair(int domain, int type, int protocol);
     static addrinfo_t* GetAddrInfo(addrinfo_t& hints, const char* host, const char* service);
 
     void Bind(void);
     void Listen(int backlog = SOMAXCONN);
+    void Connect(void);
     Socket Accept4(int flags);
-    void Connect(std::string_view host, std::string_view port);
     void SetSockOpt(int level, int optname, const void* optval, socklen_t optlen);
     void SetNonBlocking(bool is_non_blocking);
     ssize_t Recv(std::string& msg, int flags = 0, std::size_t max_chunk_size = 1024);
@@ -59,12 +59,12 @@ class Socket : public SharedFD
 
         struct sockaddr* GetAddrPointer(void)
         {
-          return (struct sockaddr*)&addr_storage;
+          return reinterpret_cast<struct sockaddr*>(&addr_storage);
         }
 
         const sockaddr* GetAddrPointer(void) const
         {
-          return (const struct sockaddr*)&addr_storage;
+          return reinterpret_cast<const struct sockaddr*>(&addr_storage);
         }
 
         socklen_t* GetAddrlenPointer(void)
