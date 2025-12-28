@@ -84,7 +84,10 @@ TEST_CASE("Basic Operations", "[EpollManager]")
 
   SECTION("ADD DUPLICATE FD")
   {
-    auto cb = [&](EpollManager&, const struct epoll_event&) { n = 1; };
+    auto cb = [&](EpollManager&, const struct epoll_event&)
+    {
+      n = 1;
+    };
     REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb));
     REQUIRE(callbacks.size() == 1);
 
@@ -94,8 +97,14 @@ TEST_CASE("Basic Operations", "[EpollManager]")
 
   SECTION("MOD FD EVENT")
   {
-    auto cb_in = [&](EpollManager&, const struct epoll_event&) { n = 2; };
-    auto cb_mod = [&](EpollManager&, const struct epoll_event&) { n = 4; };
+    auto cb_in = [&](EpollManager&, const struct epoll_event&)
+    {
+      n = 2;
+    };
+    auto cb_mod = [&](EpollManager&, const struct epoll_event&)
+    {
+      n = 4;
+    };
 
     REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
@@ -114,7 +123,10 @@ TEST_CASE("Basic Operations", "[EpollManager]")
 
   SECTION("MOD UNKNOWN FD")
   {
-    auto cb_mod = [&](EpollManager&, const struct epoll_event&) { n = 4; };
+    auto cb_mod = [&](EpollManager&, const struct epoll_event&)
+    {
+      n = 4;
+    };
     REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb_mod));
     REQUIRE(callbacks.size() == 1);
 
@@ -124,7 +136,10 @@ TEST_CASE("Basic Operations", "[EpollManager]")
 
   SECTION("MOD WITH NULLPTR CALLBACK")
   {
-    auto cb_in = [&](EpollManager&, const struct epoll_event&) { n = 1; };
+    auto cb_in = [&](EpollManager&, const struct epoll_event&)
+    {
+      n = 1;
+    };
     REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
 
@@ -135,7 +150,10 @@ TEST_CASE("Basic Operations", "[EpollManager]")
 
   SECTION("REMOVE FD")
   {
-    auto cb_in = [&](EpollManager&, const struct epoll_event&) { n = 1; };
+    auto cb_in = [&](EpollManager&, const struct epoll_event&)
+    {
+      n = 1;
+    };
     REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
 
@@ -145,7 +163,10 @@ TEST_CASE("Basic Operations", "[EpollManager]")
 
   SECTION("REMOVE NON EXISTING FD")
   {
-    auto cb_in = [&](EpollManager&, const struct epoll_event&) { n = 1; };
+    auto cb_in = [&](EpollManager&, const struct epoll_event&)
+    {
+      n = 1;
+    };
     REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
 
@@ -196,7 +217,11 @@ TEST_CASE("Epoll EventLoop full run", "[EpollManager]")
   SECTION("READ/WRITE USING PIPE")
   {
     g_shutdown = false;
-    std::thread loop_thread([&]() { manager.EventLoop(); });
+    std::thread loop_thread(
+        [&]()
+        {
+          manager.EventLoop();
+        });
 
     INFO("Waiting for write-ready (EPOLLOUT)...");
     REQUIRE(waitFor(write_ready));
@@ -233,13 +258,16 @@ TEST_CASE("EpollManager destructor behavior", "[EpollManager]")
       {
         EpollManager manager;
 
-        auto callback = [&](EpollManager&, const struct epoll_event&) { callback_count++; };
+        auto callback = [&](EpollManager&, const struct epoll_event&)
+        {
+          callback_count++;
+        };
         REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, callback));
         REQUIRE_NOTHROW(manager.AddFd(write_fd, EPOLLOUT, callback));
       }
       // Closing FDs would normally produce epoll events
-      REQUIRE(close(read_fd) == -1);
-      REQUIRE(close(write_fd) == -1);
+      REQUIRE(close(read_fd) == 0);
+      REQUIRE(close(write_fd) == 0);
 
       fds[0] = fds[1] = -1;
     }  // <-- manager destructor runs here

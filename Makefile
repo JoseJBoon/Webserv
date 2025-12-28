@@ -19,7 +19,7 @@ DEPS		:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 # UNIT TEST VARIABLES
 TEST_DIR	:= tests/
 TEST_NAME	:= $(BIN)$(TEST_DIR)run_tests
-TEST_SRCS	:= catch_amalgamated.cpp test_sharedfd.cpp Client.cpp test_server.cpp test_epollmanager.cpp test_logger.cpp test_lexer.cpp test_parser.cpp
+TEST_SRCS	:= catch_amalgamated.cpp test_sharedfd.cpp test_socket.cpp Client.cpp test_server.cpp test_epollmanager.cpp test_logger.cpp test_lexer.cpp test_parser.cpp
 TEST_OBJS	:= $(TEST_SRCS:%.cpp=$(BIN)$(TEST_DIR)%.o)
 TEST_DIRS	:= $(BIN)$(TEST_DIR)
 
@@ -31,8 +31,11 @@ debug: $(NAME)
 sanitize: CXXEXTRA += -fsanitize=address,undefined,leak
 sanitize: debug
 
+SRC_PING	:= tests/ping.cpp tests/Client.cpp src/Logger.cpp src/string.cpp src/helper.cpp\
+				src/exception/FileDescriptorException.cpp\
+				$(addprefix src/, $(SRCS_IO))
 ping:
-	$(CC) $(CXXFLAGS) $(CXXINC) tests/ping.cpp tests/Client.cpp src/Logger.cpp src/socket_info.cpp -o ping
+	$(CC) $(CXXFLAGS) $(CXXINC) $(SRC_PING) -o ping
 
 $(NAME): $(MAIN) $(OBJS)
 	$(CC) $(CXXEXTRA) $^ -o $@
@@ -60,7 +63,7 @@ clean:
 	$(RM) $(MAIN) $(OBJS) $(DEPS) $(TEST_OBJS)
 
 fclean: clean
-	$(RM) $(NAME) $(TEST_NAME)
+	$(RM) $(NAME) $(TEST_NAME) ping
 	$(RM) -r $(BIN)
 
 re: fclean all

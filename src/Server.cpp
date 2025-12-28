@@ -138,7 +138,7 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
 
   // construct the http reponse
 
-  if (connection.socket.Send(msg, tmp) == 0)
+  if (connection.socket.Send(msg, tmp) == -1)
     return (CloseConnection(manager, it));
 
   // TODO: Log received response message to client (without the body)
