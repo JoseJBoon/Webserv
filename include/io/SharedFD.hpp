@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 13:59:33 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 16:16:08 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/28 11:16:01 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,6 @@
 #include <utility>
 #include <vector>
 
-// TODO: Add functionality for hash function (unordered map)
 class SharedFD
 {
   public:

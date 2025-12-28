@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 14:37:22 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/26 13:39:08 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/28 12:21:13 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,7 +42,7 @@ class Socket : public SharedFD
     void Bind(void);
     void Listen(int backlog = SOMAXCONN);
     void Connect(void);
-    Socket Accept4(int flags);
+    Socket Accept4(int flags = 0);
     void SetSockOpt(int level, int optname, const void* optval, socklen_t optlen);
     void SetNonBlocking(bool is_non_blocking);
     ssize_t Recv(std::string& msg, int flags = 0, std::size_t max_chunk_size = 1024);
