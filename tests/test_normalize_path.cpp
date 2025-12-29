@@ -12,7 +12,7 @@ bool NormalizePath(std::string_view in, std::string& out)
 		out = "/";
 		return true;
 	}
-	
+
 	// preserve the trailing slash if the raw path end with '/'
 	const bool keepTrailing = (in.size() > 1 && in.back() == '/');
 
@@ -35,7 +35,7 @@ bool NormalizePath(std::string_view in, std::string& out)
             ++segEnd;
 		// const std::size_t len = segEnd - segStart;
 		std::string_view segment = in.substr(segStart, segEnd - segStart);
-		
+
 		if (segment == ".")
 			;//ignore /a/./b/ -> /a/b/
 		else if (segment == "..")

@@ -23,12 +23,12 @@
 class HTTPMessage
 {
   public:
-    HTTPMessage() = default;
+    HTTPMessage(void) = default;
     HTTPMessage(const HTTPMessage&) = default;
     HTTPMessage& operator=(const HTTPMessage&) = default;
     HTTPMessage(HTTPMessage&&) noexcept = default;
     HTTPMessage& operator=(HTTPMessage&&) noexcept = default;
-    virtual ~HTTPMessage() = default;
+    virtual ~HTTPMessage(void) = default;
 
     HTTPMessage(std::string ver, HTTP::Headers headers, std::string body);
 

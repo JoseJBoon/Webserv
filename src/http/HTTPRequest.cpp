@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPRequest.cpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/12 12:14:12 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/19 16:00:14 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPRequest.cpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/12 12:14:12 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/29 13:13:12 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,7 @@
 #include "http/HTTPTypes.hpp"
 
 #include <vector>
+#include "Logger.hpp"
 
 // | Input      | Normalized |
 // | ---------- | ---------- |
@@ -28,12 +29,18 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
 {
 	out.clear();
 
-	if (in.empty())
+    // TODO: will we enfore leading slash -> absolute paths
+	if (in.empty() || in[0] != '/')
 	{
-		out = "/";
-		return true;
-	}
-	
+        if (in.empty()) {
+            out = "/";
+            Logger::Log(LogLevel::LDEBUG, "NormalizePath: Empty input path");
+        } else {
+            Logger::Log(LogLevel::LDEBUG, "NormalizePath: Path must be absolute (start with /): \"{}\"", in);
+        }
+        return false;
+    }
+
 	// preserve the trailing slash if the raw path end with '/'
 	const bool keepTrailing = (in.size() > 1 && in.back() == '/');
 
@@ -41,9 +48,7 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
 	segments.reserve(8);
 
 	std::size_t segStart = 0;
-	// TODO: will we enfore leading slash -> absolute paths
-	// if yes, if (in[0] != '/) return false;
-	while (segStart < in.size() && segStart < in.size())
+	while (segStart < in.size())
 	{
 		while (segStart < in.size() && in[segStart] == '/')
             ++segStart;
@@ -56,13 +61,16 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
             ++segEnd;
 		// const std::size_t len = segEnd - segStart;
 		std::string_view segment = in.substr(segStart, segEnd - segStart);
-		
+
 		if (segment == ".")
-			;//ignore /a/./b/ -> /a/b/
+            ; //ignore /a/./b/ -> /a/b/
 		else if (segment == "..")
 		{
 			if (segments.empty())
-				return false; //for server reject it (403/400)
+            {
+                Logger::Log(LogLevel::WARNING, "NormalizePath: Path traversal above root: \"{}\"", in);
+                return false; // Reject paths that go above root
+            } //for server reject it (403/400)
 			segments.pop_back(); // /a/b/../c -> /a/b/c
 		}
 		else
@@ -77,8 +85,10 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
 			out.push_back('/');
 	}
 	if (keepTrailing && out.size() > 1)
-		out.push_back('/');
-	return (true);
+    {
+        out.push_back('/');
+    }
+    return true;
 }
 
 /************************************************** Getter ***********************************************************/
@@ -141,5 +151,3 @@ bool HTTPRequest::IsComplete(void) const
 {
 	return isComplete_;
 }
-
-

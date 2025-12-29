@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.cpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/19 16:09:32 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.cpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
+/*   Updated: 2025/12/29 12:05:26 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -219,23 +219,69 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   }
 
   if (msg.empty())
+  {
+    Logger::Log(LogLevel::LDEBUG, "Server {}: Empty message received from client {}",
+               socket_fd_, client_fd);
     return;
+}
+
+  Logger::Log(LogLevel::LDEBUG, "Server {}: Received {} bytes from client {}", socket_fd_, msg.length(), client_fd);
 
   connection.parser.Parse(msg);
 
   if (connection.parser.HasError())
-    // return QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
   {
-	Logger::Log(LogLevel::ERROR, "400, Bad Request");
-	return ;
+    Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error",
+        socket_fd_, client_fd);
+    // return QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
+    return;
   }
-  // MakeError is temporary
   if (!connection.parser.IsComplete())
+  {
+    Logger::Log(LogLevel::LDEBUG, "Server {}: Incomplete request from client {}, waiting for more data",
+               socket_fd_, client_fd);
     return;  // wait for more data
+}
   connection.request.emplace(connection.parser.TakeRequest());
   // TODO: build real response from request
-//   QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));
-	Logger::Log(LogLevel::INFO, "200, OK");
+    //QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));
+    std::string normalizedPath;
+    if (!connection.request->NormalizePath(connection.request->GetUri(), normalizedPath))
+    {
+        Logger::Log(LogLevel::WARNING, "Server {}: Invalid path in request from client {}: {}",
+                   socket_fd_, client_fd, connection.request->GetUri());
+        // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
+        return;
+    }
+    // Update the request with the normalized path
+    connection.request->SetTarget(normalizedPath);
+    // Log request details
+    if (connection.request)
+    {
+        Logger::Log(LogLevel::INFO, "Server {}: {} {} from {} (Client {})",
+                socket_fd_,
+                connection.request->GetMethodString(),
+                connection.request->GetUri(),
+                connection.client_info,
+                client_fd);
+        // Check for unsupported methods
+        if (connection.request->GetMethod() == HTTP::Method::UNSUPPORTED)
+        {
+            Logger::Log(LogLevel::WARNING, "Server {}: Unsupported method from client {}",
+                    socket_fd_, client_fd);
+            // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(501, "Not Implemented"));
+            return;
+        }
+    }
+    else
+    {
+        Logger::Log(LogLevel::WARNING, "Server {}: Empty request object after parsing from client {}",
+                socket_fd_, client_fd);
+        // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
+        return;
+    }
+    // Only log 200 OK for successful requests
+    Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_fd_, client_fd);
 }
 
 void Server::HandleResponse(EpollManager& manager, const struct epoll_event& event)
