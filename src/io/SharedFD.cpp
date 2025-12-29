@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 17:20:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/21 17:24:45 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/29 11:30:26 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -83,6 +83,11 @@ void SharedFD::Dup2(const SharedFD& oldfd, SharedFD& newfd)
 }
 
 SharedFD::SharedFD(int fd)
+{
+  Initialize(fd);
+}
+
+void SharedFD::Initialize(int fd)
 {
   std::size_t req_size = static_cast<std::size_t>(fd);
   if (shared_count_fds.size() < req_size)

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/26 15:33:09 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/28 15:57:24 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -236,6 +236,7 @@ Socket::Socket(int socket_fd, bool is_non_blocking) : SharedFD(socket_fd), is_no
 Socket::Socket(int socket_fd, const SocketAddress& address, bool is_non_blocking)
     : SharedFD(socket_fd), address_(address), is_non_blocking_(is_non_blocking)
 {
+  info_ = UpdateNameInfo();
 }
 
 Socket::Socket(int socket_fd, struct sockaddr* addr, socklen_t addrlen) : SharedFD(socket_fd)

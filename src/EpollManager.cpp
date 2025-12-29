@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:18 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/18 14:17:54 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/29 11:55:37 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,57 +20,30 @@
 
 #include "Logger.hpp"
 #include "exception/EPollManagerException.hpp"
+#include "webserv.hpp"
 
-EpollManager::EpollManager(void)
+EpollManager::EpollManager(void) : SharedFD()
 {
-  ep_fd_ = epoll_create1(O_CLOEXEC);  // will test it out later to see use O_CLOEXEC or 0
-  if (ep_fd_ < 0)
+  int fd = epoll_create1(O_CLOEXEC);  // will test it out later to see use O_CLOEXEC or 0
+  if (fd == -1)
     throw EPollManagerException("epoll_create1", errno);
+
+  Initialize(fd);
 }
 
-EpollManager::~EpollManager(void)
-{
-  close(ep_fd_);
-}
-
-bool EpollManager::TryAddFd(int fd, uint32_t events, EventCallback cb)
-{
-  try
-  {
-    AddFd(fd, events, cb);
-  }
-  catch (const ExistInEPollException& e)
-  {
-    try
-    {
-      ModifyFd(fd, events, cb);
-    }
-    catch (const std::exception& e)
-    {
-      Logger::Log(LogLevel::ERROR, "EPollManager failed to add/modify {}", fd);
-      return (false);
-    }
-  }
-  catch (const std::exception& e)
-  {
-    Logger::Log(LogLevel::ERROR, "EPollManager failed to add {}", fd);
-    return (false);
-  }
-  return (true);
-}
-
+/// @brief Add the fd (or modify if already present) to the poll
 void EpollManager::AddFd(int fd, uint32_t events, EventCallback cb)
 {
   struct epoll_event ev{};
 
   ev.data.fd = fd;
   ev.events = events;
-  if (epoll_ctl(ep_fd_, EPOLL_CTL_ADD, fd, &ev) < 0)
+  if (epoll_ctl(fd_, EPOLL_CTL_ADD, fd, &ev) < 0)
   {
     if (errno == EEXIST)
-      throw ExistInEPollException("epoll_ctl (ADD)", errno);  // Call modify
+      ModifyFd(fd, events, cb);
     else
-      throw EPollManagerException("epoll_ctl (ADD)", errno);
+      throw EPollManagerException("AddFd", errno);
   }
   callbacks_[fd] = cb;
 }
@@ -81,12 +54,12 @@ void EpollManager::ModifyFd(int fd, uint32_t events)
 
   ev.data.fd = fd;
   ev.events = events;
-  if (epoll_ctl(ep_fd_, EPOLL_CTL_MOD, fd, &ev) < 0)
+  if (epoll_ctl(fd_, EPOLL_CTL_MOD, fd, &ev) < 0)
   {
     if (errno == ENOENT)  // fd not registered
-      throw NotRegisteredInEPollException("epoll_ctl (MOD)", errno);
+      throw NotRegisteredInEPollException("ModifyFd", errno);
     else
-      throw EPollManagerException("epoll_ctl (MOD)", errno);
+      throw EPollManagerException("ModifyFd", errno);
   }
 }
 
@@ -98,8 +71,8 @@ void EpollManager::ModifyFd(int fd, uint32_t events, EventCallback cb)
 
 void EpollManager::RemoveFd(int fd)
 {
-  if (epoll_ctl(ep_fd_, EPOLL_CTL_DEL, fd, nullptr) < 0)
-    throw EPollManagerException("epoll_ctl (DEL)", errno);
+  if (epoll_ctl(fd_, EPOLL_CTL_DEL, fd, nullptr) < 0)
+    throw EPollManagerException("RemoveFd", errno);
   callbacks_.erase(fd);
 }
 
@@ -112,12 +85,12 @@ void EpollManager::EventLoop(void)
     throw std::system_error(errno, std::system_category(), "sigemptyset");
   while (!g_shutdown.load())
   {
-    int n = epoll_pwait(ep_fd_, events, MAX_EVENTS, -1, &waitMask);
+    int n = epoll_pwait(fd_, events, MAX_EVENTS, -1, &waitMask);
     if (n == -1)
     {
       if (errno == EINTR)
         continue;  // EINTR from signal, loop again to check shutdown
-      throw EPollManagerException("epoll_pwait", errno);
+      throw EPollManagerException("EventLoop", errno);
     }
     for (int i = 0; i < n; i++)
     {

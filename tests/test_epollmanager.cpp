@@ -11,6 +11,7 @@
 #include "EpollManager.hpp"
 #include "catch_amalgamated.hpp"
 #include "exception/EPollManagerException.hpp"
+#include "webserv.hpp"
 
 static int makeNonBlocking(int fd)
 {
@@ -82,17 +83,35 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     REQUIRE(it->second == nullptr);
   }
 
-  SECTION("ADD DUPLICATE FD")
+  SECTION("Modify by re-adding fd to poll")
   {
+    struct epoll_event fake_ev{};
     auto cb = [&](EpollManager&, const struct epoll_event&)
     {
       n = 1;
     };
+    auto cb_mod = [&](EpollManager&, const struct epoll_event&)
+    {
+      n = 4;
+    };
+
     REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb));
     REQUIRE(callbacks.size() == 1);
 
-    REQUIRE_THROWS_AS(manager.AddFd(read_fd, EPOLLIN, cb), ExistInEPollException);
-    REQUIRE(errno == EEXIST);
+    auto it = callbacks.find(read_fd);
+    REQUIRE(it != callbacks.end());
+
+    it->second(manager, fake_ev);
+    REQUIRE(n == 1);
+
+    REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLOUT, cb_mod));
+    REQUIRE(callbacks.size() == 1);
+
+    it = callbacks.find(read_fd);
+    REQUIRE(it != callbacks.end());
+
+    it->second(manager, fake_ev);
+    REQUIRE(n == 4);
   }
 
   SECTION("MOD FD EVENT")

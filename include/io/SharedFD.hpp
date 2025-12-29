@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 13:59:33 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/28 11:16:01 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/29 11:30:21 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -46,6 +46,7 @@ class SharedFD
 
   protected:
     explicit SharedFD(int fd);
+    void Initialize(int fd);
 
     int fd_ = -1;
 

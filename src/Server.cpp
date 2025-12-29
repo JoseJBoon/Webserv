@@ -74,16 +74,17 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
       it->second.socket = std::move(client);
     }
 
-    if (manager.TryAddFd(static_cast<int>(client), EPOLLIN, callback))
+    try
     {
+      manager.AddFd(client.GetFD(), EPOLLIN, callback);
       Logger::Log(LogLevel::INFO, "Server <{}> accepted client connection <{}>", socket_, client);
     }
-    else
+    catch (const std::exception& ex)
     {
       Logger::Log(LogLevel::ERROR,
-                  "Server <{}> unable to register the client <{}> into the poll. Dropping the connection!", socket_,
-                  client);
-      // TODO: Send HTTP response directly before closing the connection
+                  "Server <{}> unable to register the client <{}> into the poll: {}. Dropping the connection!", socket_,
+                  client, ex.what());
+      // TODO: Send HTTP 5xx response directly before closing the connection
       CloseConnection(manager, it);
     }
   }
