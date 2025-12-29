@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/28 15:57:24 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/29 20:16:32 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -129,8 +129,6 @@ Socket Socket::Accept4(int flags)
   SocketAddress address{};
 
   int client_fd = accept4(fd_, address.GetAddrPointer(), address.GetAddrlenPointer(), flags);
-  if (client_fd == -1 && (is_non_blocking_ == false && (errno == EAGAIN || errno == EWOULDBLOCK)))
-    throw FileDescriptorException("Accept4", errno);
   if (client_fd == -1)
   {
     if ((errno == EAGAIN || errno == EWOULDBLOCK) && is_non_blocking_)
