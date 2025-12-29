@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/29 20:16:32 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/29 21:10:10 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -91,7 +91,7 @@ std::pair<Socket, Socket> Socket::SocketPair(int domain, int type, int protocol)
   int sv[2];
   if (socketpair(domain, type, protocol, sv) == -1)
     throw FileDescriptorException("socketpair", errno);
-  return (std::make_pair<Socket, Socket>(Socket(sv[0]), Socket(sv[1])));
+  return {Socket(sv[0]), Socket(sv[1])};
 }
 
 Socket::addrinfo_t* Socket::GetAddrInfo(addrinfo_t& hints, const char* host, const char* service)
