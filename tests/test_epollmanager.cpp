@@ -13,10 +13,18 @@
 #include "exception/EPollManagerException.hpp"
 #include "webserv.hpp"
 
-static int makeNonBlocking(int fd)
+static void InitPipe(SharedFD& left, SharedFD& right)
 {
-  int flags = fcntl(fd, F_GETFL, 0);
-  return (fcntl(fd, F_SETFL, flags | O_NONBLOCK));
+  try
+  {
+    auto p = SharedFD::Pipe2(O_NONBLOCK);
+    left = std::move(p.first);
+    right = std::move(p.second);
+  }
+  catch (...)
+  {
+    FAIL("InitPipe failed");
+  }
 }
 
 static bool waitFor(std::atomic<bool>& flag, int ms = 200)
@@ -36,10 +44,8 @@ TEST_CASE("Basic Operations", "[EpollManager]")
   std::atomic<int> n{0};
 
   EpollManager manager;
-  int fds[2];
-  REQUIRE(pipe(fds) == 0);
-
-  int read_fd = fds[0];
+  SharedFD read_fd, write_fd;
+  InitPipe(read_fd, write_fd);
 
   auto& callbacks = manager.GetCallbacks();
   REQUIRE(callbacks.size() == 0);
@@ -55,15 +61,15 @@ TEST_CASE("Basic Operations", "[EpollManager]")
       n = 1;
     };
 
-    REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, in_callback));
+    REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLIN, in_callback));
     REQUIRE(callbacks.size() == 1);
 
     // check if a new entry has been added
-    auto it = callbacks.find(read_fd);
+    auto it = callbacks.find(read_fd.GetFD());
     REQUIRE(it != callbacks.end());
 
     struct epoll_event fake_ev{};
-    fake_ev.data.fd = read_fd;
+    fake_ev.data.fd = read_fd.GetFD();
     fake_ev.events = EPOLLIN;
 
     auto& callback = it->second;
@@ -75,10 +81,10 @@ TEST_CASE("Basic Operations", "[EpollManager]")
 
   SECTION("ADD WITH NULLPTR CALLBACK")
   {
-    REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, nullptr));
+    REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLIN, nullptr));
     REQUIRE(callbacks.size() == 1);
 
-    auto it = callbacks.find(read_fd);
+    auto it = callbacks.find(read_fd.GetFD());
     REQUIRE(it != callbacks.end());
     REQUIRE(it->second == nullptr);
   }
@@ -95,19 +101,19 @@ TEST_CASE("Basic Operations", "[EpollManager]")
       n = 4;
     };
 
-    REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb));
+    REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLIN, cb));
     REQUIRE(callbacks.size() == 1);
 
-    auto it = callbacks.find(read_fd);
+    auto it = callbacks.find(read_fd.GetFD());
     REQUIRE(it != callbacks.end());
 
     it->second(manager, fake_ev);
     REQUIRE(n == 1);
 
-    REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLOUT, cb_mod));
+    REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLOUT, cb_mod));
     REQUIRE(callbacks.size() == 1);
 
-    it = callbacks.find(read_fd);
+    it = callbacks.find(read_fd.GetFD());
     REQUIRE(it != callbacks.end());
 
     it->second(manager, fake_ev);
@@ -125,17 +131,14 @@ TEST_CASE("Basic Operations", "[EpollManager]")
       n = 4;
     };
 
-    REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb_in));
+    REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
-    REQUIRE_NOTHROW(manager.ModifyFd(read_fd, EPOLLIN, cb_mod));
+    REQUIRE_NOTHROW(manager.ModifyFd(read_fd.GetFD(), EPOLLIN, cb_mod));
 
-    auto it = callbacks.find(read_fd);
+    auto it = callbacks.find(read_fd.GetFD());
     REQUIRE(it != callbacks.end());
 
     struct epoll_event fake_ev{};
-    fake_ev.data.fd = read_fd;
-    fake_ev.events = EPOLLOUT;
-
     it->second(manager, fake_ev);
     REQUIRE(n == 4);
   }
@@ -146,7 +149,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     {
       n = 4;
     };
-    REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb_mod));
+    REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLIN, cb_mod));
     REQUIRE(callbacks.size() == 1);
 
     REQUIRE_THROWS_AS(manager.ModifyFd(213, EPOLLIN, cb_mod), EPollManagerException);
@@ -159,11 +162,11 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     {
       n = 1;
     };
-    REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb_in));
+    REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
 
     // modify with nullptr callback
-    REQUIRE_NOTHROW(manager.ModifyFd(read_fd, EPOLLIN));
+    REQUIRE_NOTHROW(manager.ModifyFd(read_fd.GetFD(), EPOLLIN));
     REQUIRE(callbacks.size() == 1);
   }
 
@@ -173,10 +176,10 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     {
       n = 1;
     };
-    REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb_in));
+    REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
 
-    REQUIRE_NOTHROW(manager.RemoveFd(read_fd));
+    REQUIRE_NOTHROW(manager.RemoveFd(read_fd.GetFD()));
     REQUIRE(callbacks.size() == 0);
   }
 
@@ -186,14 +189,12 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     {
       n = 1;
     };
-    REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, cb_in));
+    REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLIN, cb_in));
     REQUIRE(callbacks.size() == 1);
 
     REQUIRE_THROWS_AS(manager.RemoveFd(218), EPollManagerException);
     REQUIRE(callbacks.size() == 1);
   }
-
-  close(read_fd);
 }
 
 TEST_CASE("Epoll EventLoop full run", "[EpollManager]")
@@ -202,15 +203,8 @@ TEST_CASE("Epoll EventLoop full run", "[EpollManager]")
   char buf[max_buf_size] = {0};
 
   EpollManager manager;
-
-  int fds[2];
-  REQUIRE(pipe(fds) == 0);
-
-  int read_fd = fds[0];
-  int write_fd = fds[1];
-
-  REQUIRE(makeNonBlocking(read_fd) != -1);
-  REQUIRE(makeNonBlocking(write_fd) != -1);
+  SharedFD read_fd, write_fd;
+  InitPipe(read_fd, write_fd);
 
   std::atomic<bool> write_ready{false};
   std::atomic<bool> read_ready{false};
@@ -224,14 +218,14 @@ TEST_CASE("Epoll EventLoop full run", "[EpollManager]")
   auto read_callback = [&](EpollManager&, const struct epoll_event& ev)
   {
     REQUIRE(ev.events & EPOLLIN);
-    int n = read(read_fd, buf, max_buf_size);
+    int n = read(read_fd.GetFD(), buf, max_buf_size);
     REQUIRE(n > 0);
     read_ready = true;
     g_shutdown = true;
   };
 
-  REQUIRE_NOTHROW(manager.AddFd(write_fd, EPOLLOUT, write_callback));
-  REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, read_callback));
+  REQUIRE_NOTHROW(manager.AddFd(write_fd.GetFD(), EPOLLOUT, write_callback));
+  REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLIN, read_callback));
 
   SECTION("READ/WRITE USING PIPE")
   {
@@ -245,7 +239,7 @@ TEST_CASE("Epoll EventLoop full run", "[EpollManager]")
     INFO("Waiting for write-ready (EPOLLOUT)...");
     REQUIRE(waitFor(write_ready));
 
-    REQUIRE(write(write_fd, "dummy", 5) == 5);
+    REQUIRE(write(write_fd.GetFD(), "dummy", 5) == 5);
 
     INFO("Waiting for read-ready (EPOLLIN)...");
     REQUIRE(waitFor(read_ready));
@@ -257,9 +251,6 @@ TEST_CASE("Epoll EventLoop full run", "[EpollManager]")
     REQUIRE(read_ready.load() == true);
     REQUIRE_THAT(std::string(buf), Equals("dummy", Catch::CaseSensitive::Yes));
   }
-
-  close(read_fd);
-  close(write_fd);
 }
 
 TEST_CASE("EpollManager destructor behavior", "[EpollManager]")
@@ -283,13 +274,14 @@ TEST_CASE("EpollManager destructor behavior", "[EpollManager]")
         };
         REQUIRE_NOTHROW(manager.AddFd(read_fd, EPOLLIN, callback));
         REQUIRE_NOTHROW(manager.AddFd(write_fd, EPOLLOUT, callback));
-      }
+      }  // <-- manager destructor runs here
+
       // Closing FDs would normally produce epoll events
       REQUIRE(close(read_fd) == 0);
       REQUIRE(close(write_fd) == 0);
 
       fds[0] = fds[1] = -1;
-    }  // <-- manager destructor runs here
+    }
 
     REQUIRE(callback_count.load() == 0);
   }
