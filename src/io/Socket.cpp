@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/29 21:10:10 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/29 21:16:33 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -176,18 +176,18 @@ ssize_t Socket::Recv(std::string& msg, int flags, std::size_t max_chunk_size)
   constexpr std::size_t buf_size = 1024;
 
   char buf[buf_size];
-  std::size_t total{};
+  ssize_t total{};
   std::size_t recv_size{std::min(buf_size, max_chunk_size)};
 
-  while (total < max_chunk_size)
+  while (static_cast<std::size_t>(total) < max_chunk_size)
   {
     ssize_t bytes = recv(fd_, buf, recv_size, flags);
     if (bytes < 1)
       return (bytes);
     msg.append(buf, static_cast<std::size_t>(bytes));
-    total += static_cast<std::size_t>(bytes);
+    total += bytes;
   }
-  return (static_cast<ssize_t>(total));
+  return (total);
 }
 
 /**
