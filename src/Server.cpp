@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/26 15:32:06 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/29 21:00:55 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -135,12 +135,14 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
 
   auto& [client_fd, connection] = *it;
   std::string msg{"Hello from Server\r\n"};
-  std::size_t tmp{msg.size()};  // TODO: retrieve from HTTP Message Response
+  std::size_t leftover{msg.size()};  // TODO: retrieve from HTTP Message Response
 
   // construct the http reponse
 
-  if (connection.socket.Send(msg, tmp) == -1)
+  if (connection.socket.Send(msg, leftover) == -1)
     return (CloseConnection(manager, it));
+  else if (leftover > 0)
+    return;
 
   // TODO: Log received response message to client (without the body)
 
