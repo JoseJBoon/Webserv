@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
-/*   Updated: 2025/12/30 13:11:49 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/30 14:48:25 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -241,7 +241,7 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
     Logger::Log(LogLevel::LDEBUG, "Server {}: Incomplete request from client {}, waiting for more data",
                socket_fd_, client_fd);
     return;  // wait for more data
-}
+  }
   connection.request.emplace(connection.parser.TakeRequest());
   // TODO: build real response from request
     //QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));

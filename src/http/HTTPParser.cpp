@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/30 14:21:36 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/30 17:42:42 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,12 +28,12 @@
 
 bool HTTPParser::IsComplete(void) const
 {
-    return state_ == ParserState::Done;
+  return state_ == ParserState::Done;
 }
 
 bool HTTPParser::HasError(void) const
 {
-    return state_ == ParserState::Error;
+  return state_ == ParserState::Error;
 }
 
 bool HTTPParser::Fail(void)
@@ -96,6 +96,13 @@ HTTPRequest HTTPParser::TakeRequest(void)
 }
 
 /************************************************** Parser ***********************************************************/
+/*
+    @brief Consumes a line from the buffer
+    @param buf The buffer contining the HTTP request
+    @param pos The position to start consuming from
+    @param lineEnd The position of the CRLF
+    @return true if the line was consumed, false otherwise
+*/
 bool HTTPParser::ConsumeLine(const std::string& buf, size_t& pos, size_t& lineEnd)
 {
   lineEnd = buf.find(HTTP::CRLF, pos);
@@ -153,96 +160,109 @@ void HTTPParser::UpdateState(void)
 // \r\n
 bool HTTPParser::ParseHeaderLine(const size_t lineStart, size_t lineEnd)
 {
-    size_t colon = buffer_.find(':', lineStart);
-    if (colon == std::string::npos || colon >= lineEnd)
-        return Fail();
+  size_t colon = buffer_.find(':', lineStart);
+  if (colon == std::string::npos || colon >= lineEnd)
+  	return Fail();
 
-    for (size_t i = lineStart; i < colon; ++i)
-    {
-        if (buffer_[i] == ' ' || buffer_[i] == '\t')
-            return Fail();
-    }
+  for (size_t i = lineStart; i < colon; ++i)
+  {
+  	if (buffer_[i] == ' ' || buffer_[i] == '\t')
+  		return Fail();
+  }
 
-    std::string_view name(buffer_.data() + lineStart, colon - lineStart);
+  std::string_view name(buffer_.data() + lineStart, colon - lineStart);
 
-    size_t vBegin = colon + 1;
-    while (vBegin < lineEnd && (buffer_[vBegin] == ' ' || buffer_[vBegin] == '\t'))
-        ++vBegin;
+  size_t vBegin = colon + 1;
+  while (vBegin < lineEnd && (buffer_[vBegin] == ' ' || buffer_[vBegin] == '\t'))
+  	++vBegin;
 
-    std::string_view value(buffer_.data() + vBegin, lineEnd - vBegin);
-    req_.AddHeader(name, value);
-    return true;
+  std::string_view value(buffer_.data() + vBegin, lineEnd - vBegin);
+  req_.AddHeader(name, value);
+  return true;
 }
 
-
-/* It is RECOMMENDED that all HTTP senders and recipients
-support, at a minimum, request-line lengths of 8000 octets.*/
-// nginx default is ~8k–16k depending on build
-// if there is no CRLF, check if the request line is too long
-bool HTTPParser::ParseStartLine(void)
+/*
+    @brief Parses the start line of the HTTP request
+    @return ParseProgress::NeedMoreData if need more data,
+    ParseProgress::Advance if made progress or terminal state(Done / Error)
+    @note It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets.
+    @note nginx default is ~8k–16k depending on build
+    @note if there is no CRLF, check if the request line is too long
+*/
+HTTPParser::ParseProgress HTTPParser::ParseStartLine(void)
 {
   size_t lineEnd = 0;
   const size_t lineStart = pos_;
 
-  if (!ConsumeLine(buffer_, pos_, lineEnd))
+  if (!ConsumeLine(buffer_, pos_, lineEnd)) // if there is no CRLF
   {
-    if (buffer_.size() - lineStart > kMaxRequestLine)
-      return Fail();
-    return false;
+    if (buffer_.size() - lineStart > kMaxRequestLine) // if the request line is too long
+    {
+      Fail(); // set state to error
+      return ParseProgress::Advance;
+    }
+    return ParseProgress::NeedMoreData; // is incomplete, need more data
   }
   if (!ParseRequestLine(lineStart, lineEnd))
-    return true;
-  if (state_ == ParserState::Error)
-    return true;
-  state_ = ParserState::Headers;
-  return true;
+    return ParseProgress::Advance;
+  state_ = ParserState::Headers; // move to next state
+  return ParseProgress::Advance;
 }
 
-/*(A server MUST reject any received request message that contains
-whitespace between a header field-name and colon with a response code
-of 400 (Bad Request). */
-bool HTTPParser::ParseHeaders(void)
+/*
+    @brief Parses the headers of the HTTP request
+    @return ParseProgress::NeedMoreData if need more data,
+    ParseProgress::Advance if made progress or terminal state(Done / Error)
+    @note A server MUST reject any received request message that contains
+    whitespace between a header field-name and colon with a response code of 400 (Bad Request).
+*/
+HTTPParser::ParseProgress HTTPParser::ParseHeaders(void)
 {
   while (true)
   {
-    const size_t lineStart = pos_;
-    size_t lineEnd = 0;
-    if (!ConsumeLine(buffer_, pos_, lineEnd))
-      return false;
-    if (state_ == ParserState::Error)
-      return true;
-    if (lineEnd == lineStart)  // empty line
-    {
-      UpdateState();
-      return true;
-    }
+  	size_t lineStart = pos_;
+  	size_t lineEnd = 0;
 
-    if (!ParseHeaderLine(lineStart, lineEnd))
-      return true;
+  	if (!ConsumeLine(buffer_, pos_, lineEnd))
+  		return ParseProgress::NeedMoreData;
+
+  	if (state_ == ParserState::Error)
+  		return ParseProgress::Advance;
+
+  	if (lineEnd == lineStart)
+  	{
+  		UpdateState();
+  		return ParseProgress::Advance;
+  	}
+
+  	if (!ParseHeaderLine(lineStart, lineEnd))
+  		return ParseProgress::Advance;
   }
 }
+
 // read exactly contentLength bytes from the stream
 // TODO(VALIDATE): max body size -> 413
 // TODO(VALIDATE): reject Content-Length for GET/HEAD?
 // TODO(VALIDATE): handle multiple Content-Length
-bool HTTPParser::ParseBody(void)
+HTTPParser::ParseProgress HTTPParser::ParseBody(void)
 {
   const size_t available = buffer_.size() - pos_;
   const size_t remaining = contentLength_ - bodyRead_;
+
   if (remaining == 0)
   {
-    state_ = ParserState::Done;
-    return true;
+  	state_ = ParserState::Done;
+  	return ParseProgress::Advance;
   }
-  const size_t take = std::min(available, remaining);
+
+  size_t take = std::min(available, remaining);
   req_.AppendBody(std::string_view(buffer_.data() + pos_, take));
   pos_ += take;
   bodyRead_ += take;
   if (bodyRead_ < contentLength_)
-    return false;
-
+    return ParseProgress::NeedMoreData;
   state_ = ParserState::Done;
-  return true;
+  return ParseProgress::Advance;
 }
 
 /*
@@ -314,83 +334,80 @@ bool HTTPParser::ParseChunkTrailer(void)
   return true;
 }
 
-bool HTTPParser::ParseChunked(void)
+HTTPParser::ParseProgress HTTPParser::ParseChunked()
 {
-    while (true)
-    {
-        switch (chunk_.phase)
-        {
-            case ChunkState::Phase::SizeLine:
-                if (!ParseChunkSize())
-                    return false;
-                break;
+  while (true)
+  {
+  	switch (chunk_.phase)
+  	{
+  		case ChunkState::Phase::SizeLine:
+  			if (!ParseChunkSize())
+  				return ParseProgress::NeedMoreData;
+  			break;
 
-            case ChunkState::Phase::Data:
-                if (!ParseChunkData())
-                    return false;
-                break;
+  		case ChunkState::Phase::Data:
+  			if (!ParseChunkData())
+  				return ParseProgress::NeedMoreData;
+  			break;
 
-            case ChunkState::Phase::DataCRLF:
-                if (!ParseChunkCRLF())
-                    return false;
-                chunk_.phase = ChunkState::Phase::SizeLine;
-                break;
+  		case ChunkState::Phase::DataCRLF:
+  			if (!ParseChunkCRLF())
+  				return ParseProgress::NeedMoreData;
+  			chunk_.phase = ChunkState::Phase::SizeLine;
+  			break;
 
-            case ChunkState::Phase::Trailer:
-                if (!ParseChunkTrailer())
-                    return false;
-                break;
+  		case ChunkState::Phase::Trailer:
+  			if (!ParseChunkTrailer())
+  				return ParseProgress::NeedMoreData;
+  			break;
 
-            case ChunkState::Phase::Done:
-                state_ = ParserState::Done;
-                return true;
-        }
-    }
+  		case ChunkState::Phase::Done:
+  			state_ = ParserState::Done;
+  			return ParseProgress::Advance;
+  	}
+  }
 }
-
 
 HTTPParser::ParseResult HTTPParser::Parse(std::string_view data)
 {
-    buffer_.append(data);
+  buffer_.append(data);
 
-    while (true)
-    {
-        const ParserState before = state_;
+  while (true)
+  {
+  	ParseProgress progress;
 
-        switch (state_)
-        {
-            case ParserState::StartLine:
-                if (!ParseStartLine())
-                    return ParseResult::NeedMoreData;
-                break;
+  switch (state_)
+  {
+  	case ParserState::StartLine:
+  		progress = ParseStartLine();
+  		break;
 
-            case ParserState::Headers:
-                if (!ParseHeaders())
-                    return ParseResult::NeedMoreData;
-                break;
+  	case ParserState::Headers:
+  		progress = ParseHeaders();
+  		break;
 
-            case ParserState::Body:
-                if (!ParseBody())
-                    return ParseResult::NeedMoreData;
-                break;
+  	case ParserState::Body:
+  		progress = ParseBody();
+  		break;
 
-            case ParserState::Chunked:
-                if (!ParseChunked())
-                    return ParseResult::NeedMoreData;
-                break;
+  	case ParserState::Chunked:
+  		progress = ParseChunked();
+  		break;
 
-            case ParserState::Done:
-                return ParseResult::Done;
+  	case ParserState::Done:
+  		return ParseResult::Done;
 
-            case ParserState::Error:
-                return ParseResult::Error;
-        }
+  	case ParserState::Error:
+  		return ParseResult::Error;
+  }
 
-        if (state_ == ParserState::Error)
-            return ParseResult::Error;
+  if (state_ == ParserState::Error)
+  	return ParseResult::Error;
 
-        // Defensive: no progress = wait for more data
-        if (state_ == before)
-            return ParseResult::NeedMoreData;
-    }
+  if (state_ == ParserState::Done)
+  	return ParseResult::Done;
+
+  if (progress == ParseProgress::NeedMoreData)
+  	return ParseResult::NeedMoreData;
+  }
 }

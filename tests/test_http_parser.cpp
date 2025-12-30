@@ -1,6 +1,8 @@
 #include "catch_amalgamated.hpp"
 #include "http/HTTPParser.hpp"
 
+using ParseRes = HTTPParser::ParseResult;
+
 TEST_CASE("HTTPParser::Parse - Basic Request", "[httpparser]")
 {
     HTTPParser parser;
@@ -11,7 +13,7 @@ TEST_CASE("HTTPParser::Parse - Basic Request", "[httpparser]")
         "\r\n";
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.IsComplete() == true);
     REQUIRE(parser.HasError() == false);
 }
@@ -26,7 +28,7 @@ TEST_CASE("HTTPParser::Parse - Header Whitespace Before Colon", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Error);
+    REQUIRE(result == ParseRes::Error);
     REQUIRE(parser.HasError() == true);
 }
 
@@ -40,7 +42,7 @@ TEST_CASE("HTTPParser::Parse - Header Without Space After Colon", "[httpparser]"
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.HasError() == false);
     REQUIRE(parser.IsComplete() == true);
 }
@@ -55,7 +57,7 @@ TEST_CASE("HTTPParser::Parse - Header With Tab After Colon", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.HasError() == false);
 }
 
@@ -70,7 +72,7 @@ TEST_CASE("HTTPParser::Parse - Duplicate Headers Allowed", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.HasError() == false);
 }
 
@@ -84,7 +86,7 @@ TEST_CASE("HTTPParser::Parse - Content-Length zero", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.IsComplete() == true);
     REQUIRE(parser.HasError() == false);
 }
@@ -100,7 +102,7 @@ TEST_CASE("HTTPParser::Parse - Content-Length Body Incomplete", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::NeedMoreData);
+    REQUIRE(result == ParseRes::NeedMoreData);
     REQUIRE(parser.HasError() == false);
 }
 
@@ -116,7 +118,7 @@ TEST_CASE("HTTPParser::Parse - Multiple Content-Length Headers", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.HasError() == false);
 }
 
@@ -135,7 +137,7 @@ TEST_CASE("HTTPParser::Parse - Chunked With Content-Length Present", "[httpparse
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.HasError() == false);
 }
 
@@ -153,7 +155,7 @@ TEST_CASE("HTTPParser::Parse - Many Headers Without Body", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.IsComplete() == true);
     REQUIRE(parser.HasError() == false);
 }
@@ -169,7 +171,7 @@ TEST_CASE("HTTPParser::Parse - Invalid HTTP Version", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Error);
+    REQUIRE(result == ParseRes::Error);
     REQUIRE(parser.HasError() == true);
     REQUIRE(parser.IsComplete() == false);
 }
@@ -186,7 +188,7 @@ TEST_CASE("HTTPParser::Parse - Allow Multiple Headers", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.HasError() == false);
     REQUIRE(parser.IsComplete() == true);
 }
@@ -203,7 +205,7 @@ TEST_CASE("HTTPParser::Parse - Uppercase Headers Allowed", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.HasError() == false);
     REQUIRE(parser.IsComplete() == true);
 }
@@ -217,7 +219,7 @@ TEST_CASE("HTTPParser::Parse - Incomplete Request", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::NeedMoreData);
+    REQUIRE(result == ParseRes::NeedMoreData);
     REQUIRE(parser.HasError() == false);
     REQUIRE(parser.IsComplete() == false);
 }
@@ -233,7 +235,7 @@ TEST_CASE("HTTPParser::Parse - Empty Query String Allowed", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.HasError() == false);
     REQUIRE(parser.IsComplete() == true);
 }
@@ -245,7 +247,7 @@ TEST_CASE("HTTPParser::Parse - Invalid Request", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Error);
+    REQUIRE(result == ParseRes::Error);
     REQUIRE(parser.HasError() == true);
 }
 
@@ -265,7 +267,7 @@ TEST_CASE("HTTPParser::Parse - Chunked Request", "[httpparser]")
 
     auto result = parser.Parse(request);
 
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.IsComplete() == true);
     REQUIRE(parser.HasError() == false);
 }
@@ -281,10 +283,10 @@ TEST_CASE("HTTPParser::Parse - Multiple Parses", "[httpparser]")
         "\r\n";
 
     auto result = parser.Parse(part1);
-    REQUIRE(result == HTTPParser::ParseResult::NeedMoreData);
+    REQUIRE(result == ParseRes::NeedMoreData);
     REQUIRE(parser.IsComplete() == false);
 
     result = parser.Parse(part2);
-    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(result == ParseRes::Done);
     REQUIRE(parser.IsComplete() == true);
 }
