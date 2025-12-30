@@ -140,7 +140,7 @@ TEST_CASE("CreateSocket(const char* host, const char* service, int flags)", "[so
 {
   SECTION("valid-hostname")
   {
-    Socket s = Socket::CreateSocket("localhost", "8080");
+    Socket s = Socket::CreateSocket("::1", "8080");
     REQUIRE(s.GetFD() >= 0);
     REQUIRE(s.SharedCount() == 1);
   }
@@ -420,7 +420,7 @@ TEST_CASE("GetAddrInfo(addrinfo&, const char*, const char*)", "[socket]")
     hints.ai_family = AF_INET6;
     hints.ai_socktype = SOCK_STREAM;
 
-    Socket::addrinfo_t* result = Socket::GetAddrInfo(hints, "localhost", "http");
+    Socket::addrinfo_t* result = Socket::GetAddrInfo(hints, "::1", "http");
     REQUIRE(result != nullptr);
     REQUIRE(result->ai_family == AF_INET6);
     freeaddrinfo(result);
@@ -547,7 +547,7 @@ TEST_CASE("Bind, Listen, Accept4", "[socket]")
   SECTION("accept-a-connection")
   {
     Socket server{Socket::CreateSocket(nullptr, "8080")};
-    Socket client{Socket::CreateSocket("localhost", "8080")};
+    Socket client{Socket::CreateSocket("::1", "8080")};
 
     server.Bind();
     server.Listen();

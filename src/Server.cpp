@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/29 21:00:55 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/30 18:42:02 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -105,9 +105,13 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
 
   auto& [client_fd, connection] = *it;
   std::string msg;  // TODO: retrieve from HTTP Message Request
-  if (connection.socket.Recv(msg) == 0)
+  ssize_t bytes = connection.socket.Recv(msg);
+  if (bytes < 1)
   {
-    Logger::Log(LogLevel::INFO, "Server <{}> connection with <{}> got closed by client", socket_, client_fd);
+    if (bytes == 0)
+      Logger::Log(LogLevel::INFO, "Server <{}> connection with <{}> got closed by client", socket_, client_fd);
+    else
+      Logger::Log(LogLevel::ERROR, "Recv failed ({})! Server <{}> closing connection <{}>", errno, socket_, client_fd);
     return (CloseConnection(manager, it));
   }
 

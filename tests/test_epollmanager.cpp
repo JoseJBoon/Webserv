@@ -253,6 +253,40 @@ TEST_CASE("Epoll EventLoop full run", "[EpollManager]")
   }
 }
 
+TEST_CASE("Read byte by byte", "[EpollManager]")
+{
+  EpollManager manager;
+  SharedFD read_fd, write_fd;
+  InitPipe(read_fd, write_fd);
+
+  g_shutdown = false;
+  std::string reveived_message;
+
+  auto write_callback = [&](EpollManager&, const struct epoll_event& ev)
+  {
+    REQUIRE(ev.events & EPOLLOUT);
+    REQUIRE(write(write_fd.GetFD(), "Hello", 5) == 5);
+  };
+
+  auto read_callback = [&](EpollManager&, const struct epoll_event& ev)
+  {
+    REQUIRE(ev.events & EPOLLIN);
+
+    char c;
+    REQUIRE(read(read_fd.GetFD(), &c, 1) == 1);
+    reveived_message.append(1, c);
+
+    if (reveived_message.size() == 5)
+      g_shutdown = true;
+  };
+
+  REQUIRE_NOTHROW(manager.AddFd(read_fd.GetFD(), EPOLLIN, read_callback));
+  REQUIRE_NOTHROW(manager.AddFd(write_fd.GetFD(), EPOLLOUT, write_callback));
+
+  REQUIRE_NOTHROW(manager.EventLoop());
+  REQUIRE(reveived_message == "Hello");
+}
+
 TEST_CASE("EpollManager destructor behavior", "[EpollManager]")
 {
   std::atomic<int> callback_count{0};
