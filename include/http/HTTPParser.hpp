@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPParser.hpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/02 15:28:21 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/19 10:37:15 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPParser.hpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/02 15:28:21 by bewong            #+#    #+#             */
+/*   Updated: 2025/12/30 13:11:49 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,7 @@
 class HTTPParser
 {
   public:
-    enum class State
+    enum class ParserState
     {
       StartLine,
       Headers,
@@ -30,6 +30,13 @@ class HTTPParser
       Chunked,
       Done,
       Error
+    };
+
+    enum class ParseResult
+    {
+        NeedMoreData,
+        Done,
+        Error
     };
 
     struct ChunkState
@@ -53,14 +60,14 @@ class HTTPParser
     HTTPParser& operator=(HTTPParser&&) noexcept = default;
     ~HTTPParser(void) = default;
 
-    bool Parse(std::string_view data);
+    ParseResult Parse(std::string_view data);
     bool IsComplete(void) const;
     bool HasError(void) const;
 
     const HTTPRequest& GetRequest(void) const;
     HTTPRequest TakeRequest(void);
 
-    State GetState(void) const;
+    ParserState GetState(void) const;
     void Reset(void);
 
     static constexpr std::size_t kMaxRequestLine = 8000;
@@ -84,7 +91,7 @@ class HTTPParser
     bool Fail(void);
 
     HTTPRequest req_;
-    State state_ = State::StartLine;
+    ParserState state_ = ParserState::StartLine;
     std::string buffer_;
     std::size_t pos_ = 0;
 

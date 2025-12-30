@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/12 12:14:12 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/29 13:13:12 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/30 13:04:33 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,17 +29,9 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
 {
 	out.clear();
 
-    // TODO: will we enfore leading slash -> absolute paths
+    // TODO: will we enfore leading slash -> absolute paths, match RFC 9112
 	if (in.empty() || in[0] != '/')
-	{
-        if (in.empty()) {
-            out = "/";
-            Logger::Log(LogLevel::LDEBUG, "NormalizePath: Empty input path");
-        } else {
-            Logger::Log(LogLevel::LDEBUG, "NormalizePath: Path must be absolute (start with /): \"{}\"", in);
-        }
         return false;
-    }
 
 	// preserve the trailing slash if the raw path end with '/'
 	const bool keepTrailing = (in.size() > 1 && in.back() == '/');
@@ -67,20 +59,18 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
 		else if (segment == "..")
 		{
 			if (segments.empty())
-            {
-                Logger::Log(LogLevel::WARNING, "NormalizePath: Path traversal above root: \"{}\"", in);
                 return false; // Reject paths that go above root
-            } //for server reject it (403/400)
+            //for server reject it (403/400)
 			segments.pop_back(); // /a/b/../c -> /a/b/c
 		}
 		else
 			segments.push_back(segment);
 		segStart = segEnd;
 	}
-	out.push_back('/');
+    out = "/";
 	for (std::size_t k = 0; k < segments.size(); ++k)
 	{
-		out.append(segments[k].data(), segments[k].size());
+		out.append(segments[k]);
 		if (k + 1 < segments.size())
 			out.push_back('/');
 	}
@@ -134,6 +124,9 @@ void HTTPRequest::SetTarget(std::string_view target)
 		uri_.assign(target_, 0, q);
 		query_.assign(target, q + 1);
 	}
+    if (!NormalizePath(uri_, uri_))
+        // throw BadRequestException();
+        return ;
 }
 
 void HTTPRequest::SetMethod(std::string_view method)

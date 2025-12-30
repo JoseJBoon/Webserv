@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
-/*   Updated: 2025/12/29 12:05:26 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/30 13:11:49 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -110,7 +110,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event&)
   {
     Logger::Log(
         LogLevel::WARNING,
-        "Server {} tried to emplace for {} but an entry was already there and will now reset the Connection state",
+        "Server {} tried to emplace for {} but an entry was already there and will now reset the Connection ParserState",
         socket_fd_, client_fd);
   }
 
@@ -227,16 +227,16 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
 
   Logger::Log(LogLevel::LDEBUG, "Server {}: Received {} bytes from client {}", socket_fd_, msg.length(), client_fd);
 
-  connection.parser.Parse(msg);
+  auto result = connection.parser.Parse(msg);
 
-  if (connection.parser.HasError())
+  if (result == HTTPParser::ParseResult::Error)
   {
     Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error",
         socket_fd_, client_fd);
     // return QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
     return;
   }
-  if (!connection.parser.IsComplete())
+  if (result == HTTPParser::ParseResult::NeedMoreData)
   {
     Logger::Log(LogLevel::LDEBUG, "Server {}: Incomplete request from client {}, waiting for more data",
                socket_fd_, client_fd);
@@ -245,16 +245,6 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   connection.request.emplace(connection.parser.TakeRequest());
   // TODO: build real response from request
     //QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));
-    std::string normalizedPath;
-    if (!connection.request->NormalizePath(connection.request->GetUri(), normalizedPath))
-    {
-        Logger::Log(LogLevel::WARNING, "Server {}: Invalid path in request from client {}: {}",
-                   socket_fd_, client_fd, connection.request->GetUri());
-        // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
-        return;
-    }
-    // Update the request with the normalized path
-    connection.request->SetTarget(normalizedPath);
     // Log request details
     if (connection.request)
     {
