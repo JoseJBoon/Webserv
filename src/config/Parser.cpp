@@ -184,7 +184,7 @@ void Parser::PrintError(std::string_view errorType, std::string_view expectedMes
 void Parser::Error(std::string_view error_type, std::string_view message, bool skip, Node& node)
 {
   PrintError(error_type, message);
-  lexer_.SetTokenErrorTrue();
+  lexer_.SetTokenErrorTrue(currentToken_.idxTokenList);
   node.error = true;
   if (skip && !IsEof())
   {
@@ -205,7 +205,7 @@ Node Parser::ParseDirective(Identifier context)
 
   directive.name = TokenKindToIdentifier(currentToken_.kind);
   directive.context = context;
-  //directive.token = &currentToken_;
+  directive.idxTokenList = currentToken_.idxTokenList;
   directive.lexeme = currentToken_.lexeme;
   directive.line = currentToken_.line;
   directive.col = currentToken_.col;
@@ -219,7 +219,7 @@ Node Parser::ParseDirective(Identifier context)
     else
     {
       Node param;
-      //param.token = &currentToken_;
+      param.idxTokenList = currentToken_.idxTokenList;
       param.lexeme = currentToken_.lexeme;
       param.line = currentToken_.line;
       param.col = currentToken_.col;
@@ -309,7 +309,7 @@ void Parser::ParseLocationParam(Node& blockDirective)
   if (IsParam())
   {
     Node param;
-    //param.token = &currentToken_;
+    param.idxTokenList = currentToken_.idxTokenList;
     param.lexeme = currentToken_.lexeme;
     param.line = currentToken_.line;
     param.col = currentToken_.col;
@@ -325,7 +325,7 @@ Node Parser::ParseBlockDirective(Identifier context)
 
   blockDirective.name = TokenKindToIdentifier(currentToken_.kind);
   blockDirective.context = context;
-  //blockDirective.token = &currentToken_;
+  blockDirective.idxTokenList = currentToken_.idxTokenList;
   blockDirective.lexeme = currentToken_.lexeme;
   blockDirective.line = currentToken_.line;
   blockDirective.col = currentToken_.col;

@@ -43,6 +43,7 @@ struct Token
     std::string leadingTrivia;
     std::size_t line;
     std::size_t col;
+    std::size_t idxTokenList;
     bool error;
 };
 
@@ -61,7 +62,7 @@ class Lexer
     void PrintConfigsDebug();
     Token& Next();
     Token& Current();
-    void SetTokenErrorTrue();
+    void SetTokenErrorTrue(std::size_t idxTokenList);
 
   private:
     bool Is(char c);
@@ -70,24 +71,24 @@ class Lexer
     TokenKind DetermineKind();
     std::string ExtractLexeme();
     std::string DetermineLexeme(TokenKind kind);
-    bool IsWhiteSpace(size_t pos);
-    bool IsHash(size_t pos);
-    bool IsEndComment(size_t pos);
+    bool IsWhiteSpace(std::size_t pos);
+    bool IsHash(std::size_t pos);
+    bool IsEndComment(std::size_t pos);
     std::string ExtractTrivia();
     std::string TokenKindToString(TokenKind kind);
     void MakeToken();
     bool IsLineBreak();
-    void Advance(size_t steps = 1);
+    void Advance(std::size_t steps = 1);
     void Traverse(const std::string& lexeme);
     void PrintToken(const Token& token);
     void PrintTriviaAndLexeme(const Token& token);
 
     std::string buffer_;
     std::vector<Token> tokenList_;
-    size_t line_;
-    size_t col_;
-    size_t posBuffer_;
-    size_t idxCurrentToken_;
+    std::size_t line_;
+    std::size_t col_;
+    std::size_t posBuffer_;
+    std::size_t idxCurrentToken_;
     bool madeEofToken_;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";

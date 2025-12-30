@@ -43,7 +43,7 @@ struct Node
     std::vector<Node> params;
     std::vector<Node> directives;
     std::vector<Node> nestedBlocks;
-    //Token* token = nullptr;
+    std::size_t idxTokenList;
     bool error = false;
 };
 

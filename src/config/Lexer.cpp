@@ -28,7 +28,9 @@ void Lexer::Lex()
   while (!madeEofToken_)
   {
     MakeToken();
+    ++idxCurrentToken_;
   }
+  idxCurrentToken_ = 0;
 }
 
 void Lexer::PrintTokenList()
@@ -62,9 +64,9 @@ Token& Lexer::Current()
   return (tokenList_[idxCurrentToken_]);
 }
 
-void Lexer::SetTokenErrorTrue()
+void Lexer::SetTokenErrorTrue(std::size_t idxTokenList)
 {
-  tokenList_[idxCurrentToken_].error = true;
+  tokenList_[idxTokenList].error = true;
 }
 
 //////////////////// PRIVATE ////////////////////
@@ -282,6 +284,7 @@ void Lexer::MakeToken()
 {
   Token token;
 
+  token.idxTokenList = idxCurrentToken_;
   token.leadingTrivia = ExtractTrivia();
   Traverse(token.leadingTrivia);
   token.kind = DetermineKind();
@@ -340,7 +343,8 @@ void Lexer::PrintToken(const Token& token)
             << "  trivia:    '" << token.leadingTrivia << "'"
             << "\n"
             << "  line:      " << token.line << "\n"
-            << "  col:       " << token.col << "\n\n";
+            << "  col:       " << token.col << "\n"
+            << "  idx:       " << token.idxTokenList << "\n\n";
 }
 
 void Lexer::PrintTriviaAndLexeme(const Token& token)

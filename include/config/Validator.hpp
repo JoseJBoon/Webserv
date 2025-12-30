@@ -23,7 +23,7 @@
 class Validator
 {
 public:
-  Validator();
+  Validator(Lexer& lexer);
   Validator(const Validator& other) = delete;
   Validator(Validator&& other) = delete;
   Validator& operator=(const Validator& other) = delete;
@@ -53,7 +53,7 @@ private:
   void ValidateAlias(Node& node);
 
   bool error_ = false;
-  //Lexer& lexer_;
+  Lexer& lexer_;
   static constexpr std::string_view kRed_ = "\033[31m";
   static constexpr std::string_view kReset_ = "\033[0m";
   std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_dirs_;

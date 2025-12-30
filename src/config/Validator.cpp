@@ -21,7 +21,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-Validator::Validator()
+Validator::Validator(Lexer& lexer) : lexer_(lexer)
 {
 
 }
@@ -81,7 +81,7 @@ void Validator::PrintError(std::string_view errorType, std::string_view message,
 void Validator::Error(std::string_view error_type, std::string_view message, Node& node)
 {
   PrintError(error_type, message, node);
-  // to do: set token error true
+  lexer_.SetTokenErrorTrue(node.idxTokenList);
   node.error = true;
   error_ = true;
 }
