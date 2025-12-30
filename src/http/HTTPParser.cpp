@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/30 13:11:49 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/30 14:21:36 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -153,18 +153,27 @@ void HTTPParser::UpdateState(void)
 // \r\n
 bool HTTPParser::ParseHeaderLine(const size_t lineStart, size_t lineEnd)
 {
-  size_t colon = buffer_.find(":", lineStart);
-  if (colon == std::string::npos || colon >= lineEnd)
-    return Fail();
+    size_t colon = buffer_.find(':', lineStart);
+    if (colon == std::string::npos || colon >= lineEnd)
+        return Fail();
 
-  std::string_view name(buffer_.data() + lineStart, colon - lineStart);
-  size_t vBegin = colon + 1;
-  while (vBegin < lineEnd && (buffer_[vBegin] == ' ' || buffer_[vBegin] == '\t'))
-    ++vBegin;
-  std::string_view value(buffer_.data() + vBegin, lineEnd - vBegin);
-  req_.AddHeader(name, value);
-  return true;
+    for (size_t i = lineStart; i < colon; ++i)
+    {
+        if (buffer_[i] == ' ' || buffer_[i] == '\t')
+            return Fail();
+    }
+
+    std::string_view name(buffer_.data() + lineStart, colon - lineStart);
+
+    size_t vBegin = colon + 1;
+    while (vBegin < lineEnd && (buffer_[vBegin] == ' ' || buffer_[vBegin] == '\t'))
+        ++vBegin;
+
+    std::string_view value(buffer_.data() + vBegin, lineEnd - vBegin);
+    req_.AddHeader(name, value);
+    return true;
 }
+
 
 /* It is RECOMMENDED that all HTTP senders and recipients
 support, at a minimum, request-line lengths of 8000 octets.*/
@@ -200,7 +209,8 @@ bool HTTPParser::ParseHeaders(void)
     size_t lineEnd = 0;
     if (!ConsumeLine(buffer_, pos_, lineEnd))
       return false;
-
+    if (state_ == ParserState::Error)
+      return true;
     if (lineEnd == lineStart)  // empty line
     {
       UpdateState();
@@ -208,7 +218,7 @@ bool HTTPParser::ParseHeaders(void)
     }
 
     if (!ParseHeaderLine(lineStart, lineEnd))
-      return Fail();
+      return true;
   }
 }
 // read exactly contentLength bytes from the stream
@@ -252,7 +262,7 @@ bool HTTPParser::ParseChunkSize(void)
 
   if (!ConsumeLine(buffer_, pos_, lineEnd))
     return false;
-  std::string_view line(buffer_.data() + start, lineEnd - pos_);
+  std::string_view line(buffer_.data() + start, lineEnd - start);
   // can accept chunk extentsions A;foo=bar\r\n
   auto semi = line.find(';');
   if (semi != std::string_view::npos)
@@ -275,7 +285,7 @@ bool HTTPParser::ParseChunkSize(void)
 
 bool HTTPParser::ParseChunkData(void)
 {
-  if (buffer_.size() - pos_ >= chunk_.remaining)
+  if (buffer_.size() - pos_ < chunk_.remaining)
     return false;
   req_.AppendBody(std::string_view(buffer_.data() + pos_, chunk_.remaining));
   pos_ += chunk_.remaining;
@@ -286,7 +296,7 @@ bool HTTPParser::ParseChunkData(void)
 
 bool HTTPParser::ParseChunkCRLF(void)
 {
-  if (buffer_.size() - pos_ >= 2)
+  if (buffer_.size() - pos_ < 2)
     return false;
   if (buffer_[pos_] != '\r' || buffer_[pos_ + 1] != '\n')
     return Fail();
@@ -297,41 +307,47 @@ bool HTTPParser::ParseChunkCRLF(void)
 
 bool HTTPParser::ParseChunkTrailer(void)
 {
-  return ParseChunkCRLF();
+  if (!ParseChunkCRLF())
+  return false;
+
+  chunk_.phase = ChunkState::Phase::Done;
+  return true;
 }
 
 bool HTTPParser::ParseChunked(void)
 {
-  while (true)
-  {
-    switch (chunk_.phase)
+    while (true)
     {
-      case ChunkState::Phase::SizeLine:
-        if (!ParseChunkSize())
-          return false;
-        break;
+        switch (chunk_.phase)
+        {
+            case ChunkState::Phase::SizeLine:
+                if (!ParseChunkSize())
+                    return false;
+                break;
 
-      case ChunkState::Phase::Data:
-        if (!ParseChunkData())
-          return false;
-        break;
+            case ChunkState::Phase::Data:
+                if (!ParseChunkData())
+                    return false;
+                break;
 
-      case ChunkState::Phase::DataCRLF:
-        if (!ParseChunkCRLF())
-          return false;
-        break;
+            case ChunkState::Phase::DataCRLF:
+                if (!ParseChunkCRLF())
+                    return false;
+                chunk_.phase = ChunkState::Phase::SizeLine;
+                break;
 
-      case ChunkState::Phase::Trailer:
-        if (!ParseChunkTrailer())
-          return false;
-        break;
+            case ChunkState::Phase::Trailer:
+                if (!ParseChunkTrailer())
+                    return false;
+                break;
 
-      case ChunkState::Phase::Done:
-        state_ = ParserState::Done;
-        return true;
+            case ChunkState::Phase::Done:
+                state_ = ParserState::Done;
+                return true;
+        }
     }
-  }
 }
+
 
 HTTPParser::ParseResult HTTPParser::Parse(std::string_view data)
 {
@@ -369,6 +385,9 @@ HTTPParser::ParseResult HTTPParser::Parse(std::string_view data)
             case ParserState::Error:
                 return ParseResult::Error;
         }
+
+        if (state_ == ParserState::Error)
+            return ParseResult::Error;
 
         // Defensive: no progress = wait for more data
         if (state_ == before)

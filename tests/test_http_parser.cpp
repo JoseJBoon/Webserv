@@ -4,15 +4,208 @@
 TEST_CASE("HTTPParser::Parse - Basic Request", "[httpparser]")
 {
     HTTPParser parser;
-    std::string request = "GET /index.html HTTP/1.1\r\n"
-    "Host: example.com\r\n"
-    "User-Agent: test-client/1.0\r\n"
-    "\r\n";
+    std::string request =
+        "GET /index.html HTTP/1.1\r\n"
+        "Host: example.com\r\n"
+        "User-Agent: test-client/1.0\r\n"
+        "\r\n";
     auto result = parser.Parse(request);
 
     REQUIRE(result == HTTPParser::ParseResult::Done);
     REQUIRE(parser.IsComplete() == true);
     REQUIRE(parser.HasError() == false);
+}
+
+TEST_CASE("HTTPParser::Parse - Header Whitespace Before Colon", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "GET / HTTP/1.1\r\n"
+        "Host : example.com\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Error);
+    REQUIRE(parser.HasError() == true);
+}
+
+TEST_CASE("HTTPParser::Parse - Header Without Space After Colon", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "GET / HTTP/1.1\r\n"
+        "Host:example.com\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.HasError() == false);
+    REQUIRE(parser.IsComplete() == true);
+}
+
+TEST_CASE("HTTPParser::Parse - Header With Tab After Colon", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "GET / HTTP/1.1\r\n"
+        "Host:\texample.com\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.HasError() == false);
+}
+
+TEST_CASE("HTTPParser::Parse - Duplicate Headers Allowed", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "GET / HTTP/1.1\r\n"
+        "X-Test: a\r\n"
+        "X-Test: b\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.HasError() == false);
+}
+
+TEST_CASE("HTTPParser::Parse - Content-Length zero", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "POST / HTTP/1.1\r\n"
+        "Content-Length: 0\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.IsComplete() == true);
+    REQUIRE(parser.HasError() == false);
+}
+
+TEST_CASE("HTTPParser::Parse - Content-Length Body Incomplete", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "POST / HTTP/1.1\r\n"
+        "Content-Length: 5\r\n"
+        "\r\n"
+        "abc";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::NeedMoreData);
+    REQUIRE(parser.HasError() == false);
+}
+
+TEST_CASE("HTTPParser::Parse - Multiple Content-Length Headers", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "POST / HTTP/1.1\r\n"
+        "Content-Length: 5\r\n"
+        "Content-Length: 5\r\n"
+        "\r\n"
+        "hello";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.HasError() == false);
+}
+
+TEST_CASE("HTTPParser::Parse - Chunked With Content-Length Present", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "POST / HTTP/1.1\r\n"
+        "Transfer-Encoding: chunked\r\n"
+        "Content-Length: 999\r\n"
+        "\r\n"
+        "3\r\n"
+        "abc\r\n"
+        "0\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.HasError() == false);
+}
+
+TEST_CASE("HTTPParser::Parse - Many Headers Without Body", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "GET / HTTP/1.1\r\n"
+        "A: 1\r\n"
+        "B: 2\r\n"
+        "C: 3\r\n"
+        "D: 4\r\n"
+        "E: 5\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.IsComplete() == true);
+    REQUIRE(parser.HasError() == false);
+}
+
+
+TEST_CASE("HTTPParser::Parse - Invalid HTTP Version", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "GET / HTTP/1.5\r\n"
+        "Host: example.com\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Error);
+    REQUIRE(parser.HasError() == true);
+    REQUIRE(parser.IsComplete() == false);
+}
+
+TEST_CASE("HTTPParser::Parse - Allow Multiple Headers", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "POST /submit HTTP/1.1\r\n"
+        "Host: example.com\r\n"
+        "User-Agent: TestAgent/1.0\r\n"
+        "Connection: close\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.HasError() == false);
+    REQUIRE(parser.IsComplete() == true);
+}
+
+// RFC 7230, Section 3.2: Header field names are case-insensitive.
+TEST_CASE("HTTPParser::Parse - Uppercase Headers Allowed", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "POST /submit HTTP/1.1\r\n"
+        "HOST: example.com\r\n"
+        "CONNECTION: close\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.HasError() == false);
+    REQUIRE(parser.IsComplete() == true);
 }
 
 TEST_CASE("HTTPParser::Parse - Incomplete Request", "[httpparser]")
@@ -29,6 +222,21 @@ TEST_CASE("HTTPParser::Parse - Incomplete Request", "[httpparser]")
     REQUIRE(parser.IsComplete() == false);
 }
 
+TEST_CASE("HTTPParser::Parse - Empty Query String Allowed", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "POST /submit? HTTP/1.1\r\n"
+        "Host: localhost\r\n"
+        "Connection: close\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.HasError() == false);
+    REQUIRE(parser.IsComplete() == true);
+}
 
 TEST_CASE("HTTPParser::Parse - Invalid Request", "[httpparser]")
 {
@@ -39,4 +247,44 @@ TEST_CASE("HTTPParser::Parse - Invalid Request", "[httpparser]")
 
     REQUIRE(result == HTTPParser::ParseResult::Error);
     REQUIRE(parser.HasError() == true);
+}
+
+TEST_CASE("HTTPParser::Parse - Chunked Request", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "POST /upload HTTP/1.1\r\n"
+        "Transfer-Encoding: chunked\r\n"
+        "\r\n"
+        "5\r\n"
+        "hello\r\n"
+        "6\r\n"
+        " world\r\n"
+        "0\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.IsComplete() == true);
+    REQUIRE(parser.HasError() == false);
+}
+
+TEST_CASE("HTTPParser::Parse - Multiple Parses", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string part1 =
+        "GET /index.html HTTP/1.1\r\n"
+        "Host: example.com\r\n";
+    std::string part2 =
+        "User-Agent: test-client/1.0\r\n"
+        "\r\n";
+
+    auto result = parser.Parse(part1);
+    REQUIRE(result == HTTPParser::ParseResult::NeedMoreData);
+    REQUIRE(parser.IsComplete() == false);
+
+    result = parser.Parse(part2);
+    REQUIRE(result == HTTPParser::ParseResult::Done);
+    REQUIRE(parser.IsComplete() == true);
 }
