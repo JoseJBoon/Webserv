@@ -64,7 +64,7 @@ Token& Lexer::Current()
   return (tokenList_[idxCurrentToken_]);
 }
 
-void Lexer::SetTokenErrorTrue(std::size_t idxTokenList)
+void Lexer::SetTokenErrorTrue(ssize_t idxTokenList)
 {
   tokenList_[idxTokenList].error = true;
 }

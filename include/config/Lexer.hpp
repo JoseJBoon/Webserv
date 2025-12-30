@@ -43,7 +43,7 @@ struct Token
     std::string leadingTrivia;
     std::size_t line;
     std::size_t col;
-    std::size_t idxTokenList;
+    ssize_t idxTokenList = -1;
     bool error;
 };
 
@@ -62,7 +62,7 @@ class Lexer
     void PrintConfigsDebug();
     Token& Next();
     Token& Current();
-    void SetTokenErrorTrue(std::size_t idxTokenList);
+    void SetTokenErrorTrue(ssize_t idxTokenList);
 
   private:
     bool Is(char c);

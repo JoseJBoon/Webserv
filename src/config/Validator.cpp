@@ -80,7 +80,10 @@ void Validator::PrintError(std::string_view errorType, std::string_view message,
 void Validator::Error(std::string_view error_type, std::string_view message, Node& node)
 {
   PrintError(error_type, message, node);
-  lexer_.SetTokenErrorTrue(node.idxTokenList);
+  if (node.idxTokenList != -1)
+  {
+    lexer_.SetTokenErrorTrue(node.idxTokenList);
+  }
   node.error = true;
   error_ = true;
 }
