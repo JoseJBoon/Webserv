@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/02 15:28:21 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/30 17:11:27 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/30 19:27:48 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,7 +39,7 @@ class HTTPParser
         Error
     };
 
-    enum class ParseProgress
+    enum class ParseProgress //ParseProgress controls the parsing loop only.
     {
         NeedMoreData, // Stop parsing, wait for more bytes
         Advance // parse step is finished; control goes back to Parse() to decide what’s next.
@@ -94,7 +94,7 @@ class HTTPParser
     bool ParseRequestLine(const size_t lineStart, size_t lineEnd);
     bool ParseHeaderLine(const size_t lineStart, size_t lineEnd);
     void UpdateState(void);
-    bool Fail(void);
+    void Fail(void);
 
     HTTPRequest req_;
     ParserState state_ = ParserState::StartLine;

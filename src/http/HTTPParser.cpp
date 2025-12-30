@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/30 17:42:42 by bewong           ###   ########.fr       */
+/*   Updated: 2025/12/30 19:39:03 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,10 +36,9 @@ bool HTTPParser::HasError(void) const
   return state_ == ParserState::Error;
 }
 
-bool HTTPParser::Fail(void)
+void HTTPParser::Fail(void)
 {
   state_ = ParserState::Error;
-  return true;
 }
 
 /************************************************** Helper ***********************************************************/
@@ -121,12 +120,13 @@ bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
   if (!ReadTokenSP(buffer_, i, lineEnd, mBegin, mEnd)
     || !ReadTokenSP(buffer_, i, lineEnd, tBegin, tEnd)
     || i >= lineEnd)
-    return Fail();
+    return (Fail(), false);
+
   std::string_view method(buffer_.data() + mBegin, mEnd - mBegin);
   std::string_view target(buffer_.data() + tBegin, tEnd - tBegin);
   std::string_view version(buffer_.data() + i, lineEnd - i);
   if (version.find(' ') != std::string::npos || version != HTTP::VERSION)
-    return Fail();
+    return (Fail(), false);
   // TODO(VALIDATE): method support checks (501 vs 400)
   // if (!HTTPValidation::IsValidMethod(method)) return Fail();
   req_.SetMethod(method);
@@ -162,12 +162,12 @@ bool HTTPParser::ParseHeaderLine(const size_t lineStart, size_t lineEnd)
 {
   size_t colon = buffer_.find(':', lineStart);
   if (colon == std::string::npos || colon >= lineEnd)
-  	return Fail();
+    return (Fail(), false);
 
   for (size_t i = lineStart; i < colon; ++i)
   {
   	if (buffer_[i] == ' ' || buffer_[i] == '\t')
-  		return Fail();
+        return (Fail(), false);
   }
 
   std::string_view name(buffer_.data() + lineStart, colon - lineStart);
@@ -225,9 +225,6 @@ HTTPParser::ParseProgress HTTPParser::ParseHeaders(void)
 
   	if (!ConsumeLine(buffer_, pos_, lineEnd))
   		return ParseProgress::NeedMoreData;
-
-  	if (state_ == ParserState::Error)
-  		return ParseProgress::Advance;
 
   	if (lineEnd == lineStart)
   	{
@@ -289,13 +286,13 @@ bool HTTPParser::ParseChunkSize(void)
     line.remove_suffix(line.size() - semi);
   line = HTTP::text::Trim(line);
   if (line.empty())
-    return Fail();
+    return (Fail(), false);
   // parse hex
   std::size_t size = 0;
   auto [ptr, ec] = std::from_chars(line.data(), line.data() + line.size(), size, 16);
   // Validation
   if (ec != std::errc{} || ptr != line.data() + line.size())
-    return Fail();  // invalid chunk size
+    return (Fail(), false); // invalid chunk size
 
   chunk_.remaining = size;
   chunk_.phase = (size == 0) ? ChunkState::Phase::Trailer : ChunkState::Phase::Data;
@@ -319,7 +316,7 @@ bool HTTPParser::ParseChunkCRLF(void)
   if (buffer_.size() - pos_ < 2)
     return false;
   if (buffer_[pos_] != '\r' || buffer_[pos_ + 1] != '\n')
-    return Fail();
+    return (Fail(), false);
 
   pos_ += 2;
   return true;
@@ -334,37 +331,41 @@ bool HTTPParser::ParseChunkTrailer(void)
   return true;
 }
 
-HTTPParser::ParseProgress HTTPParser::ParseChunked()
+HTTPParser::ParseProgress HTTPParser::ParseChunked(void)
 {
   while (true)
   {
-  	switch (chunk_.phase)
-  	{
-  		case ChunkState::Phase::SizeLine:
-  			if (!ParseChunkSize())
-  				return ParseProgress::NeedMoreData;
-  			break;
-
-  		case ChunkState::Phase::Data:
-  			if (!ParseChunkData())
-  				return ParseProgress::NeedMoreData;
-  			break;
-
-  		case ChunkState::Phase::DataCRLF:
-  			if (!ParseChunkCRLF())
-  				return ParseProgress::NeedMoreData;
-  			chunk_.phase = ChunkState::Phase::SizeLine;
-  			break;
-
-  		case ChunkState::Phase::Trailer:
-  			if (!ParseChunkTrailer())
-  				return ParseProgress::NeedMoreData;
-  			break;
-
-  		case ChunkState::Phase::Done:
-  			state_ = ParserState::Done;
-  			return ParseProgress::Advance;
-  	}
+    switch (chunk_.phase)
+    {
+        case ChunkState::Phase::SizeLine:
+            if (!ParseChunkSize())
+            {
+                if (state_ == ParserState::Error)
+                    return ParseProgress::Advance;
+                return ParseProgress::NeedMoreData;
+            }
+            break;
+      case ChunkState::Phase::Data:
+            if (!ParseChunkData())
+                return ParseProgress::NeedMoreData;
+            break;
+      case ChunkState::Phase::DataCRLF:
+            if (!ParseChunkCRLF())
+            {
+                if (state_ == ParserState::Error)
+                    return ParseProgress::Advance;
+                return ParseProgress::NeedMoreData;
+            }
+            chunk_.phase = ChunkState::Phase::SizeLine;
+            break;
+      case ChunkState::Phase::Trailer:
+            if (!ParseChunkTrailer())
+                return ParseProgress::NeedMoreData;
+            break;
+      case ChunkState::Phase::Done:
+            state_ = ParserState::Done;
+            return ParseProgress::Advance;
+    }
   }
 }
 
