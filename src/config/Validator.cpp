@@ -67,7 +67,6 @@ std::string Validator::IdentifierToString(Identifier identifier)
 
 void Validator::PrintError(std::string_view errorType, std::string_view message, Node& node)
 {
-  //std::cout << "printing error\n";
   std::cerr << node.line << ":" << node.col << ": " << kRed_ << "error:" << kReset_ << " "
             << errorType  << ": ";
   if (!node.lexeme.empty())
@@ -75,7 +74,7 @@ void Validator::PrintError(std::string_view errorType, std::string_view message,
     std::cerr << "`" << kRed_ << node.lexeme << kReset_ << "`";
   }
   std::cerr << message;
-  std::cerr << "; context: " << IdentifierToString(node.context) << "\n";
+  std::cerr << " context: " << IdentifierToString(node.context) << "\n";
 }
 
 void Validator::Error(std::string_view error_type, std::string_view message, Node& node)
@@ -93,7 +92,6 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
   int num_events = 0;
   for (auto block_dir : main.nestedBlocks)
   {
-    //std::cout << IdentifierToString(block_dir.name) << "\n";
     if (block_dir.name == Identifier::Http)
     {
       if (num_http > 0)
