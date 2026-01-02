@@ -33,7 +33,6 @@ class HTTPMessage
     HTTPMessage(std::string ver, HTTP::Headers headers, std::string body);
 
     std::string_view GetVersion(void) const;
-    const HTTP::Headers& GetHeaders(void) const;
     std::string_view GetHeader(std::string_view name) const;
     const std::string& GetBody(void) const;
 
@@ -49,6 +48,9 @@ class HTTPMessage
     std::optional<std::size_t> GetContentLength(void) const;
     bool IsChunked(void) const;
 
+  protected:
+    const HTTP::Headers& GetHeaders(void) const;
+    HTTP::Headers& GetHeaders(void);
   private:
     std::string version_ = std::string(HTTP::VERSION);
     HTTP::Headers headers_;

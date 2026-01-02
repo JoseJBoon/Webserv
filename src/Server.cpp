@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
-/*   Updated: 2025/12/30 14:48:25 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/02 20:51:06 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -251,7 +251,7 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
         Logger::Log(LogLevel::INFO, "Server {}: {} {} from {} (Client {})",
                 socket_fd_,
                 connection.request->GetMethodString(),
-                connection.request->GetUri(),
+                connection.request->GetRawPath(),
                 connection.client_info,
                 client_fd);
         // Check for unsupported methods

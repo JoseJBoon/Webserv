@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/02 18:25:52 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/02 19:05:18 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -94,7 +94,7 @@ HTTPRequest HTTPParser::TakeRequest(void)
   return req;
 }
 
-/************************************************** Parser ***********************************************************/
+/************************************************ Parse lines *********************************************************/
 /*
     @brief Consumes a line from the buffer
     @param buf The buffer contining the HTTP request
@@ -134,25 +134,7 @@ bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
   req_.SetVersion(std::string(version));
   return true;
 }
-/*If the message has Transfer-Encoding (and it includes chunked),
-then you must not use Content-Length to delimit the body.
-ignore Content-Length for body-length decisions.*/
-void HTTPParser::UpdateState(void)
-{
-  if (req_.IsChunked())
-  {
-    state_ = ParserState::Chunked;
-    return;
-  }
-  else if (auto len = req_.GetContentLength())
-  {
-    contentLength_ = *len;
-    // TODO(VALIDATE): content length checks (413 vs 400)
-    state_ = (contentLength_ > 0) ? ParserState::Body : ParserState::Done;
-    return;
-  }
-  state_ = ParserState::Done;
-}
+
 // Header-Name: value\r\n
 // Host: example.com \r\n
 // Content-Type: text/html \r\n
@@ -181,93 +163,7 @@ bool HTTPParser::ParseHeaderLine(const size_t lineStart, size_t lineEnd)
   return true;
 }
 
-/*
-    @brief Parses the start line of the HTTP request
-    @return ParseProgress::NeedMoreData if need more data,
-    ParseProgress::Advance if made progress or terminal state(Done / Error)
-    @note It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets.
-    @note nginx default is ~8k–16k depending on build
-    @note if there is no CRLF, check if the request line is too long
-*/
-HTTPParser::ParseProgress HTTPParser::ParseStartLine(void)
-{
-  while (true)
-  {
-    size_t lineEnd = 0;
-    const size_t lineStart = pos_;
-  
-    if (!ConsumeLine(buffer_, pos_, lineEnd)) // if there is no CRLF
-    {
-      if (buffer_.size() - lineStart > kMaxRequestLine) // if the request line is too long
-      {
-        Fail(); // set state to error
-        return ParseProgress::Advance;
-      }
-      return ParseProgress::NeedMoreData; // is incomplete, need more data
-    }
-    // skip leading empty lines (RFC-compliant)
-    if (lineEnd == lineStart)
-      continue;
-    if (!ParseRequestLine(lineStart, lineEnd))
-      return ParseProgress::Advance;
-    state_ = ParserState::Headers; // move to next state
-    return ParseProgress::Advance;
-  }
-}
-
-/*
-    @brief Parses the headers of the HTTP request
-    @return ParseProgress::NeedMoreData if need more data,
-    ParseProgress::Advance if made progress or terminal state(Done / Error)
-    @note A server MUST reject any received request message that contains
-    whitespace between a header field-name and colon with a response code of 400 (Bad Request).
-*/
-HTTPParser::ParseProgress HTTPParser::ParseHeaders(void)
-{
-  while (true)
-  {
-  	size_t lineStart = pos_;
-  	size_t lineEnd = 0;
-
-  	if (!ConsumeLine(buffer_, pos_, lineEnd))
-  		return ParseProgress::NeedMoreData;
-
-  	if (lineEnd == lineStart)
-  	{
-  		UpdateState();
-  		return ParseProgress::Advance;
-  	}
-
-  	if (!ParseHeaderLine(lineStart, lineEnd))
-  		return ParseProgress::Advance;
-  }
-}
-
-// read exactly contentLength bytes from the stream
-// TODO(VALIDATE): max body size -> 413
-// TODO(VALIDATE): reject Content-Length for GET/HEAD?
-// TODO(VALIDATE): handle multiple Content-Length
-HTTPParser::ParseProgress HTTPParser::ParseBody(void)
-{
-  const size_t available = buffer_.size() - pos_;
-  const size_t remaining = contentLength_ - bodyRead_;
-
-  if (remaining == 0)
-  {
-  	state_ = ParserState::Done;
-  	return ParseProgress::Advance;
-  }
-
-  size_t take = std::min(available, remaining);
-  req_.AppendBody(std::string_view(buffer_.data() + pos_, take));
-  pos_ += take;
-  bodyRead_ += take;
-  if (bodyRead_ < contentLength_)
-    return ParseProgress::NeedMoreData;
-  state_ = ParserState::Done;
-  return ParseProgress::Advance;
-}
-
+/********************************************** Parse Chunked *********************************************************/
 /*
 3\r\n 3(hex) = 3 bytes -> Cod
 Cod\r\n
@@ -337,6 +233,115 @@ bool HTTPParser::ParseChunkTrailer(void)
   return true;
 }
 
+/************************************************* Parser ************************************************************/
+
+/*
+    @brief Parses the start line of the HTTP request
+    @return ParseProgress::NeedMoreData if need more data,
+    ParseProgress::Advance if made progress or terminal state(Done / Error)
+    @note It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000 octets.
+    @note nginx default is ~8k–16k depending on build
+    @note if there is no CRLF, check if the request line is too long
+*/
+HTTPParser::ParseProgress HTTPParser::ParseStartLine(void)
+{
+  while (true)
+  {
+    size_t lineEnd = 0;
+    const size_t lineStart = pos_;
+
+    if (!ConsumeLine(buffer_, pos_, lineEnd)) // if there is no CRLF
+    {
+      if (buffer_.size() - lineStart > kMaxRequestLine) // if the request line is too long
+      {
+        Fail(); // set state to error
+        return ParseProgress::Advance;
+      }
+      return ParseProgress::NeedMoreData; // is incomplete, need more data
+    }
+    // skip leading empty lines (RFC-compliant)
+    if (lineEnd == lineStart)
+      continue;
+    if (!ParseRequestLine(lineStart, lineEnd))
+      return ParseProgress::Advance;
+    state_ = ParserState::Headers; // move to next state
+    return ParseProgress::Advance;
+  }
+}
+
+/*If the message has Transfer-Encoding (and it includes chunked),
+then you must not use Content-Length to delimit the body.
+ignore Content-Length for body-length decisions.*/
+void HTTPParser::UpdateState(void)
+{
+  if (req_.IsChunked())
+  {
+    state_ = ParserState::Chunked;
+    return;
+  }
+  else if (auto len = req_.GetContentLength())
+  {
+    contentLength_ = *len;
+    // TODO(VALIDATE): content length checks (413 vs 400)
+    state_ = (contentLength_ > 0) ? ParserState::Body : ParserState::Done;
+    return;
+  }
+  state_ = ParserState::Done;
+}
+
+/*
+    @brief Parses the headers of the HTTP request
+    @return ParseProgress::NeedMoreData if need more data,
+    ParseProgress::Advance if made progress or terminal state(Done / Error)
+    @note A server MUST reject any received request message that contains
+    whitespace between a header field-name and colon with a response code of 400 (Bad Request).
+*/
+HTTPParser::ParseProgress HTTPParser::ParseHeaders(void)
+{
+  while (true)
+  {
+  	size_t lineStart = pos_;
+  	size_t lineEnd = 0;
+
+  	if (!ConsumeLine(buffer_, pos_, lineEnd))
+  		return ParseProgress::NeedMoreData;
+
+  	if (lineEnd == lineStart)
+  	{
+  		UpdateState();
+  		return ParseProgress::Advance;
+  	}
+
+  	if (!ParseHeaderLine(lineStart, lineEnd))
+  		return ParseProgress::Advance;
+  }
+}
+
+// read exactly contentLength bytes from the stream
+// TODO(VALIDATE): max body size -> 413
+// TODO(VALIDATE): reject Content-Length for GET/HEAD?
+// TODO(VALIDATE): handle multiple Content-Length
+HTTPParser::ParseProgress HTTPParser::ParseBody(void)
+{
+  const size_t available = buffer_.size() - pos_;
+  const size_t remaining = contentLength_ - bodyRead_;
+
+  if (remaining == 0)
+  {
+  	state_ = ParserState::Done;
+  	return ParseProgress::Advance;
+  }
+
+  size_t take = std::min(available, remaining);
+  req_.AppendBody(std::string_view(buffer_.data() + pos_, take));
+  pos_ += take;
+  bodyRead_ += take;
+  if (bodyRead_ < contentLength_)
+    return ParseProgress::NeedMoreData;
+  state_ = ParserState::Done;
+  return ParseProgress::Advance;
+}
+
 HTTPParser::ParseProgress HTTPParser::ParseChunked(void)
 {
   while (true)
@@ -344,33 +349,33 @@ HTTPParser::ParseProgress HTTPParser::ParseChunked(void)
     switch (chunk_.phase)
     {
       case ChunkState::Phase::SizeLine:
-            if (!ParseChunkSize())
-            {
-                if (state_ == ParserState::Error)
-                    return ParseProgress::Advance;
-                return ParseProgress::NeedMoreData;
-            }
-            break;
+        if (!ParseChunkSize())
+        {
+            if (state_ == ParserState::Error)
+                return ParseProgress::Advance;
+            return ParseProgress::NeedMoreData;
+        }
+        break;
       case ChunkState::Phase::Data:
-            if (!ParseChunkData())
-                return ParseProgress::NeedMoreData;
-            break;
+        if (!ParseChunkData())
+            return ParseProgress::NeedMoreData;
+        break;
       case ChunkState::Phase::DataCRLF:
-            if (!ParseChunkCRLF())
-            {
-                if (state_ == ParserState::Error)
-                    return ParseProgress::Advance;
-                return ParseProgress::NeedMoreData;
-            }
-            chunk_.phase = ChunkState::Phase::SizeLine;
-            break;
+        if (!ParseChunkCRLF())
+        {
+            if (state_ == ParserState::Error)
+                return ParseProgress::Advance;
+            return ParseProgress::NeedMoreData;
+        }
+        chunk_.phase = ChunkState::Phase::SizeLine;
+        break;
       case ChunkState::Phase::Trailer:
-            if (!ParseChunkTrailer())
-                return ParseProgress::NeedMoreData;
-            break;
+        if (!ParseChunkTrailer())
+            return ParseProgress::NeedMoreData;
+        break;
       case ChunkState::Phase::Done:
-            state_ = ParserState::Done;
-            return ParseProgress::Advance;
+        state_ = ParserState::Done;
+        return ParseProgress::Advance;
     }
   }
 }

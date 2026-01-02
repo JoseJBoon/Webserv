@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPRequest.hpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/12 12:12:54 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/19 15:39:24 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPRequest.hpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/12 12:12:54 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/02 20:43:50 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,8 +32,13 @@ class HTTPRequest : public HTTPMessage
     HTTP::Method GetMethod(void) const;
     std::string_view GetMethodString(void) const;
 
-    std::string_view GetUri(void) const;
-    std::string_view GetQuery(void) const;
+    std::string_view GetTarget(void) const; // "/path/file?x=1"
+
+    std::string_view GetRawPath(void) const;  // "/path/file" (encoded)
+    std::string_view GetQuery(void) const; // "x=1&y=2"
+
+    std::string_view GetPath(void) const; // decoded + normalized
+    std::string_view GetHost(void) const;
 
     void SetMethod(HTTP::Method method);
     void SetTarget(std::string_view target);
@@ -50,6 +55,7 @@ class HTTPRequest : public HTTPMessage
     std::string uri_; // "/path/file"
     std::string query_; // "x=1&y=2"
     bool isComplete_ = false;
+    std::string path_;
 };
 
 #endif  // HTTPREQUEST_HPP

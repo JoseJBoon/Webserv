@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/02 12:20:19 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/02 20:56:56 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,6 +32,11 @@ std::string_view HTTPMessage::GetVersion(void) const
 }
 
 const HTTP::Headers& HTTPMessage::GetHeaders(void) const
+{
+  return headers_;
+}
+
+HTTP::Headers& HTTPMessage::GetHeaders(void)
 {
   return headers_;
 }
