@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/30 18:42:02 by jboon         ########   odam.nl         */
+/*   Updated: 2026/01/02 12:01:31 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,6 +18,7 @@
 #include <string>
 
 #include "Logger.hpp"
+#include "exception/ServerException.hpp"
 #include "io/Socket.hpp"
 
 Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
@@ -49,8 +50,15 @@ void Server::ListenAndRegister(EpollManager& manager2, int max_connections)
   Logger::Log(LogLevel::INFO, "Server is now listening on socket <{}>", socket_);
 }
 
-void Server::Accept(EpollManager& manager, const struct epoll_event&)
+void Server::Accept(EpollManager& manager, const struct epoll_event& event)
 {
+  // TODO: What should happen to the server? finish up the pending request or force close all the connections?
+  if ((event.events & EPOLLERR) == EPOLLERR)
+  {
+    manager.RemoveFd(socket_.GetFD());
+    throw ServerException("Server", "broken socket");
+  }
+
   const int max_accept = 100;
   auto callback = [this](EpollManager& manager, const struct epoll_event& event)
   {
