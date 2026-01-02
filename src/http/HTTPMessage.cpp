@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPMessage.cpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 17:28:14 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/30 11:14:33 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPMessage.cpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/02 12:20:19 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -64,15 +64,26 @@ void HTTPMessage::SetHeader(std::string_view name, std::string_view value)
 }
 
 /************************************************** Helper ***********************************************************/
-// append with comma for “list headers”
+// append with comma for “list headers”, but not for set-cookie for later use
 void HTTPMessage::AddHeader(std::string_view name, std::string_view value)
 {
-  auto [it, inserted] = headers_.try_emplace(HTTP::text::ToLower(name), std::string(value));
-  if (!inserted)
-  {
-    it->second.append(", ");
-    it->second.append(value);
-  }
+    std::string key = HTTP::text::ToLower(name);
+
+    auto [it, inserted] = headers_.try_emplace(key, std::string(value));
+    if (!inserted)
+    {
+        if (key == "set-cookie")
+        {
+            // Preserve multiple Set-Cookie headers
+            it->second.append("\n");
+            it->second.append(value);
+        }
+        else
+        {
+            it->second.append(", ");
+            it->second.append(value);
+        }
+    }
 }
 
 void HTTPMessage::AppendBody(std::string_view body)

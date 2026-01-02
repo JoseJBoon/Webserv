@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPParser.cpp                                     :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2025/12/30 19:39:03 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPParser.cpp                                     :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
+/*   Updated: 2026/01/02 11:17:25 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -337,7 +337,7 @@ HTTPParser::ParseProgress HTTPParser::ParseChunked(void)
   {
     switch (chunk_.phase)
     {
-        case ChunkState::Phase::SizeLine:
+      case ChunkState::Phase::SizeLine:
             if (!ParseChunkSize())
             {
                 if (state_ == ParserState::Error)
