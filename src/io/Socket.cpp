@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/30 19:16:10 by jboon         ########   odam.nl         */
+/*   Updated: 2026/01/02 15:33:39 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -171,8 +171,8 @@ ssize_t Socket::Recv(std::string& msg, int flags, std::size_t max_chunk_size)
   msg.resize(msg.length() + max_chunk_size);
 
   ssize_t bytes = recv(fd_, (msg.data() + len), max_chunk_size, flags);
-  msg.resize(len + bytes);
-
+  if (bytes > 0)
+    msg.resize(len + bytes);
   return (bytes);
 }
 
