@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/30 18:58:41 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/30 19:16:10 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -167,9 +167,13 @@ void Socket::SetNonBlocking(bool is_non_blocking)
  */
 ssize_t Socket::Recv(std::string& msg, int flags, std::size_t max_chunk_size)
 {
+  std::size_t len = msg.length();
   msg.resize(msg.length() + max_chunk_size);
-  char* buf = msg.data() + msg.length();
-  return (recv(fd_, buf, max_chunk_size, flags));
+
+  ssize_t bytes = recv(fd_, (msg.data() + len), max_chunk_size, flags);
+  msg.resize(len + bytes);
+
+  return (bytes);
 }
 
 /**

@@ -259,10 +259,10 @@ TEST_CASE("SocketPair(int, int, int)", "[socket]")
     auto [s1, s2] = Socket::SocketPair(AF_UNIX, SOCK_STREAM, 0);
 
     int buffer_size = 2048;
-    socklen_t optlen = sizeof(int);
+    socklen_t optlen = sizeof(buffer_size);
 
-    REQUIRE_NOTHROW(s1.SetSockOpt(SOL_SOCKET, SO_SNDBUF, (void*)&buffer_size, optlen));
-    if (getsockopt(s1.GetFD(), SOL_SOCKET, SO_SNDBUF, (void*)&buffer_size, &optlen) == -1)
+    REQUIRE_NOTHROW(s1.SetSockOpt(SOL_SOCKET, SO_SNDBUF, reinterpret_cast<void*>(&buffer_size), optlen));
+    if (getsockopt(s1.GetFD(), SOL_SOCKET, SO_SNDBUF, reinterpret_cast<void*>(&buffer_size), &optlen) == -1)
       FAIL("Test was unable to set the send buffer size to 2048");
 
     // Fill the receive buffer by sending without reading
@@ -311,7 +311,7 @@ TEST_CASE("SocketPair(int, int, int)", "[socket]")
 
     // Set max_chunk_size larger than message
     ssize_t bytes_sent = s1.Send(sent_msg, leftover, 0, 1024);
-    REQUIRE(bytes_sent == (ssize_t)sent_msg.size());
+    REQUIRE(bytes_sent == static_cast<ssize_t>(sent_msg.size()));
     REQUIRE(leftover == 0);
   }
 
@@ -344,7 +344,7 @@ TEST_CASE("SocketPair(int, int, int)", "[socket]")
     // Receive with large max_chunk_size
     std::string received_msg;
     ssize_t bytes_recv = s2.Recv(received_msg, MSG_DONTWAIT, 1024);
-    REQUIRE(bytes_recv == -1);
+    REQUIRE(bytes_recv == 5);
     REQUIRE(received_msg == sent_msg);
   }
 
