@@ -18,6 +18,25 @@ TEST_CASE("HTTPParser::Parse - Basic Request", "[httpparser]")
     REQUIRE(parser.HasError() == false);
 }
 
+TEST_CASE("HTTPParser::Parse - Multiple trailing CRLF", "[httpparser]")
+{
+    HTTPParser parser;
+    std::string request =
+        "\r\n\r\n\r\n"
+        "\r\n"
+        "\r\n"
+        "\r\n"
+        "GET /index.html HTTP/1.1\r\n"
+        "Host: example.com\r\n"
+        "User-Agent: test-client/1.0\r\n"
+        "\r\n\r\n";
+    auto result = parser.Parse(request);
+
+    REQUIRE(result == ParseRes::Done);
+    REQUIRE(parser.IsComplete() == true);
+    REQUIRE(parser.HasError() == false);
+}
+
 TEST_CASE("HTTPParser::Parse - Multiple Spaces After Colon", "[httpparser]")
 {
     HTTPParser parser;

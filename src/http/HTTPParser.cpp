@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPParser.cpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/02 11:17:25 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPParser.cpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/02 18:25:52 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -191,22 +191,28 @@ bool HTTPParser::ParseHeaderLine(const size_t lineStart, size_t lineEnd)
 */
 HTTPParser::ParseProgress HTTPParser::ParseStartLine(void)
 {
-  size_t lineEnd = 0;
-  const size_t lineStart = pos_;
-
-  if (!ConsumeLine(buffer_, pos_, lineEnd)) // if there is no CRLF
+  while (true)
   {
-    if (buffer_.size() - lineStart > kMaxRequestLine) // if the request line is too long
+    size_t lineEnd = 0;
+    const size_t lineStart = pos_;
+  
+    if (!ConsumeLine(buffer_, pos_, lineEnd)) // if there is no CRLF
     {
-      Fail(); // set state to error
-      return ParseProgress::Advance;
+      if (buffer_.size() - lineStart > kMaxRequestLine) // if the request line is too long
+      {
+        Fail(); // set state to error
+        return ParseProgress::Advance;
+      }
+      return ParseProgress::NeedMoreData; // is incomplete, need more data
     }
-    return ParseProgress::NeedMoreData; // is incomplete, need more data
-  }
-  if (!ParseRequestLine(lineStart, lineEnd))
+    // skip leading empty lines (RFC-compliant)
+    if (lineEnd == lineStart)
+      continue;
+    if (!ParseRequestLine(lineStart, lineEnd))
+      return ParseProgress::Advance;
+    state_ = ParserState::Headers; // move to next state
     return ParseProgress::Advance;
-  state_ = ParserState::Headers; // move to next state
-  return ParseProgress::Advance;
+  }
 }
 
 /*
