@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/11 14:54:12 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/05 14:17:49 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/05 16:31:12 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,7 +30,12 @@ inline constexpr std::string_view SERVER_NAME = "Webserv/1.0";
 inline constexpr std::size_t kMaxRequestLine = 8000;
 inline constexpr std::size_t kMaxHeaderSize  = 8192;
 inline constexpr std::size_t kMaxBodySize    = 1024 * 1024; // 1 MB (example)
-
+inline constexpr std::string_view HTTP_TCHAR =
+    "!#$%&'*+-.^_`|~"
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    "abcdefghijklmnopqrstuvwxyz"
+    "0123456789";
+    
 enum class Method : std::uint8_t
 {
   GET,

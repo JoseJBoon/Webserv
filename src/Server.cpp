@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
-/*   Updated: 2026/01/02 20:51:06 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/05 16:45:42 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,6 +31,7 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPUtils.hpp"
+#include "http/HTTPValidator.hpp"
 #include "webserv.hpp"
 
 Server::addrinfo_t* Server::GetAddrinfo(std::string_view service)
@@ -246,32 +247,42 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   // TODO: build real response from request
     //QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));
     // Log request details
-    if (connection.request)
+  auto vr = ValidateRequest(*connection.request);
+  if (vr != ValidationResult::OK)
+  {
+    Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Validation error",
+        socket_fd_, client_fd);
+    // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
+    return;
+  }
+
+  // for debugging
+  if (connection.request)
+  {
+    Logger::Log(LogLevel::INFO, "Server {}: {} {} from {} (Client {})",
+            socket_fd_,
+            connection.request->GetMethodString(),
+            connection.request->GetRawPath(),
+            connection.client_info,
+            client_fd);
+    // Check for unsupported methods
+    if (connection.request->GetMethod() == HTTP::Method::UNSUPPORTED)
     {
-        Logger::Log(LogLevel::INFO, "Server {}: {} {} from {} (Client {})",
-                socket_fd_,
-                connection.request->GetMethodString(),
-                connection.request->GetRawPath(),
-                connection.client_info,
-                client_fd);
-        // Check for unsupported methods
-        if (connection.request->GetMethod() == HTTP::Method::UNSUPPORTED)
-        {
-            Logger::Log(LogLevel::WARNING, "Server {}: Unsupported method from client {}",
-                    socket_fd_, client_fd);
-            // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(501, "Not Implemented"));
-            return;
-        }
-    }
-    else
-    {
-        Logger::Log(LogLevel::WARNING, "Server {}: Empty request object after parsing from client {}",
+        Logger::Log(LogLevel::WARNING, "Server {}: Unsupported method from client {}",
                 socket_fd_, client_fd);
-        // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
+        // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(501, "Not Implemented"));
         return;
     }
-    // Only log 200 OK for successful requests
-    Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_fd_, client_fd);
+  }
+  else
+  {
+    Logger::Log(LogLevel::WARNING, "Server {}: Empty request object after parsing from client {}",
+            socket_fd_, client_fd);
+    // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
+    return;
+  }
+  // Only log 200 OK for successful requests
+  Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_fd_, client_fd);
 }
 
 void Server::HandleResponse(EpollManager& manager, const struct epoll_event& event)

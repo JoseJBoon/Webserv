@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/05 14:03:40 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/05 17:51:33 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -243,12 +243,8 @@ namespace HTTP::validate
       return false;
     for (unsigned char c : name)
     {
-      if (!(std::isalnum(c) ||
-          c == '!' || c == '#' || c == '$' || c == '%' ||
-          c == '&' || c == '\'' || c == '*'|| c == '+' ||
-          c == '-' || c == '.' || c == '^' || c == '_' ||
-          c == '`' || c == '|' || c == '~'))
-      return false;
+      if (HTTP_TCHAR.find(c) == std::string_view::npos)
+        return false;
     }
     return true;
   }
@@ -261,7 +257,6 @@ namespace HTTP::validate
         return false;
     return true;
   }
-
 
   bool Target(std::string_view method, std::string_view target)
   {
