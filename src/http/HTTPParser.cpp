@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/02 19:05:18 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/05 16:12:30 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -380,6 +380,19 @@ HTTPParser::ParseProgress HTTPParser::ParseChunked(void)
   }
 }
 
+/*
+    FSM: https://github.com/nodejs/http-parser
+    FSM (finite state machine) with chunk-based parsing, not a byte-by-byte FSM
+    HSM:https://natsys-lab.blogspot.com/2014/11/the-fast-finite-state-machine-for-http.html (state within state)
+    My approach: Top-level FSM(parent) -> ParserState has semantic meaning
+    Nested FSM inside Chunked (child) -> only exists while ParserState::Chunked is active. When it is done, control
+    returns to the parent FSM.
+    using incremental parsers, parse incrementally and can stopo when buffer dont contain enough data
+    keep the states, transition decisions are based on line boundaries not per byte
+    read start-line -> headers -> empty line -> body
+    ParserState: the current state of the parser, keep track of the boundaries
+    ParseProgress: advance vs need more data, indicate what actions to be taken next
+*/
 HTTPParser::ParseResult HTTPParser::Parse(std::string_view data)
 {
   buffer_.append(data);
