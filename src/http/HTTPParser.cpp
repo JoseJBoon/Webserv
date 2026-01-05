@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/05 16:12:30 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/05 16:19:22 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -387,6 +387,7 @@ HTTPParser::ParseProgress HTTPParser::ParseChunked(void)
     My approach: Top-level FSM(parent) -> ParserState has semantic meaning
     Nested FSM inside Chunked (child) -> only exists while ParserState::Chunked is active. When it is done, control
     returns to the parent FSM.
+    inspired by https://www.boost.org/doc/libs/latest/libs/beast/doc/html/beast/using_http/parser_stream_operations.html
     using incremental parsers, parse incrementally and can stopo when buffer dont contain enough data
     keep the states, transition decisions are based on line boundaries not per byte
     read start-line -> headers -> empty line -> body
