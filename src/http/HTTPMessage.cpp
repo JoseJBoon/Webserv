@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/02 20:56:56 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/05 13:57:31 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,7 @@ HTTPMessage::HTTPMessage(std::string ver, HTTP::Headers headers, std::string bod
     : version_(std::move(ver)), headers_(std::move(headers)), body_(std::move(body))
 {
   for (const auto& [name, _] : headers_)
-    assert(HTTP::validate::IsValidHeaderName(name));
+    assert(HTTP::validate::HeaderName(name));
 }
 
 /************************************************** Getter ***********************************************************/

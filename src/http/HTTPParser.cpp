@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/02 19:05:18 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/05 14:18:33 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -128,7 +128,7 @@ bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
   if (version.find(' ') != std::string::npos || version != HTTP::VERSION)
     return (Fail(), false);
   // TODO(VALIDATE): method support checks (501 vs 400)
-  // if (!HTTPValidation::IsValidMethod(method)) return Fail();
+  // if (!HTTPValidation::Method(method)) return Fail();
   req_.SetMethod(method);
   req_.SetTarget(target);
   req_.SetVersion(std::string(version));
@@ -252,7 +252,7 @@ HTTPParser::ParseProgress HTTPParser::ParseStartLine(void)
 
     if (!ConsumeLine(buffer_, pos_, lineEnd)) // if there is no CRLF
     {
-      if (buffer_.size() - lineStart > kMaxRequestLine) // if the request line is too long
+      if (buffer_.size() - lineStart > HTTP::kMaxRequestLine) // if the request line is too long
       {
         Fail(); // set state to error
         return ParseProgress::Advance;

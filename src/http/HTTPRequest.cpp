@@ -6,13 +6,14 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/12 12:14:12 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/02 20:55:24 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/05 14:20:49 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
+#include "http/HTTPValidator.hpp"
 
 #include <vector>
 #include "Logger.hpp"
@@ -36,7 +37,7 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
   const bool keepTrailing = (in.size() > 1 && in.back() == '/');
   std::vector<std::string_view> segments;
   segments.reserve(8);
-  std::size_t segStart = 0;
+  std::size_t segStart = 1;
   while (segStart < in.size())
   {
     while (segStart < in.size() && in[segStart] == '/')
@@ -166,4 +167,9 @@ void HTTPRequest::SetComplete(bool complete)
 bool HTTPRequest::IsComplete(void) const
 {
 	return isComplete_;
+}
+
+const HTTP::Headers& HTTPRequest::Headers() const
+{
+    return GetHeaders();
 }

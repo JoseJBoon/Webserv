@@ -18,6 +18,8 @@
 #include <string>
 #include <string_view>
 
+#include "HTTPTypes.hpp"
+
 class HTTPResponse;
 
 namespace HTTP
@@ -49,24 +51,28 @@ namespace HTTP
 
   namespace validate
   {
-    constexpr bool IsValidVersion(std::string_view version)
+    inline bool Version(std::string_view version)
     {
       return version == "HTTP/1.1";
     }
 
-    constexpr bool IsValidMethod(std::string_view method)
+    inline bool Method(std::string_view method)
     {
-      return method == "GET" || method == "POST" || method == "PUT" || method == "DELETE" || method == "HEAD" ||
-             method == "OPTIONS";
+      return HTTP::StringToMethod(method) != HTTP::Method::UNSUPPORTED;
     }
 
-    constexpr bool IsSingleValueHeader(std::string_view header)
+    inline bool SingleValueHeader(std::string_view header)
     {
       return header == "content-length" || header == "host" || header == "content-type" ||
              header == "content-encoding" || header == "connection";
     }
 
-    bool IsValidHeaderName(std::string_view name);
+    bool Target(std::string_view method,std::string_view target);
+
+    bool HeaderName(std::string_view name);
+
+    bool Path(std::string_view target);
+
   }  // namespace validate
 }  // namespace http
 

@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPUtils.cpp                                      :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 13:31:19 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/02 11:17:28 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPUtils.cpp                                      :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/05 14:03:40 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,6 +29,7 @@
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
+#include "webserv.hpp"
 
 namespace HTTP::text
 {
@@ -236,28 +237,43 @@ namespace HTTP::wire
 
 namespace HTTP::validate
 {
-  bool IsValidHeaderName(std::string_view name)
+  bool HeaderName(std::string_view name)
   {
     if (name.empty())
       return false;
-
-    auto is_alpha = [](unsigned char c)
-    {
-      return std::isalpha(c) != 0;
-    };
-    auto is_alnum = [](unsigned char c)
-    {
-      return std::isalnum(c) != 0;
-    };
-
-    if (!is_alpha(static_cast<unsigned char>(name[0])) && name[0] != '*')
-      return false;
-
     for (unsigned char c : name)
     {
-      if (!is_alnum(c) && c != '-' && c != '_' && c != '.')
-        return false;
+      if (!(std::isalnum(c) ||
+          c == '!' || c == '#' || c == '$' || c == '%' ||
+          c == '&' || c == '\'' || c == '*'|| c == '+' ||
+          c == '-' || c == '.' || c == '^' || c == '_' ||
+          c == '`' || c == '|' || c == '~'))
+      return false;
     }
     return true;
+  }
+
+  bool Path(std::string_view target)
+  {
+    if (target.empty() || target[0] != '/')
+        return false;
+    if (target.find('\0') != std::string_view::npos)
+        return false;
+    return true;
+  }
+
+
+  bool Target(std::string_view method, std::string_view target)
+  {
+    if (method == "OPTIONS" && target == "*") // not sure we gonna handle it or not
+      return true;
+
+    if (!target.empty() && target[0] == '/') // original form
+      return Path(target);
+
+    if (starts_with(target, "http://") || starts_with(target, "https://"))
+      return false;
+
+    return false;
   }
 }  // namespace HTTP::validate

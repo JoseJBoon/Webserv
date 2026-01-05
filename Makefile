@@ -11,7 +11,8 @@ BIN			:= bin/
 BIN_DIRS	:= $(BIN) $(BIN)exception/ $(BIN)config/ $(BIN)http/
 MAIN		:= $(BIN)main.o
 SRCS		:= EpollManager.cpp Logger.cpp SharedFD.cpp helper.cpp signal.cpp Server.cpp socket_info.cpp
-SRCS_HTTP	:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp)
+SRCS_HTTP	:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp \
+				HTTPValidator.cpp)
 SRCS_CONFIG	:= $(addprefix config/, Lexer.cpp Parser.cpp load_configs.cpp)
 SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp ServerException.cpp EPollManagerException.cpp)
 SRCS			+= $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_HTTP)
