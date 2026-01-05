@@ -32,10 +32,8 @@ TEST_CASE("HTTPValidator::ValidateRequest - Basic Request", "[http][validator]")
         "0\r\n"
         "\r\n"
     );
-
     REQUIRE(ValidateRequest(req) == ValidationResult::OK);
 }
-
 
 TEST_CASE("HTTPValidator rejects oversized body", "[http][validator]")
 {
