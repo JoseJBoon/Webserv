@@ -587,3 +587,27 @@ TEST_CASE("Bind, Listen, Accept4", "[socket]")
   errno = 0;
   RequireAllFdsClosed();
 }
+
+TEST_CASE("Toggle non-blocking through SetNonBlocking", "[socket]")
+{
+  Socket socket{Socket::CreateSocket(AF_UNIX, SOCK_STREAM, 0)};
+
+  int flags = fcntl(socket.GetFD(), F_GETFL);
+  if (flags == -1)
+    FAIL("Failed to retrieve socket flags");
+  REQUIRE((flags & O_NONBLOCK) == 0);
+
+  int old_flags = flags;
+  socket.SetNonBlocking(true);
+  flags = fcntl(socket.GetFD(), F_GETFL);
+  if (flags == -1)
+    FAIL("Failed to retrieve socket flags");
+  REQUIRE((flags & O_NONBLOCK) == O_NONBLOCK);
+
+  socket.SetNonBlocking(false);
+  flags = fcntl(socket.GetFD(), F_GETFL);
+  if (flags == -1)
+    FAIL("Failed to retrieve socket flags");
+  REQUIRE((flags & O_NONBLOCK) == 0);
+  REQUIRE(flags == old_flags);
+}

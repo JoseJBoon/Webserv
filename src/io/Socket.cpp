@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/02 15:33:39 by jboon         ########   odam.nl         */
+/*   Updated: 2026/01/05 19:15:13 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -153,7 +153,7 @@ void Socket::SetNonBlocking(bool is_non_blocking)
   if (is_non_blocking)
     flags = (flags | O_NONBLOCK);
   else
-    flags = (flags | (~O_NONBLOCK));
+    flags = (flags & (~O_NONBLOCK));
 
   if (fcntl(fd_, F_SETFL, flags) == -1)
     throw FileDescriptorException("SetNonBlocking", errno);
