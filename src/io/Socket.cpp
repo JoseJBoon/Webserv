@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 15:17:37 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/05 19:15:13 by jboon         ########   odam.nl         */
+/*   Updated: 2026/01/05 19:30:31 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -79,7 +79,8 @@ Socket Socket::CreateSocket(const char* host, const char* service, int flags)
     if (socket_fd == -1)
       continue;
     Socket sock = Socket(socket_fd, curr->ai_addr, curr->ai_addrlen);
-    return (freeaddrinfo(addr_info), sock);
+    freeaddrinfo(addr_info);
+    return (sock);
   }
 
   freeaddrinfo(addr_info);
