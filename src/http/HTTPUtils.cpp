@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/05 17:51:33 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/06 15:29:36 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,50 +29,8 @@
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
+#include "string.hpp"
 #include "webserv.hpp"
-
-namespace HTTP::text
-{
-  std::string_view Trim(std::string_view str)
-  {
-    size_t start = str.find_first_not_of(HTTP::WHITESPACE);
-    if (start == std::string::npos)
-      return {};
-    size_t end = str.find_last_not_of(HTTP::WHITESPACE);
-    return str.substr(start, end - start + 1);
-  }
-
-  std::string ToLower(std::string_view str)
-  {
-    std::string out;
-    out.reserve(str.size());
-
-    for (char c : str)
-    {
-      unsigned char uc = static_cast<unsigned char>(c);
-      out.push_back(static_cast<char>(std::tolower(uc)));
-    }
-    return out;
-  }
-
-  void ToLowerInPlace(std::string& str)
-  {
-    for (char& c : str)
-    {
-      unsigned char uc = static_cast<unsigned char>(c);
-      c = static_cast<char>(std::tolower(uc));
-    }
-  }
-
-  void AppendHex(std::string& result, unsigned char c)
-  {
-    static const char hex[] = "0123456789ABCDEF";
-
-    result += '%';
-    result += hex[c >> 4];
-    result += hex[c & 0x0F];
-  }
-}  // namespace HTTP::text
 
 namespace HTTP::wire
 {
@@ -90,7 +48,7 @@ namespace HTTP::wire
       if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~')
         result.push_back(static_cast<char>(c));
       else
-        HTTP::text::AppendHex(result, c);
+        String::AppendHex(result, c);
     }
     return result;
   }
@@ -186,9 +144,9 @@ namespace HTTP::wire
     } while (size > 0);
 
     result.append(p, hex + sizeof(hex) - p);  // Add hex digits
-    result += HTTP::CRLF;                      // Add CRLF
+    result += HTTP::CRLF;                     // Add CRLF
     result += data;                           // Add data
-    result += HTTP::CRLF;                      // Add final CRLF
+    result += HTTP::CRLF;                     // Add final CRLF
 
     return result;
   }
@@ -203,36 +161,36 @@ namespace HTTP::wire
     return "0\r\n\r\n";
   }
 
-//   std::string SerializeResponse(const HTTPResponse& res)
-//   {
-//     std::string out;
+  //   std::string SerializeResponse(const HTTPResponse& res)
+  //   {
+  //     std::string out;
 
-//     // status line
-//     out += res.GetVersion();
-//     out += ' ';
-//     out += std::to_string(res.GetStatusCode());
-//     out += ' ';
-//     out += res.GetReason();
-//     out += HTTP::CRLF;
+  //     // status line
+  //     out += res.GetVersion();
+  //     out += ' ';
+  //     out += std::to_string(res.GetStatusCode());
+  //     out += ' ';
+  //     out += res.GetReason();
+  //     out += HTTP::CRLF;
 
-//     // header
-//     const auto& headers = res.GetHeaders();
-//     for (const auto& [key, value] : headers)
-//     {
-//       out += key;
-//       out += ' ';
-//       out += value;
-//       out += HTTP::CRLF;
-//     }
+  //     // header
+  //     const auto& headers = res.GetHeaders();
+  //     for (const auto& [key, value] : headers)
+  //     {
+  //       out += key;
+  //       out += ' ';
+  //       out += value;
+  //       out += HTTP::CRLF;
+  //     }
 
-//     // end of headers
-//     out += HTTP::CRLF;
+  //     // end of headers
+  //     out += HTTP::CRLF;
 
-//     // body
-//     out += res.GetBody();
+  //     // body
+  //     out += res.GetBody();
 
-//     return out;
-//   }
+  //     return out;
+  //   }
 }  // namespace HTTP::wire
 
 namespace HTTP::validate
@@ -252,21 +210,21 @@ namespace HTTP::validate
   bool Path(std::string_view target)
   {
     if (target.empty() || target[0] != '/')
-        return false;
+      return false;
     if (target.find('\0') != std::string_view::npos)
-        return false;
+      return false;
     return true;
   }
 
   bool Target(std::string_view method, std::string_view target)
   {
-    if (method == "OPTIONS" && target == "*") // not sure we gonna handle it or not
+    if (method == "OPTIONS" && target == "*")  // not sure we gonna handle it or not
       return true;
 
-    if (!target.empty() && target[0] == '/') // original form
+    if (!target.empty() && target[0] == '/')  // original form
       return Path(target);
 
-    if (starts_with(target, "http://") || starts_with(target, "https://"))
+    if (String::starts_with(target, "http://") || String::starts_with(target, "https://"))
       return false;
 
     return false;

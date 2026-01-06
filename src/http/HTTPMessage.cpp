@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/05 13:57:31 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/06 15:27:05 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,6 +17,7 @@
 #include <system_error>  // std::errc
 
 #include "http/HTTPUtils.hpp"
+#include "string.hpp"
 
 HTTPMessage::HTTPMessage(std::string ver, HTTP::Headers headers, std::string body)
     : version_(std::move(ver)), headers_(std::move(headers)), body_(std::move(body))
@@ -43,7 +44,7 @@ HTTP::Headers& HTTPMessage::GetHeaders(void)
 
 std::string_view HTTPMessage::GetHeader(std::string_view name) const
 {
-  auto it = headers_.find(HTTP::text::ToLower(name));
+  auto it = headers_.find(String::ToLower(name));
   if (it == headers_.end())
     return {};
   return it->second;
@@ -65,30 +66,30 @@ void HTTPMessage::SetBody(const std::string& body)
 }
 void HTTPMessage::SetHeader(std::string_view name, std::string_view value)
 {
-  headers_[HTTP::text::ToLower(name)] = std::string(value);
+  headers_[String::ToLower(name)] = std::string(value);
 }
 
 /************************************************** Helper ***********************************************************/
 // append with comma for “list headers”, but not for set-cookie for later use
 void HTTPMessage::AddHeader(std::string_view name, std::string_view value)
 {
-    std::string key = HTTP::text::ToLower(name);
+  std::string key = String::ToLower(name);
 
-    auto [it, inserted] = headers_.try_emplace(key, std::string(value));
-    if (!inserted)
+  auto [it, inserted] = headers_.try_emplace(key, std::string(value));
+  if (!inserted)
+  {
+    if (key == "set-cookie")
     {
-        if (key == "set-cookie")
-        {
-            // Preserve multiple Set-Cookie headers
-            it->second.append("\n");
-            it->second.append(value);
-        }
-        else
-        {
-            it->second.append(", ");
-            it->second.append(value);
-        }
+      // Preserve multiple Set-Cookie headers
+      it->second.append("\n");
+      it->second.append(value);
     }
+    else
+    {
+      it->second.append(", ");
+      it->second.append(value);
+    }
+  }
 }
 
 void HTTPMessage::AppendBody(std::string_view body)
@@ -98,12 +99,12 @@ void HTTPMessage::AppendBody(std::string_view body)
 
 void HTTPMessage::RemoveHeader(std::string_view name)
 {
-  headers_.erase(HTTP::text::ToLower(name));
+  headers_.erase(String::ToLower(name));
 }
 
 bool HTTPMessage::HasHeader(std::string_view name) const
 {
-  return headers_.find(HTTP::text::ToLower(name)) != headers_.end();
+  return headers_.find(String::ToLower(name)) != headers_.end();
 }
 
 // use std:::from_chars instead of std::stol as it wont throw exceptions
@@ -112,7 +113,7 @@ std::optional<std::size_t> HTTPMessage::GetContentLength(void) const
   auto it = headers_.find("content-length");
   if (it == headers_.end())
     return std::nullopt;
-  std::string_view val = HTTP::text::Trim(it->second);
+  std::string_view val = String::Trim(it->second);
   if (val.empty())
     return std::nullopt;
   std::size_t res{};
@@ -131,5 +132,5 @@ bool HTTPMessage::IsChunked(void) const
   auto it = headers_.find("transfer-encoding");
   if (it == headers_.end())
     return false;
-  return HTTP::text::ToLower(it->second).find("chunked") != std::string::npos;
+  return String::ToLower(it->second).find("chunked") != std::string::npos;
 }

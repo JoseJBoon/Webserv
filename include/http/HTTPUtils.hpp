@@ -24,14 +24,6 @@ class HTTPResponse;
 
 namespace HTTP
 {
-  namespace text
-  {
-    std::string_view Trim(std::string_view str);
-    std::string ToLower(std::string_view str);
-    void ToLowerInPlace(std::string& s);
-    void AppendHex(std::string& result, unsigned char c);
-  }  // namespace text
-
   namespace wire
   {
     std::string SerializeResponse(const HTTPResponse& res);
@@ -67,14 +59,14 @@ namespace HTTP
              header == "content-encoding" || header == "connection";
     }
 
-    bool Target(std::string_view method,std::string_view target);
+    bool Target(std::string_view method, std::string_view target);
 
     bool HeaderName(std::string_view name);
 
     bool Path(std::string_view target);
 
   }  // namespace validate
-}  // namespace http
+}  // namespace HTTP
 
 /*HTTPResponse {
     status = 200
