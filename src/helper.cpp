@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   helper.cpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*   By: bewong <bewong@student.ccodam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/25 10:59:19 by jboon         #+#    #+#                 */
-/*   Updated: 2025/11/25 11:11:28 by jboon         ########   odam.nl         */
+/*   Updated: 2026/01/06 11:04:47 by bewong        ########   codam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,7 +14,6 @@
 
 std::size_t NextPOT(std::size_t n)
 {
-  --n;
   n |= n >> 1;
   n |= n >> 2;
   n |= n >> 4;

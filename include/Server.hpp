@@ -3,7 +3,7 @@
 /*                                                        :::      ::::::::   */
 /*   Server.hpp                                         :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*   By: bewong <bewong@student.ccodam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/18 12:41:29 by jboon             #+#    #+#             */
 /*   Updated: 2026/01/06 10:35:08 by bewong           ###   ########.fr       */
@@ -16,17 +16,15 @@
 #include <netdb.h>
 
 #include <memory>
-#include <unordered_map>
 #include <optional>
+#include <unordered_map>
 
 #include "EpollManager.hpp"
-#include "http/HTTPRequest.hpp"
-#include "http/HTTPResponse.hpp"
 #include "http/HTTPParser.hpp"
+#include "http/HTTPRequest.hpp"
 #include "io/Socket.hpp"
 
 struct Connection;
-
 
 class Server
 {
@@ -51,10 +49,10 @@ class Server
         Socket socket;
         HTTPParser parser;
         std::optional<HTTPRequest> request;
-        std::optional<HTTPResponse> response;
-        std::string client_info;
+        // std::optional<HTTPResponse> response;
+        // std::string client_info;
         std::size_t bytes_remaining = 0;  // Without this member the Connection size is equal to 64 bytes
-        std::string send_buffer;      // serialized HTTP response
+        // std::string send_buffer;          // serialized HTTP response
 
     };  // Current size 72 bytes
 
@@ -66,9 +64,7 @@ class Server
     void HandleRequest(EpollManager& manager, const struct epoll_event&);
     void HandleResponse(EpollManager& manager, const struct epoll_event&);
     void CloseConnection(EpollManager& manager, ConnectionIterator it);
-    void QueueResponse(EpollManager& manager, int client_fd, Connection& connection, HTTPResponse res);
     void ParseRequest(std::string_view data);
-
 
     Socket socket_;
     std::unordered_map<int, Connection> connections_;

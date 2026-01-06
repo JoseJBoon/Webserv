@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Server.cpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
-/*   Updated: 2026/01/06 10:16:10 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Server.cpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.ccodam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
+/*   Updated: 2026/01/06 10:39:13 by bewong        ########   codam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,14 +17,11 @@
 #include <cstring>
 #include <string>
 
-#include "Logger.hpp"
 #include "exception/ServerException.hpp"
 #include "http/HTTPParser.hpp"
-#include "http/HTTPRequest.hpp"
-#include "http/HTTPResponse.hpp"
-#include "http/HTTPUtils.hpp"
-#include "webserv.hpp"
 #include "io/Socket.hpp"
+#include "Logger.hpp"
+
 
 Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
 {
@@ -130,10 +127,9 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
 
   if (msg.empty())
   {
-    Logger::Log(LogLevel::LDEBUG, "Server {}: Empty message received from client {}",
-               socket_, client_fd);
+    Logger::Log(LogLevel::LDEBUG, "Server {}: Empty message received from client {}", socket_, client_fd);
     return;
-}
+  }
 
   Logger::Log(LogLevel::LDEBUG, "Server {}: Received {} bytes from client {}", socket_, msg.length(), client_fd);
 
@@ -141,47 +137,40 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
 
   if (result == HTTPParser::ParseResult::Error)
   {
-    Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error",
-        socket_, client_fd);
+    Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error", socket_, client_fd);
     // return QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
     return;
   }
   if (result == HTTPParser::ParseResult::NeedMoreData)
   {
-    Logger::Log(LogLevel::LDEBUG, "Server {}: Incomplete request from client {}, waiting for more data",
-               socket_, client_fd);
+    Logger::Log(LogLevel::LDEBUG, "Server {}: Incomplete request from client {}, waiting for more data", socket_,
+                client_fd);
     return;  // wait for more data
   }
   connection.request.emplace(connection.parser.TakeRequest());
   // TODO: build real response from request
-    //QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));
-    // Log request details
-    if (connection.request)
+  // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));
+  // Log request details
+  if (connection.request)
+  {
+    Logger::Log(LogLevel::INFO, "Server {}: {} {} from Client {}", socket_, connection.request->GetMethodString(),
+                connection.request->GetRawPath(), client_fd);
+    // Check for unsupported methods
+    if (connection.request->GetMethod() == HTTP::Method::UNSUPPORTED)
     {
-        Logger::Log(LogLevel::INFO, "Server {}: {} {} from {} (Client {})",
-                socket_,
-                connection.request->GetMethodString(),
-                connection.request->GetRawPath(),
-                connection.client_info,
-                client_fd);
-        // Check for unsupported methods
-        if (connection.request->GetMethod() == HTTP::Method::UNSUPPORTED)
-        {
-            Logger::Log(LogLevel::WARNING, "Server {}: Unsupported method from client {}",
-                    socket_, client_fd);
-            // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(501, "Not Implemented"));
-            return;
-        }
+      Logger::Log(LogLevel::WARNING, "Server {}: Unsupported method from client {}", socket_, client_fd);
+      // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(501, "Not Implemented"));
+      return;
     }
-    else
-    {
-        Logger::Log(LogLevel::WARNING, "Server {}: Empty request object after parsing from client {}",
-                socket_, client_fd);
-        // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
-        return;
-    }
-    // Only log 200 OK for successful requests
-    Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_, client_fd);
+  }
+  else
+  {
+    Logger::Log(LogLevel::WARNING, "Server {}: Empty request object after parsing from client {}", socket_, client_fd);
+    // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
+    return;
+  }
+  // Only log 200 OK for successful requests
+  Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_, client_fd);
 }
 
 void Server::HandleResponse(EpollManager& manager, const struct epoll_event& event)
@@ -215,9 +204,6 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
 void Server::Connection::Clear(void)
 {
   request.reset();
-  response.reset();
-  client_info.clear();
-  send_buffer.clear();
   socket.Reset();
   bytes_remaining = 0;
   parser.Reset();

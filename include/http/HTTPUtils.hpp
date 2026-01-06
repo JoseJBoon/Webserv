@@ -3,18 +3,16 @@
 /*                                                        ::::::::            */
 /*   HTTPUtils.hpp                                      :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: bewong <bewong@student.ccodam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/02 15:29:39 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/02 15:29:39 by bewong        ########   odam.nl         */
+/*   Updated: 2025/12/02 15:29:39 by bewong        ########   codam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef HTTPUTILS_HPP
 #define HTTPUTILS_HPP
 
-#include <cctype>
-#include <cstddef>
 #include <string>
 #include <string_view>
 
@@ -32,43 +30,12 @@ namespace HTTP
 
   namespace wire
   {
-    std::string SerializeResponse(const HTTPResponse& res);
-
     // these are also “wire-format helpers”
     std::string URLEncode(std::string_view str);
     std::string URLDecode(std::string_view str);
 
-    // “HTTP header value helpers”
-    std::string_view GetMimeType(std::string_view path);
-    std::string GetDate();
-
-    // chunked transfer coding is wire framing
-    std::string MakeChunk(std::string_view data);
-    std::string MakeLastChunk();
   }  // namespace wire
-
-  namespace validate
-  {
-    constexpr bool IsValidVersion(std::string_view version)
-    {
-      return version == "HTTP/1.1";
-    }
-
-    constexpr bool IsValidMethod(std::string_view method)
-    {
-      return method == "GET" || method == "POST" || method == "PUT" || method == "DELETE" || method == "HEAD" ||
-             method == "OPTIONS";
-    }
-
-    constexpr bool IsSingleValueHeader(std::string_view header)
-    {
-      return header == "content-length" || header == "host" || header == "content-type" ||
-             header == "content-encoding" || header == "connection";
-    }
-
-    bool IsValidHeaderName(std::string_view name);
-  }  // namespace validate
-}  // namespace http
+}  // namespace HTTP
 
 /*HTTPResponse {
     status = 200

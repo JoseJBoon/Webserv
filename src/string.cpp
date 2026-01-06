@@ -3,16 +3,14 @@
 /*                                                        ::::::::            */
 /*   string.cpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*   By: jboon <jboon@student.ccodam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/22 16:22:46 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/22 16:26:02 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/22 16:26:02 by jboon         ########   codam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <algorithm>
 #include <cctype>
-#include <string_view>
 
 namespace String
 {

@@ -3,14 +3,12 @@
 /*                                                        ::::::::            */
 /*   string.hpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*   By: jboon <jboon@student.ccodam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/22 16:23:40 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/22 16:26:05 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/22 16:26:05 by jboon         ########   codam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
-
-#include <string_view>
 
 namespace String
 {

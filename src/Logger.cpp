@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Logger.cpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*   By: jboon <jboon@student.ccodam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 11:15:07 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/18 16:24:32 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/18 16:24:32 by jboon         ########   codam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 

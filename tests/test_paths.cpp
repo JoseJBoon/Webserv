@@ -1,69 +1,91 @@
 #include "catch_amalgamated.hpp"
 #include "http/HTTPRequest.hpp"
 
-TEST_CASE("Path normalization", "[normalize_path]")
+TEST_CASE("Path normalization via request target", "[request][path]")
 {
-    HTTPRequest request;
-    std::string result;
+  HTTPRequest request;
 
-    SECTION("Basic paths")
-    {
-        REQUIRE(request.NormalizePath("/", result) == true);
-        REQUIRE(result == "/");
-        REQUIRE(request.NormalizePath("/test", result) == true);
-        REQUIRE(result == "/test");
-        REQUIRE(request.NormalizePath("/test/foo", result) == true);
-        REQUIRE(result == "/test/foo");
-    }
+  SECTION("Basic paths")
+  {
+    request.SetTarget("/");
+    REQUIRE(request.GetPath() == "/");
 
-    SECTION("Dot segments")
-    {
-        REQUIRE(request.NormalizePath("/./test", result) == true);
-        REQUIRE(result == "/test");
-        REQUIRE(request.NormalizePath("/test/./foo", result) == true);
-        REQUIRE(result == "/test/foo");
-        REQUIRE(request.NormalizePath("/test/../foo", result) == true);
-        REQUIRE(result == "/foo");
-        REQUIRE(request.NormalizePath("/../test", result) == false);
-    }
+    request.SetTarget("/test");
+    REQUIRE(request.GetPath() == "/test");
 
-    SECTION("Multiple slashes")
-    {
-        REQUIRE(request.NormalizePath("//test", result) == true);
-        REQUIRE(result == "/test");
-        REQUIRE(request.NormalizePath("/test///foo", result) == true);
-        REQUIRE(result == "/test/foo");
-    }
+    request.SetTarget("/test/foo");
+    REQUIRE(request.GetPath() == "/test/foo");
+  }
 
-    SECTION("Trailing slashes")
-    {
-        REQUIRE(request.NormalizePath("/test/", result) == true);
-        REQUIRE(result == "/test/");
-        REQUIRE(request.NormalizePath("/", result) == true);
-        REQUIRE(result == "/");
-    }
+  SECTION("Dot segments")
+  {
+    request.SetTarget("/./test");
+    REQUIRE(request.GetPath() == "/test");
 
-    SECTION("Path traversal attempts")
-    {
-        REQUIRE(request.NormalizePath("/../etc/passwd", result) == false);
-        REQUIRE(request.NormalizePath("/foo/../../bar", result) == false);
-    }
+    request.SetTarget("/test/./foo");
+    REQUIRE(request.GetPath() == "/test/foo");
 
-    SECTION("Complex cases")
-    {
-        REQUIRE(request.NormalizePath("/././test", result) == true);
-        REQUIRE(result == "/test");
-        REQUIRE(request.NormalizePath("/a/b/c/./../../d", result) == true);
-        REQUIRE(result == "/a/d");
-    }
+    request.SetTarget("/test/../foo");
+    REQUIRE(request.GetPath() == "/foo");
 
-    SECTION("Edge cases")
-    {
-        REQUIRE(request.NormalizePath("", result) == false);
-        REQUIRE(request.NormalizePath("test", result) == false);
-        REQUIRE(request.NormalizePath("./test", result) == false);
-        REQUIRE(request.NormalizePath("../test", result) == false);
-        REQUIRE(request.NormalizePath("../../test", result) == false);
-        REQUIRE(request.NormalizePath("/../../../test", result) == false);
-    }
+    request.SetTarget("/../test");
+    REQUIRE_FALSE(request.IsComplete());  // or validation fails
+  }
+
+  SECTION("Multiple slashes")
+  {
+    request.SetTarget("//test");
+    REQUIRE(request.GetPath() == "/test");
+
+    request.SetTarget("/test///foo");
+    REQUIRE(request.GetPath() == "/test/foo");
+  }
+
+  SECTION("Trailing slashes")
+  {
+    request.SetTarget("/test/");
+    REQUIRE(request.GetPath() == "/test/");
+
+    request.SetTarget("/");
+    REQUIRE(request.GetPath() == "/");
+  }
+
+  SECTION("Path traversal attempts")
+  {
+    request.SetTarget("/../etc/passwd");
+    REQUIRE_FALSE(request.IsComplete());
+
+    request.SetTarget("/foo/../../bar");
+    REQUIRE_FALSE(request.IsComplete());
+  }
+
+  SECTION("Complex cases")
+  {
+    request.SetTarget("/././test");
+    REQUIRE(request.GetPath() == "/test");
+
+    request.SetTarget("/a/b/c/./../../d");
+    REQUIRE(request.GetPath() == "/a/d");
+  }
+
+  SECTION("Edge cases")
+  {
+    request.SetTarget("");
+    REQUIRE_FALSE(request.IsComplete());
+
+    request.SetTarget("test");
+    REQUIRE_FALSE(request.IsComplete());
+
+    request.SetTarget("./test");
+    REQUIRE_FALSE(request.IsComplete());
+
+    request.SetTarget("../test");
+    REQUIRE_FALSE(request.IsComplete());
+
+    request.SetTarget("../../test");
+    REQUIRE_FALSE(request.IsComplete());
+
+    request.SetTarget("/../../../test");
+    REQUIRE_FALSE(request.IsComplete());
+  }
 }

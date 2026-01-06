@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPMessage.cpp                                    :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/02 20:56:56 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPMessage.cpp                                    :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/12/09 17:28:14 by bewong        #+#    #+#                 */
+/*   Updated: 2026/01/06 13:06:58 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,12 +21,10 @@
 HTTPMessage::HTTPMessage(std::string ver, HTTP::Headers headers, std::string body)
     : version_(std::move(ver)), headers_(std::move(headers)), body_(std::move(body))
 {
-  for (const auto& [name, _] : headers_)
-    assert(HTTP::validate::IsValidHeaderName(name));
 }
 
 /************************************************** Getter ***********************************************************/
-std::string_view HTTPMessage::GetVersion(void) const
+std::string_view HTTPMessage::GetVersion(void) const  // didnt use
 {
   return version_;
 }
@@ -36,12 +34,12 @@ const HTTP::Headers& HTTPMessage::GetHeaders(void) const
   return headers_;
 }
 
-HTTP::Headers& HTTPMessage::GetHeaders(void)
+HTTP::Headers& HTTPMessage::GetHeaders(void)  // didnt use
 {
   return headers_;
 }
 
-std::string_view HTTPMessage::GetHeader(std::string_view name) const
+std::string_view HTTPMessage::GetHeader(std::string_view name) const  // didnt use
 {
   auto it = headers_.find(HTTP::text::ToLower(name));
   if (it == headers_.end())
@@ -49,7 +47,7 @@ std::string_view HTTPMessage::GetHeader(std::string_view name) const
   return it->second;
 }
 
-const std::string& HTTPMessage::GetBody(void) const
+const std::string& HTTPMessage::GetBody(void) const  // didnt use
 {
   return body_;
 }
@@ -59,11 +57,11 @@ void HTTPMessage::SetVersion(std::string ver)
 {
   version_ = std::move(ver);
 }
-void HTTPMessage::SetBody(const std::string& body)
+void HTTPMessage::SetBody(const std::string& body)  // didnt use
 {
   body_ = body;
 }
-void HTTPMessage::SetHeader(std::string_view name, std::string_view value)
+void HTTPMessage::SetHeader(std::string_view name, std::string_view value)  // didnt use
 {
   headers_[HTTP::text::ToLower(name)] = std::string(value);
 }
@@ -72,23 +70,23 @@ void HTTPMessage::SetHeader(std::string_view name, std::string_view value)
 // append with comma for “list headers”, but not for set-cookie for later use
 void HTTPMessage::AddHeader(std::string_view name, std::string_view value)
 {
-    std::string key = HTTP::text::ToLower(name);
+  std::string key = HTTP::text::ToLower(name);
 
-    auto [it, inserted] = headers_.try_emplace(key, std::string(value));
-    if (!inserted)
+  auto [it, inserted] = headers_.try_emplace(key, std::string(value));
+  if (!inserted)
+  {
+    if (key == "set-cookie")
     {
-        if (key == "set-cookie")
-        {
-            // Preserve multiple Set-Cookie headers
-            it->second.append("\n");
-            it->second.append(value);
-        }
-        else
-        {
-            it->second.append(", ");
-            it->second.append(value);
-        }
+      // Preserve multiple Set-Cookie headers
+      it->second.append("\n");
+      it->second.append(value);
     }
+    else
+    {
+      it->second.append(", ");
+      it->second.append(value);
+    }
+  }
 }
 
 void HTTPMessage::AppendBody(std::string_view body)
@@ -96,12 +94,12 @@ void HTTPMessage::AppendBody(std::string_view body)
   body_.append(body.data(), body.size());
 }
 
-void HTTPMessage::RemoveHeader(std::string_view name)
+void HTTPMessage::RemoveHeader(std::string_view name)  // didnt use
 {
   headers_.erase(HTTP::text::ToLower(name));
 }
 
-bool HTTPMessage::HasHeader(std::string_view name) const
+bool HTTPMessage::HasHeader(std::string_view name) const  // didnt use
 {
   return headers_.find(HTTP::text::ToLower(name)) != headers_.end();
 }

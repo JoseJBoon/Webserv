@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Socket.hpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*   By: jboon <jboon@student.ccodam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 14:37:22 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/28 12:21:13 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/28 12:21:13 by jboon         ########   codam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 

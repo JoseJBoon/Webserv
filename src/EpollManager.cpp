@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   EpollManager.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*   By: bewong <bewong@student.ccodam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/14 15:42:18 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/06 10:08:01 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/06 11:20:17 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,7 +24,7 @@
 
 EpollManager::EpollManager(void) : SharedFD()
 {
-  int fd = epoll_create1(O_CLOEXEC);  // will test it out later to see use O_CLOEXEC or 0
+  int fd = epoll_create1(O_CLOEXEC);
   if (fd == -1)
     throw EPollManagerException("epoll_create1", errno);
 
