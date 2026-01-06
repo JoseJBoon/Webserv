@@ -11,6 +11,10 @@
 /* ************************************************************************** */
 
 #include <cctype>
+#include <string>
+#include <string_view>
+
+#include "http/HTTPTypes.hpp"
 
 namespace String
 {
@@ -28,5 +32,50 @@ namespace String
   bool IsEmptyOrNull(const char* s)
   {
     return (s == nullptr || *s == '\0');
+  }
+
+  std::string_view Trim(std::string_view str)
+  {
+    size_t start = str.find_first_not_of(HTTP::WHITESPACE);
+    if (start == std::string::npos)
+      return {};
+    size_t end = str.find_last_not_of(HTTP::WHITESPACE);
+    return str.substr(start, end - start + 1);
+  }
+
+  std::string ToLower(std::string_view str)
+  {
+    std::string out;
+    out.reserve(str.size());
+
+    for (char c : str)
+    {
+      unsigned char uc = static_cast<unsigned char>(c);
+      out.push_back(static_cast<char>(std::tolower(uc)));
+    }
+    return out;
+  }
+
+  void ToLowerInPlace(std::string& str)
+  {
+    for (char& c : str)
+    {
+      unsigned char uc = static_cast<unsigned char>(c);
+      c = static_cast<char>(std::tolower(uc));
+    }
+  }
+
+  void AppendHex(std::string& result, unsigned char c)
+  {
+    static const char hex[] = "0123456789ABCDEF";
+
+    result += '%';
+    result += hex[c >> 4];
+    result += hex[c & 0x0F];
+  }
+
+  bool starts_with(std::string_view s, std::string_view prefix)
+  {
+    return s.size() >= prefix.size() && s.compare(0, prefix.size(), prefix) == 0;
   }
 }  // namespace String

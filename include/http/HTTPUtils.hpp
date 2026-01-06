@@ -20,14 +20,6 @@ class HTTPResponse;
 
 namespace HTTP
 {
-  namespace text
-  {
-    std::string_view Trim(std::string_view str);
-    std::string ToLower(std::string_view str);
-    void ToLowerInPlace(std::string& s);
-    void AppendHex(std::string& result, unsigned char c);
-  }  // namespace text
-
   namespace wire
   {
     // these are also “wire-format helpers”

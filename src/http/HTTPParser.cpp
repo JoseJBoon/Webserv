@@ -18,7 +18,7 @@
 
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPTypes.hpp"
-#include "http/HTTPUtils.hpp"
+#include "string.hpp"
 
 /************************************************ Validation *********************************************************/
 
@@ -181,7 +181,7 @@ bool HTTPParser::ParseChunkSize(void)
   auto semi = line.find(';');
   if (semi != std::string_view::npos)
     line.remove_suffix(line.size() - semi);
-  line = HTTP::text::Trim(line);
+  line = String::Trim(line);
   if (line.empty())
     return (Fail(), false);
   // parse hex
