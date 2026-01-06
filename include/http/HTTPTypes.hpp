@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/11 14:54:12 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/06 17:36:58 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/06 18:38:00 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,9 +28,9 @@ namespace HTTP
   inline constexpr std::string_view WHITESPACE = " \t\v\r\n";
   inline constexpr const char VERSION[] = "HTTP/1.1";
   inline constexpr std::string_view SERVER_NAME = "Webserv/1.0";
-  inline constexpr std::size_t kMaxRequestLine = 8000;
-  inline constexpr std::size_t kMaxHeaderSize = 8192;
-  inline constexpr std::size_t kMaxBodySize = 1024 * 1024;  // 1 MB (example)
+  inline constexpr std::size_t kMaxRequestLine = 8000;  // METHOD + SP + TARGET + SP + VERSION
+  inline constexpr std::size_t kMaxHeaderSize = 8192;   // All header lines combined
+  inline constexpr std::size_t kMaxBodySize = 1024 * 1024;  // Message body
   inline constexpr std::string_view HTTP_TCHAR =
       "!#$%&'*+-.^_`|~"
       "ABCDEFGHIJKLMNOPQRSTUVWXYZ"

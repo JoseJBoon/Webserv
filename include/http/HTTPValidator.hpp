@@ -20,9 +20,15 @@ enum class ValidationResult
   OK,
   BadRequest,
   NotImplemented,
-  PayloadTooLarge
+  PayloadTooLarge,
+  VersionNotSupported,
+  URITooLong,
 };
 
 ValidationResult ValidateRequest(const HTTPRequest& req);
+ValidationResult ValidateStartLine(const HTTPRequest& req);
+ValidationResult ValidateHeader(const HTTPRequest& req);
+ValidationResult ValidateTransfer(const HTTPRequest& req);
+ValidationResult ValidateBody(const HTTPRequest& req);
 
 #endif  // HTTPVALIDATOR_HPP
