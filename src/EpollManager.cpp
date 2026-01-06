@@ -15,10 +15,8 @@
 #include <sys/epoll.h>
 
 #include <csignal>
-#include <exception>
 #include <system_error>
 
-#include "Logger.hpp"
 #include "exception/EPollManagerException.hpp"
 #include "webserv.hpp"
 

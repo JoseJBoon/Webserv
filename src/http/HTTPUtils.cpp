@@ -47,7 +47,7 @@ namespace HTTP::text
     return out;
   }
 
-  void ToLowerInPlace(std::string& str) //didnt use
+  void ToLowerInPlace(std::string& str)  // didnt use
   {
     for (char& c : str)
     {
@@ -72,7 +72,7 @@ namespace HTTP::wire
   // space, ?, &, =, %, /, # must be encoded
   // space -> %20, ? -> %3F, & -> %26, = -> %3D
   // eg input "hello world?test=1&value=2" -> output "hello%20world%3Ftest%3D1%26value%3D2"
-  std::string URLEncode(std::string_view str) //didnt use
+  std::string URLEncode(std::string_view str)  // didnt use
   {
     std::string result;
     result.reserve(str.length() * 3);  // worst case every character becomes %HH

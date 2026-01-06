@@ -11,10 +11,11 @@
 /* ************************************************************************** */
 
 #include "http/HTTPRequest.hpp"
-#include "http/HTTPTypes.hpp"
-#include "http/HTTPUtils.hpp"
 
 #include <vector>
+
+#include "http/HTTPTypes.hpp"
+#include "http/HTTPUtils.hpp"
 
 // | Input      | Normalized |
 // | ---------- | ---------- |
@@ -81,17 +82,17 @@ HTTP::Method HTTPRequest::GetMethod(void) const
   return method_;
 }
 
-std::string_view HTTPRequest::GetMethodString(void) const //didnt use
+std::string_view HTTPRequest::GetMethodString(void) const  // didnt use
 {
   return HTTP::MethodToString(GetMethod());
 }
 
-std::string_view HTTPRequest::GetTarget(void) const //didnt use
+std::string_view HTTPRequest::GetTarget(void) const  // didnt use
 {
   return target_;
 }
 
-std::string_view HTTPRequest::GetRawPath(void) const //didnt use
+std::string_view HTTPRequest::GetRawPath(void) const  // didnt use
 {
   return uri_;
 }
@@ -119,7 +120,7 @@ std::string_view HTTPRequest::GetHost(void) const
 
 /************************************************** Setter ***********************************************************/
 
-void HTTPRequest::SetMethod(HTTP::Method method) //didnt use
+void HTTPRequest::SetMethod(HTTP::Method method)  // didnt use
 {
   method_ = method;
 }
@@ -148,18 +149,17 @@ void HTTPRequest::SetTarget(std::string_view target)
 
 void HTTPRequest::SetMethod(std::string_view method)
 {
-	method_ = HTTP::StringToMethod(method);
+  method_ = HTTP::StringToMethod(method);
 }
 
-
-void HTTPRequest::SetComplete(bool complete) //didnt use
+void HTTPRequest::SetComplete(bool complete)  // didnt use
 {
-	isComplete_ = complete;
+  isComplete_ = complete;
 }
 
-bool HTTPRequest::IsComplete(void) const //didnt use
+bool HTTPRequest::IsComplete(void) const  // didnt use
 {
-	return isComplete_;
+  return isComplete_;
 }
 
 const HTTP::Headers& HTTPRequest::Headers() const

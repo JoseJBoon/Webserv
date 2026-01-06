@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Server.hpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.ccodam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/11/18 12:41:29 by jboon             #+#    #+#             */
-/*   Updated: 2026/01/06 10:35:08 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Server.hpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/01/06 14:04:06 by bewong        #+#    #+#                 */
+/*   Updated: 2026/01/06 14:04:11 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -52,7 +52,7 @@ class Server
         // std::optional<HTTPResponse> response;
         // std::string client_info;
         std::size_t bytes_remaining = 0;  // Without this member the Connection size is equal to 64 bytes
-        // std::string send_buffer;          // serialized HTTP response
+                                          // std::string send_buffer;          // serialized HTTP response
 
     };  // Current size 72 bytes
 
