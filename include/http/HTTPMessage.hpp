@@ -51,6 +51,7 @@ class HTTPMessage
   protected:
     const HTTP::Headers& GetHeaders(void) const;
     HTTP::Headers& GetHeaders(void);
+
   private:
     std::string version_ = std::string(HTTP::VERSION);
     HTTP::Headers headers_;

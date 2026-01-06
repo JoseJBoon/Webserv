@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/14 15:42:18 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/06 15:17:31 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/06 17:29:35 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,10 +15,8 @@
 #include <sys/epoll.h>
 
 #include <csignal>
-#include <exception>
 #include <system_error>
 
-#include "Logger.hpp"
 #include "exception/EPollManagerException.hpp"
 #include "webserv.hpp"
 

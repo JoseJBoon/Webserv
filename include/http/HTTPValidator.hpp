@@ -17,10 +17,10 @@
 
 enum class ValidationResult
 {
-    OK,
-    BadRequest,
-    NotImplemented,
-    PayloadTooLarge
+  OK,
+  BadRequest,
+  NotImplemented,
+  PayloadTooLarge
 };
 
 ValidationResult ValidateRequest(const HTTPRequest& req);

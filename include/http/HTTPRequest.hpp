@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/12 12:12:54 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/05 14:20:19 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/06 17:37:01 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,12 +32,12 @@ class HTTPRequest : public HTTPMessage
     HTTP::Method GetMethod(void) const;
     std::string_view GetMethodString(void) const;
 
-    std::string_view GetTarget(void) const; // "/path/file?x=1"
+    std::string_view GetTarget(void) const;  // "/path/file?x=1"
 
     std::string_view GetRawPath(void) const;  // "/path/file" (encoded)
-    std::string_view GetQuery(void) const; // "x=1&y=2"
+    std::string_view GetQuery(void) const;    // "x=1&y=2"
 
-    std::string_view GetPath(void) const; // decoded + normalized
+    std::string_view GetPath(void) const;  // decoded + normalized
     std::string_view GetHost(void) const;
 
     void SetMethod(HTTP::Method method);
@@ -48,14 +48,14 @@ class HTTPRequest : public HTTPMessage
     void SetComplete(bool complete);
     const HTTP::Headers& Headers() const;
 
-private:
-	bool NormalizePath(std::string_view in, std::string& out);
+  private:
+    bool NormalizePath(std::string_view in, std::string& out);
     bool ValidateRequest(const HTTPRequest& req);
 
     HTTP::Method method_ = HTTP::Method::UNSUPPORTED;
-    std::string target_; // "/path/file?x=1&y=2"
-    std::string uri_; // "/path/file"
-    std::string query_; // "x=1&y=2"
+    std::string target_;  // "/path/file?x=1&y=2"
+    std::string uri_;     // "/path/file"
+    std::string query_;   // "x=1&y=2"
     bool isComplete_ = false;
     std::string path_;
 };

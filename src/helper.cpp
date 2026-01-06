@@ -6,12 +6,11 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/25 10:59:19 by jboon             #+#    #+#             */
-/*   Updated: 2026/01/06 15:28:26 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/06 17:32:14 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include <cstddef>
-#include <string_view>
 
 std::size_t NextPOT(std::size_t n)
 {
