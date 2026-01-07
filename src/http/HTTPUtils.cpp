@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/06 18:50:35 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/07 10:15:17 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -220,13 +220,10 @@ namespace HTTP::validate
   {
     if (method == "OPTIONS" && target == "*")  // not sure we gonna handle it or not
       return true;
-
     if (!target.empty() && target[0] == '/')  // original form
       return Path(target);
-
     if (String::starts_with(target, "http://") || String::starts_with(target, "https://"))
       return false;
-
     return false;
   }
 }  // namespace HTTP::validate

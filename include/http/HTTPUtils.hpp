@@ -53,12 +53,6 @@ namespace HTTP
       return HTTP::StringToMethod(method) != HTTP::Method::UNSUPPORTED;
     }
 
-    inline bool SingleValueHeader(std::string_view header)
-    {
-      return header == "content-length" || header == "host" || header == "content-type" ||
-             header == "content-encoding" || header == "connection";
-    }
-
     bool Target(std::string_view method, std::string_view target);
 
     bool HeaderName(std::string_view name);

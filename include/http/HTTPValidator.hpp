@@ -28,7 +28,7 @@ enum class ValidationResult
 ValidationResult ValidateRequest(const HTTPRequest& req);
 ValidationResult ValidateStartLine(const HTTPRequest& req);
 ValidationResult ValidateHeader(const HTTPRequest& req);
-ValidationResult ValidateTransfer(const HTTPRequest& req);
-ValidationResult ValidateBody(const HTTPRequest& req);
+ValidationResult ValidateTransferEncoding(const HTTPRequest& req);
+ValidationResult ValidateContentLength(const HTTPRequest& req);
 
 #endif  // HTTPVALIDATOR_HPP

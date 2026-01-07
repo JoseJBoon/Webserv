@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/12 12:14:12 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/06 17:36:47 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/07 11:45:22 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -111,11 +111,13 @@ std::string_view HTTPRequest::GetPath(void) const
 
 std::string_view HTTPRequest::GetHost(void) const
 {
-  const HTTP::Headers& headers = GetHeaders();
-  auto it = headers.find("host");
-  if (it == headers.end())
+  auto vals = GetHeaders("host");
+  if (!vals || vals->empty())
     return {};
-  std::string_view host = it->second;
+
+  // Validation guarantees exactly ONE Host header
+  std::string_view host = (*vals)[0];
+
   auto colon = host.find(':');
   return (colon == std::string_view::npos) ? host : host.substr(0, colon);
 }

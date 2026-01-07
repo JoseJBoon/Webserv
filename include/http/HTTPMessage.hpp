@@ -33,7 +33,8 @@ class HTTPMessage
     HTTPMessage(std::string ver, HTTP::Headers headers, std::string body);
 
     std::string_view GetVersion(void) const;
-    std::string_view GetHeader(std::string_view name) const;
+    const std::vector<std::string>* GetHeaders(std::string_view name) const;
+    std::string_view GetHeaderFirst(std::string_view name) const;
     const std::string& GetBody(void) const;
 
     void SetVersion(std::string ver);
@@ -44,6 +45,7 @@ class HTTPMessage
     void AppendBody(std::string_view body);
     void RemoveHeader(std::string_view name);
 
+    std::size_t HeaderCount(std::string_view name) const;
     bool HasHeader(std::string_view name) const;
     std::optional<std::size_t> GetContentLength(void) const;
     bool IsChunked(void) const;
