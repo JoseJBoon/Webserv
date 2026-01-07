@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/12 12:14:12 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/07 11:45:22 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/07 17:27:45 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,10 +14,7 @@
 
 #include <vector>
 
-#include "Logger.hpp"
-#include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
-#include "http/HTTPValidator.hpp"
 
 // | Input      | Normalized |
 // | ---------- | ---------- |

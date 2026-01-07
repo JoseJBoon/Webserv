@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/18 12:41:29 by jboon             #+#    #+#             */
-/*   Updated: 2026/01/06 15:16:23 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/07 17:27:09 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,17 +16,16 @@
 #include <netdb.h>
 
 #include <memory>
-#include <unordered_map>
 #include <optional>
+#include <unordered_map>
 
 #include "EpollManager.hpp"
+#include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "http/HTTPParser.hpp"
 #include "io/Socket.hpp"
 
 struct Connection;
-
 
 class Server
 {
@@ -49,7 +48,7 @@ class Server
         std::optional<HTTPResponse> response;
         std::string client_info;
         std::size_t bytes_remaining = 0;  // Without this member the Connection size is equal to 64 bytes
-        std::string send_buffer;      // serialized HTTP response
+        std::string send_buffer;          // serialized HTTP response
         Connection(const Socket& s) : socket(s) {}
 
         void Clear(void);
@@ -67,7 +66,6 @@ class Server
     void CloseConnection(EpollManager& manager, ConnectionIterator it);
     void QueueResponse(EpollManager& manager, int client_fd, Connection& connection, HTTPResponse res);
     void ParseRequest(std::string_view data);
-
 
     Socket socket_;
     std::unordered_map<int, Connection> connections_;

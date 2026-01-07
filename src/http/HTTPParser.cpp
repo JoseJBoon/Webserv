@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/06 17:36:48 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/07 18:18:26 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,6 +39,7 @@ bool HTTPParser::HasError(void) const
 
 void HTTPParser::Fail(void)
 {
+  Logger::Log(LogLevel::LDEBUG, "Parser failed in state {}", static_cast<int>(state_));
   state_ = ParserState::Error;
 }
 

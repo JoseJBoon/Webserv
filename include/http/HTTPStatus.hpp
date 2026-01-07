@@ -12,6 +12,8 @@
 
 #include <cstdint>
 
+#include "http/HTTPValidator.hpp"
+
 enum class HTTPStatus : uint16_t
 {
   OK = 200,
@@ -33,4 +35,4 @@ enum class HTTPStatus : uint16_t
   GATEWAY_TIMEOUT = 504
 };
 
-HTTPStatus ToStatus(HTTPError e);
+HTTPStatus ToStatus(ValidationResult vr);

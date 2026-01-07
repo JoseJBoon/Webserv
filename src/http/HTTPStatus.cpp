@@ -12,6 +12,8 @@
 
 #include "http/HTTPStatus.hpp"
 
+#include "http/HTTPValidator.hpp"
+
 HTTPStatus ToStatus(ValidationResult vr)
 {
   switch (vr)
