@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPMessage.cpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 17:28:14 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/06 15:41:15 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPMessage.cpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/08 19:09:00 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,7 +24,7 @@ HTTPMessage::HTTPMessage(std::string ver, HTTP::Headers headers, std::string bod
 }
 
 /************************************************** Getter ***********************************************************/
-std::string_view HTTPMessage::GetVersion(void) const  // didnt use
+std::string_view HTTPMessage::GetVersion(void) const
 {
   return version_;
 }
@@ -34,12 +34,12 @@ const HTTP::Headers& HTTPMessage::GetHeaders(void) const
   return headers_;
 }
 
-HTTP::Headers& HTTPMessage::GetHeaders(void)  // didnt use
+HTTP::Headers& HTTPMessage::GetHeaders(void)
 {
   return headers_;
 }
 
-std::string_view HTTPMessage::GetHeader(std::string_view name) const  // didnt use
+std::string_view HTTPMessage::GetHeader(std::string_view name) const
 {
   auto it = headers_.find(String::ToLower(name));
   if (it == headers_.end())
@@ -47,7 +47,7 @@ std::string_view HTTPMessage::GetHeader(std::string_view name) const  // didnt u
   return it->second;
 }
 
-const std::string& HTTPMessage::GetBody(void) const  // didnt use
+const std::string& HTTPMessage::GetBody(void) const
 {
   return body_;
 }
@@ -57,11 +57,11 @@ void HTTPMessage::SetVersion(std::string ver)
 {
   version_ = std::move(ver);
 }
-void HTTPMessage::SetBody(const std::string& body)  // didnt use
+void HTTPMessage::SetBody(const std::string& body)
 {
   body_ = body;
 }
-void HTTPMessage::SetHeader(std::string_view name, std::string_view value)  // didnt use
+void HTTPMessage::SetHeader(std::string_view name, std::string_view value)
 {
   headers_[String::ToLower(name)] = std::string(value);
 }
@@ -91,15 +91,15 @@ void HTTPMessage::AddHeader(std::string_view name, std::string_view value)
 
 void HTTPMessage::AppendBody(std::string_view body)
 {
-  body_.append(body.data(), body.size());
+  body_.append(body);
 }
 
-void HTTPMessage::RemoveHeader(std::string_view name)  // didnt use
+void HTTPMessage::RemoveHeader(std::string_view name)
 {
   headers_.erase(String::ToLower(name));
 }
 
-bool HTTPMessage::HasHeader(std::string_view name) const  // didnt use
+bool HTTPMessage::HasHeader(std::string_view name) const
 {
   return headers_.find(String::ToLower(name)) != headers_.end();
 }
@@ -129,5 +129,5 @@ bool HTTPMessage::IsChunked(void) const
   auto it = headers_.find("transfer-encoding");
   if (it == headers_.end())
     return false;
-  return String::ToLower(it->second).find("chunked") != std::string::npos;
+  return it->second.find("chunked") != std::string::npos;
 }

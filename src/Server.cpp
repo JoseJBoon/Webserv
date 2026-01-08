@@ -14,6 +14,7 @@
 
 #include <sys/epoll.h>
 
+#include <cassert>
 #include <cstring>
 #include <string>
 
@@ -148,26 +149,10 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   }
   connection.request.emplace(connection.parser.TakeRequest());
   // TODO: build real response from request
-  // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));
-  // Log request details
-  if (connection.request)
-  {
-    Logger::Log(LogLevel::INFO, "Server {}: {} {} from Client {}", socket_, connection.request->GetMethodString(),
-                connection.request->GetRawPath(), client_fd);
-    // Check for unsupported methods
-    if (connection.request->GetMethod() == HTTP::Method::UNSUPPORTED)
-    {
-      Logger::Log(LogLevel::WARNING, "Server {}: Unsupported method from client {}", socket_, client_fd);
-      // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(501, "Not Implemented"));
-      return;
-    }
-  }
-  else
-  {
-    Logger::Log(LogLevel::WARNING, "Server {}: Empty request object after parsing from client {}", socket_, client_fd);
-    // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
-    return;
-  }
+  assert(connection.request.has_value());
+  const HTTPRequest& req = *connection.request;
+  Logger::Log(LogLevel::INFO, "Server {}: {} {} from Client {}", socket_, req.GetMethodString(), req.GetRawPath(),
+              client_fd);
   // Only log 200 OK for successful requests
   Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_, client_fd);
 }

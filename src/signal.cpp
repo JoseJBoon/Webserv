@@ -10,9 +10,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <signal.h>
-
 #include <atomic>
+#include <csignal>
 #include <stdexcept>
 
 std::atomic<bool> g_shutdown(false);

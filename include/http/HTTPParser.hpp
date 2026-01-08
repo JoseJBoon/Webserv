@@ -95,12 +95,12 @@ class HTTPParser
     void Fail(void);
 
     HTTPRequest req_;
-    ParserState state_ = ParserState::StartLine;
+    ParserState state_{ParserState::StartLine};
     std::string buffer_;
-    std::size_t pos_ = 0;
+    std::size_t pos_{0};
 
-    std::size_t contentLength_ = 0;
-    std::size_t bodyRead_ = 0;
+    std::size_t contentLength_{0};
+    std::size_t bodyRead_{0};
     ChunkState chunk_;
 };
 

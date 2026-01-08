@@ -61,12 +61,12 @@ namespace
 
 /************************************************** Getter ***********************************************************/
 
-const HTTPRequest& HTTPParser::GetRequest(void) const  // didnt use
+const HTTPRequest& HTTPParser::GetRequest(void) const
 {
   return req_;
 }
 
-HTTPParser::ParserState HTTPParser::GetState(void) const  // didnt use
+HTTPParser::ParserState HTTPParser::GetState(void) const
 {
   return state_;
 }
