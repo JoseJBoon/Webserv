@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   HTTPRequest.cpp                                    :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.ccodam.nl>             +#+                     */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/12 12:14:12 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/06 10:39:14 by bewong        ########   codam.nl         */
+/*   Updated: 2026/01/08 19:57:51 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -129,7 +129,7 @@ void HTTPRequest::SetTarget(std::string_view target)
   const size_t q = target_.find('?');
   std::string_view raw_path;
   query_.clear();
-  
+
   if (q != std::string::npos)
   {
     raw_path = std::string_view(target_.data(), q);

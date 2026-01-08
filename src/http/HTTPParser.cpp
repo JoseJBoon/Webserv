@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   HTTPParser.cpp                                     :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.ccodam.nl>             +#+                     */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/06 11:25:58 by bewong        ########   codam.nl         */
+/*   Updated: 2026/01/08 19:57:47 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 

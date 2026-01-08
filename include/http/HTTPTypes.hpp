@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   HTTPTypes.hpp                                      :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.ccodam.nl>             +#+                     */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/11 14:54:12 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/19 10:42:02 by bewong        ########   codam.nl         */
+/*   Updated: 2026/01/08 19:56:55 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 

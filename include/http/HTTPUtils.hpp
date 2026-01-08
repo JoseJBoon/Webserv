@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   HTTPUtils.hpp                                      :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.ccodam.nl>             +#+                     */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/02 15:29:39 by bewong        #+#    #+#                 */
-/*   Updated: 2025/12/02 15:29:39 by bewong        ########   codam.nl         */
+/*   Updated: 2025/12/02 15:29:39 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 

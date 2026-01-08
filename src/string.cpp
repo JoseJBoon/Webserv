@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   string.cpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.ccodam.nl>               +#+                     */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/22 16:22:46 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/22 16:26:02 by jboon         ########   codam.nl         */
+/*   Updated: 2026/01/08 19:58:22 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 

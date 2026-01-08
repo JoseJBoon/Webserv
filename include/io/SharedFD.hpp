@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   SharedFD.hpp                                       :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.ccodam.nl>               +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 13:59:33 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/29 11:30:21 by jboon         ########   codam.nl         */
+/*   Updated: 2026/01/08 19:57:07 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
