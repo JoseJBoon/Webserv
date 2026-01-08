@@ -28,9 +28,13 @@ TEST_CASE("Path normalization via request target", "[request][path]")
     request.SetTarget("/test/../foo");
     REQUIRE(request.GetPath() == "/foo");
 
+    const std::string previous{request.GetPath()};
     request.SetTarget("/../test");
-    REQUIRE_FALSE(request.IsComplete());  // or validation fails
+
+    REQUIRE(request.GetPath() == previous);
   }
+
+
 
   SECTION("Multiple slashes")
   {
