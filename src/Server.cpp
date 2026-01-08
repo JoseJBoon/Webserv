@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
-/*   Updated: 2026/01/07 17:11:27 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/08 12:07:13 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,12 +20,8 @@
 #include "Logger.hpp"
 #include "exception/ServerException.hpp"
 #include "http/HTTPParser.hpp"
-#include "http/HTTPRequest.hpp"
-#include "http/HTTPResponse.hpp"
-#include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
 #include "io/Socket.hpp"
-#include "webserv.hpp"
 
 Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
 {
@@ -158,8 +154,9 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   auto vr = ValidateRequest(*connection.request);
   if (vr != ValidationResult::OK)
   {
+    // TODO: HTTPStatus status = ToStatus(vr);
     Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Validation error", socket_, client_fd);
-    // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
+    // set error response to 400
     return;
   }
 
@@ -172,14 +169,14 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
     if (connection.request->GetMethod() == HTTP::Method::UNSUPPORTED)
     {
       Logger::Log(LogLevel::WARNING, "Server {}: Unsupported method from client {}", socket_, client_fd);
-      // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(501, "Not Implemented"));
+      // set error response to 501
       return;
     }
   }
   else
   {
     Logger::Log(LogLevel::WARNING, "Server {}: Empty request object after parsing from client {}", socket_, client_fd);
-    // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
+    // set error response to 400
     return;
   }
   // Only log 200 OK for successful requests

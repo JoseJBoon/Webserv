@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/18 12:41:29 by jboon             #+#    #+#             */
-/*   Updated: 2026/01/07 17:27:09 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/08 11:52:32 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,7 @@
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
+#include "http/HTTPStatus.hpp"
 #include "io/Socket.hpp"
 
 struct Connection;
@@ -64,7 +65,6 @@ class Server
     void HandleRequest(EpollManager& manager, const struct epoll_event&);
     void HandleResponse(EpollManager& manager, const struct epoll_event&);
     void CloseConnection(EpollManager& manager, ConnectionIterator it);
-    void QueueResponse(EpollManager& manager, int client_fd, Connection& connection, HTTPResponse res);
     void ParseRequest(std::string_view data);
 
     Socket socket_;

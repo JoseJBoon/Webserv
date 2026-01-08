@@ -29,8 +29,28 @@ HTTPStatus ToStatus(ValidationResult vr)
     case ValidationResult::NotImplemented:
       return HTTPStatus::NOT_IMPLEMENTED;
     case ValidationResult::VersionNotSupported:
-      return HTTPStatus::INTERNAL_SERVER_ERROR;
+      return HTTPStatus::HTTP_VERSION_NOT_SUPPORTED;
     default:
       return HTTPStatus::INTERNAL_SERVER_ERROR;
+  }
+}
+std::string_view ToReasonPhrase(HTTPStatus status)
+{
+  switch (status)
+  {
+    case HTTPStatus::BAD_REQUEST:
+      return "Bad Request";
+    case HTTPStatus::NOT_IMPLEMENTED:
+      return "Not Implemented";
+    case HTTPStatus::PAYLOAD_TOO_LARGE:
+      return "Payload Too Large";
+    case HTTPStatus::URI_TOO_LONG:
+      return "URI Too Long";
+    case HTTPStatus::HTTP_VERSION_NOT_SUPPORTED:
+      return "HTTP Version Not Supported";
+    case HTTPStatus::INTERNAL_SERVER_ERROR:
+      return "Internal Server Error";
+    default:
+      return "Error";
   }
 }

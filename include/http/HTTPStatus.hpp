@@ -19,20 +19,24 @@ enum class HTTPStatus : uint16_t
   OK = 200,
   CREATED = 201,
   NO_CONTENT = 204,
-  BAD_REQUEST = 400,
+
+  BAD_REQUEST = 400,  // connection should be closed
   UNAUTHORIZED = 401,
   FORBIDDEN = 403,
   NOT_FOUND = 404,
   METHOD_NOT_ALLOWED = 405,
-  PAYLOAD_TOO_LARGE = 413,
-  URI_TOO_LONG = 414,
+  PAYLOAD_TOO_LARGE = 413,  // connection should be closed
+  URI_TOO_LONG = 414,       // connection should be closed
   UNSUPPORTED_MEDIA_TYPE = 415,
   RANGE_NOT_SATISFIABLE = 416,
+  
   INTERNAL_SERVER_ERROR = 500,
-  NOT_IMPLEMENTED = 501,
+  NOT_IMPLEMENTED = 501, //connection should be closed
   BAD_GATEWAY = 502,
   SERVICE_UNAVAILABLE = 503,
-  GATEWAY_TIMEOUT = 504
+  GATEWAY_TIMEOUT = 504,
+  HTTP_VERSION_NOT_SUPPORTED = 505 //connection should be closed
 };
 
 HTTPStatus ToStatus(ValidationResult vr);
+std::string_view ToReasonPhrase(HTTPStatus status);
