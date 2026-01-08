@@ -34,15 +34,15 @@ class HTTPParser
 
     enum class ParseResult
     {
-        NeedMoreData,
-        Done,
-        Error
+      NeedMoreData,
+      Done,
+      Error
     };
 
-    enum class ParseProgress //ParseProgress controls the parsing loop only.
+    enum class ParseProgress  // ParseProgress controls the parsing loop only.
     {
-        NeedMoreData, // Stop parsing, wait for more bytes
-        Advance // parse step is finished; control goes back to Parse() to decide what’s next.
+      NeedMoreData,  // Stop parsing, wait for more bytes
+      Advance        // parse step is finished; control goes back to Parse() to decide what’s next.
     };
 
     struct ChunkState

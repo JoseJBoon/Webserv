@@ -17,11 +17,10 @@
 #include <cstring>
 #include <string>
 
+#include "Logger.hpp"
 #include "exception/ServerException.hpp"
 #include "http/HTTPParser.hpp"
 #include "io/Socket.hpp"
-#include "Logger.hpp"
-
 
 Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
 {
