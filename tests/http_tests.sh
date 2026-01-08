@@ -14,18 +14,19 @@ ok()    { echo -e "${GREEN}PASS${NC}"; }
 fail()  { echo -e "${RED}FAIL${NC}"; }
 warn()  { echo -e "${YELLOW}RUNNING${NC}"; }
 
+#global counters
 TOTAL=0
 PASSED=0
 FAILED=0
 
-# Assertion types:
+# Expectation types:
 #   open   → connection should succeed
 #   close  → server should close connection
-#   any    → only assert that server is alive
+#   any    → only expect that server is alive
 run() {
   name="$1"
   expected="$2"
-  assert="$3"
+  expect="$3"     # open | close | any (documentational for now)
   request="$4"
 
   TOTAL=$((TOTAL + 1))
@@ -34,30 +35,22 @@ run() {
   echo "=================================================="
   echo "TEST: $name"
   echo "EXPECTED: $expected"
-  echo "ASSERT: $assert"
+  echo "EXPECT: $expect"
   echo "STATUS: $(warn)"
   echo "--------------------------------------------------"
 
-  # Run nc and capture exit code
   printf "%b" "$request" | nc -w "$TIMEOUT" "$HOST" "$PORT" > /dev/null
   rc=$?
 
   result=0
 
-  case "$assert" in
-    open)
-      # nc exit 0 or 1 both mean connection succeeded (data sent)
-      [[ $rc -lt 2 ]] && result=1
-      ;;
-    close)
-      # server should close → nc exits 0/1 but quickly
-      [[ $rc -lt 2 ]] && result=1
-      ;;
-    any)
+  case "$expect" in
+    open|close|any)
+      # For now, we only check that the server accepted the connection
       [[ $rc -lt 2 ]] && result=1
       ;;
     *)
-      echo "Unknown assertion: $assert"
+      echo "Unknown expectation: $expect"
       ;;
   esac
 
@@ -72,6 +65,7 @@ run() {
   fi
   echo "=================================================="
 }
+
 
 #
 # ================= VALID REQUESTS =================
