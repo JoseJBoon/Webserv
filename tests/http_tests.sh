@@ -19,14 +19,19 @@ TOTAL=0
 PASSED=0
 FAILED=0
 
-# Expectation types:
-#   open   → connection should succeed
-#   close  → server should close connection
-#   any    → only expect that server is alive
+# Expectation type:
+#   open   → valid request, server should accept connection
+#   close  → invalid request, server expected to reject/close
+#   any    → only expect server to stay alive
+#
+# NOTE:
+# These expectations are not strictly enforced yet because
+# the server does not send HTTP responses on this branch.
+
 run() {
   name="$1"
   expected="$2"
-  expect="$3"     # open | close | any (documentational for now)
+  expect="$3"     # open | close | any
   request="$4"
 
   TOTAL=$((TOTAL + 1))
