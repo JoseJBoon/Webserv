@@ -174,9 +174,7 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
   else if (leftover > 0)
     return;
 
-  if (connection.bytes_remaining > 0)
-    return;
-  connection.Clear();
+  // TODO: Log received response message to client (without the body)
 
   auto callback = [this](EpollManager& manager, const struct epoll_event& event)
   {
@@ -189,6 +187,5 @@ void Server::Connection::Clear(void)
 {
   request.reset();
   socket.Reset();
-  bytes_remaining = 0;
   parser.Reset();
 }

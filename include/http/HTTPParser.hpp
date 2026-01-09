@@ -39,12 +39,6 @@ class HTTPParser
       Error
     };
 
-    enum class ParseProgress  // ParseProgress controls the parsing loop only.
-    {
-      NeedMoreData,  // Stop parsing, wait for more bytes
-      Advance        // parse step is finished; control goes back to Parse() to decide what’s next.
-    };
-
     struct ChunkState
     {
         enum class Phase
@@ -67,6 +61,7 @@ class HTTPParser
     ~HTTPParser(void) = default;
 
     ParseResult Parse(std::string_view data);
+    ParseResult ExitResult(void) const;
     bool IsComplete(void) const;
     bool HasError(void) const;
 
@@ -77,10 +72,10 @@ class HTTPParser
     void Reset(void);
 
   private:
-    ParseProgress ParseStartLine(void);
-    ParseProgress ParseHeaders(void);
-    ParseProgress ParseBody(void);
-    ParseProgress ParseChunked(void);
+    bool ParseStartLine(void);
+    bool ParseHeaders(void);
+    bool ParseBody(void);
+    bool ParseChunked(void);
 
     // for Parsing Chunk
     bool ParseChunkSize(void);

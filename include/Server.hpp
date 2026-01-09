@@ -47,11 +47,6 @@ class Server
         Socket socket;
         HTTPParser parser;
         std::optional<HTTPRequest> request;
-        // std::optional<HTTPResponse> response;
-        // std::string client_info;
-        std::size_t bytes_remaining = 0;  // Without this member the Connection size is equal to 64 bytes
-                                          // std::string send_buffer;          // serialized HTTP response
-
     };  // Current size 72 bytes
 
     using addrinfo_t = struct addrinfo;
