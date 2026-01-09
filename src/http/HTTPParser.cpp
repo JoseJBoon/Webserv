@@ -25,17 +25,9 @@
 // Helpers for parsing HTTP whitespace patterns.
 //
 // ReadToken1SP: token followed by exactly ONE space (SP) — strict request-line style.
-// ReadTokenOWS: token followed by 1*WSP (SP/HTAB), and skips additional WSP — header-style.
-//
-// Both return false on failure and advance `i` on success.
-// `end` is the end index of the current line (exclusive)
 
 namespace
 {
-  inline bool IsWSP(char c)
-  {
-    return c == ' ' || c == '\t';
-  }
   // token 1*<any char except SP/HTAB/CR/LF> is handled by caller; here we just split by delim
   // based on whitespace rules.
 
