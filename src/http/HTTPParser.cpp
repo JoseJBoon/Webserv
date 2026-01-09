@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/09 14:50:51 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/09 15:13:20 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,7 +19,7 @@
 #include "Logger.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPTypes.hpp"
-#include "http/HTTPUtils.hpp"
+// #include "http/HTTPUtils.hpp"
 #include "string.hpp"
 
 /************************************************** Helper ***********************************************************/

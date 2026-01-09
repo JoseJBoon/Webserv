@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/09 14:52:07 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/09 15:13:51 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,8 +19,6 @@
 #include <charconv>
 #include <chrono>
 #include <ctime>
-#include <fstream>
-#include <iomanip>
 #include <string_view>
 #include <system_error>
 #include <unordered_map>
@@ -29,7 +27,6 @@
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
-#include "webserv.hpp"
 
 namespace HTTP::wire
 {
