@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/11 14:54:12 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/07 17:27:31 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/09 14:49:54 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,11 +27,11 @@ namespace HTTP
 
   inline constexpr std::string_view CRLF = "\r\n";
   inline constexpr std::string_view WHITESPACE = " \t\v\r\n";
-  inline constexpr const char VERSION[] = "HTTP/1.1";
+  inline constexpr std::string_view VERSION = "HTTP/1.1";
   inline constexpr std::string_view SERVER_NAME = "Webserv/1.0";
-  inline constexpr std::size_t kMaxRequestLine = 8000;      // METHOD + SP + TARGET + SP + VERSION
-  inline constexpr std::size_t kMaxHeaderSize = 8192;       // All header lines combined
-  inline constexpr std::size_t kMaxBodySize = 1024 * 1024;  // Message body
+  inline constexpr std::size_t kMaxRequestLine = 8000;
+  inline constexpr std::size_t kMaxHeaderSize = 8192;
+  inline constexpr std::size_t kMaxBodySize = 1024 * 1024;  // 1 MB (example)
   inline constexpr std::string_view HTTP_TCHAR =
       "!#$%&'*+-.^_`|~"
       "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -47,24 +47,20 @@ namespace HTTP
     UNSUPPORTED
   };
 
-  inline constexpr std::string_view METHOD_STR[] = {"GET", "POST", "PUT", "DELETE", "UNSUPPORTED"};
-
-  struct MethodPair
+  inline constexpr struct MethodEntry
   {
+      HTTP::Method method;
       std::string_view name;
-      Method method;
-  };
-
-  inline constexpr MethodPair METHOD_MAP[] = {
-      {"GET", Method::GET},
-      {"POST", Method::POST},
-      {"PUT", Method::PUT},
-      {"DELETE", Method::DELETE},
+  } kMethodMap[] = {
+      {HTTP::Method::GET, "GET"},
+      {HTTP::Method::POST, "POST"},
+      {HTTP::Method::PUT, "PUT"},
+      {HTTP::Method::DELETE, "DELETE"},
   };
 
   constexpr Method StringToMethod(std::string_view s)
   {
-    for (const MethodPair& p : METHOD_MAP)
+    for (const MethodEntry& p : kMethodMap)
       if (p.name == s)
         return p.method;
     return Method::UNSUPPORTED;
@@ -72,8 +68,10 @@ namespace HTTP
 
   constexpr std::string_view MethodToString(Method m)
   {
-    const std::size_t idx = static_cast<std::size_t>(m);
-    return (idx < (sizeof(METHOD_STR) / sizeof(METHOD_STR[0]))) ? METHOD_STR[idx] : "UNSUPPORTED";
+    for (const auto& e : kMethodMap)
+      if (e.method == m)
+        return e.name;
+    return "UNSUPPORTED";
   }
 }  // namespace HTTP
 #endif  // HTTPTYPES_HPP

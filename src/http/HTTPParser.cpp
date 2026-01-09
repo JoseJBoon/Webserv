@@ -6,24 +6,61 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/07 18:18:26 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/09 14:50:51 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPParser.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <charconv>
 #include <cstdlib>
-#include <stdexcept>
 
 #include "Logger.hpp"
 #include "http/HTTPRequest.hpp"
-#include "http/HTTPResponse.hpp"
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
+
+/************************************************** Helper ***********************************************************/
+
+// Helpers for parsing HTTP whitespace patterns.
+//
+// ReadToken1SP: token followed by exactly ONE space (SP) — strict request-line style.
+
+namespace
+{
+  // token 1*<any char except SP/HTAB/CR/LF> is handled by caller; here we just split by delim
+  // based on whitespace rules.
+
+  // Read a token until the next SP, require exactly one SP, and position i at start of next token.
+  // Grammar: token SP
+  bool ReadToken1SP(const std::string& s, size_t& i, size_t end, size_t& tokBegin, size_t& tokEnd)
+  {
+    if (i >= end)
+      return false;
+    tokBegin = i;
+    // Find the single SP delimiter
+    size_t sp = s.find(' ', i);
+    if (sp == std::string::npos || sp >= end)
+      return false;
+
+    tokEnd = sp;
+    if (tokEnd <= tokBegin)
+      return false;  // empty token
+
+    // Require exactly one SP (next char must not be SP)
+    i = sp + 1;
+    if (i >= end)
+      return false;  // nothing after the SP
+    if (s[i] == ' ')
+      return false;  // multiple spaces not allowed in strict mode
+    if (s[i] == '\t')
+      return false;  // HTAB not allowed as separator for request-line
+
+    return true;
+  }
+}  // namespace
 
 /************************************************ Validation *********************************************************/
 
@@ -42,28 +79,6 @@ void HTTPParser::Fail(void)
   Logger::Log(LogLevel::LDEBUG, "Parser failed in state {}", static_cast<int>(state_));
   state_ = ParserState::Error;
 }
-
-/************************************************** Helper ***********************************************************/
-
-namespace
-{
-  bool ReadTokenSP(const std::string& s, size_t& i, size_t end, size_t& tokBegin, size_t& tokEnd)
-  {
-    if (i >= end)
-      return false;
-
-    tokBegin = i;
-    size_t sp = s.find(' ', i);
-    if (sp == std::string::npos || sp >= end)
-      return false;
-
-    tokEnd = sp;
-    i = sp + 1;
-    while (i < end && s[i] == ' ')
-      ++i;  // skip extra spaces
-    return (tokEnd > tokBegin);
-  }
-}  // namespace
 
 /************************************************** Getter ***********************************************************/
 
@@ -119,7 +134,7 @@ bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
   size_t mBegin, mEnd, tBegin, tEnd;
   size_t i = lineStart;
 
-  if (!ReadTokenSP(buffer_, i, lineEnd, mBegin, mEnd) || !ReadTokenSP(buffer_, i, lineEnd, tBegin, tEnd) ||
+  if (!ReadToken1SP(buffer_, i, lineEnd, mBegin, mEnd) || !ReadToken1SP(buffer_, i, lineEnd, tBegin, tEnd) ||
       i >= lineEnd)
     return (Fail(), false);
 
@@ -245,7 +260,7 @@ bool HTTPParser::ParseChunkTrailer(void)
     @note nginx default is ~8k–16k depending on build
     @note if there is no CRLF, check if the request line is too long
 */
-HTTPParser::ParseProgress HTTPParser::ParseStartLine(void)
+bool HTTPParser::ParseStartLine(void)
 {
   while (true)
   {
@@ -257,17 +272,17 @@ HTTPParser::ParseProgress HTTPParser::ParseStartLine(void)
       if (buffer_.size() - lineStart > HTTP::kMaxRequestLine)  // if the request line is too long
       {
         Fail();  // set state to error
-        return ParseProgress::Advance;
+        return false;
       }
-      return ParseProgress::NeedMoreData;  // is incomplete, need more data
+      return false;  // is incomplete, need more data
     }
     // skip leading empty lines (RFC-compliant)
     if (lineEnd == lineStart)
       continue;
     if (!ParseRequestLine(lineStart, lineEnd))
-      return ParseProgress::Advance;
+      return false;
     state_ = ParserState::Headers;  // move to next state
-    return ParseProgress::Advance;
+    return true;
   }
 }
 
@@ -298,7 +313,7 @@ void HTTPParser::UpdateState(void)
     @note A server MUST reject any received request message that contains
     whitespace between a header field-name and colon with a response code of 400 (Bad Request).
 */
-HTTPParser::ParseProgress HTTPParser::ParseHeaders(void)
+bool HTTPParser::ParseHeaders(void)
 {
   while (true)
   {
@@ -306,16 +321,16 @@ HTTPParser::ParseProgress HTTPParser::ParseHeaders(void)
     size_t lineEnd = 0;
 
     if (!ConsumeLine(buffer_, pos_, lineEnd))
-      return ParseProgress::NeedMoreData;
+      return false;
 
     if (lineEnd == lineStart)
     {
       UpdateState();
-      return ParseProgress::Advance;
+      return true;
     }
 
     if (!ParseHeaderLine(lineStart, lineEnd))
-      return ParseProgress::Advance;
+      return false;
   }
 }
 
@@ -323,7 +338,7 @@ HTTPParser::ParseProgress HTTPParser::ParseHeaders(void)
 // TODO(VALIDATE): max body size -> 413
 // TODO(VALIDATE): reject Content-Length for GET/HEAD?
 // TODO(VALIDATE): handle multiple Content-Length
-HTTPParser::ParseProgress HTTPParser::ParseBody(void)
+bool HTTPParser::ParseBody(void)
 {
   const size_t available = buffer_.size() - pos_;
   const size_t remaining = contentLength_ - bodyRead_;
@@ -331,20 +346,22 @@ HTTPParser::ParseProgress HTTPParser::ParseBody(void)
   if (remaining == 0)
   {
     state_ = ParserState::Done;
-    return ParseProgress::Advance;
+    return true;
   }
 
+  if (available == 0)
+    return false;
   size_t take = std::min(available, remaining);
   req_.AppendBody(std::string_view(buffer_.data() + pos_, take));
   pos_ += take;
   bodyRead_ += take;
-  if (bodyRead_ < contentLength_)
-    return ParseProgress::NeedMoreData;
-  state_ = ParserState::Done;
-  return ParseProgress::Advance;
+  if (bodyRead_ == contentLength_)
+    state_ = ParserState::Done;
+
+  return bodyRead_ > 0;
 }
 
-HTTPParser::ParseProgress HTTPParser::ParseChunked(void)
+bool HTTPParser::ParseChunked(void)
 {
   while (true)
   {
@@ -352,76 +369,88 @@ HTTPParser::ParseProgress HTTPParser::ParseChunked(void)
     {
       case ChunkState::Phase::SizeLine:
         if (!ParseChunkSize())
-        {
-          if (state_ == ParserState::Error)
-            return ParseProgress::Advance;
-          return ParseProgress::NeedMoreData;
-        }
+          return false;
         break;
+
       case ChunkState::Phase::Data:
         if (!ParseChunkData())
-          return ParseProgress::NeedMoreData;
+          return false;
         break;
+
       case ChunkState::Phase::DataCRLF:
         if (!ParseChunkCRLF())
-        {
-          if (state_ == ParserState::Error)
-            return ParseProgress::Advance;
-          return ParseProgress::NeedMoreData;
-        }
+          return false;
         chunk_.phase = ChunkState::Phase::SizeLine;
         break;
+
       case ChunkState::Phase::Trailer:
         if (!ParseChunkTrailer())
-          return ParseProgress::NeedMoreData;
+          return false;
         break;
+
       case ChunkState::Phase::Done:
         state_ = ParserState::Done;
-        return ParseProgress::Advance;
+        return true;
     }
   }
 }
 
-HTTPParser::ParseResult HTTPParser::Parse(std::string_view data)
+HTTPParser::ParseResult HTTPParser::ExitResult(void) const
 {
-  buffer_.append(data);
+  if (state_ == ParserState::Done)
+    return ParseResult::Done;
+
+  if (state_ == ParserState::Error)
+    return ParseResult::Error;
+
+  return ParseResult::NeedMoreData;
+}
+
+/*
+    FSM: https://github.com/nodejs/http-parser
+    FSM (finite state machine) with chunk-based parsing, not a byte-by-byte FSM
+    HSM:https://natsys-lab.blogspot.com/2014/11/the-fast-finite-state-machine-for-http.html (state within state)
+    My approach: Top-level FSM(parent) -> ParserState has semantic meaning
+    Nested FSM inside Chunked (child) -> only exists while ParserState::Chunked is active. When it is done, control
+    returns to the parent FSM.
+    inspired by https://www.boost.org/doc/libs/latest/libs/beast/doc/html/beast/using_http/parser_stream_operations.html
+    using incremental parsers, parse incrementally and can stopo when buffer dont contain enough data
+    keep the states, transition decisions are based on line boundaries not per byte
+    read start-line -> headers -> empty line -> body
+    ParserState: the current state of the parser, keep track of the boundaries
+    ParseProgress: advance vs need more data, indicate what actions to be taken next
+*/
+HTTPParser::ParseResult HTTPParser::Parse(std::string_view input)
+{
+  buffer_.append(input);
 
   while (true)
   {
-    ParseProgress progress;
-
     switch (state_)
     {
       case ParserState::StartLine:
-        progress = ParseStartLine();
+        if (!ParseStartLine())
+          return ExitResult();
         break;
 
       case ParserState::Headers:
-        progress = ParseHeaders();
+        if (!ParseHeaders())
+          return ExitResult();
         break;
 
       case ParserState::Body:
-        progress = ParseBody();
+        if (!ParseBody())
+          return ExitResult();
         break;
 
       case ParserState::Chunked:
-        progress = ParseChunked();
+        if (!ParseChunked())
+          return ExitResult();
         break;
 
       case ParserState::Done:
-        return ParseResult::Done;
-
       case ParserState::Error:
-        return ParseResult::Error;
+        return ExitResult();
     }
-
-    if (state_ == ParserState::Error)
-      return ParseResult::Error;
-
-    if (state_ == ParserState::Done)
-      return ParseResult::Done;
-
-    if (progress == ParseProgress::NeedMoreData)
-      return ParseResult::NeedMoreData;
   }
 }

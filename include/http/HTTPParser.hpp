@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/02 15:28:21 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/07 17:27:14 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/09 14:40:03 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,12 +39,6 @@ class HTTPParser
       Error
     };
 
-    enum class ParseProgress  // ParseProgress controls the parsing loop only.
-    {
-      NeedMoreData,  // Stop parsing, wait for more bytes
-      Advance        // parse step is finished; control goes back to Parse() to decide what’s next.
-    };
-
     struct ChunkState
     {
         enum class Phase
@@ -67,6 +61,7 @@ class HTTPParser
     ~HTTPParser(void) = default;
 
     ParseResult Parse(std::string_view data);
+    ParseResult ExitResult(void) const;
     bool IsComplete(void) const;
     bool HasError(void) const;
 
@@ -77,10 +72,10 @@ class HTTPParser
     void Reset(void);
 
   private:
-    ParseProgress ParseStartLine(void);
-    ParseProgress ParseHeaders(void);
-    ParseProgress ParseBody(void);
-    ParseProgress ParseChunked(void);
+    bool ParseStartLine(void);
+    bool ParseHeaders(void);
+    bool ParseBody(void);
+    bool ParseChunked(void);
 
     // for Parsing Chunk
     bool ParseChunkSize(void);
@@ -95,12 +90,12 @@ class HTTPParser
     void Fail(void);
 
     HTTPRequest req_;
-    ParserState state_ = ParserState::StartLine;
+    ParserState state_{ParserState::StartLine};
     std::string buffer_;
-    std::size_t pos_ = 0;
+    std::size_t pos_{0};
 
-    std::size_t contentLength_ = 0;
-    std::size_t bodyRead_ = 0;
+    std::size_t contentLength_{0};
+    std::size_t bodyRead_{0};
     ChunkState chunk_;
 };
 

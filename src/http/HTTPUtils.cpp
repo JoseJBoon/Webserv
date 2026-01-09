@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/07 17:27:54 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/09 14:52:07 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,7 +26,6 @@
 #include <unordered_map>
 
 #include "Logger.hpp"
-#include "http/HTTPResponse.hpp"
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
@@ -38,7 +37,7 @@ namespace HTTP::wire
   // space, ?, &, =, %, /, # must be encoded
   // space -> %20, ? -> %3F, & -> %26, = -> %3D
   // eg input "hello world?test=1&value=2" -> output "hello%20world%3Ftest%3D1%26value%3D2"
-  std::string URLEncode(std::string_view str)
+  std::string URLEncode(std::string_view str)  // didnt use
   {
     std::string result;
     result.reserve(str.length() * 3);  // worst case every character becomes %HH

@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/11/18 12:41:29 by jboon             #+#    #+#             */
-/*   Updated: 2026/01/08 11:52:32 by bewong           ###   ########.fr       */
+/*   Created: 2026/01/06 14:04:06 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/09 14:47:22 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,6 @@
 #include "EpollManager.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
-#include "http/HTTPResponse.hpp"
 #include "http/HTTPStatus.hpp"
 #include "io/Socket.hpp"
 
@@ -44,17 +43,13 @@ class Server
   private:
     struct Connection
     {
-        HTTPParser parser;
-        std::optional<HTTPRequest> request;
-        std::optional<HTTPResponse> response;
-        std::string client_info;
-        std::size_t bytes_remaining = 0;  // Without this member the Connection size is equal to 64 bytes
-        std::string send_buffer;          // serialized HTTP response
         Connection(const Socket& s) : socket(s) {}
 
         void Clear(void);
 
         Socket socket;
+        HTTPParser parser;
+        std::optional<HTTPRequest> request;
     };  // Current size 72 bytes
 
     using addrinfo_t = struct addrinfo;

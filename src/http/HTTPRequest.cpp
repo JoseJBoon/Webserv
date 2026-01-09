@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/12 12:14:12 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/07 17:27:45 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/09 14:43:38 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,7 +32,6 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
   if (in.empty() || in[0] != '/')
     return false;
   // preserve the trailing slash if the raw path end with '/'
-  const bool keepTrailing = (in.size() > 1 && in.back() == '/');
   std::vector<std::string_view> segments;
   segments.reserve(8);
   std::size_t segStart = 1;
@@ -47,16 +46,14 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
       ++segEnd;
     // const std::size_t len = segEnd - segStart;
     std::string_view segment = in.substr(segStart, segEnd - segStart);
-    if (segment == ".")
-      ;  // ignore /a/./b/ -> /a/b/
-    else if (segment == "..")
+    if (segment == "..")
     {
       if (segments.empty())
         return false;       // Reject paths that go above root
                             // for server reject it (403/400)
       segments.pop_back();  // /a/b/../c -> /a/b/c
     }
-    else
+    else if (segment != ".")  // ignore /a/./b/ -> /a/b/
       segments.push_back(segment);
     segStart = segEnd;
   }
@@ -67,6 +64,7 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
     if (k + 1 < segments.size())
       out.push_back('/');
   }
+  const bool keepTrailing = (in.size() > 1 && in.back() == '/');
   if (keepTrailing && out.size() > 1)
   {
     out.push_back('/');
@@ -130,20 +128,23 @@ void HTTPRequest::SetTarget(std::string_view target)
 {
   target_.assign(target);
   const size_t q = target_.find('?');
-  std::string_view raw_path =
-      (q == std::string::npos) ? std::string_view(target_) : std::string_view(target_.data(), q);
+  std::string_view raw_path;
   query_.clear();
+
   if (q != std::string::npos)
+  {
+    raw_path = std::string_view(target_.data(), q);
     query_.assign(target_.data() + q + 1);
+  }
+  else
+    raw_path = std::string_view(target_);
   // URL-decode path FIRST
   std::string decoded = HTTP::wire::URLDecode(raw_path);
-  // 2Normalize decoded path
+  // Normalize decoded path
   std::string normalized;
   if (!NormalizePath(decoded, normalized))
-  {
     // signal parser error (400)
     return;
-  }
   uri_ = raw_path;  // optional: keep raw URI
   path_ = std::move(normalized);
 }

@@ -55,7 +55,7 @@ class HTTPMessage
     HTTP::Headers& GetHeaders(void);
 
   private:
-    std::string version_ = std::string(HTTP::VERSION);
+    std::string version_ = std::string{HTTP::VERSION};
     HTTP::Headers headers_;
     std::string body_;
 };

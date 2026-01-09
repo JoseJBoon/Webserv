@@ -13,8 +13,6 @@
 #ifndef HTTPUTILS_HPP
 #define HTTPUTILS_HPP
 
-#include <cctype>
-#include <cstddef>
 #include <string>
 #include <string_view>
 
@@ -26,19 +24,10 @@ namespace HTTP
 {
   namespace wire
   {
-    std::string SerializeResponse(const HTTPResponse& res);
-
     // these are also “wire-format helpers”
     std::string URLEncode(std::string_view str);
     std::string URLDecode(std::string_view str);
 
-    // “HTTP header value helpers”
-    std::string_view GetMimeType(std::string_view path);
-    std::string GetDate();
-
-    // chunked transfer coding is wire framing
-    std::string MakeChunk(std::string_view data);
-    std::string MakeLastChunk();
   }  // namespace wire
 
   namespace validate

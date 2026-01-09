@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Server.cpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/11/18 12:43:53 by jboon             #+#    #+#             */
-/*   Updated: 2026/01/08 12:07:13 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Server.cpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.ccodam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
+/*   Updated: 2026/01/06 10:39:13 by bewong        ########   codam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,7 @@
 
 #include <sys/epoll.h>
 
+#include <cassert>
 #include <cstring>
 #include <string>
 
@@ -149,36 +150,10 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   }
   connection.request.emplace(connection.parser.TakeRequest());
   // TODO: build real response from request
-  // QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(200, "OK"));
-  // Log request details
-  auto vr = ValidateRequest(*connection.request);
-  if (vr != ValidationResult::OK)
-  {
-    // TODO: HTTPStatus status = ToStatus(vr);
-    Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Validation error", socket_, client_fd);
-    // set error response to 400
-    return;
-  }
-
-  // for debugging
-  if (connection.request)
-  {
-    Logger::Log(LogLevel::INFO, "Server {}: {} {} from {} (Client {})", socket_, connection.request->GetMethodString(),
-                connection.request->GetRawPath(), connection.client_info, client_fd);
-    // Check for unsupported methods
-    if (connection.request->GetMethod() == HTTP::Method::UNSUPPORTED)
-    {
-      Logger::Log(LogLevel::WARNING, "Server {}: Unsupported method from client {}", socket_, client_fd);
-      // set error response to 501
-      return;
-    }
-  }
-  else
-  {
-    Logger::Log(LogLevel::WARNING, "Server {}: Empty request object after parsing from client {}", socket_, client_fd);
-    // set error response to 400
-    return;
-  }
+  assert(connection.request.has_value());
+  const HTTPRequest& req = *connection.request;
+  Logger::Log(LogLevel::INFO, "Server {}: {} {} from Client {}", socket_, req.GetMethodString(), req.GetRawPath(),
+              client_fd);
   // Only log 200 OK for successful requests
   Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_, client_fd);
 }
@@ -200,9 +175,7 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
   else if (leftover > 0)
     return;
 
-  if (connection.bytes_remaining > 0)
-    return;
-  connection.Clear();
+  // TODO: Log received response message to client (without the body)
 
   auto callback = [this](EpollManager& manager, const struct epoll_event& event)
   {
@@ -214,10 +187,6 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
 void Server::Connection::Clear(void)
 {
   request.reset();
-  response.reset();
-  client_info.clear();
-  send_buffer.clear();
   socket.Reset();
-  bytes_remaining = 0;
   parser.Reset();
 }

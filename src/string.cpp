@@ -6,11 +6,10 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/22 16:22:46 by jboon             #+#    #+#             */
-/*   Updated: 2026/01/06 15:29:34 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/09 14:46:08 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <algorithm>
 #include <cctype>
 #include <charconv>
 #include <chrono>
@@ -19,6 +18,8 @@
 #include <iomanip>
 #include <string_view>
 #include <system_error>
+
+#include "http/HTTPTypes.hpp"
 
 #include "http/HTTPTypes.hpp"
 

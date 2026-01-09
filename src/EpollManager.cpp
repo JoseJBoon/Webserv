@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/11/14 15:42:18 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/06 17:29:35 by bewong           ###   ########.fr       */
+/*   Created: 2026/01/06 14:03:27 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/09 14:44:21 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,7 @@
 
 EpollManager::EpollManager(void) : SharedFD()
 {
-  int fd = epoll_create1(O_CLOEXEC);  // will test it out later to see use O_CLOEXEC or 0
+  int fd = epoll_create1(O_CLOEXEC);
   if (fd == -1)
     throw EPollManagerException("epoll_create1", errno);
 
