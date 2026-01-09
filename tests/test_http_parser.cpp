@@ -138,6 +138,7 @@ TEST_CASE("HTTPParser::Parse - Content-Length Body Incomplete", "[httpparser]")
 
   REQUIRE(result == ParseRes::NeedMoreData);
   REQUIRE(parser.HasError() == false);
+  REQUIRE(parser.IsComplete() == false);
 }
 
 TEST_CASE("HTTPParser::Parse - Multiple Content-Length Headers", "[httpparser]")
@@ -282,6 +283,7 @@ TEST_CASE("HTTPParser::Parse - Invalid Request", "[httpparser]")
 
   REQUIRE(result == ParseRes::Error);
   REQUIRE(parser.HasError() == true);
+  REQUIRE(parser.IsComplete() == false);
 }
 
 TEST_CASE("HTTPParser::Parse - Chunked Request", "[httpparser]")
@@ -322,4 +324,27 @@ TEST_CASE("HTTPParser::Parse - Multiple Parses", "[httpparser]")
   result = parser.Parse(part2);
   REQUIRE(result == ParseRes::Done);
   REQUIRE(parser.IsComplete() == true);
+}
+
+TEST_CASE("HTTPParser state/result invariant", "[httpparser][invariant]")
+{
+  HTTPParser parser;
+
+  auto r = parser.Parse("GET / HTTP/1.1\r\n\r\n");
+
+  if (r == ParseRes::Done)
+  {
+    REQUIRE(parser.IsComplete());
+    REQUIRE_FALSE(parser.HasError());
+  }
+  else if (r == ParseRes::Error)
+  {
+    REQUIRE(parser.HasError());
+    REQUIRE_FALSE(parser.IsComplete());
+  }
+  else
+  {
+    REQUIRE_FALSE(parser.IsComplete());
+    REQUIRE_FALSE(parser.HasError());
+  }
 }

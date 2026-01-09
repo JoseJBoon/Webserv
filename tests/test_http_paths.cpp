@@ -34,8 +34,6 @@ TEST_CASE("Path normalization via request target", "[request][path]")
     REQUIRE(request.GetPath() == previous);
   }
 
-
-
   SECTION("Multiple slashes")
   {
     request.SetTarget("//test");

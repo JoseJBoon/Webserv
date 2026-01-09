@@ -355,7 +355,7 @@ bool HTTPParser::ParseBody(void)
   if (bodyRead_ == contentLength_)
     state_ = ParserState::Done;
 
-  return bodyRead_ > 0;
+  return true;
 }
 
 bool HTTPParser::ParseChunked(void)
