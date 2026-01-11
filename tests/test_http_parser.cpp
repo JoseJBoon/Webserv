@@ -307,25 +307,6 @@ TEST_CASE("HTTPParser::Parse - Chunked Request", "[httpparser]")
   REQUIRE(parser.HasError() == false);
 }
 
-TEST_CASE("HTTPParser::Parse - Multiple Parses", "[httpparser]")
-{
-  HTTPParser parser;
-  std::string part1 =
-      "GET /index.html HTTP/1.1\r\n"
-      "Host: example.com\r\n";
-  std::string part2 =
-      "User-Agent: test-client/1.0\r\n"
-      "\r\n";
-
-  auto result = parser.Parse(part1);
-  REQUIRE(result == ParseRes::NeedMoreData);
-  REQUIRE(parser.IsComplete() == false);
-
-  result = parser.Parse(part2);
-  REQUIRE(result == ParseRes::Done);
-  REQUIRE(parser.IsComplete() == true);
-}
-
 TEST_CASE("HTTPParser state/result invariant", "[httpparser][invariant]")
 {
   HTTPParser parser;
@@ -347,4 +328,47 @@ TEST_CASE("HTTPParser state/result invariant", "[httpparser][invariant]")
     REQUIRE_FALSE(parser.IsComplete());
     REQUIRE_FALSE(parser.HasError());
   }
+}
+
+TEST_CASE("HTTPParser::Parse - Multiple Parses", "[httpparser]")
+{
+  HTTPParser parser;
+  std::string part1 = "GET /index.html HTTP/1.1\r\n";
+  std::string part2 = "Host: example.com\r\n";
+  std::string part3 =
+      "Content-Length: 16\r\n"
+      "User-Agent: test-client/1.0\r\n"
+      "\r\n";
+  std::string part4 = "this ";
+  std::string part5 = "is ";
+  std::string part6 = "the ";
+  std::string part7 = "body";
+
+  auto result = parser.Parse(part1);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part2);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part3);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part4);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part5);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part6);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part7);
+  REQUIRE(result == ParseRes::Done);
+  REQUIRE(parser.IsComplete() == true);
 }

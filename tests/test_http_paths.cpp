@@ -54,11 +54,14 @@ TEST_CASE("Path normalization via request target", "[request][path]")
 
   SECTION("Path traversal attempts")
   {
+    request.SetTarget("/safe/path");
+    const std::string previous{request.GetPath()};
+
     request.SetTarget("/../etc/passwd");
-    REQUIRE_FALSE(request.IsComplete());
+    REQUIRE(request.GetPath() == previous);
 
     request.SetTarget("/foo/../../bar");
-    REQUIRE_FALSE(request.IsComplete());
+    REQUIRE(request.GetPath() == previous);
   }
 
   SECTION("Complex cases")
@@ -72,22 +75,25 @@ TEST_CASE("Path normalization via request target", "[request][path]")
 
   SECTION("Edge cases")
   {
+    request.SetTarget("/valid");
+    const std::string previous{request.GetPath()};
+
     request.SetTarget("");
-    REQUIRE_FALSE(request.IsComplete());
+    REQUIRE(request.GetPath() == previous);
 
     request.SetTarget("test");
-    REQUIRE_FALSE(request.IsComplete());
+    REQUIRE(request.GetPath() == previous);
 
     request.SetTarget("./test");
-    REQUIRE_FALSE(request.IsComplete());
+    REQUIRE(request.GetPath() == previous);
 
     request.SetTarget("../test");
-    REQUIRE_FALSE(request.IsComplete());
+    REQUIRE(request.GetPath() == previous);
 
     request.SetTarget("../../test");
-    REQUIRE_FALSE(request.IsComplete());
+    REQUIRE(request.GetPath() == previous);
 
     request.SetTarget("/../../../test");
-    REQUIRE_FALSE(request.IsComplete());
+    REQUIRE(request.GetPath() == previous);
   }
 }

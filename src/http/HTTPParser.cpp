@@ -22,10 +22,6 @@
 
 /************************************************** Helper ***********************************************************/
 
-// Helpers for parsing HTTP whitespace patterns.
-//
-// ReadToken1SP: token followed by exactly ONE space (SP) — strict request-line style.
-
 namespace
 {
   // token 1*<any char except SP/HTAB/CR/LF> is handled by caller; here we just split by delim
@@ -33,29 +29,20 @@ namespace
 
   // Read a token until the next SP, require exactly one SP, and position i at start of next token.
   // Grammar: token SP
-  bool ReadToken1SP(const std::string& s, size_t& i, size_t end, size_t& tokBegin, size_t& tokEnd)
+  bool ReadTokenSP(const std::string& s, size_t& i, size_t end, size_t& tokBegin, size_t& tokEnd)
   {
     if (i >= end)
       return false;
     tokBegin = i;
-    // Find the single SP delimiter
     size_t sp = s.find(' ', i);
     if (sp == std::string::npos || sp >= end)
       return false;
-
     tokEnd = sp;
     if (tokEnd <= tokBegin)
-      return false;  // empty token
-
-    // Require exactly one SP (next char must not be SP)
+      return false;
     i = sp + 1;
-    if (i >= end)
-      return false;  // nothing after the SP
-    if (s[i] == ' ')
-      return false;  // multiple spaces not allowed in strict mode
-    if (s[i] == '\t')
-      return false;  // HTAB not allowed as separator for request-line
-
+    if (i >= end || s[i] == ' ' || s[i] == '\t')
+      return false;
     return true;
   }
 }  // namespace
@@ -113,32 +100,32 @@ HTTPRequest HTTPParser::TakeRequest(void)
     @brief Consumes a line from the buffer
     @param buf The buffer contining the HTTP request
     @param pos The position to start consuming from
-    @param lineEnd The position of the CRLF
+    @param lineEnd The position of the kCRLF
     @return true if the line was consumed, false otherwise
 */
 bool HTTPParser::ConsumeLine(const std::string& buf, size_t& pos, size_t& lineEnd)
 {
-  lineEnd = buf.find(HTTP::CRLF, pos);
+  lineEnd = buf.find(HTTP::kCRLF, pos);
   if (lineEnd == std::string::npos)
     return false;
   pos = lineEnd + 2;
   return true;
 }
-// request-line   = method SP request-target SP HTTP-version CRLF
+// request-line   = method SP request-target SP HTTP-version kCRLF
 // GET http://example.com?foo HTTP/1.1
 bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
 {
   size_t mBegin, mEnd, tBegin, tEnd;
   size_t i = lineStart;
 
-  if (!ReadToken1SP(buffer_, i, lineEnd, mBegin, mEnd) || !ReadToken1SP(buffer_, i, lineEnd, tBegin, tEnd) ||
+  if (!ReadTokenSP(buffer_, i, lineEnd, mBegin, mEnd) || !ReadTokenSP(buffer_, i, lineEnd, tBegin, tEnd) ||
       i >= lineEnd)
     return (Fail(), false);
 
   std::string_view method(buffer_.data() + mBegin, mEnd - mBegin);
   std::string_view target(buffer_.data() + tBegin, tEnd - tBegin);
   std::string_view version(buffer_.data() + i, lineEnd - i);
-  if (version.find(' ') != std::string::npos || version != HTTP::VERSION)
+  if (version.find(' ') != std::string::npos || version != HTTP::kVERSION)
     return (Fail(), false);
   // TODO(VALIDATE): method support checks (501 vs 400)
   // if (!HTTPValidation::IsValidMethod(method)) return Fail();
@@ -255,7 +242,7 @@ bool HTTPParser::ParseChunkTrailer(void)
     @note It is RECOMMENDED that all HTTP senders and recipients support, at a minimum, request-line lengths of 8000
    octets.
     @note nginx default is ~8k–16k depending on build
-    @note if there is no CRLF, check if the request line is too long
+    @note if there is no kCRLF, check if the request line is too long
 */
 bool HTTPParser::ParseStartLine(void)
 {
@@ -264,7 +251,7 @@ bool HTTPParser::ParseStartLine(void)
     size_t lineEnd = 0;
     const size_t lineStart = pos_;
 
-    if (!ConsumeLine(buffer_, pos_, lineEnd))  // if there is no CRLF
+    if (!ConsumeLine(buffer_, pos_, lineEnd))  // if there is no kCRLF
     {
       if (buffer_.size() - lineStart > HTTP::kMaxRequestLine)  // if the request line is too long
       {

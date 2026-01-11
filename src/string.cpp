@@ -36,10 +36,10 @@ namespace String
 
   std::string_view Trim(std::string_view str)
   {
-    size_t start = str.find_first_not_of(HTTP::WHITESPACE);
+    size_t start = str.find_first_not_of(HTTP::kWHITESPACE);
     if (start == std::string::npos)
       return {};
-    size_t end = str.find_last_not_of(HTTP::WHITESPACE);
+    size_t end = str.find_last_not_of(HTTP::kWHITESPACE);
     return str.substr(start, end - start + 1);
   }
 

@@ -24,10 +24,10 @@ namespace HTTP
 
   using Headers = std::unordered_map<std::string, std::string>;
 
-  inline constexpr std::string_view CRLF = "\r\n";
-  inline constexpr std::string_view WHITESPACE = " \t\v\r\n";
-  inline constexpr std::string_view VERSION = "HTTP/1.1";
-  inline constexpr std::string_view SERVER_NAME = "Webserv/1.0";
+  inline constexpr std::string_view kCRLF = "\r\n";
+  inline constexpr std::string_view kWHITESPACE = " \t\v\r\n";
+  inline constexpr std::string_view kVERSION = "HTTP/1.1";
+  inline constexpr std::string_view kSERVER_NAME = "Webserv/1.0";
   inline constexpr std::size_t kMaxRequestLine = 8000;
   inline constexpr std::size_t kMaxHeaderSize = 8192;
   inline constexpr std::size_t kMaxBodySize = 1024 * 1024;  // 1 MB (example)
