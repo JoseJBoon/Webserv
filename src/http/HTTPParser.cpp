@@ -421,33 +421,13 @@ HTTPParser::ParseResult HTTPParser::Parse(std::string_view input)
 {
   buffer_.append(input);
 
-  while (true)
-  {
-    switch (state_)
-    {
-      case ParserState::StartLine:
-        if (!ParseStartLine())
-          return ExitResult();
-        break;
-
-      case ParserState::Headers:
-        if (!ParseHeaders())
-          return ExitResult();
-        break;
-
-      case ParserState::Body:
-        if (!ParseBody())
-          return ExitResult();
-        break;
-
-      case ParserState::Chunked:
-        if (!ParseChunked())
-          return ExitResult();
-        break;
-
-      case ParserState::Done:
-      case ParserState::Error:
-        return ExitResult();
-    }
-  }
+  if (state_ == ParserState::StartLine && !ParseStartLine())
+    return ExitResult();
+  if (state_ == ParserState::Headers && !ParseHeaders())
+    return ExitResult();
+  if (state_ == ParserState::Body && !ParseBody())
+    return ExitResult();
+  if (state_ == ParserState::Chunked && !ParseChunked())
+    return ExitResult();
+  return ExitResult();
 }
