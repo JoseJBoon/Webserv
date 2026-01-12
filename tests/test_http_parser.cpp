@@ -138,6 +138,7 @@ TEST_CASE("HTTPParser::Parse - Content-Length Body Incomplete", "[httpparser]")
 
   REQUIRE(result == ParseRes::NeedMoreData);
   REQUIRE(parser.HasError() == false);
+  REQUIRE(parser.IsComplete() == false);
 }
 
 TEST_CASE("HTTPParser::Parse - Multiple Content-Length Headers", "[httpparser]")
@@ -282,6 +283,7 @@ TEST_CASE("HTTPParser::Parse - Invalid Request", "[httpparser]")
 
   REQUIRE(result == ParseRes::Error);
   REQUIRE(parser.HasError() == true);
+  REQUIRE(parser.IsComplete() == false);
 }
 
 TEST_CASE("HTTPParser::Parse - Chunked Request", "[httpparser]")
@@ -305,21 +307,68 @@ TEST_CASE("HTTPParser::Parse - Chunked Request", "[httpparser]")
   REQUIRE(parser.HasError() == false);
 }
 
+TEST_CASE("HTTPParser state/result invariant", "[httpparser][invariant]")
+{
+  HTTPParser parser;
+
+  auto r = parser.Parse("GET / HTTP/1.1\r\n\r\n");
+
+  if (r == ParseRes::Done)
+  {
+    REQUIRE(parser.IsComplete());
+    REQUIRE_FALSE(parser.HasError());
+  }
+  else if (r == ParseRes::Error)
+  {
+    REQUIRE(parser.HasError());
+    REQUIRE_FALSE(parser.IsComplete());
+  }
+  else
+  {
+    REQUIRE_FALSE(parser.IsComplete());
+    REQUIRE_FALSE(parser.HasError());
+  }
+}
+
 TEST_CASE("HTTPParser::Parse - Multiple Parses", "[httpparser]")
 {
   HTTPParser parser;
-  std::string part1 =
-      "GET /index.html HTTP/1.1\r\n"
-      "Host: example.com\r\n";
-  std::string part2 =
+  std::string part1 = "GET /index.html HTTP/1.1\r\n";
+  std::string part2 = "Host: example.com\r\n";
+  std::string part3 =
+      "Content-Length: 16\r\n"
       "User-Agent: test-client/1.0\r\n"
       "\r\n";
+  std::string part4 = "this ";
+  std::string part5 = "is ";
+  std::string part6 = "the ";
+  std::string part7 = "body";
 
   auto result = parser.Parse(part1);
   REQUIRE(result == ParseRes::NeedMoreData);
   REQUIRE(parser.IsComplete() == false);
 
   result = parser.Parse(part2);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part3);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part4);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part5);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part6);
+  REQUIRE(result == ParseRes::NeedMoreData);
+  REQUIRE(parser.IsComplete() == false);
+
+  result = parser.Parse(part7);
   REQUIRE(result == ParseRes::Done);
   REQUIRE(parser.IsComplete() == true);
 }

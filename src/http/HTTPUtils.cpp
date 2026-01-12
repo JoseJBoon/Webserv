@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/09 15:13:51 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/12 10:54:51 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -140,9 +140,9 @@ namespace HTTP::wire
     } while (size > 0);
 
     result.append(p, hex + sizeof(hex) - p);  // Add hex digits
-    result += HTTP::CRLF;                     // Add CRLF
+    result += HTTP::kCRLF;                     // Add CRLF
     result += data;                           // Add data
-    result += HTTP::CRLF;                     // Add final CRLF
+    result += HTTP::kCRLF;                     // Add final CRLF
 
     return result;
   }

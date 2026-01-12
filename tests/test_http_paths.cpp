@@ -3,89 +3,97 @@
 
 TEST_CASE("Path normalization via request target", "[request][path]")
 {
-    HTTPRequest request;
+  HTTPRequest request;
 
-    SECTION("Basic paths")
-    {
-        request.SetTarget("/");
-        REQUIRE(request.GetPath() == "/");
+  SECTION("Basic paths")
+  {
+    request.SetTarget("/");
+    REQUIRE(request.GetPath() == "/");
 
-        request.SetTarget("/test");
-        REQUIRE(request.GetPath() == "/test");
+    request.SetTarget("/test");
+    REQUIRE(request.GetPath() == "/test");
 
-        request.SetTarget("/test/foo");
-        REQUIRE(request.GetPath() == "/test/foo");
-    }
+    request.SetTarget("/test/foo");
+    REQUIRE(request.GetPath() == "/test/foo");
+  }
 
-    SECTION("Dot segments")
-    {
-        request.SetTarget("/./test");
-        REQUIRE(request.GetPath() == "/test");
+  SECTION("Dot segments")
+  {
+    request.SetTarget("/./test");
+    REQUIRE(request.GetPath() == "/test");
 
-        request.SetTarget("/test/./foo");
-        REQUIRE(request.GetPath() == "/test/foo");
+    request.SetTarget("/test/./foo");
+    REQUIRE(request.GetPath() == "/test/foo");
 
-        request.SetTarget("/test/../foo");
-        REQUIRE(request.GetPath() == "/foo");
+    request.SetTarget("/test/../foo");
+    REQUIRE(request.GetPath() == "/foo");
 
-        request.SetTarget("/../test");
-        REQUIRE_FALSE(request.IsComplete()); // or validation fails
-    }
+    const std::string previous{request.GetPath()};
+    request.SetTarget("/../test");
 
-    SECTION("Multiple slashes")
-    {
-        request.SetTarget("//test");
-        REQUIRE(request.GetPath() == "/test");
+    REQUIRE(request.GetPath() == previous);
+  }
 
-        request.SetTarget("/test///foo");
-        REQUIRE(request.GetPath() == "/test/foo");
-    }
+  SECTION("Multiple slashes")
+  {
+    request.SetTarget("//test");
+    REQUIRE(request.GetPath() == "/test");
 
-    SECTION("Trailing slashes")
-    {
-        request.SetTarget("/test/");
-        REQUIRE(request.GetPath() == "/test/");
+    request.SetTarget("/test///foo");
+    REQUIRE(request.GetPath() == "/test/foo");
+  }
 
-        request.SetTarget("/");
-        REQUIRE(request.GetPath() == "/");
-    }
+  SECTION("Trailing slashes")
+  {
+    request.SetTarget("/test/");
+    REQUIRE(request.GetPath() == "/test/");
 
-    SECTION("Path traversal attempts")
-    {
-        request.SetTarget("/../etc/passwd");
-        REQUIRE_FALSE(request.IsComplete());
+    request.SetTarget("/");
+    REQUIRE(request.GetPath() == "/");
+  }
 
-        request.SetTarget("/foo/../../bar");
-        REQUIRE_FALSE(request.IsComplete());
-    }
+  SECTION("Path traversal attempts")
+  {
+    request.SetTarget("/safe/path");
+    const std::string previous{request.GetPath()};
 
-    SECTION("Complex cases")
-    {
-        request.SetTarget("/././test");
-        REQUIRE(request.GetPath() == "/test");
+    request.SetTarget("/../etc/passwd");
+    REQUIRE(request.GetPath() == previous);
 
-        request.SetTarget("/a/b/c/./../../d");
-        REQUIRE(request.GetPath() == "/a/d");
-    }
+    request.SetTarget("/foo/../../bar");
+    REQUIRE(request.GetPath() == previous);
+  }
 
-    SECTION("Edge cases")
-    {
-        request.SetTarget("");
-        REQUIRE_FALSE(request.IsComplete());
+  SECTION("Complex cases")
+  {
+    request.SetTarget("/././test");
+    REQUIRE(request.GetPath() == "/test");
 
-        request.SetTarget("test");
-        REQUIRE_FALSE(request.IsComplete());
+    request.SetTarget("/a/b/c/./../../d");
+    REQUIRE(request.GetPath() == "/a/d");
+  }
 
-        request.SetTarget("./test");
-        REQUIRE_FALSE(request.IsComplete());
+  SECTION("Edge cases")
+  {
+    request.SetTarget("/valid");
+    const std::string previous{request.GetPath()};
 
-        request.SetTarget("../test");
-        REQUIRE_FALSE(request.IsComplete());
+    request.SetTarget("");
+    REQUIRE(request.GetPath() == previous);
 
-        request.SetTarget("../../test");
-        REQUIRE_FALSE(request.IsComplete());
+    request.SetTarget("test");
+    REQUIRE(request.GetPath() == previous);
 
-        request.SetTarget("/../../../test");
-        REQUIRE_FALSE(request.IsComplete());
-    }
+    request.SetTarget("./test");
+    REQUIRE(request.GetPath() == previous);
+
+    request.SetTarget("../test");
+    REQUIRE(request.GetPath() == previous);
+
+    request.SetTarget("../../test");
+    REQUIRE(request.GetPath() == previous);
+
+    request.SetTarget("/../../../test");
+    REQUIRE(request.GetPath() == previous);
+  }
 }
