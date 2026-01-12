@@ -48,6 +48,8 @@ namespace HTTP
 
     bool Path(std::string_view target);
 
+    bool HeaderValue(std::string_view value);
+
   }  // namespace validate
 }  // namespace HTTP
 

@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/12 12:14:12 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/09 14:43:38 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/12 15:12:54 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -124,7 +124,7 @@ void HTTPRequest::SetMethod(HTTP::Method method)
   method_ = method;
 }
 
-void HTTPRequest::SetTarget(std::string_view target)
+bool HTTPRequest::SetTarget(std::string_view target)
 {
   target_.assign(target);
   const size_t q = target_.find('?');
@@ -144,9 +144,10 @@ void HTTPRequest::SetTarget(std::string_view target)
   std::string normalized;
   if (!NormalizePath(decoded, normalized))
     // signal parser error (400)
-    return;
+    return false;
   uri_ = raw_path;  // optional: keep raw URI
   path_ = std::move(normalized);
+  return true;
 }
 
 void HTTPRequest::SetMethod(std::string_view method)

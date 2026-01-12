@@ -12,6 +12,7 @@
 
 #include "http/HTTPValidator.hpp"
 
+#include <charconv>
 #include <iostream>
 
 #include "http/HTTPMessage.hpp"
@@ -68,8 +69,12 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
   {
     if (!HTTP::validate::HeaderName(name))
       return ValidationResult::BadRequest;
+    for (const auto& value : values)
+    {
+      if (!HTTP::validate::HeaderValue(value))
+        return ValidationResult::BadRequest;
+    }
   }
-
   return ValidationResult::OK;
 }
 
@@ -108,21 +113,36 @@ ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
 // may appear multiple times, but only if all values are identical
 ValidationResult ValidateContentLength(const HTTPRequest& req)
 {
-  const std::size_t cl_count = req.HeaderCount("content-length");
-  const bool has_te = req.HeaderCount("transfer-encoding") > 0;
+  auto teVals = req.GetHeaders("transfer-encoding");
+  const bool has_te = (teVals && !teVals->empty());
+
+  auto clVals = req.GetHeaders("content-length");
+  const bool has_cl = (clVals && !clVals->empty());
+
   // If Transfer-Encoding exists, Content-Length MUST NOT
-  if (has_te && cl_count > 0)
+  if (has_te && has_cl)
     return ValidationResult::BadRequest;
-  // No Content-Length at all → OK
-  if (cl_count == 0)
+  // No Content-Length → OK
+  if (!has_cl)
     return ValidationResult::OK;
-  // Parse and validate Content-Length values
-  auto len = req.GetContentLength();
-  // Header exists but is invalid or mismatched
-  if (!len)
-    return ValidationResult::BadRequest;
-  // Enforce server body size limit
-  if (*len > HTTP::kMaxBodySize)
+  // Parse and validate Content-Length values (allow repeated identical values)
+  std::optional<std::size_t> first;
+  for (const std::string& v : *clVals)
+  {
+    if (v.empty())
+      return ValidationResult::BadRequest;
+    if (v[0] == '+' || v[0] == '-')
+      return ValidationResult::BadRequest;
+    std::size_t n = 0;
+    auto [ptr, ec] = std::from_chars(v.data(), v.data() + v.size(), n, 10);
+    if (ec != std::errc{} || ptr != v.data() + v.size())
+      return ValidationResult::BadRequest;
+    if (!first)
+      first = n;
+    else if (*first != n)
+      return ValidationResult::BadRequest;  // mismatched duplicates
+  }
+  if (*first > HTTP::kMaxBodySize)
     return ValidationResult::PayloadTooLarge;
   return ValidationResult::OK;
 }

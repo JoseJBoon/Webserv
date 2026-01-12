@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/09 15:13:20 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/12 17:40:59 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -133,7 +133,8 @@ bool HTTPParser::ParseRequestLine(const size_t lineStart, size_t lineEnd)
   // TODO(VALIDATE): method support checks (501 vs 400)
   // if (!HTTPValidation::Method(method)) return Fail();
   req_.SetMethod(method);
-  req_.SetTarget(target);
+  if (!req_.SetTarget(target))
+    return (Fail(), false);
   req_.SetVersion(std::string(version));
   return true;
 }
@@ -191,7 +192,7 @@ bool HTTPParser::ParseChunkSize(void)
     line.remove_suffix(line.size() - semi);
   line = String::Trim(line);
   if (line.empty())
-    return (Fail(), false);
+    return (false);
   // parse hex
   std::size_t size = 0;
   auto [ptr, ec] = std::from_chars(line.data(), line.data() + line.size(), size, 16);
@@ -229,11 +230,28 @@ bool HTTPParser::ParseChunkCRLF(void)
 
 bool HTTPParser::ParseChunkTrailer(void)
 {
-  if (!ParseChunkCRLF())
-    return false;
+  // We are at the start of trailer section after "0\r\n".
+  // Trailer section ends with an empty line "\r\n".
+  // For now, reject any non-empty trailer lines.
 
-  chunk_.phase = ChunkState::Phase::Done;
-  return true;
+  while (true)
+  {
+    size_t lineEnd = 0;
+    size_t lineStart = pos_;
+
+    if (!ConsumeLine(buffer_, pos_, lineEnd))
+      return false;  // need more data
+
+    if (lineEnd == lineStart)
+    {
+      // empty line => end of trailers
+      chunk_.phase = ChunkState::Phase::Done;
+      return true;
+    }
+
+    // Non-empty trailer line present: reject (not supported yet)
+    return (Fail(), false);
+  }
 }
 
 /************************************************* Parser ************************************************************/
@@ -373,9 +391,10 @@ bool HTTPParser::ParseChunked(void)
       case ChunkState::Phase::Trailer:
         if (!ParseChunkTrailer())
           return false;
-        break;
-
+        state_ = ParserState::Done;
+        return true;
       case ChunkState::Phase::Done:
+        // Should never be reached: chunked parsing is terminal
         state_ = ParserState::Done;
         return true;
     }
@@ -405,12 +424,13 @@ HTTPParser::ParseResult HTTPParser::ExitResult(void) const
     keep the states, transition decisions are based on line boundaries not per byte
     read start-line -> headers -> empty line -> body
     ParserState: the current state of the parser, keep track of the boundaries
-    ParseProgress: advance vs need more data, indicate what actions to be taken next
 */
 HTTPParser::ParseResult HTTPParser::Parse(std::string_view input)
 {
-  buffer_.append(input);
 
+    if (state_ == ParserState::Done || state_ == ParserState::Error)
+    return ExitResult();
+    buffer_.append(input);
   if (state_ == ParserState::StartLine && !ParseStartLine())
     return ExitResult();
   if (state_ == ParserState::Headers && !ParseHeaders())
