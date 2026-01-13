@@ -21,8 +21,29 @@
 #include <system_error>
 
 #include "http/HTTPRequest.hpp"
+#include "http/HTTPTypes.hpp"
 #include "io/Socket.hpp"
+#include "string.hpp"
 #include "webserv.hpp"
+
+namespace
+{
+  std::string_view GetAddressSegment(std::string_view socket_info)
+  {
+    std::size_t port_delimiter{socket_info.find_last_of(':')};
+    if (port_delimiter == std::string_view::npos)
+      return socket_info;
+    return socket_info.substr(0, port_delimiter);
+  }
+
+  std::string_view GetPortNumber(std::string_view socket_info)
+  {
+    std::size_t port_delimiter{socket_info.find_last_of(':')};
+    if (port_delimiter == std::string_view::npos)
+      return {"UNKNOWN"};
+    return socket_info.substr(port_delimiter, socket_info.length() - port_delimiter);
+  }
+}  // namespace
 
 /*
   Currently any url that starts with cgi-bin is considered a cgi request
@@ -40,7 +61,8 @@ bool CGI::IsCGIRequest(std::string_view url)
 }
 
 /// @brief Execute script in a new process
-CGI::CGIProcess CGI::ExecuteCGIScript(const HTTPRequest& http_request)
+CGI::CGIProcess CGI::ExecuteCGIScript(const HTTPRequest& http_request, std::string_view server_info,
+                                      std::string_view client_info)
 {
   Path path_url{http_request.GetPath()};
   Path script{FindScript(path_url)};
@@ -48,7 +70,7 @@ CGI::CGIProcess CGI::ExecuteCGIScript(const HTTPRequest& http_request)
   if (script.empty())
     return ScriptNotFound();
 
-  CGIRequest cgi_request{ConstructRequest(http_request, script)};
+  CGIRequest cgi_request{ConstructRequest(http_request, script, server_info, client_info)};
   // TODO: cgi_request validation needed?
 
   CGIProcess process{ForkCGIProcess()};
@@ -84,6 +106,7 @@ bool CGI::CacheCGIScriptPaths(std::string_view directory)
       cgi_script_paths_.emplace(file.path().lexically_relative(base));
   }
   base_path_ = std::move(base);
+  return true;
 }
 
 CGI::Path CGI::FindScript(const Path& url)
@@ -153,37 +176,67 @@ CGI::CGIProcess CGI::ForkCGIProcess(void)
 // "cgi-bin/"
 // "cgi-bin?query"
 
-std::string TranslatePath(const Path& p) {}
-
-CGI::CGIRequest CGI::ConstructRequest(const HTTPRequest& http_request, const Path& script)
+CGI::CGIRequest CGI::ConstructRequest(const HTTPRequest& http_request, const Path& script, std::string_view server_info,
+                                      std::string_view client_info)
 {
   CGIRequest cgi_request{};
+  auto& envp = cgi_request.envp;
 
-  cgi_request.envp.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
-  cgi_request.envp.emplace_back("SCRIPT_NAME=" + script.filename().u8string());
-  cgi_request.envp.emplace_back("REQUEST_URI=" + std::string(http_request.GetTarget()));
+  envp.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
+  envp.emplace_back("SCRIPT_NAME=" + script.filename().u8string());
+  // cgi_request.envp.emplace_back("REQUEST_URI=" + std::string(http_request.GetTarget()));
 
   Path path_info{std::filesystem::relative(http_request.GetPath(), script)};
   if (!path_info.empty())
   {
-    cgi_request.envp.emplace_back("PATH_INFO=" + path_info.u8string());
+    envp.emplace_back("PATH_INFO=" + path_info.u8string());
     // TODO: Should be DocumentRoot and not base_path_
-    cgi_request.envp.emplace_back("PATH_TRANSLATED=" + (this->base_path_ / path_info).u8string());
+    envp.emplace_back("PATH_TRANSLATED=" + (this->base_path_ / path_info).u8string());
   }
 
   const std::string_view query_string = http_request.GetQuery();
   if (!query_string.empty())
-    cgi_request.envp.emplace_back("QUERY_STRING=" + std::string(query_string));
+    envp.emplace_back("QUERY_STRING=" + std::string(query_string));
   else
-    cgi_request.envp.emplace_back("QUERY_STRING=");
+    envp.emplace_back("QUERY_STRING=");
 
   const std::string& body = http_request.GetBody();
   if (!body.empty())
   {
-    cgi_request.envp.emplace_back("CONTENT_LENGTH=" + std::to_string(body.length()));
+    envp.emplace_back("CONTENT_LENGTH=" + std::to_string(body.length()));
     std::string_view content_type{http_request.GetHeader("content-type")};
     if (!content_type.empty())
-      cgi_request.envp.emplace_back("CONTENT_TYPE=" + std::string(content_type));
+      envp.emplace_back("CONTENT_TYPE=" + std::string(content_type));
+  }
+
+  // Client
+  envp.emplace_back("REMOTE_ADDR=" + std::string{GetAddressSegment(client_info)});
+  // should be fully qualified domain name of the client, however I'm skipping this because it requires access to the
+  // socket class REMOTE_HOST   = "" | hostname | hostnumber
+  envp.emplace_back("REMOTE_HOST=" + std::string{GetAddressSegment(client_info)});
+
+  envp.emplace_back("REQUEST_METHOD=" + std::string{http_request.GetMethodString()});
+
+  // Server
+  // TODO: SERVER_NAME should be hostname (set in configuration)
+  // server-name = hostname | ipv4-address | ( "[" ipv6-address "]" )
+  envp.emplace_back("SERVER_NAME=[" + std::string{GetAddressSegment(server_info)} + "]");
+  envp.emplace_back("SERVER_PORT=" + std::string{GetPortNumber(server_info)});
+  envp.emplace_back("SERVER_PROTOCOL=" + std::string{http_request.GetVersion()});
+  // TODO: make a const or macro for SERVER_SOFTWARE
+  envp.emplace_back("SERVER_SOFTWARE=webserv/0.1");
+
+  // HTTP
+  std::string env_var;
+  const HTTP::Headers& http_headers = http_request.Headers();
+  for (auto& [header, value] : http_headers)
+  {
+    // TODO: Filter out authorization fields, connection and redundant (like content-length and content-type)
+    env_var.reserve(header.length() + value.length() + 1);
+    env_var.append("HTTP_").append(header);
+    String::ToUpper(String::ReplaceOccurrence(env_var, '-', '_'));
+    env_var.append("=").append(value);
+    envp.emplace_back(std::move(env_var));
   }
 
   return cgi_request;

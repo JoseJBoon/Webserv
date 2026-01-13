@@ -68,7 +68,8 @@ class CGI
     bool IsCGIRequest(std::string_view url);
 
     // Create socket pair, fork, have parent
-    CGIProcess ExecuteCGIScript(const HTTPRequest& http_request);
+    CGIProcess ExecuteCGIScript(const HTTPRequest& http_request, std::string_view server_info,
+                                std::string_view client_info);
 
   private:
     struct PathHash
@@ -90,7 +91,8 @@ class CGI
     CGIProcess ScriptNotFound(void);
     CGIProcess ScriptUnableToRun(void);
 
-    CGIRequest ConstructRequest(const HTTPRequest& http_request, const Path& script);
+    CGIRequest ConstructRequest(const HTTPRequest& http_request, const Path& script, std::string_view server_info,
+                                std::string_view client_info);
 
     std::string dir_name_{"cgi-bin"};
     Path base_path_;

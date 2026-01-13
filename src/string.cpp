@@ -6,10 +6,11 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/22 16:22:46 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/06 17:42:48 by bewong        ########   odam.nl         */
+/*   Updated: 2026/02/10 17:47:11 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <algorithm>
 #include <cctype>
 #include <charconv>
 #include <string>
@@ -65,6 +66,16 @@ namespace String
       unsigned char uc = static_cast<unsigned char>(c);
       c = static_cast<char>(std::tolower(uc));
     }
+  }
+
+  std::string& ToUpper(std::string& str)
+  {
+    std::transform(str.begin(), str.end(), str.begin(),
+                   [](unsigned char c)
+                   {
+                     return std::toupper(c);
+                   });
+    return str;
   }
 
   void AppendHex(std::string& result, unsigned char c)
@@ -123,4 +134,14 @@ namespace String
     return out;
   }
 
+
+  std::string& ReplaceOccurrence(std::string& str, char occurrence, char replacement)
+  {
+    std::transform(str.begin(), str.end(), str.begin(),
+                   [occurrence, replacement](char c)
+                   {
+                     return c == occurrence ? replacement : c;
+                   });
+    return str;
+  }
 }  // namespace String
