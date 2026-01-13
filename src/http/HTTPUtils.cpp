@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/12 21:24:06 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/13 15:17:47 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -231,7 +231,7 @@ namespace HTTP::validate
     {
       if (c == '\r' || c == '\n')
         return false;
-      if (c < 0x20 || c == 0x7F)
+      if (c < 0x20 || c == 0x7F) 
         return false;
     }
     return true;

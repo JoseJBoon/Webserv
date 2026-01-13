@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/12 21:26:41 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/13 11:52:13 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -184,7 +184,7 @@ bool HTTPParser::ParseChunkSize(void)
   size_t start = pos_;
 
   if (!ConsumeLine(buffer_, pos_, lineEnd))
-    return false;
+    return (false);
   std::string_view line(buffer_.data() + start, lineEnd - start);
   // can accept chunk extentsions A;foo=bar\r\n
   auto semi = line.find(';');
@@ -391,10 +391,9 @@ bool HTTPParser::ParseChunked(void)
       case ChunkState::Phase::Trailer:
         if (!ParseChunkTrailer())
           return false;
-        state_ = ParserState::Done;
-        return true;
+        break;
+
       case ChunkState::Phase::Done:
-        // Should never be reached: chunked parsing is terminal
         state_ = ParserState::Done;
         return true;
     }

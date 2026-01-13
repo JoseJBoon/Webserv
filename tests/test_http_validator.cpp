@@ -176,6 +176,18 @@ TEST_CASE("HTTPValidator rejects mismatched Content-Length headers", "[http][val
   REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
 }
 
+TEST_CASE("HTTPValidator accepts multiple Set-Cookie headers", "[http][validator]")
+{
+  auto req = MakeParsedRequest(
+      "POST / HTTP/1.1\r\n"
+      "Host: example.com\r\n"
+      "Set-Cookie: session=abc\r\n"
+      "Set-Cookie: user=john\r\n"
+      "\r\n");
+
+  REQUIRE(ValidateRequest(req) == ValidationResult::OK);
+}
+
 TEST_CASE("HTTPValidator rejects invalid Content-Length value", "[http][validator]")
 {
   auto req = MakeParsedRequest(

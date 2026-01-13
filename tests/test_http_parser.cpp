@@ -372,3 +372,17 @@ TEST_CASE("HTTPParser::Parse - Multiple Parses", "[httpparser]")
   REQUIRE(result == ParseRes::Done);
   REQUIRE(parser.IsComplete() == true);
 }
+
+TEST_CASE("HTTPParser rejects non-empty trailer after last chunk", "[http][parser]")
+{
+  HTTPParser parser;
+  auto res = parser.Parse(
+      "POST / HTTP/1.1\r\n"
+      "Host: example.com\r\n"
+      "Transfer-Encoding: chunked\r\n"
+      "\r\n"
+      "0\r\n"
+      " \r\n");
+
+  REQUIRE(res == HTTPParser::ParseResult::Error);
+}

@@ -62,3 +62,4 @@ TEST_CASE("Parser + Validator: reject CL and chunked together", "[http][integrat
   REQUIRE(res.parse == HTTPParser::ParseResult::Done);
   REQUIRE(res.validate == ValidationResult::BadRequest);
 }
+
