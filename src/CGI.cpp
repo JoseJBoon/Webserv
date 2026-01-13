@@ -14,11 +14,15 @@
 
 #include <unistd.h>
 
+#include <cstdio>
 #include <filesystem>
+#include <string>
 #include <string_view>
 #include <system_error>
 
+#include "http/HTTPRequest.hpp"
 #include "io/Socket.hpp"
+#include "webserv.hpp"
 
 /*
   Currently any url that starts with cgi-bin is considered a cgi request
@@ -36,11 +40,12 @@ bool CGI::IsCGIRequest(std::string_view url)
 }
 
 /// @brief Execute script in a new process
-CGI::CGIProcess CGI::ExecuteCGIScript(const struct HTTPRequest& http_request, std::string_view url)
+CGI::CGIProcess CGI::ExecuteCGIScript(const HTTPRequest& http_request)
 {
-  Path path_url{url};
+  Path path_url{http_request.GetPath()};
   Path script{FindScript(path_url)};
-  if (script.empty() || !std::filesystem::exists(script))  // || permissions
+
+  if (script.empty())
     return ScriptNotFound();
 
   CGIRequest cgi_request{ConstructRequest(http_request, script)};
@@ -50,8 +55,11 @@ CGI::CGIProcess CGI::ExecuteCGIScript(const struct HTTPRequest& http_request, st
   if (process.IsParent())
     return process;
 
-  char* path{*cgi_request.argv.data()};
-  execve(path, cgi_request.argv.data(), cgi_request.envp.data());
+  std::vector<char*> argv{ConvertToCstrVector(cgi_request.argv)};
+  std::vector<char*> envp{ConvertToCstrVector(cgi_request.envp)};
+
+  char* path{*argv.data()};
+  execve(path, argv.data(), envp.data());
 
   process.socket.Reset();  // closing socket to sent EOF
   std::exit(EXIT_FAILURE);
@@ -87,7 +95,27 @@ CGI::Path CGI::FindScript(const Path& url)
       break;
     script = script.parent_path();
   }
-  return script;
+  if (ValidateScriptState(script))
+    return script;
+  return Path{};
+}
+
+///@brief Validate the script by checking if it still exists and has the proper execute permissions
+bool CGI::ValidateScriptState(const Path& script)
+{
+  using perms = std::filesystem::perms;
+
+  if (script.empty())
+    return false;
+
+  std::error_code error_code;
+  std::filesystem::file_status script_status{std::filesystem::status(script, error_code)};
+  if (error_code)
+    return false;
+
+  if (std::filesystem::exists(script_status) && (script_status.permissions() & perms::owner_exec) == perms::owner_exec)
+    return true;
+  return false;
 }
 
 CGI::CGIProcess CGI::ForkCGIProcess(void)
@@ -124,7 +152,39 @@ CGI::CGIProcess CGI::ForkCGIProcess(void)
 // "cgi-bin"
 // "cgi-bin/"
 // "cgi-bin?query"
-CGI::CGIRequest CGI::ConstructRequest(const struct HTTPRequest& request, const Path& script)
+
+std::string TranslatePath(const Path& p) {}
+
+CGI::CGIRequest CGI::ConstructRequest(const HTTPRequest& http_request, const Path& script)
 {
-  return {};
+  CGIRequest cgi_request{};
+
+  cgi_request.envp.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
+  cgi_request.envp.emplace_back("SCRIPT_NAME=" + script.filename().u8string());
+  cgi_request.envp.emplace_back("REQUEST_URI=" + std::string(http_request.GetTarget()));
+
+  Path path_info{std::filesystem::relative(http_request.GetPath(), script)};
+  if (!path_info.empty())
+  {
+    cgi_request.envp.emplace_back("PATH_INFO=" + path_info.u8string());
+    // TODO: Should be DocumentRoot and not base_path_
+    cgi_request.envp.emplace_back("PATH_TRANSLATED=" + (this->base_path_ / path_info).u8string());
+  }
+
+  const std::string_view query_string = http_request.GetQuery();
+  if (!query_string.empty())
+    cgi_request.envp.emplace_back("QUERY_STRING=" + std::string(query_string));
+  else
+    cgi_request.envp.emplace_back("QUERY_STRING=");
+
+  const std::string& body = http_request.GetBody();
+  if (!body.empty())
+  {
+    cgi_request.envp.emplace_back("CONTENT_LENGTH=" + std::to_string(body.length()));
+    std::string_view content_type{http_request.GetHeader("content-type")};
+    if (!content_type.empty())
+      cgi_request.envp.emplace_back("CONTENT_TYPE=" + std::string(content_type));
+  }
+
+  return cgi_request;
 }

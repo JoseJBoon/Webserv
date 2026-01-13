@@ -14,12 +14,12 @@
 #define CGI_H_
 
 #include <filesystem>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_set>
 #include <vector>
 
+#include "http/HTTPRequest.hpp"
 #include "io/Socket.hpp"
 
 class CGI
@@ -35,8 +35,8 @@ class CGI
 
     struct CGIRequest
     {
-        std::vector<char*> argv;
-        std::vector<char*> envp;
+        std::vector<std::string> argv;
+        std::vector<std::string> envp;
         std::string body;
     };
 
@@ -53,7 +53,12 @@ class CGI
           return (child_pid != 0);
         }
 
-        pid_t child_pid;
+        bool IsError(void)
+        {
+          return (child_pid == -1);
+        }
+
+        pid_t child_pid{-1};
         Socket socket;
         CGIResponse response;
     };
@@ -63,7 +68,7 @@ class CGI
     bool IsCGIRequest(std::string_view url);
 
     // Create socket pair, fork, have parent
-    CGIProcess ExecuteCGIScript(const struct HTTPRequest& request, std::string_view url);
+    CGIProcess ExecuteCGIScript(const HTTPRequest& http_request);
 
   private:
     struct PathHash
@@ -79,12 +84,13 @@ class CGI
 
     bool CacheCGIScriptPaths(std::string_view directory);
     Path FindScript(const Path& url);
+    bool ValidateScriptState(const Path& script);
 
     CGIProcess ForkCGIProcess(void);
     CGIProcess ScriptNotFound(void);
     CGIProcess ScriptUnableToRun(void);
 
-    CGIRequest ConstructRequest(const struct HTTPRequest& request, const Path& script);
+    CGIRequest ConstructRequest(const HTTPRequest& http_request, const Path& script);
 
     std::string dir_name_{"cgi-bin"};
     Path base_path_;
