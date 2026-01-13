@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Server.cpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.ccodam.nl>             +#+                     */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
-/*   Created: 2025/11/18 12:43:53 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/06 10:39:13 by bewong        ########   codam.nl         */
+/*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
+/*   Updated: 2026/01/13 19:08:07 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -165,7 +165,16 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
     return (CloseConnection(manager, it));
 
   auto& [client_fd, connection] = *it;
-  std::string msg{"Hello from Server\r\n"};
+  std::string body = "Hello";
+  std::string msg =
+      "HTTP/1.1 200 OK\r\n"
+      "Content-Length: " +
+      std::to_string(body.size()) +
+      "\r\n"
+      "Connection: close\r\n"
+      "\r\n" +
+      body;
+
   std::size_t leftover{msg.size()};  // TODO: retrieve from HTTP Message Response
 
   // construct the http reponse

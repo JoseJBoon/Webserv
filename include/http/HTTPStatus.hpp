@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   ValidationResult.hpp                                      :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/01/07 15:28:53 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/07 15:28:53 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPStatus.hpp                                     :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/01/13 19:06:15 by bewong        #+#    #+#                 */
+/*   Updated: 2026/01/13 19:06:15 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,7 +29,7 @@ enum class HTTPStatus : uint16_t
   URI_TOO_LONG = 414,       // connection should be closed
   UNSUPPORTED_MEDIA_TYPE = 415,
   RANGE_NOT_SATISFIABLE = 416,
-  
+
   INTERNAL_SERVER_ERROR = 500,
   NOT_IMPLEMENTED = 501, //connection should be closed
   BAD_GATEWAY = 502,

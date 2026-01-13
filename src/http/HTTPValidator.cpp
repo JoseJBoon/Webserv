@@ -1,21 +1,19 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPValidator.cpp                                  :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/01/05 13:48:15 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/05 13:48:15 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPValidator.cpp                                  :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/01/13 19:07:39 by bewong        #+#    #+#                 */
+/*   Updated: 2026/01/13 19:07:39 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPValidator.hpp"
 
 #include <charconv>
-#include <iostream>
 
-#include "http/HTTPMessage.hpp"
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
 
