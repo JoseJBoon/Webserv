@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/06 14:04:06 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/13 19:06:52 by bewong        ########   odam.nl         */
+/*   Updated: 2026/01/14 10:55:48 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,6 +22,7 @@
 #include "EpollManager.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
+#include "http/HTTPResponse.hpp"
 #include "http/HTTPStatus.hpp"
 #include "io/Socket.hpp"
 
@@ -50,6 +51,7 @@ class Server
         Socket socket;
         HTTPParser parser;
         std::optional<HTTPRequest> request;
+        std::optional<HTTPResponse> response;
     };  // Current size 72 bytes
 
     using addrinfo_t = struct addrinfo;
