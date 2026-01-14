@@ -47,7 +47,7 @@ class Socket : public SharedFD
     void SetNonBlocking(bool is_non_blocking);
     ssize_t Recv(std::string& msg, int flags = 0, std::size_t max_chunk_size = 1024);
     ssize_t Send(const std::string& msg, std::size_t& leftover, int flags = 0, std::size_t max_chunk_size = 4096);
-
+    ssize_t Send(std::string_view data, std::size_t& leftover, int flags = 0, std::size_t max_chunk_size = 4096);
     std::string_view GetSocketInfo(void) const;
     friend std::ostream& operator<<(std::ostream& out, const Socket& socket);
 

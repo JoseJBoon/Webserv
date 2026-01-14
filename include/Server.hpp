@@ -52,6 +52,9 @@ class Server
         HTTPParser parser;
         std::optional<HTTPRequest> request;
         std::optional<HTTPResponse> response;
+        std::string out;           // serialized HTTP response bytes
+        std::size_t sent = 0;  // number of bytes already sent
+        bool closeAfterSend = false;
     };  // Current size 72 bytes
 
     using addrinfo_t = struct addrinfo;
@@ -63,6 +66,7 @@ class Server
     void HandleResponse(EpollManager& manager, const struct epoll_event&);
     void CloseConnection(EpollManager& manager, ConnectionIterator it);
     void ParseRequest(std::string_view data);
+    void FinishResponse(EpollManager& manager, ConnectionIterator it);
 
     Socket socket_;
     std::unordered_map<int, Connection> connections_;

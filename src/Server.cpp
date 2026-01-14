@@ -160,6 +160,22 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_, client_fd);
 }
 
+void Server::FinishResponse(EpollManager& manager, ConnectionIterator it)
+{
+  auto& [client_fd, connection] = *it;
+
+  connection.out.clear();
+  connection.sent = 0;
+
+  if (connection.closeAfterSend)
+    return (CloseConnection(manager, it));
+  manager.ModifyFd(client_fd, EPOLLIN | EPOLLERR | EPOLLHUP,
+                   [this](EpollManager& m, const epoll_event& ev)
+                   {
+                     this->HandleRequest(m, ev);
+                   });
+}
+
 void Server::HandleResponse(EpollManager& manager, const struct epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
@@ -169,32 +185,21 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
     return (CloseConnection(manager, it));
 
   auto& [client_fd, connection] = *it;
-  std::string body = "Hello";
-  std::string msg =
-      "HTTP/1.1 200 OK\r\n"
-      "Content-Length: " +
-      std::to_string(body.size()) +
-      "\r\n"
-      "Connection: close\r\n"
-      "\r\n" +
-      body;
+  // if there's nothing left to send, reset the connection and go back to reading
+  if (connection.out.empty() || connection.sent >= connection.out.size())
+    return FinishResponse(manager, it);
 
-  std::size_t leftover{msg.size()};  // TODO: retrieve from HTTP Message Response
+  std::string_view slice(connection.out.data() + connection.sent, connection.out.size() - connection.sent);
+  std::size_t leftover = 0;
+  const ssize_t ret = connection.socket.Send(slice, leftover);
 
-  // construct the http reponse
-
-  if (connection.socket.Send(msg, leftover) == -1)
-    return (CloseConnection(manager, it));
-  else if (leftover > 0)
+  if (ret < 0)
+    return CloseConnection(manager, it);
+  if (ret == 0)
     return;
-
-  // TODO: Log received response message to client (without the body)
-
-  auto callback = [this](EpollManager& manager, const struct epoll_event& event)
-  {
-    this->HandleRequest(manager, event);
-  };
-  manager.ModifyFd(client_fd, EPOLLIN, callback);  // client must close the connection or timeout
+  connection.sent += static_cast<std::size_t>(ret);
+  if (connection.ent >= connection.out.size())
+    return FinishResponse(manager, it);
 }
 
 void Server::Connection::Clear(void)

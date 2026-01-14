@@ -36,7 +36,6 @@ class HTTPResponse : public HTTPMessage
       void SetStatus(HTTPStatus status);
 
     private:
-      size_t bytes_to_send_{0};
       HTTPStatus status_{HTTPStatus::OK};
       std::string reason_{"OK"};
 };

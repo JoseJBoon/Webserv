@@ -96,9 +96,17 @@ namespace HTTP::wire
     size_t dot = path.find_last_of('.');
     if (dot == std::string::npos)
       return DEFAULT_MIME;
+    std::string ext(path.substr(dot + 1));
+    std::transform(ext.begin(), ext.end(), ext.begin(),
+                   [](unsigned char c)
+                   {
+                     return static_cast<char>(std::tolower(c));
+                   });
+    auto it = mimeTypes.find(ext);
+    if (it == mimeTypes.end())
+      return DEFAULT_MIME;
+    return it->second;
   }
-
-  std::string GetDate(void) {}
 
   std::string MakeChunk(const std::string& data) {}
 
