@@ -35,10 +35,13 @@ HTTPStatus ToStatus(ValidationResult vr)
       return HTTPStatus::INTERNAL_SERVER_ERROR;
   }
 }
+
 std::string_view ToReasonPhrase(HTTPStatus status)
 {
   switch (status)
   {
+    case HTTPStatus::OK:
+      return "OK";
     case HTTPStatus::BAD_REQUEST:
       return "Bad Request";
     case HTTPStatus::NOT_IMPLEMENTED:

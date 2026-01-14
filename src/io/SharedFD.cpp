@@ -89,7 +89,7 @@ SharedFD::SharedFD(int fd)
 
 void SharedFD::Initialize(int fd)
 {
-  std::size_t req_size = static_cast<std::size_t>(fd);
+  std::size_t req_size = static_cast<std::size_t>(fd) + 1;
   if (shared_count_fds.size() < req_size)
     shared_count_fds.resize(NextPOT(req_size));
   fd_ = fd;
@@ -159,7 +159,7 @@ void SharedFD::Close(void) noexcept
 
 int SharedFD::SharedCount(void) const
 {
-  if (fd_ < 0 || shared_count_fds.size() < static_cast<std::size_t>(fd_))
+  if (fd_ < 0 || shared_count_fds.size() <= static_cast<std::size_t>(fd_))
     return (0);
   return (shared_count_fds[fd_]);
 }

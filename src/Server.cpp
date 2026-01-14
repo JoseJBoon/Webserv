@@ -111,6 +111,8 @@ void Server::CloseConnection(EpollManager& manager, ConnectionIterator it)
 void Server::HandleRequest(EpollManager& manager, const struct epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
+  if (it == connections_.end())
+    return;
   if ((event.events & (EPOLLERR | EPOLLHUP)) != 0)
     return (CloseConnection(manager, it));
 
@@ -161,6 +163,8 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
 void Server::HandleResponse(EpollManager& manager, const struct epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
+  if (it == connections_.end())
+    return;
   if ((event.events & (EPOLLERR | EPOLLHUP)) != 0)
     return (CloseConnection(manager, it));
 
