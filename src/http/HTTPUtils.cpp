@@ -119,8 +119,6 @@ namespace HTTP::validate
     // We'll reject everything < 0x20 plus DEL, including HTAB for strictness,
     for (unsigned char c : value)
     {
-      if (c == '\r' || c == '\n')
-        return false;
       if (c < 0x20 || c == 0x7F)
         return false;
     }

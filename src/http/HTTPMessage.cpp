@@ -82,7 +82,6 @@ void HTTPMessage::SetHeader(std::string_view name, std::string_view value)
 }
 
 /************************************************** Helper ***********************************************************/
-// append with comma for “list headers”, but not for set-cookie for later use
 void HTTPMessage::AddHeader(std::string_view name, std::string_view value)
 {
   headers_[String::ToLower(name)].emplace_back(String::Trim(value));

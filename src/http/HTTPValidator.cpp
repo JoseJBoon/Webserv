@@ -53,7 +53,6 @@ ValidationResult ValidateStartLine(const HTTPRequest& req)
   return ValidationResult::OK;
 }
 
-// TODO: didnt reinforce the rule on multiple set-cookie headers
 ValidationResult ValidateHeader(const HTTPRequest& req)
 {
   // HTTP/1.1 requires exactly ONE Host header
@@ -67,15 +66,17 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
   {
     if (!HTTP::validate::HeaderName(name))
       return ValidationResult::BadRequest;
-    if (name == "set-cookie")
+    if (name == "cookie")
     {
-      for (const auto& value : values)
-      {
-        if (!HTTP::validate::HeaderValue(value))
-          return ValidationResult::BadRequest;
-      }
+      if (values.size() != 1)
+        return ValidationResult::BadRequest;
+
+      if (!HTTP::validate::HeaderValue(values[0]))
+        return ValidationResult::BadRequest;
+
       continue;
     }
+
     for (const auto& value : values)
     {
       if (!HTTP::validate::HeaderValue(value))
