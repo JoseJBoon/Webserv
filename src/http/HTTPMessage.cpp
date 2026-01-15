@@ -1,20 +1,18 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPMessage.cpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 17:28:14 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/13 19:07:08 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPMessage.cpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/15 14:48:37 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPMessage.hpp"
 
 #include <cassert>
-#include <charconv>      // std::from_chars
-#include <system_error>  // std::errc
 
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
@@ -108,7 +106,6 @@ bool HTTPMessage::HasHeader(std::string_view name) const
   return headers_.find(String::ToLower(name)) != headers_.end();
 }
 
-// use std:::from_chars instead of std::stol as it wont throw exceptions
 std::optional<std::size_t> HTTPMessage::GetContentLength(void) const
 {
   auto vals = GetHeaderValuesOf("content-length");
@@ -119,8 +116,7 @@ std::optional<std::size_t> HTTPMessage::GetContentLength(void) const
   for (const auto& val : *vals)
   {
     std::size_t n{};
-    auto [ptr, ec] = std::from_chars(val.data(), val.data() + val.size(), n);
-    if (ec != std::errc{} || ptr != val.data() + val.size())
+    if (!String::ConvertToNumber(val, n, 10))
       return std::nullopt;
     if (!first)
       first = n;

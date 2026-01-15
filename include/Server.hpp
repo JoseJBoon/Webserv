@@ -15,7 +15,6 @@
 
 #include <netdb.h>
 
-#include <memory>
 #include <optional>
 #include <unordered_map>
 

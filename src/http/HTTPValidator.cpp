@@ -12,10 +12,9 @@
 
 #include "http/HTTPValidator.hpp"
 
-#include <charconv>
-
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
+
 
 namespace
 {
@@ -143,8 +142,7 @@ ValidationResult ValidateContentLength(const HTTPRequest& req)
     if (v[0] == '+' || v[0] == '-')
       return ValidationResult::BadRequest;
     std::size_t n = 0;
-    auto [ptr, ec] = std::from_chars(v.data(), v.data() + v.size(), n, 10);
-    if (ec != std::errc{} || ptr != v.data() + v.size())
+    if (!String::ConvertToNumber(v, n, 10))
       return ValidationResult::BadRequest;
     if (!first)
       first = n;

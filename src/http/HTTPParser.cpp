@@ -1,19 +1,18 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPParser.cpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/13 19:07:13 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPParser.cpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/15 14:48:43 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPParser.hpp"
 
 #include <algorithm>
-#include <charconv>
 #include <cstdlib>
 
 #include "Logger.hpp"
@@ -194,10 +193,8 @@ bool HTTPParser::ParseChunkSize(void)
   if (line.empty())
     return false;
   // parse hex
-  std::size_t size = 0;
-  auto [ptr, ec] = std::from_chars(line.data(), line.data() + line.size(), size, 16);
-  // Validation
-  if (ec != std::errc{} || ptr != line.data() + line.size())
+  std::size_t size{0};
+  if (!String::ConvertToNumber(line, size, 16))
     return (Fail(), false);  // invalid chunk size
 
   chunk_.remaining = size;

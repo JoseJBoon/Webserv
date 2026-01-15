@@ -14,16 +14,10 @@
 
 #include <sys/stat.h>
 
-#include <algorithm>
 #include <cctype>
-#include <charconv>
-#include <chrono>
 #include <ctime>
 #include <string_view>
-#include <system_error>
-#include <unordered_map>
 
-#include "Logger.hpp"
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
@@ -58,16 +52,14 @@ namespace HTTP::wire
     {
       if (str[i] == '%' && i + 2 < str.size())
       {
-        unsigned int byte = 0;
+        unsigned int byte{0};
         const char* start = str.data() + i + 1;  // 1st hex digit
-        const char* end = str.data() + i + 3;    // one past 2nd hex digit
 
-        auto [ptr, ec] = std::from_chars(start, end, byte, 16);
-        if (ec == std::errc() && ptr == end && byte <= 0xFF)
+        if (String::ConvertToNumber(std::string_view(start, 2), reinterpret_cast<std::size_t&>(byte), 16) &&
+            byte <= 0xFF)
         {
           result.push_back(static_cast<char>(byte));
           i += 2;
-          continue;
         }
       }
       if (str[i] == '+')  // HTML form style: '+' means space
