@@ -44,7 +44,7 @@ HTTP::Headers& HTTPMessage::GetHeaders(void)
   return headers_;
 }
 
-const std::vector<std::string>* HTTPMessage::GetHeaders(std::string_view name) const
+const std::vector<std::string>* HTTPMessage::GetHeaderValuesOf(std::string_view name) const
 {
   auto it = headers_.find(String::ToLower(name));
   if (it == headers_.end())
@@ -54,7 +54,7 @@ const std::vector<std::string>* HTTPMessage::GetHeaders(std::string_view name) c
 
 std::string_view HTTPMessage::GetHeaderFirst(std::string_view name) const
 {
-  auto vals = GetHeaders(name);
+  auto vals = GetHeaderValuesOf(name);
   if (!vals || vals->empty())
     return {};
   return (*vals)[0];
@@ -111,7 +111,7 @@ bool HTTPMessage::HasHeader(std::string_view name) const
 // use std:::from_chars instead of std::stol as it wont throw exceptions
 std::optional<std::size_t> HTTPMessage::GetContentLength(void) const
 {
-  auto vals = GetHeaders("content-length");
+  auto vals = GetHeaderValuesOf("content-length");
   if (!vals || vals->empty())
     return std::nullopt;
 
@@ -132,7 +132,7 @@ std::optional<std::size_t> HTTPMessage::GetContentLength(void) const
 
 bool HTTPMessage::IsChunked(void) const
 {
-  auto vals = GetHeaders("transfer-encoding");
+  auto vals = GetHeaderValuesOf("transfer-encoding");
   if (!vals)
     return false;
 

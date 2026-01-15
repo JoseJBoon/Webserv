@@ -18,10 +18,6 @@
 
 #include "http/HTTPTypes.hpp"
 
-#include "http/HTTPTypes.hpp"
-
-#include "http/HTTPTypes.hpp"
-
 namespace String
 {
   bool IsDigitOnly(const char* s)

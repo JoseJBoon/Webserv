@@ -122,10 +122,10 @@ ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
 // may appear multiple times, but only if all values are identical
 ValidationResult ValidateContentLength(const HTTPRequest& req)
 {
-  auto teVals = req.GetHeaders("transfer-encoding");
+  auto teVals = req.GetHeaderValuesOf("transfer-encoding");
   const bool has_te = (teVals && !teVals->empty());
 
-  auto clVals = req.GetHeaders("content-length");
+  auto clVals = req.GetHeaderValuesOf("content-length");
   const bool has_cl = (clVals && !clVals->empty());
 
   // If Transfer-Encoding exists, Content-Length MUST NOT

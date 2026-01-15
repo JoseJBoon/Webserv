@@ -106,7 +106,7 @@ std::string_view HTTPRequest::GetPath(void) const
 
 std::string_view HTTPRequest::GetHost(void) const
 {
-  auto vals = GetHeaders("host");
+  auto vals = GetHeaderValuesOf("host");
   if (!vals || vals->empty())
     return {};
 

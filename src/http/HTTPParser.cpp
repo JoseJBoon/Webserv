@@ -192,7 +192,7 @@ bool HTTPParser::ParseChunkSize(void)
     line.remove_suffix(line.size() - semi);
   line = String::Trim(line);
   if (line.empty())
-    return (false);
+    return false;
   // parse hex
   std::size_t size = 0;
   auto [ptr, ec] = std::from_chars(line.data(), line.data() + line.size(), size, 16);
