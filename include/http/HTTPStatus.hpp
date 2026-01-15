@@ -10,6 +10,9 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#ifndef HTTPSTATUS_HPP
+#define HTTPSTATUS_HPP
+
 #include <cstdint>
 
 #include "http/HTTPValidator.hpp"
@@ -43,3 +46,5 @@ namespace HTTP
   Status ToHTTPStatus(ValidationResult vr);
   std::string_view ToReasonPhrase(Status status);
 }  // namespace HTTP
+
+#endif
