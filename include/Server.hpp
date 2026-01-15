@@ -22,10 +22,7 @@
 #include "EpollManager.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
-#include "http/HTTPStatus.hpp"
 #include "io/Socket.hpp"
-
-struct Connection;
 
 class Server
 {

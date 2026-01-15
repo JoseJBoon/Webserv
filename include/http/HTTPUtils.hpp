@@ -34,7 +34,7 @@ namespace HTTP
   {
     inline bool Version(std::string_view version)
     {
-      return version == "HTTP/1.1";
+      return version == kVERSION;
     }
 
     inline bool Method(std::string_view method)
