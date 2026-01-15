@@ -58,7 +58,7 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
   // HTTP/1.1 requires exactly ONE Host header
   if (req.GetVersion() == HTTP::kVERSION)
   {
-    if (req.HeaderCount("host") != 1)
+    if (req.GetHeaderValueCountOf("host") != 1)
       return ValidationResult::BadRequest;
   }
 

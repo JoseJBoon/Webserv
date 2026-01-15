@@ -45,7 +45,7 @@ class HTTPMessage
     void AppendBody(std::string_view body);
     void RemoveHeader(std::string_view name);
 
-    std::size_t HeaderCount(std::string_view name) const;
+    std::size_t GetHeaderValueCountOf(std::string_view name) const;
     bool HasHeader(std::string_view name) const;
     std::optional<std::size_t> GetContentLength(void) const;
     bool IsChunked(void) const;

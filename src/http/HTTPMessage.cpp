@@ -97,7 +97,7 @@ void HTTPMessage::RemoveHeader(std::string_view name)
   headers_.erase(String::ToLower(name));
 }
 
-std::size_t HTTPMessage::HeaderCount(std::string_view name) const
+std::size_t HTTPMessage::GetHeaderValueCountOf(std::string_view name) const
 {
   auto it = headers_.find(String::ToLower(name));
   return (it == headers_.end()) ? 0 : it->second.size();
