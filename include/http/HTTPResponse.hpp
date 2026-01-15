@@ -33,10 +33,10 @@ class HTTPResponse : public HTTPMessage
       size_t GetStatusCode(void) const;
       std::string_view GetReason(void) const;
 
-      void SetStatus(HTTPStatus status);
+      void SetStatus(HTTP::Status status);
 
     private:
-      HTTPStatus status_{HTTPStatus::OK};
+      HTTP::Status status_{HTTP::Status::OK};
       std::string reason_{"OK"};
 };
 

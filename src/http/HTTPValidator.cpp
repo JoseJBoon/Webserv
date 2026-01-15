@@ -25,21 +25,26 @@ namespace
 
     while (pos < v.size())
     {
-      while (pos < v.size() && std::isspace(static_cast<unsigned char>(v[pos])))
-        ++pos;
-      std::size_t start = pos;
+      const std::size_t start = pos;
       while (pos < v.size() && v[pos] != ',')
         ++pos;
-      auto token = String::ToLower(String::Trim(std::string_view(v.data() + start, pos - start)));
+
+      auto token = String::ToLower(String::Trim(v.substr(start, pos - start)));
       if (token.empty())
         return false;
+
       out.push_back(token);
+
       if (pos < v.size() && v[pos] == ',')
+      {
         ++pos;
+        if (String::Trim(v.substr(pos)).empty())
+          return false;
+      }
     }
+
     return true;
   }
-
 }  // namespace
 
 ValidationResult ValidateStartLine(const HTTPRequest& req)
@@ -53,29 +58,26 @@ ValidationResult ValidateStartLine(const HTTPRequest& req)
   return ValidationResult::OK;
 }
 
-// TODO: didnt reinforce the rule on multiple set-cookie headers
 ValidationResult ValidateHeader(const HTTPRequest& req)
 {
-  // HTTP/1.1 requires exactly ONE Host header
-  if (req.GetVersion() == HTTP::kVERSION)
-  {
-    if (req.HeaderCount("host") != 1)
-      return ValidationResult::BadRequest;
-  }
+  if (req.GetHeaderValueCountOf("host") != 1)
+    return ValidationResult::BadRequest;
 
   for (const auto& [name, values] : req.Headers())
   {
     if (!HTTP::validate::HeaderName(name))
       return ValidationResult::BadRequest;
-    if (name == "set-cookie")
+    if (name == "cookie")
     {
-      for (const auto& value : values)
-      {
-        if (!HTTP::validate::HeaderValue(value))
-          return ValidationResult::BadRequest;
-      }
+      if (values.size() != 1)
+        return ValidationResult::BadRequest;
+
+      if (!HTTP::validate::HeaderValue(values[0]))
+        return ValidationResult::BadRequest;
+
       continue;
     }
+
     for (const auto& value : values)
     {
       if (!HTTP::validate::HeaderValue(value))
@@ -94,7 +96,7 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
 */
 ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
 {
-  auto vals = req.GetHeaders("transfer-encoding");
+  auto vals = req.GetHeaderValuesOf("transfer-encoding");
   if (!vals)
     return ValidationResult::OK;
 
@@ -111,7 +113,8 @@ ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
   for (std::size_t i = 0; i < tokens.size(); ++i)
   {
     if (tokens[i] != "chunked")
-      return ValidationResult::BadRequest;
+      return ValidationResult::NotImplemented;
+
     if (i + 1 != tokens.size())
       return ValidationResult::BadRequest;
   }
@@ -121,19 +124,16 @@ ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
 // may appear multiple times, but only if all values are identical
 ValidationResult ValidateContentLength(const HTTPRequest& req)
 {
-  auto teVals = req.GetHeaders("transfer-encoding");
+  auto teVals = req.GetHeaderValuesOf("transfer-encoding");
   const bool has_te = (teVals && !teVals->empty());
 
-  auto clVals = req.GetHeaders("content-length");
+  auto clVals = req.GetHeaderValuesOf("content-length");
   const bool has_cl = (clVals && !clVals->empty());
 
-  // If Transfer-Encoding exists, Content-Length MUST NOT
   if (has_te && has_cl)
     return ValidationResult::BadRequest;
-  // No Content-Length → OK
   if (!has_cl)
     return ValidationResult::OK;
-  // Parse and validate Content-Length values (allow repeated identical values)
   std::optional<std::size_t> first;
   for (const std::string& v : *clVals)
   {
@@ -142,13 +142,12 @@ ValidationResult ValidateContentLength(const HTTPRequest& req)
     if (v[0] == '+' || v[0] == '-')
       return ValidationResult::BadRequest;
     std::size_t n = 0;
-    auto [ptr, ec] = std::from_chars(v.data(), v.data() + v.size(), n, 10);
-    if (ec != std::errc{} || ptr != v.data() + v.size())
+    if (!String::ConvertToNumber(v, n, 10))
       return ValidationResult::BadRequest;
     if (!first)
       first = n;
     else if (*first != n)
-      return ValidationResult::BadRequest;  // mismatched duplicates
+      return ValidationResult::BadRequest;
   }
   if (*first > HTTP::kMaxBodySize)
     return ValidationResult::PayloadTooLarge;

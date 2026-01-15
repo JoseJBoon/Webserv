@@ -15,46 +15,48 @@
 
 #include "http/HTTPValidator.hpp"
 
-HTTPStatus ToStatus(ValidationResult vr)
+namespace HTTP
 {
-  switch (vr)
+  Status ToHTTPStatus(ValidationResult vr)
   {
-    case ValidationResult::OK:
-      return HTTPStatus::OK;
-    case ValidationResult::BadRequest:
-      return HTTPStatus::BAD_REQUEST;
-    case ValidationResult::URITooLong:
-      return HTTPStatus::URI_TOO_LONG;
-    case ValidationResult::PayloadTooLarge:
-      return HTTPStatus::PAYLOAD_TOO_LARGE;
-    case ValidationResult::NotImplemented:
-      return HTTPStatus::NOT_IMPLEMENTED;
-    case ValidationResult::VersionNotSupported:
-      return HTTPStatus::HTTP_VERSION_NOT_SUPPORTED;
-    default:
-      return HTTPStatus::INTERNAL_SERVER_ERROR;
+    switch (vr)
+    {
+      case ValidationResult::OK:
+        return Status::OK;
+      case ValidationResult::BadRequest:
+        return Status::BAD_REQUEST;
+      case ValidationResult::URITooLong:
+        return Status::URI_TOO_LONG;
+      case ValidationResult::PayloadTooLarge:
+        return Status::PAYLOAD_TOO_LARGE;
+      case ValidationResult::NotImplemented:
+        return Status::NOT_IMPLEMENTED;
+      case ValidationResult::VersionNotSupported:
+        return Status::HTTP_VERSION_NOT_SUPPORTED;
+      default:
+        return Status::INTERNAL_SERVER_ERROR;
+    }
   }
-}
-
-std::string_view ToReasonPhrase(HTTPStatus status)
-{
-  switch (status)
+  std::string_view ToReasonPhrase(Status status)
   {
-    case HTTPStatus::OK:
-      return "OK";
-    case HTTPStatus::BAD_REQUEST:
-      return "Bad Request";
-    case HTTPStatus::NOT_IMPLEMENTED:
-      return "Not Implemented";
-    case HTTPStatus::PAYLOAD_TOO_LARGE:
-      return "Payload Too Large";
-    case HTTPStatus::URI_TOO_LONG:
-      return "URI Too Long";
-    case HTTPStatus::HTTP_VERSION_NOT_SUPPORTED:
-      return "HTTP Version Not Supported";
-    case HTTPStatus::INTERNAL_SERVER_ERROR:
-      return "Internal Server Error";
-    default:
-      return "Error";
+    switch (status)
+    {
+      case Status::OK:
+        return "OK";
+      case Status::BAD_REQUEST:
+        return "Bad Request";
+      case Status::NOT_IMPLEMENTED:
+        return "Not Implemented";
+      case Status::PAYLOAD_TOO_LARGE:
+        return "Payload Too Large";
+      case Status::URI_TOO_LONG:
+        return "URI Too Long";
+      case Status::HTTP_VERSION_NOT_SUPPORTED:
+        return "HTTP Version Not Supported";
+      case Status::INTERNAL_SERVER_ERROR:
+        return "Internal Server Error";
+      default:
+        return "Error";
+    }
   }
-}
+}  // namespace HTTP

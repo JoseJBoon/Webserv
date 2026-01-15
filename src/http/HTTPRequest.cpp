@@ -104,14 +104,11 @@ std::string_view HTTPRequest::GetPath(void) const
   return path_;
 }
 
-std::string_view HTTPRequest::GetHost(void) const
+std::string_view HTTPRequest::GetHost() const
 {
-  auto vals = GetHeaders("host");
-  if (!vals || vals->empty())
+  std::string_view host = GetFirstHeaderValueOf("host");
+  if (host.empty())
     return {};
-
-  // Validation guarantees exactly ONE Host header
-  std::string_view host = (*vals)[0];
 
   auto colon = host.find(':');
   return (colon == std::string_view::npos) ? host : host.substr(0, colon);

@@ -1,20 +1,18 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPMessage.cpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 17:28:14 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/13 19:07:08 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPMessage.cpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/15 20:01:11 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPMessage.hpp"
 
 #include <cassert>
-#include <charconv>      // std::from_chars
-#include <system_error>  // std::errc
 
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
@@ -44,7 +42,7 @@ HTTP::Headers& HTTPMessage::GetHeaders(void)
   return headers_;
 }
 
-const std::vector<std::string>* HTTPMessage::GetHeaders(std::string_view name) const
+const std::vector<std::string>* HTTPMessage::GetHeaderValuesOf(std::string_view name) const
 {
   auto it = headers_.find(String::ToLower(name));
   if (it == headers_.end())
@@ -52,9 +50,9 @@ const std::vector<std::string>* HTTPMessage::GetHeaders(std::string_view name) c
   return &it->second;
 }
 
-std::string_view HTTPMessage::GetHeaderFirst(std::string_view name) const
+std::string_view HTTPMessage::GetFirstHeaderValueOf(std::string_view name) const
 {
-  auto vals = GetHeaders(name);
+  auto vals = GetHeaderValuesOf(name);
   if (!vals || vals->empty())
     return {};
   return (*vals)[0];
@@ -82,7 +80,6 @@ void HTTPMessage::SetHeader(std::string_view name, std::string_view value)
 }
 
 /************************************************** Helper ***********************************************************/
-// append with comma for “list headers”, but not for set-cookie for later use
 void HTTPMessage::AddHeader(std::string_view name, std::string_view value)
 {
   headers_[String::ToLower(name)].emplace_back(String::Trim(value));
@@ -98,7 +95,7 @@ void HTTPMessage::RemoveHeader(std::string_view name)
   headers_.erase(String::ToLower(name));
 }
 
-std::size_t HTTPMessage::HeaderCount(std::string_view name) const
+std::size_t HTTPMessage::GetHeaderValueCountOf(std::string_view name) const
 {
   auto it = headers_.find(String::ToLower(name));
   return (it == headers_.end()) ? 0 : it->second.size();
@@ -109,10 +106,9 @@ bool HTTPMessage::HasHeader(std::string_view name) const
   return headers_.find(String::ToLower(name)) != headers_.end();
 }
 
-// use std:::from_chars instead of std::stol as it wont throw exceptions
 std::optional<std::size_t> HTTPMessage::GetContentLength(void) const
 {
-  auto vals = GetHeaders("content-length");
+  auto vals = GetHeaderValuesOf("content-length");
   if (!vals || vals->empty())
     return std::nullopt;
 
@@ -120,8 +116,7 @@ std::optional<std::size_t> HTTPMessage::GetContentLength(void) const
   for (const auto& val : *vals)
   {
     std::size_t n{};
-    auto [ptr, ec] = std::from_chars(val.data(), val.data() + val.size(), n);
-    if (ec != std::errc{} || ptr != val.data() + val.size())
+    if (!String::ConvertToNumber(val, n, 10))
       return std::nullopt;
     if (!first)
       first = n;
@@ -133,7 +128,7 @@ std::optional<std::size_t> HTTPMessage::GetContentLength(void) const
 
 bool HTTPMessage::IsChunked(void) const
 {
-  auto vals = GetHeaders("transfer-encoding");
+  auto vals = GetHeaderValuesOf("transfer-encoding");
   if (!vals)
     return false;
 

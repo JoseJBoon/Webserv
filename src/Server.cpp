@@ -108,28 +108,37 @@ void Server::CloseConnection(EpollManager& manager, ConnectionIterator it)
   connections_.erase(it);
 }
 
-// void Server::QueueResponse(EpollManager& manager, int client_fd, Connection& connection, const HTTPResponse& response)
-// {
-//   connection.out = response.Serialize();
-//   connection.sent = 0;
-// }
-
 bool Server::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const
 {
   if (!request)
     return true;
-  const std::string_view request_connection = request->GetHeaderFirst("connection");
-  const std::string_view response_connection = response.GetHeaderFirst("connection");
+  const std::string_view request_connection = request->GetFirstHeaderValueOf("connection");
+  const std::string_view response_connection = response.GetFirstHeaderValueOf("connection");
   return request_connection == "close" || response_connection == "close";
 }
 
-void Server::HandleRequest(EpollManager& manager, const struct epoll_event& event)
+void Server::QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPResponse resp, bool closeAfter)
+{
+  (void)resp;
+  auto& [fd, connection] = *it;
+//   connection.out = HTTP::wire::SerializeResponse(resp);
+  connection.sent = 0;
+  connection.closeAfterSend = closeAfter;
+
+  mgr.ModifyFd(fd, EPOLLOUT | EPOLLERR | EPOLLHUP,
+                      [this](EpollManager& mgr, const struct epoll_event& event)
+                      {
+                        HandleResponse(mgr, event);
+                      });
+}
+
+void Server::HandleRequest(EpollManager& mgr, const struct epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
   if (it == connections_.end())
     return;
   if ((event.events & (EPOLLERR | EPOLLHUP)) != 0)
-    return (CloseConnection(manager, it));
+    return (CloseConnection(mgr, it));
 
   auto& [client_fd, connection] = *it;
   std::string msg;  // TODO: retrieve from HTTP Message Request
@@ -140,7 +149,7 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
       Logger::Log(LogLevel::INFO, "Server <{}> connection with <{}> got closed by client", socket_, client_fd);
     else
       Logger::Log(LogLevel::ERROR, "Recv failed ({})! Server <{}> closing connection <{}>", errno, socket_, client_fd);
-    return (CloseConnection(manager, it));
+    return (CloseConnection(mgr, it));
   }
 
   if (msg.empty())
@@ -156,7 +165,6 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   if (result == HTTPParser::ParseResult::Error)
   {
     Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error", socket_, client_fd);
-    // return QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
     return;
   }
   if (result == HTTPParser::ParseResult::NeedMoreData)
@@ -169,13 +177,19 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   // TODO: build real response from request
   assert(connection.request.has_value());
   const HTTPRequest& req = *connection.request;
+  ValidationResult vr = ValidateRequest(req);
+  if (vr != ValidationResult::OK)
+  {
+    Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Validation error", socket_, client_fd);
+    return;
+  }
   Logger::Log(LogLevel::INFO, "Server {}: {} {} from Client {}", socket_, req.GetMethodString(), req.GetRawPath(),
               client_fd);
   // Only log 200 OK for successful requests
   Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_, client_fd);
 }
 
-void Server::FinishResponse(EpollManager& manager, ConnectionIterator it)
+void Server::FinishResponse(EpollManager& mgr, ConnectionIterator it)
 {
   auto& [client_fd, connection] = *it;
 
@@ -186,12 +200,12 @@ void Server::FinishResponse(EpollManager& manager, ConnectionIterator it)
   connection.parser.Reset();
 
   if (connection.closeAfterSend)
-    return (CloseConnection(manager, it));
-  manager.ModifyFd(client_fd, EPOLLIN | EPOLLERR | EPOLLHUP,
-                   [this](EpollManager& m, const epoll_event& ev)
-                   {
-                     this->HandleRequest(m, ev);
-                   });
+    return (CloseConnection(mgr, it));
+  mgr.ModifyFd(client_fd, EPOLLIN | EPOLLERR | EPOLLHUP,
+               [this](EpollManager& m, const epoll_event& ev)
+               {
+                 this->HandleRequest(m, ev);
+               });
 }
 
 void Server::HandleResponse(EpollManager& manager, const struct epoll_event& event)

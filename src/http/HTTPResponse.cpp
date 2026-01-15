@@ -22,7 +22,7 @@ std::string_view HTTPResponse::GetReason(void) const
     return reason_;
 }
 
-void HTTPResponse::SetStatus(HTTPStatus status)
+void HTTPResponse::SetStatus(HTTP::Status status)
 {
     status_ = status;
     reason_ = ToReasonPhrase(status);
