@@ -29,7 +29,7 @@ namespace
       std::size_t start = pos;
       while (pos < v.size() && v[pos] != ',')
         ++pos;
-      auto token = String::ToLower(String::Trim(std::string_view(v.data() + start, pos - start)));
+      auto token = String::ToLower(String::Trim(v.substr(start, pos - start)));
       if (token.empty())
         return false;
       out.push_back(token);
