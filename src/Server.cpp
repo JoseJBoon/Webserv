@@ -111,6 +111,8 @@ void Server::CloseConnection(EpollManager& manager, ConnectionIterator it)
 void Server::HandleRequest(EpollManager& manager, const struct epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
+  if (it == connections_.end())
+    return;
   if ((event.events & (EPOLLERR | EPOLLHUP)) != 0)
     return (CloseConnection(manager, it));
 
@@ -149,9 +151,15 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
     return;  // wait for more data
   }
   connection.request.emplace(connection.parser.TakeRequest());
-  // TODO: build real response from request
   assert(connection.request.has_value());
   const HTTPRequest& req = *connection.request;
+  ValidationResult vr = ValidateRequest(req);
+  if (vr != ValidationResult::OK)
+  {
+    // TODO: send error response
+    Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Validation error", socket_, client_fd);
+    return;
+  }
   Logger::Log(LogLevel::INFO, "Server {}: {} {} from Client {}", socket_, req.GetMethodString(), req.GetRawPath(),
               client_fd);
   // Only log 200 OK for successful requests
@@ -161,6 +169,8 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
 void Server::HandleResponse(EpollManager& manager, const struct epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
+  if (it == connections_.end())
+    return;
   if ((event.events & (EPOLLERR | EPOLLHUP)) != 0)
     return (CloseConnection(manager, it));
 
