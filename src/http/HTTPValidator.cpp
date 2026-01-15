@@ -15,7 +15,6 @@
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
 
-
 namespace
 {
   bool SplitCommaTokens(std::string_view v, std::vector<std::string>& out)
@@ -24,21 +23,26 @@ namespace
 
     while (pos < v.size())
     {
-      while (pos < v.size() && std::isspace(static_cast<unsigned char>(v[pos])))
-        ++pos;
-      std::size_t start = pos;
+      const std::size_t start = pos;
       while (pos < v.size() && v[pos] != ',')
         ++pos;
+
       auto token = String::ToLower(String::Trim(v.substr(start, pos - start)));
       if (token.empty())
         return false;
+
       out.push_back(token);
+
       if (pos < v.size() && v[pos] == ',')
+      {
         ++pos;
+        if (String::Trim(v.substr(pos)).empty())
+          return false;
+      }
     }
+
     return true;
   }
-
 }  // namespace
 
 ValidationResult ValidateStartLine(const HTTPRequest& req)
@@ -54,11 +58,8 @@ ValidationResult ValidateStartLine(const HTTPRequest& req)
 
 ValidationResult ValidateHeader(const HTTPRequest& req)
 {
-  if (req.GetVersion() == HTTP::kVERSION)
-  {
-    if (req.GetHeaderValueCountOf("host") != 1)
-      return ValidationResult::BadRequest;
-  }
+  if (req.GetHeaderValueCountOf("host") != 1)
+    return ValidationResult::BadRequest;
 
   for (const auto& [name, values] : req.Headers())
   {
@@ -110,7 +111,8 @@ ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
   for (std::size_t i = 0; i < tokens.size(); ++i)
   {
     if (tokens[i] != "chunked")
-      return ValidationResult::BadRequest;
+      return ValidationResult::NotImplemented;
+
     if (i + 1 != tokens.size())
       return ValidationResult::BadRequest;
   }

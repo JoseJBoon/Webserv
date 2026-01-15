@@ -125,7 +125,7 @@ TEST_CASE("HTTPValidator rejects unsupported Transfer-Encoding", "[http][validat
       "Transfer-Encoding: gzip\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::NotImplemented);
 }
 
 TEST_CASE("HTTPValidator rejects chunked not last", "[http][validator]")
@@ -194,6 +194,17 @@ TEST_CASE("HTTPValidator rejects invalid Content-Length value", "[http][validato
       "POST / HTTP/1.1\r\n"
       "Host: example.com\r\n"
       "Content-Length: abc\r\n"
+      "\r\n");
+
+  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+}
+
+TEST_CASE("HTTPValidator rejects chunked trailing comma", "[http][validator]")
+{
+  auto req = MakeParsedRequest(
+      "POST / HTTP/1.1\r\n"
+      "Host: example.com\r\n"
+      "Transfer-Encoding: gzip                              ,                           \r\n"
       "\r\n");
 
   REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
