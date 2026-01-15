@@ -52,7 +52,7 @@ const std::vector<std::string>* HTTPMessage::GetHeaderValuesOf(std::string_view 
   return &it->second;
 }
 
-std::string_view HTTPMessage::GetHeaderFirst(std::string_view name) const
+std::string_view HTTPMessage::GetFirstHeaderValueOf(std::string_view name) const
 {
   auto vals = GetHeaderValuesOf(name);
   if (!vals || vals->empty())

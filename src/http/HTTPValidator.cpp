@@ -95,7 +95,7 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
 */
 ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
 {
-  auto vals = req.GetHeaders("transfer-encoding");
+  auto vals = req.GetHeaderValuesOf("transfer-encoding");
   if (!vals)
     return ValidationResult::OK;
 

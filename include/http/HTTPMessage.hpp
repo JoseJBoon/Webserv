@@ -34,7 +34,7 @@ class HTTPMessage
 
     std::string_view GetVersion(void) const;
     const std::vector<std::string>* GetHeaderValuesOf(std::string_view name) const;
-    std::string_view GetHeaderFirst(std::string_view name) const;
+    std::string_view GetFirstHeaderValueOf(std::string_view name) const;
     const std::string& GetBody(void) const;
 
     void SetVersion(std::string ver);
