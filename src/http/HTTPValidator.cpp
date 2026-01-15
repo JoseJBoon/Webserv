@@ -44,17 +44,16 @@ namespace
 ValidationResult ValidateStartLine(const HTTPRequest& req)
 {
   if (!HTTP::validate::Version(req.GetVersion()))
-    return ValidationResult::VersionNotSupported;      // 505
-  if (!HTTP::validate::Method(req.GetMethodString()))  // TODO: check Method-target rules
-    return ValidationResult::NotImplemented;           // 501
+    return ValidationResult::VersionNotSupported;
+  if (!HTTP::validate::Method(req.GetMethodString()))
+    return ValidationResult::NotImplemented;
   if (!HTTP::validate::Target(req.GetMethodString(), req.GetTarget()))
-    return ValidationResult::BadRequest;  // 400
+    return ValidationResult::BadRequest;
   return ValidationResult::OK;
 }
 
 ValidationResult ValidateHeader(const HTTPRequest& req)
 {
-  // HTTP/1.1 requires exactly ONE Host header
   if (req.GetVersion() == HTTP::kVERSION)
   {
     if (req.GetHeaderValueCountOf("host") != 1)
@@ -127,13 +126,10 @@ ValidationResult ValidateContentLength(const HTTPRequest& req)
   auto clVals = req.GetHeaderValuesOf("content-length");
   const bool has_cl = (clVals && !clVals->empty());
 
-  // If Transfer-Encoding exists, Content-Length MUST NOT
   if (has_te && has_cl)
     return ValidationResult::BadRequest;
-  // No Content-Length → OK
   if (!has_cl)
     return ValidationResult::OK;
-  // Parse and validate Content-Length values (allow repeated identical values)
   std::optional<std::size_t> first;
   for (const std::string& v : *clVals)
   {
@@ -147,7 +143,7 @@ ValidationResult ValidateContentLength(const HTTPRequest& req)
     if (!first)
       first = n;
     else if (*first != n)
-      return ValidationResult::BadRequest;  // mismatched duplicates
+      return ValidationResult::BadRequest;
   }
   if (*first > HTTP::kMaxBodySize)
     return ValidationResult::PayloadTooLarge;

@@ -117,7 +117,7 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
     return (CloseConnection(manager, it));
 
   auto& [client_fd, connection] = *it;
-  std::string msg;  // TODO: retrieve from HTTP Message Request
+  std::string msg;
   ssize_t bytes = connection.socket.Recv(msg);
   if (bytes < 1)
   {
@@ -141,14 +141,13 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   if (result == HTTPParser::ParseResult::Error)
   {
     Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error", socket_, client_fd);
-    // return QueueResponse(manager, client_fd, connection, HTTPResponse::MakeError(400, "Bad Request"));
     return;
   }
   if (result == HTTPParser::ParseResult::NeedMoreData)
   {
     Logger::Log(LogLevel::LDEBUG, "Server {}: Incomplete request from client {}, waiting for more data", socket_,
                 client_fd);
-    return;  // wait for more data
+    return;
   }
   connection.request.emplace(connection.parser.TakeRequest());
   assert(connection.request.has_value());
@@ -156,13 +155,11 @@ void Server::HandleRequest(EpollManager& manager, const struct epoll_event& even
   ValidationResult vr = ValidateRequest(req);
   if (vr != ValidationResult::OK)
   {
-    // TODO: send error response
     Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Validation error", socket_, client_fd);
     return;
   }
   Logger::Log(LogLevel::INFO, "Server {}: {} {} from Client {}", socket_, req.GetMethodString(), req.GetRawPath(),
               client_fd);
-  // Only log 200 OK for successful requests
   Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_, client_fd);
 }
 

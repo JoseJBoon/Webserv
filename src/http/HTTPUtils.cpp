@@ -31,7 +31,7 @@ namespace HTTP::wire
   std::string URLEncode(std::string_view str)  // didnt use
   {
     std::string result;
-    result.reserve(str.length() * 3);  // worst case every character becomes %HH
+    result.reserve(str.length() * 3);
 
     for (unsigned char c : str)
     {
@@ -53,7 +53,7 @@ namespace HTTP::wire
       if (str[i] == '%' && i + 2 < str.size())
       {
         unsigned int byte{0};
-        const char* start = str.data() + i + 1;  // 1st hex digit
+        const char* start = str.data() + i + 1;
 
         if (String::ConvertToNumber(std::string_view(start, 2), reinterpret_cast<std::size_t&>(byte), 16) &&
             byte <= 0xFF)
@@ -62,7 +62,7 @@ namespace HTTP::wire
           i += 2;
         }
       }
-      if (str[i] == '+')  // HTML form style: '+' means space
+      if (str[i] == '+')
         result.push_back(' ');
       else
         result.push_back(str[i]);
@@ -98,7 +98,7 @@ namespace HTTP::validate
   {
     if (method == "OPTIONS" && target == "*")  // not sure we gonna handle it or not
       return true;
-    if (!target.empty() && target[0] == '/')  // original form
+    if (!target.empty() && target[0] == '/')
       return Path(target);
     if (String::starts_with(target, "http://") || String::starts_with(target, "https://"))
       return false;
