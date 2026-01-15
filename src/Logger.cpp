@@ -20,7 +20,7 @@ std::ostream Logger::cout_{std::cout.rdbuf()};
 std::ostream Logger::cerr_{std::cerr.rdbuf()};
 LogLevel Logger::filter_{LogLevel::ALL};
 
-char* Logger::GetCurrentTime(char* stime, std::size_t n, TimeFormat fmt)
+char* Logger::GetTime(char* stime, std::size_t n, TimeFormat fmt)
 {
   using sclock = std::chrono::system_clock;
 

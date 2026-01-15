@@ -10,6 +10,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#ifndef HTTP_STATUS_HPP
+#define HTTP_STATUS_HPP
 #include <cstdint>
 
 #include "http/HTTPValidator.hpp"
@@ -31,12 +33,14 @@ enum class HTTPStatus : uint16_t
   RANGE_NOT_SATISFIABLE = 416,
 
   INTERNAL_SERVER_ERROR = 500,
-  NOT_IMPLEMENTED = 501, //connection should be closed
+  NOT_IMPLEMENTED = 501,  // connection should be closed
   BAD_GATEWAY = 502,
   SERVICE_UNAVAILABLE = 503,
   GATEWAY_TIMEOUT = 504,
-  HTTP_VERSION_NOT_SUPPORTED = 505 //connection should be closed
+  HTTP_VERSION_NOT_SUPPORTED = 505  // connection should be closed
 };
 
 HTTPStatus ToStatus(ValidationResult vr);
 std::string_view ToReasonPhrase(HTTPStatus status);
+
+#endif

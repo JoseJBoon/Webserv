@@ -78,8 +78,6 @@ namespace HTTP::wire
     return result;
   }
 
-  std::string SerializeResponse(const HTTPResponse& response) {}
-
   // if no . in the path, return default MIME type application/octet-stream
   std::string_view GetMimeType(const std::string_view path)
   {
@@ -108,9 +106,9 @@ namespace HTTP::wire
     return it->second;
   }
 
-  std::string MakeChunk(const std::string& data) {}
-
-  std::string MakeLastChunk(void) {}
+//   std::string SerializeResponse(const HTTPResponse& response) {}
+//   std::string MakeChunk(const std::string& data) {}
+//   std::string MakeLastChunk(void) {}
 
 }  // namespace HTTP::wire
 

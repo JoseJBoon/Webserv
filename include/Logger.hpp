@@ -43,7 +43,6 @@ enum class TimeFormat
   HTTP_GMT
 };
 
-
 class Logger
 {
   public:
@@ -59,7 +58,7 @@ class Logger
     static std::ostream cerr_;
     static LogLevel filter_;
 
-    static char* GetCurrentTime(char* stime, std::size_t n, TimeFormat fmt);
+    static char* GetTime(char* stime, std::size_t n, TimeFormat fmt);
     static std::ostream& GetOutputStream(LogLevel level);
     static bool IsFiltered(LogLevel level);
     static void LogFormat(std::ostream& out, std::string_view format);

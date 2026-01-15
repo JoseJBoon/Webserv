@@ -108,6 +108,21 @@ void Server::CloseConnection(EpollManager& manager, ConnectionIterator it)
   connections_.erase(it);
 }
 
+// void Server::QueueResponse(EpollManager& manager, int client_fd, Connection& connection, const HTTPResponse& response)
+// {
+//   connection.out = response.Serialize();
+//   connection.sent = 0;
+// }
+
+bool Server::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const
+{
+  if (!request)
+    return true;
+  const std::string_view request_connection = request->GetHeaderFirst("connection");
+  const std::string_view response_connection = response.GetHeaderFirst("connection");
+  return request_connection == "close" || response_connection == "close";
+}
+
 void Server::HandleRequest(EpollManager& manager, const struct epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
@@ -167,6 +182,9 @@ void Server::FinishResponse(EpollManager& manager, ConnectionIterator it)
   connection.out.clear();
   connection.sent = 0;
 
+  connection.request.reset();
+  connection.parser.Reset();
+
   if (connection.closeAfterSend)
     return (CloseConnection(manager, it));
   manager.ModifyFd(client_fd, EPOLLIN | EPOLLERR | EPOLLHUP,
@@ -198,7 +216,7 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
   if (ret == 0)
     return;
   connection.sent += static_cast<std::size_t>(ret);
-  if (connection.ent >= connection.out.size())
+  if (connection.sent >= connection.out.size())
     return FinishResponse(manager, it);
 }
 

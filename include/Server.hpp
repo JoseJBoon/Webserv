@@ -67,7 +67,8 @@ class Server
     void CloseConnection(EpollManager& manager, ConnectionIterator it);
     void ParseRequest(std::string_view data);
     void FinishResponse(EpollManager& manager, ConnectionIterator it);
-
+    void QueueResponse(EpollManager& manager, int client_fd, Connection& connection, const HTTPResponse& response);
+    bool CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const;
     Socket socket_;
     std::unordered_map<int, Connection> connections_;
 };
