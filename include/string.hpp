@@ -6,12 +6,12 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/22 16:23:40 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/13 19:06:57 by bewong        ########   odam.nl         */
+/*   Updated: 2026/01/16 09:59:29 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <string_view>
 #include <string>
+#include <string_view>
 
 namespace String
 {

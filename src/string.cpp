@@ -6,22 +6,15 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/22 16:22:46 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/13 19:08:14 by bewong        ########   odam.nl         */
+/*   Updated: 2026/01/16 09:59:59 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include <cctype>
 #include <charconv>
-#include <chrono>
-#include <ctime>
-#include <fstream>
-#include <iomanip>
+#include <string>
 #include <string_view>
 #include <system_error>
-
-#include "http/HTTPTypes.hpp"
-
-#include "http/HTTPTypes.hpp"
 
 #include "http/HTTPTypes.hpp"
 
