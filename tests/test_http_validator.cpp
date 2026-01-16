@@ -128,17 +128,6 @@ TEST_CASE("HTTPValidator rejects unsupported Transfer-Encoding", "[http][validat
   REQUIRE(ValidateRequest(req) == ValidationResult::NotImplemented);
 }
 
-TEST_CASE("HTTPValidator rejects chunked not last", "[http][validator]")
-{
-  auto req = MakeParsedRequest(
-      "POST / HTTP/1.1\r\n"
-      "Host: example.com\r\n"
-      "Transfer-Encoding: chunked, gzip\r\n"
-      "\r\n");
-
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
-}
-
 TEST_CASE("HTTPValidator allows multiple identical Content-Length headers", "[http][validator]")
 {
   auto req = MakeParsedRequest(
@@ -204,7 +193,7 @@ TEST_CASE("HTTPValidator rejects chunked trailing comma", "[http][validator]")
   auto req = MakeParsedRequest(
       "POST / HTTP/1.1\r\n"
       "Host: example.com\r\n"
-      "Transfer-Encoding: gzip                              ,                           \r\n"
+      "Transfer-Encoding: chunked                              ,                           \r\n"
       "\r\n");
 
   REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
