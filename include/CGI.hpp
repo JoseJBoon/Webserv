@@ -80,6 +80,28 @@ class CGI
         }
     };
 
+    // https://www.cppstories.com/2021/heterogeneous-access-cpp20/
+    // https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2018/p0919r3.html
+    struct StringHash
+    {
+        using is_transparent = void;
+
+        [[nodiscard]] std::size_t operator()(const char* cstr) const
+        {
+          return std::hash<std::string_view>{}(cstr);
+        }
+
+        [[nodiscard]] std::size_t operator()(std::string_view sv) const
+        {
+          return std::hash<std::string_view>{}(sv);
+        }
+
+        [[nodiscard]] std::size_t operator()(std::string& s) const
+        {
+          return std::hash<std::string>{}(s);
+        }
+    };
+
     using Path = std::filesystem::path;
     using CGIScriptPaths = std::unordered_set<Path, PathHash>;
 

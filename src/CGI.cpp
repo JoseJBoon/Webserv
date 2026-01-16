@@ -19,6 +19,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <unordered_set>
 
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPTypes.hpp"
@@ -226,6 +227,9 @@ CGI::CGIRequest CGI::ConstructRequest(const HTTPRequest& http_request, const Pat
   // TODO: make a const or macro for SERVER_SOFTWARE
   envp.emplace_back("SERVER_SOFTWARE=webserv/0.1");
 
+  std::unordered_set<std::string> filter = {"content-length",   "content-type",       "authorization",
+                                            "www-authenticate", "proxy-authenticate", "proxy-authorization"};
+
   // HTTP
   std::string env_var;
   const HTTP::Headers& http_headers = http_request.Headers();
@@ -235,6 +239,7 @@ CGI::CGIRequest CGI::ConstructRequest(const HTTPRequest& http_request, const Pat
     env_var.reserve(header.length() + value.length() + 1);
     env_var.append("HTTP_").append(header);
     String::ToUpper(String::ReplaceOccurrence(env_var, '-', '_'));
+    // TODO: Loop through the values and append them together separated by ','
     env_var.append("=").append(value);
     envp.emplace_back(std::move(env_var));
   }

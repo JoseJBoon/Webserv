@@ -20,7 +20,7 @@ namespace String
   std::string_view Trim(std::string_view str);
   std::string ToLower(std::string_view str);
   void ToLowerInPlace(std::string& s);
-  std::string ToUpper(std::string str);
+  std::string& ToUpper(std::string& str);
   void AppendHex(std::string& result, unsigned char c);
   bool starts_with(std::string_view s, std::string_view prefix);
   bool ConvertToNumber(std::string_view sv, std::size_t& result, int base = 10);
