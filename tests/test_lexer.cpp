@@ -190,16 +190,34 @@ TEST_CASE("token list is correct and lexer.next() returns next token", "[lexer]"
 //   REQUIRE(actual == expected);
 // }
 
-TEST_CASE("Lexer setTokenErrorTrue sets error flag of current token to true", "[lexer]")
+TEST_CASE("Lexer setTokenErrorTrue sets error flag of token at index to true", "[lexer]")
 {
-  std::string raw = "string";
+  std::string raw = "string string string";
 
   Lexer lexer(raw);
   lexer.Lex();
 
   Token& current = lexer.Current();
 
+  lexer.PrintTokenList();
+
   REQUIRE(current.error == false);
   lexer.SetTokenErrorTrue(0);
   REQUIRE(current.error == true);
+
+  lexer.PrintTokenList();
+
+  current = lexer.Next();
+  REQUIRE(current.error == false);
+  lexer.SetTokenErrorTrue(1);
+  REQUIRE(current.error == true);
+
+  lexer.PrintTokenList();
+
+  current = lexer.Next();
+  REQUIRE(current.error == false);
+  lexer.SetTokenErrorTrue(2);
+  REQUIRE(current.error == true);
+
+  lexer.PrintTokenList();
 }

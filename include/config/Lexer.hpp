@@ -58,6 +58,7 @@ class Lexer
     ~Lexer() = default;
 
     void Lex();
+    void PrintToken(const Token& token);
     void PrintTokenList();
     void PrintConfigsDebug();
     Token& Next();
@@ -80,7 +81,7 @@ class Lexer
     bool IsLineBreak();
     void Advance(std::size_t steps = 1);
     void Traverse(const std::string& lexeme);
-    void PrintToken(const Token& token);
+    
     void PrintTriviaAndLexeme(const Token& token);
 
     std::string buffer_;
