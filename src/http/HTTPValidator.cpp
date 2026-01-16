@@ -26,19 +26,14 @@ namespace
       const std::size_t start = pos;
       while (pos < v.size() && v[pos] != ',')
         ++pos;
-
       auto token = String::ToLower(String::Trim(v.substr(start, pos - start)));
       if (token.empty())
         return false;
-
       out.push_back(token);
-
+      if (pos == v.size() - 1 && v[pos] == ',')
+        return false;
       if (pos < v.size() && v[pos] == ',')
-      {
         ++pos;
-        if (String::Trim(v.substr(pos)).empty())
-          return false;
-      }
     }
 
     return true;
@@ -89,7 +84,6 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
 /*
     Handles multiple headers
     Handles comma-separated values
-    Enforces “chunked last”
     Rejects unsupported encodings
 */
 ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
@@ -108,14 +102,12 @@ ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
 
   if (tokens.empty())
     return ValidationResult::BadRequest;
-  for (std::size_t i = 0; i < tokens.size(); ++i)
-  {
-    if (tokens[i] != "chunked")
-      return ValidationResult::NotImplemented;
 
-    if (i + 1 != tokens.size())
-      return ValidationResult::BadRequest;
-  }
+  if (tokens.size() != 1)
+    return ValidationResult::BadRequest;
+
+  if (tokens[0] != "chunked")
+    return ValidationResult::NotImplemented;
   return ValidationResult::OK;
 }
 
