@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/13 19:08:07 by bewong        ########   odam.nl         */
+/*   Updated: 2026/01/16 19:43:10 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,6 +21,8 @@
 #include "Logger.hpp"
 #include "exception/ServerException.hpp"
 #include "http/HTTPParser.hpp"
+#include "http/HTTPStatus.hpp"
+#include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
 #include "io/Socket.hpp"
 
@@ -121,15 +123,21 @@ void Server::QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPRespons
 {
   (void)resp;
   auto& [fd, connection] = *it;
-//   connection.out = HTTP::wire::SerializeResponse(resp);
+  //   connection.out = HTTP::wire::SerializeResponse(resp);
   connection.sent = 0;
   connection.closeAfterSend = closeAfter;
 
   mgr.ModifyFd(fd, EPOLLOUT | EPOLLERR | EPOLLHUP,
-                      [this](EpollManager& mgr, const struct epoll_event& event)
-                      {
-                        HandleResponse(mgr, event);
-                      });
+               [this](EpollManager& mgr, const struct epoll_event& event)
+               {
+                 HandleResponse(mgr, event);
+               });
+}
+
+void Server::QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResult result)
+{
+  HTTPResponse response;
+  response.SetStatus(HTTP::ToHTTPStatus(result));
 }
 
 void Server::HandleRequest(EpollManager& mgr, const struct epoll_event& event)
@@ -152,13 +160,13 @@ void Server::HandleRequest(EpollManager& mgr, const struct epoll_event& event)
     return (CloseConnection(mgr, it));
   }
 
-  if (msg.empty())
-  {
-    Logger::Log(LogLevel::LDEBUG, "Server {}: Empty message received from client {}", socket_, client_fd);
-    return;
-  }
+  //   if (msg.empty())
+  //   {
+  //     Logger::Log(LogLevel::LDEBUG, "Server {}: Empty message received from client {}", socket_, client_fd);
+  //     return;
+  //   }
 
-  Logger::Log(LogLevel::LDEBUG, "Server {}: Received {} bytes from client {}", socket_, msg.length(), client_fd);
+  //   Logger::Log(LogLevel::LDEBUG, "Server {}: Received {} bytes from client {}", socket_, msg.length(), client_fd);
 
   auto result = connection.parser.Parse(msg);
 
@@ -169,8 +177,8 @@ void Server::HandleRequest(EpollManager& mgr, const struct epoll_event& event)
   }
   if (result == HTTPParser::ParseResult::NeedMoreData)
   {
-    Logger::Log(LogLevel::LDEBUG, "Server {}: Incomplete request from client {}, waiting for more data", socket_,
-                client_fd);
+    // Logger::Log(LogLevel::LDEBUG, "Server {}: Incomplete request from client {}, waiting for more data", socket_,
+    //             client_fd);
     return;  // wait for more data
   }
   connection.request.emplace(connection.parser.TakeRequest());
@@ -181,6 +189,7 @@ void Server::HandleRequest(EpollManager& mgr, const struct epoll_event& event)
   if (vr != ValidationResult::OK)
   {
     Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Validation error", socket_, client_fd);
+    QueueError(mgr, it, vr);
     return;
   }
   Logger::Log(LogLevel::INFO, "Server {}: {} {} from Client {}", socket_, req.GetMethodString(), req.GetRawPath(),

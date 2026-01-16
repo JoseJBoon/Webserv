@@ -12,8 +12,6 @@
 
 #include "http/HTTPValidator.hpp"
 
-#include <charconv>
-
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
 
@@ -28,21 +26,15 @@ namespace
       const std::size_t start = pos;
       while (pos < v.size() && v[pos] != ',')
         ++pos;
-
       auto token = String::ToLower(String::Trim(v.substr(start, pos - start)));
       if (token.empty())
         return false;
-
       out.push_back(token);
-
+      if (pos == v.size() - 1 && v[pos] == ',')
+        return false;
       if (pos < v.size() && v[pos] == ',')
-      {
         ++pos;
-        if (String::Trim(v.substr(pos)).empty())
-          return false;
-      }
     }
-
     return true;
   }
 }  // namespace

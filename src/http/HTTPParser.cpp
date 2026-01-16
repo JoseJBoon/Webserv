@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/13 19:07:13 by bewong        ########   odam.nl         */
+/*   Updated: 2026/01/16 19:43:09 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -426,10 +426,9 @@ HTTPParser::ParseResult HTTPParser::ExitResult(void) const
 */
 HTTPParser::ParseResult HTTPParser::Parse(std::string_view input)
 {
-
-    if (state_ == ParserState::Done || state_ == ParserState::Error)
+  if (state_ == ParserState::Done || state_ == ParserState::Error)
     return ExitResult();
-    buffer_.append(input);
+  buffer_.append(input);
   if (state_ == ParserState::StartLine && !ParseStartLine())
     return ExitResult();
   if (state_ == ParserState::Headers && !ParseHeaders())

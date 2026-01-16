@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/06 14:04:06 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/14 10:55:48 by bewong        ########   odam.nl         */
+/*   Updated: 2026/01/16 18:23:18 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,6 +24,7 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPStatus.hpp"
+#include "http/HTTPValidator.hpp"
 #include "io/Socket.hpp"
 
 struct Connection;
@@ -69,7 +70,7 @@ class Server
     void FinishResponse(EpollManager& manager, ConnectionIterator it);
     bool CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const;
     void QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
-
+    void QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResult result);
     Socket socket_;
     std::unordered_map<int, Connection> connections_;
 };
