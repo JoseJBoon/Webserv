@@ -32,5 +32,6 @@ std::vector<char*> ConvertToCstrVector(const std::vector<std::string>& v)
   c_vec.reserve(v.size());
   for (const std::string& s : v)
     c_vec.emplace_back(const_cast<char*>(s.c_str()));
+  c_vec.emplace_back(nullptr);
   return c_vec;
 }

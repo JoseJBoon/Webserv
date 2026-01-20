@@ -1,0 +1,48 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        ::::::::            */
+/*   CGIRequest.hpp                                     :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/01/20 15:28:34 by jboon         #+#    #+#                 */
+/*   Updated: 2026/01/20 15:28:36 by jboon         ########   odam.nl         */
+/*                                                                            */
+/* ************************************************************************** */
+
+#ifndef CGIREQUEST_H_
+#define CGIREQUEST_H_
+
+#include <filesystem>
+#include <vector>
+
+#include "http/HTTPRequest.hpp"
+
+class CGIRequest
+{
+  public:
+    using Path = std::filesystem::path;
+
+    CGIRequest(void) = delete;
+    CGIRequest(const HTTPRequest& http_request, const Path& script, std::string_view server_info,
+               std::string_view client_info);
+    CGIRequest(const CGIRequest& other) = default;
+    CGIRequest(CGIRequest&& other) noexcept = default;
+    ~CGIRequest(void) = default;
+
+    CGIRequest& operator=(const CGIRequest& rhs) = delete;
+    CGIRequest& operator=(CGIRequest&& rhs) noexcept = delete;
+
+    const std::string& GetBody(void) const noexcept;
+    const std::vector<std::string>& GetArgv(void) const noexcept;
+    const std::vector<std::string>& GetEnvp(void) const noexcept;
+
+  private:
+    static std::array<std::string_view, 7> filter_;
+
+    std::vector<std::string> argv_;
+    std::vector<std::string> envp_;
+    const std::string& body_;
+};
+
+#endif  // CGIREQUEST_H_
