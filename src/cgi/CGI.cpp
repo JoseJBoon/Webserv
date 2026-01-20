@@ -17,7 +17,6 @@
 #include <string_view>
 #include <system_error>
 
-#include "Logger.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "http/HTTPRequest.hpp"
 #include "string.hpp"
@@ -59,8 +58,9 @@ CGIProcess CGI::ExecuteCGIScript(const HTTPRequest& http_request, std::string_vi
   char* path{*argv.data()};
   execve(path, argv.data(), envp.data());
 
-  process.socket.Reset();  // closing socket to sent EOF
-  // TODO: instead of exit throw an exception that will return all the way to main and have it exit there?
+  process.CloseSocket();  // closing socket to sent EOF
+  // TODO: instead of exit throw an exception that will return all the way to main and have it exit there (might be
+  // confusing)
   std::exit(EXIT_FAILURE);
   return CGIProcess::ScriptUnableToRun();
 }

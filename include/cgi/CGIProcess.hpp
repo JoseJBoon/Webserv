@@ -37,6 +37,7 @@ class CGIProcess
     bool IsParent(void) const noexcept;
     bool IsError(void) const noexcept;
     bool IsCompleted(void) const noexcept;
+    void CloseSocket(void) noexcept;
     void Update(void);
     void WaitPid(void);  // Use a non-blocking way for wait.
 

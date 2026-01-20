@@ -59,6 +59,11 @@ bool CGIProcess::IsCompleted(void) const noexcept
   return state_ == CGIProcess::CGIState::kComplete;
 }
 
+void CGIProcess::CloseSocket(void) noexcept
+{
+  socket_.Reset();
+}
+
 void CGIProcess::Update(void)
 {
   switch (state_)
