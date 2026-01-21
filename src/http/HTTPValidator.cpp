@@ -12,7 +12,6 @@
 
 #include "http/HTTPValidator.hpp"
 
-#include "http/HTTPUtils.hpp"
 #include "string.hpp"
 
 namespace
@@ -42,11 +41,11 @@ namespace
 
 ValidationResult ValidateStartLine(const HTTPRequest& req)
 {
-  if (!HTTP::validate::Version(req.GetVersion()))
+  if (!HTTP::validate::IsValidVersion(req.GetVersion()))
     return ValidationResult::VersionNotSupported;
-  if (!HTTP::validate::Method(req.GetMethodString()))
+  if (!HTTP::validate::IsValidMethod(req.GetMethodString()))
     return ValidationResult::NotImplemented;
-  if (!HTTP::validate::Target(req.GetMethodString(), req.GetTarget()))
+  if (!HTTP::validate::IsValidTarget(req.GetMethodString(), req.GetTarget()))
     return ValidationResult::BadRequest;
   return ValidationResult::OK;
 }
@@ -58,14 +57,14 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
 
   for (const auto& [name, values] : req.Headers())
   {
-    if (!HTTP::validate::HeaderName(name))
+    if (!HTTP::validate::IsValidHeaderName(name))
       return ValidationResult::BadRequest;
     if (name == "cookie")
     {
       if (values.size() != 1)
         return ValidationResult::BadRequest;
 
-      if (!HTTP::validate::HeaderValue(values[0]))
+      if (!HTTP::validate::IsValidHeaderValue(values[0]))
         return ValidationResult::BadRequest;
 
       continue;
@@ -73,7 +72,7 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
 
     for (const auto& value : values)
     {
-      if (!HTTP::validate::HeaderValue(value))
+      if (!HTTP::validate::IsValidHeaderValue(value))
         return ValidationResult::BadRequest;
     }
   }

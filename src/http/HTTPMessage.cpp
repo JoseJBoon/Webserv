@@ -14,7 +14,7 @@
 
 #include <cassert>
 
-#include "http/HTTPUtils.hpp"
+#include "http/HTTPValidator.hpp"
 #include "string.hpp"
 
 HTTPMessage::HTTPMessage(std::string ver, HTTP::Headers headers, std::string body)
@@ -22,7 +22,7 @@ HTTPMessage::HTTPMessage(std::string ver, HTTP::Headers headers, std::string bod
 {
 #ifndef NDEBUG
   for (const auto& [name, _] : headers_)
-    assert(HTTP::validate::HeaderName(name));
+    assert(HTTP::validate::IsValidHeaderName(name));
 #endif
 }
 

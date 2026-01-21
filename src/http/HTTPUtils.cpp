@@ -73,7 +73,7 @@ namespace HTTP::wire
 
 namespace HTTP::validate
 {
-  bool HeaderName(std::string_view name)
+  bool IsValidHeaderName(std::string_view name)
   {
     if (name.empty())
       return false;
@@ -85,7 +85,7 @@ namespace HTTP::validate
     return true;
   }
 
-  bool Path(std::string_view target)
+  bool IsValidPath(std::string_view target)
   {
     if (target.empty() || target[0] != '/')
       return false;
@@ -94,18 +94,18 @@ namespace HTTP::validate
     return true;
   }
 
-  bool Target(std::string_view method, std::string_view target)
+  bool IsValidTarget(std::string_view method, std::string_view target)
   {
-    if (method == "OPTIONS" && target == "*")  // not sure we gonna handle it or not
+    if (method == "OPTIONS" && target == "*")
       return true;
-    if (!target.empty() && target[0] == '/')
-      return Path(target);
+
     if (String::starts_with(target, "http://") || String::starts_with(target, "https://"))
       return false;
-    return false;
+
+    return IsValidPath(target);
   }
 
-  bool HeaderValue(std::string_view value)
+  bool IsValidHeaderValue(std::string_view value)
   {
     // Reject CR/LF and other CTLs (0x00-0x1F, 0x7F) except HTAB is sometimes tolerated.
     // We'll reject everything < 0x20 plus DEL, including HTAB for strictness,

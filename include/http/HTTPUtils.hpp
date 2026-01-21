@@ -29,41 +29,6 @@ namespace HTTP
     std::string URLDecode(std::string_view str);
 
   }  // namespace wire
-
-  namespace validate
-  {
-    inline bool Version(std::string_view version)
-    {
-      return version == kVERSION;
-    }
-
-    inline bool Method(std::string_view method)
-    {
-      return HTTP::StringToMethod(method) != HTTP::Method::UNSUPPORTED;
-    }
-
-    bool Target(std::string_view method, std::string_view target);
-
-    bool HeaderName(std::string_view name);
-
-    bool Path(std::string_view target);
-
-    bool HeaderValue(std::string_view value);
-
-  }  // namespace validate
 }  // namespace HTTP
-
-/*HTTPResponse {
-    status = 200
-    reason = "OK"
-    headers = { "content-length": "5" }
-    body = "Hello"
-  }
--->HTTP/1.1 200 OK\r\n
-Content-Length: 5\r\n
-\r\n
-Hello
-
-*/
 
 #endif  // HTTPUTILS_HPP
