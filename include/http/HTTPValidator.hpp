@@ -25,6 +25,31 @@ enum class ValidationResult
   URITooLong,
 };
 
+namespace HTTP
+{
+  namespace validate
+  {
+    inline bool IsValidVersion(std::string_view version)
+    {
+      return version == kVERSION;
+    }
+
+    inline bool IsValidMethod(std::string_view method)
+    {
+      return HTTP::StringToMethod(method) != HTTP::Method::UNSUPPORTED;
+    }
+
+    bool IsValidTarget(std::string_view method, std::string_view target);
+
+    bool IsValidHeaderName(std::string_view name);
+
+    bool IsValidPath(std::string_view target);
+
+    bool IsValidHeaderValue(std::string_view value);
+
+  }  // namespace validate
+}  // namespace HTTP
+
 ValidationResult ValidateRequest(const HTTPRequest& req);
 ValidationResult ValidateStartLine(const HTTPRequest& req);
 ValidationResult ValidateHeader(const HTTPRequest& req);

@@ -10,8 +10,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef HTTP_STATUS_HPP
-#define HTTP_STATUS_HPP
+#ifndef HTTPSTATUS_HPP
+#define HTTPSTATUS_HPP
 
 #include <cstdint>
 

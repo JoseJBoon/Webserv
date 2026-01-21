@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/15 20:01:11 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/21 16:37:52 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,7 +14,7 @@
 
 #include <cassert>
 
-#include "http/HTTPUtils.hpp"
+#include "http/HTTPValidator.hpp"
 #include "string.hpp"
 
 HTTPMessage::HTTPMessage(std::string ver, HTTP::Headers headers, std::string body)
@@ -22,7 +22,7 @@ HTTPMessage::HTTPMessage(std::string ver, HTTP::Headers headers, std::string bod
 {
 #ifndef NDEBUG
   for (const auto& [name, _] : headers_)
-    assert(HTTP::validate::HeaderName(name));
+    assert(HTTP::validate::IsValidHeaderName(name));
 #endif
 }
 

@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.hpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/06 14:04:06 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/16 18:23:18 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.hpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/06 14:04:06 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/21 16:38:42 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,7 +15,6 @@
 
 #include <netdb.h>
 
-#include <memory>
 #include <optional>
 #include <unordered_map>
 
@@ -23,11 +22,7 @@
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "http/HTTPStatus.hpp"
-#include "http/HTTPValidator.hpp"
 #include "io/Socket.hpp"
-
-struct Connection;
 
 class Server
 {
@@ -58,9 +53,21 @@ class Server
         bool closeAfterSend = false;
     };  // Current size 72 bytes
 
+    enum class ReadResult
+    {
+      Ok,
+      Empty,
+      Closed,
+      Fatal
+    };
+
     using addrinfo_t = struct addrinfo;
     using sockaddr_storage_t = struct sockaddr_storage;
     using ConnectionIterator = std::unordered_map<int, Connection>::iterator;
+
+    ReadResult ReadOnce(Connection& c, std::string& out, int fd);
+    void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
+    bool HandleHeadersDone(EpollManager& manager, Connection& connection, int client_fd);
 
     void Accept(EpollManager& manager, const struct epoll_event&);
     void HandleRequest(EpollManager& manager, const struct epoll_event&);

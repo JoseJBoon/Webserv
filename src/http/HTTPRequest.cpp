@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/12 12:14:12 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/13 19:07:20 by bewong        ########   odam.nl         */
+/*   Updated: 2026/01/15 16:20:00 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,10 +28,8 @@
 bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
 {
   out.clear();
-  // TODO: will we enfore leading slash -> absolute paths, match RFC 9112
   if (in.empty() || in[0] != '/')
     return false;
-  // preserve the trailing slash if the raw path end with '/'
   std::vector<std::string_view> segments;
   segments.reserve(8);
   std::size_t segStart = 1;
@@ -44,16 +42,14 @@ bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
     std::size_t segEnd = segStart;
     while (segEnd < in.size() && in[segEnd] != '/')
       ++segEnd;
-    // const std::size_t len = segEnd - segStart;
     std::string_view segment = in.substr(segStart, segEnd - segStart);
     if (segment == "..")
     {
       if (segments.empty())
-        return false;       // Reject paths that go above root
-                            // for server reject it (403/400)
-      segments.pop_back();  // /a/b/../c -> /a/b/c
+        return false;
+      segments.pop_back();
     }
-    else if (segment != ".")  // ignore /a/./b/ -> /a/b/
+    else if (segment != ".")
       segments.push_back(segment);
     segStart = segEnd;
   }
@@ -135,14 +131,11 @@ bool HTTPRequest::SetTarget(std::string_view target)
   }
   else
     raw_path = std::string_view(target_);
-  // URL-decode path FIRST
   std::string decoded = HTTP::wire::URLDecode(raw_path);
-  // Normalize decoded path
   std::string normalized;
   if (!NormalizePath(decoded, normalized))
-    // signal parser error (400)
     return false;
-  uri_ = raw_path;  // optional: keep raw URI
+  uri_ = raw_path;
   path_ = std::move(normalized);
   return true;
 }
