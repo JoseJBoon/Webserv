@@ -108,59 +108,112 @@ void Server::CloseConnection(EpollManager& manager, ConnectionIterator it)
   connections_.erase(it);
 }
 
-void Server::HandleRequest(EpollManager& manager, const struct epoll_event& event)
+Server::ReadResult Server::ReadOnce(Connection& c, std::string& out, int client_fd)
+{
+  out.clear();
+  const ssize_t bytes = c.socket.Recv(out);
+
+  if (bytes == 0)
+  {
+    Logger::Log(LogLevel::INFO, "Server <{}> connection with <{}> got closed by client", socket_, client_fd);
+    return ReadResult::Closed;
+  }
+  if (bytes < 0)
+  {
+    Logger::Log(LogLevel::ERROR, "Recv failed ({})! Server <{}> closing connection <{}>", errno, socket_, client_fd);
+    return ReadResult::Fatal;
+  }
+  if (out.empty())
+  {
+    Logger::Log(LogLevel::LDEBUG, "Server {}: Empty message received from client {}", socket_, client_fd);
+    return ReadResult::Empty;
+  }
+  return ReadResult::Ok;
+}
+
+// After ValidateRequest(req) == OK:
+// - transfer-encoding is either absent or exactly "chunked"
+// - transfer-encoding and content-length are not both present
+// - content-length (if present) is valid and within limits
+void Server::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
+{
+  if (req.HasHeader("transfer-encoding"))
+  {
+    parser.SetChunked();
+    return;
+  }
+  if (auto len = req.GetContentLength())
+  {
+    parser.SetContentLength(*len);
+    return;
+  }
+  parser.SetNoBody();
+}
+
+bool Server::HandleHeadersDone(EpollManager& manager, Connection& connection, int client_fd)
+{
+  (void)manager;  // remove once QueueError/QueueBadRequest uses it
+  const HTTPRequest& partial = connection.parser.GetRequest();
+  const ValidationResult vr = ValidateRequest(partial);
+
+  if (vr != ValidationResult::OK)
+  {
+    Logger::Log(LogLevel::ERROR, "Server {}: Validation error ({}) from client {}", socket_, static_cast<int>(vr),
+                client_fd);
+    // TODO: QueueError(manager, it, vr);
+    return false;
+  }
+  InitBodyParser(connection.parser, partial);
+  auto r2 = connection.parser.Parse({}); //continue consuming what we have left instead of append new bytes
+  if (r2 == HTTPParser::ParseResult::NeedMoreData)
+    return false;
+  if (r2 == HTTPParser::ParseResult::Error)
+  {
+    Logger::Log(LogLevel::ERROR, "Server {}: Parser error after body decision from client {}", socket_, client_fd);
+    // TODO: QueueBadRequest(manager, it);
+    return false;
+  }
+  return (r2 == HTTPParser::ParseResult::Done);
+}
+
+void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
   if (it == connections_.end())
     return;
   if ((event.events & (EPOLLERR | EPOLLHUP)) != 0)
-    return (CloseConnection(manager, it));
-
+    return CloseConnection(manager, it);
   auto& [client_fd, connection] = *it;
   std::string msg;
-  ssize_t bytes = connection.socket.Recv(msg);
-  if (bytes < 1)
-  {
-    if (bytes == 0)
-      Logger::Log(LogLevel::INFO, "Server <{}> connection with <{}> got closed by client", socket_, client_fd);
-    else
-      Logger::Log(LogLevel::ERROR, "Recv failed ({})! Server <{}> closing connection <{}>", errno, socket_, client_fd);
-    return (CloseConnection(manager, it));
-  }
+  const ReadResult rr = ReadOnce(connection, msg, client_fd);
 
-  if (msg.empty())
-  {
-    Logger::Log(LogLevel::LDEBUG, "Server {}: Empty message received from client {}", socket_, client_fd);
+  if (rr == ReadResult::Empty)
     return;
-  }
-
-  Logger::Log(LogLevel::LDEBUG, "Server {}: Received {} bytes from client {}", socket_, msg.length(), client_fd);
-
-  auto result = connection.parser.Parse(msg);
-
+  if (rr == ReadResult::Closed || rr == ReadResult::Fatal)
+    return CloseConnection(manager, it);
+  Logger::Log(LogLevel::LDEBUG, "Server {}: Received {} bytes from client {}", socket_, msg.size(), client_fd);
+  HTTPParser::ParseResult result = connection.parser.Parse(msg);
+  if (result == HTTPParser::ParseResult::NeedMoreData)
+    return;
   if (result == HTTPParser::ParseResult::Error)
   {
     Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error", socket_, client_fd);
+    // TODO: QueueBadRequest(manager, it);
     return;
   }
-  if (result == HTTPParser::ParseResult::NeedMoreData)
+  if (result == HTTPParser::ParseResult::HeadersDone)
   {
-    Logger::Log(LogLevel::LDEBUG, "Server {}: Incomplete request from client {}, waiting for more data", socket_,
-                client_fd);
-    return;
+    const bool done = HandleHeadersDone(manager, connection, client_fd);
+    if (!done)
+      return;
+    result = HTTPParser::ParseResult::Done;
   }
+  // Done: take request
   connection.request.emplace(connection.parser.TakeRequest());
-  assert(connection.request.has_value());
   const HTTPRequest& req = *connection.request;
-  ValidationResult vr = ValidateRequest(req);
-  if (vr != ValidationResult::OK)
-  {
-    Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Validation error", socket_, client_fd);
-    return;
-  }
   Logger::Log(LogLevel::INFO, "Server {}: {} {} from Client {}", socket_, req.GetMethodString(), req.GetRawPath(),
               client_fd);
-  Logger::Log(LogLevel::INFO, "Server {}: 200 OK sent to client {}", socket_, client_fd);
+  // TODO: DispatchRequest(...) -> QueueResponse(...) -> switch to EPOLLOUT
 }
 
 void Server::HandleResponse(EpollManager& manager, const struct epoll_event& event)

@@ -39,6 +39,53 @@ namespace
   }
 }  // namespace
 
+namespace HTTP::validate
+{
+  bool IsValidHeaderName(std::string_view name)
+  {
+    if (name.empty())
+      return false;
+    for (unsigned char c : name)
+    {
+      if (HTTP_TCHAR.find(c) == std::string_view::npos)
+        return false;
+    }
+    return true;
+  }
+
+  bool IsValidPath(std::string_view target)
+  {
+    if (target.empty() || target[0] != '/')
+      return false;
+    if (target.find('\0') != std::string_view::npos)
+      return false;
+    return true;
+  }
+
+  bool IsValidTarget(std::string_view method, std::string_view target)
+  {
+    if (method == "OPTIONS" && target == "*")
+      return true;
+
+    if (String::starts_with(target, "http://") || String::starts_with(target, "https://"))
+      return false;
+
+    return IsValidPath(target);
+  }
+
+  // Reject CR/LF and other CTLs (0x00-0x1F, 0x7F) except HTAB is sometimes tolerated.
+  // We'll reject everything < 0x20 plus DEL, including HTAB for strictness,
+  bool IsValidHeaderValue(std::string_view value)
+  {
+    for (unsigned char c : value)
+    {
+      if (c < 0x20 || c == 0x7F)
+        return false;
+    }
+    return true;
+  }
+}  // namespace HTTP::validate
+
 ValidationResult ValidateStartLine(const HTTPRequest& req)
 {
   if (!HTTP::validate::IsValidVersion(req.GetVersion()))
@@ -54,29 +101,22 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
 {
   if (req.GetHeaderValueCountOf("host") != 1)
     return ValidationResult::BadRequest;
-
   for (const auto& [name, values] : req.Headers())
   {
     if (!HTTP::validate::IsValidHeaderName(name))
       return ValidationResult::BadRequest;
     if (name == "cookie")
     {
-      if (values.size() != 1)
+      if (values.size() != 1 || !HTTP::validate::IsValidHeaderValue(values[0]))
         return ValidationResult::BadRequest;
-
-      if (!HTTP::validate::IsValidHeaderValue(values[0]))
-        return ValidationResult::BadRequest;
-
       continue;
     }
-
-    for (const auto& value : values)
+    for (const auto& v : values)
     {
-      if (!HTTP::validate::IsValidHeaderValue(value))
+      if (!HTTP::validate::IsValidHeaderValue(v))
         return ValidationResult::BadRequest;
     }
   }
-
   return ValidationResult::OK;
 }
 
@@ -87,58 +127,45 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
 */
 ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
 {
-  auto vals = req.GetHeaderValuesOf("transfer-encoding");
-  if (!vals)
+  const auto* vals = req.GetHeaderValuesOf("transfer-encoding");
+  if (!vals || vals->empty())
     return ValidationResult::OK;
-
   std::vector<std::string> tokens;
-
   for (const auto& v : *vals)
   {
     if (!SplitCommaTokens(v, tokens))
       return ValidationResult::BadRequest;
   }
-
-  if (tokens.empty())
-    return ValidationResult::BadRequest;
-
   if (tokens.size() != 1)
     return ValidationResult::BadRequest;
-
-  if (tokens[0] != "chunked")
-    return ValidationResult::NotImplemented;
-  return ValidationResult::OK;
+  return (tokens[0] == "chunked") ? ValidationResult::OK : ValidationResult::NotImplemented;
 }
 
 // may appear multiple times, but only if all values are identical
 ValidationResult ValidateContentLength(const HTTPRequest& req)
 {
-  auto teVals = req.GetHeaderValuesOf("transfer-encoding");
-  const bool has_te = (teVals && !teVals->empty());
+  const auto* te = req.GetHeaderValuesOf("transfer-encoding");
+  const auto* cl = req.GetHeaderValuesOf("content-length");
 
-  auto clVals = req.GetHeaderValuesOf("content-length");
-  const bool has_cl = (clVals && !clVals->empty());
+  const bool has_te = te && !te->empty();
+  const bool has_cl = cl && !cl->empty();
 
   if (has_te && has_cl)
     return ValidationResult::BadRequest;
   if (!has_cl)
     return ValidationResult::OK;
-  std::optional<std::size_t> first;
-  for (const std::string& v : *clVals)
+  std::optional<std::size_t> value;
+  for (const std::string& v : *cl)
   {
-    if (v.empty())
-      return ValidationResult::BadRequest;
-    if (v[0] == '+' || v[0] == '-')
-      return ValidationResult::BadRequest;
     std::size_t n = 0;
-    if (!String::ConvertToNumber(v, n, 10))
+    if (v.empty() || v[0] == '+' || v[0] == '-' || !String::ConvertToNumber(v, n, 10))
       return ValidationResult::BadRequest;
-    if (!first)
-      first = n;
-    else if (*first != n)
+    if (!value)
+      value = n;
+    else if (*value != n)
       return ValidationResult::BadRequest;
   }
-  if (*first > HTTP::kMaxBodySize)
+  if (*value > HTTP::kMaxBodySize)
     return ValidationResult::PayloadTooLarge;
   return ValidationResult::OK;
 }

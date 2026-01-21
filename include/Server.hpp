@@ -48,9 +48,21 @@ class Server
         std::optional<HTTPRequest> request;
     };  // Current size 72 bytes
 
+    enum class ReadResult
+    {
+      Ok,
+      Empty,
+      Closed,
+      Fatal
+    };
+
     using addrinfo_t = struct addrinfo;
     using sockaddr_storage_t = struct sockaddr_storage;
     using ConnectionIterator = std::unordered_map<int, Connection>::iterator;
+
+    ReadResult ReadOnce(Connection& c, std::string& out, int fd);
+    void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
+    bool HandleHeadersDone(EpollManager& manager, Connection& connection, int client_fd);
 
     void Accept(EpollManager& manager, const struct epoll_event&);
     void HandleRequest(EpollManager& manager, const struct epoll_event&);

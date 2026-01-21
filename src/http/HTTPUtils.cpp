@@ -18,7 +18,6 @@
 #include <ctime>
 #include <string_view>
 
-#include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
 
@@ -70,50 +69,3 @@ namespace HTTP::wire
     return result;
   }
 }  // namespace HTTP::wire
-
-namespace HTTP::validate
-{
-  bool IsValidHeaderName(std::string_view name)
-  {
-    if (name.empty())
-      return false;
-    for (unsigned char c : name)
-    {
-      if (HTTP_TCHAR.find(c) == std::string_view::npos)
-        return false;
-    }
-    return true;
-  }
-
-  bool IsValidPath(std::string_view target)
-  {
-    if (target.empty() || target[0] != '/')
-      return false;
-    if (target.find('\0') != std::string_view::npos)
-      return false;
-    return true;
-  }
-
-  bool IsValidTarget(std::string_view method, std::string_view target)
-  {
-    if (method == "OPTIONS" && target == "*")
-      return true;
-
-    if (String::starts_with(target, "http://") || String::starts_with(target, "https://"))
-      return false;
-
-    return IsValidPath(target);
-  }
-
-  bool IsValidHeaderValue(std::string_view value)
-  {
-    // Reject CR/LF and other CTLs (0x00-0x1F, 0x7F) except HTAB is sometimes tolerated.
-    // We'll reject everything < 0x20 plus DEL, including HTAB for strictness,
-    for (unsigned char c : value)
-    {
-      if (c < 0x20 || c == 0x7F)
-        return false;
-    }
-    return true;
-  }
-}  // namespace HTTP::validate
