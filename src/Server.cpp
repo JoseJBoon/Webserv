@@ -139,13 +139,25 @@ Server::ReadResult Server::ReadOnce(Connection& c, std::string& out, int client_
 // - content-length (if present) is valid and within limits
 void Server::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
 {
-  if (req.HasHeader("transfer-encoding"))
+  const auto* te = req.GetHeaderValuesOf("transfer-encoding");
+  const auto* cl = req.GetHeaderValuesOf("content-length");
+
+  const bool has_te = te && !te->empty();
+  const bool has_cl = cl && !cl->empty();
+
+  if (has_te)
   {
     parser.SetChunked();
     return;
   }
-  if (auto len = req.GetContentLength())
+  if (has_cl)
   {
+    auto len = req.GetContentLength();
+    if (!len)
+    {
+      parser.SetNoBody();
+      return;  // validation should have already returned 400
+    }
     parser.SetContentLength(*len);
     return;
   }
@@ -166,7 +178,7 @@ bool Server::HandleHeadersDone(EpollManager& manager, Connection& connection, in
     return false;
   }
   InitBodyParser(connection.parser, partial);
-  auto r2 = connection.parser.Parse({}); //continue consuming what we have left instead of append new bytes
+  auto r2 = connection.parser.Parse({});  // continue consuming what we have left instead of append new bytes
   if (r2 == HTTPParser::ParseResult::NeedMoreData)
     return false;
   if (r2 == HTTPParser::ParseResult::Error)

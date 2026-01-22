@@ -154,18 +154,10 @@ ValidationResult ValidateContentLength(const HTTPRequest& req)
     return ValidationResult::BadRequest;
   if (!has_cl)
     return ValidationResult::OK;
-  std::optional<std::size_t> value;
-  for (const std::string& v : *cl)
-  {
-    std::size_t n = 0;
-    if (v.empty() || v[0] == '+' || v[0] == '-' || !String::ConvertToNumber(v, n, 10))
-      return ValidationResult::BadRequest;
-    if (!value)
-      value = n;
-    else if (*value != n)
-      return ValidationResult::BadRequest;
-  }
-  if (*value > HTTP::kMaxBodySize)
+  auto len = req.GetContentLength();
+  if (!len)
+    return ValidationResult::BadRequest;
+  if (*len > HTTP::kMaxBodySize)
     return ValidationResult::PayloadTooLarge;
   return ValidationResult::OK;
 }

@@ -300,8 +300,8 @@ TEST_CASE("HTTPParser::Parse - Invalid Request", "[httpparser]")
 TEST_CASE("HTTPParser::Parse - Chunked Request", "[httpparser]")
 {
   HTTPParser parser;
-  std::string request =
-      "POST /upload HTTP/1.1\r\n"
+  std::string request = "POST /upload HTTP/1.1\r\n"
+  "Transfer-Encoding: chunked\r\n"
       "Transfer-Encoding: chunked\r\n"
       "\r\n"
       "5\r\n"
