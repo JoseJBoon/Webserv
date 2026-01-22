@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 13:31:19 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/21 17:03:22 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/22 15:10:30 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,9 +17,10 @@
 #include <algorithm>
 #include <cctype>
 #include <ctime>
+#include <string>
 #include <string_view>
 
-#include "http/HTTPUtils.hpp"
+#include "http/HTTPResponse.hpp"
 #include "string.hpp"
 
 namespace HTTP::wire
@@ -98,7 +99,43 @@ namespace HTTP::wire
     return it->second;
   }
 
-  //   std::string SerializeResponse(const HTTPResponse& response) {}
+  std::string SerializeResponse(const HTTPResponse& response)
+  {
+    const std::string& body = response.GetBody();
+    std::string out;
+    out.reserve(128 + body.size());
+
+    out += response.GetVersion();
+    out += " ";
+    out += std::to_string(response.GetStatusCode());
+    out += " ";
+    out += response.GetReason();
+    out += HTTP::kCRLF;
+
+    for (const auto& [key, values] : response.GetHeaders())
+    {
+      if (key == "content-length" || key == "connection")
+        continue;
+      for (const auto& v : values)
+      {
+        out += key;
+        out += ": ";
+        out += v;
+        out += HTTP::kCRLF;
+      }
+    }
+
+    out += "Content-Length: ";
+    out += std::to_string(body.size());
+    out += HTTP::kCRLF;
+
+    out += "Connection: close\r\n";
+    out += HTTP::kCRLF;
+    
+    out += HTTP::kCRLF;
+    out += body;
+    return out;
+  }
   //   std::string MakeChunk(const std::string& data) {}
   //   std::string MakeLastChunk(void) {}
 

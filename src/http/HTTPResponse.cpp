@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPResponse.cpp                                   :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/14 10:48:15 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/14 11:58:50 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPResponse.cpp                                   :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/14 10:48:15 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/22 16:32:19 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,4 +26,9 @@ void HTTPResponse::SetStatus(HTTP::Status status)
 {
     status_ = status;
     reason_ = ToReasonPhrase(status);
+}
+
+const HTTP::Headers& HTTPResponse::GetHeaders(void) const
+{
+    return GetHeaders();
 }

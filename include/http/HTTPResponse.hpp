@@ -32,6 +32,7 @@ class HTTPResponse : public HTTPMessage
 
       size_t GetStatusCode(void) const;
       std::string_view GetReason(void) const;
+      const HTTP::Headers& GetHeaders(void) const;
 
       void SetStatus(HTTP::Status status);
 

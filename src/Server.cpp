@@ -164,9 +164,8 @@ void Server::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
   parser.SetNoBody();
 }
 
-bool Server::HandleHeadersDone(EpollManager& manager, Connection& connection, int client_fd)
+bool Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd)
 {
-  (void)manager;  // remove once QueueError/QueueBadRequest uses it
   const HTTPRequest& partial = connection.parser.GetRequest();
   const ValidationResult vr = ValidateRequest(partial);
 
@@ -174,7 +173,7 @@ bool Server::HandleHeadersDone(EpollManager& manager, Connection& connection, in
   {
     Logger::Log(LogLevel::ERROR, "Server {}: Validation error ({}) from client {}", socket_, static_cast<int>(vr),
                 client_fd);
-    // TODO: QueueError(manager, it, vr);
+    QueueError(manager, it, vr);
     return false;
   }
   InitBodyParser(connection.parser, partial);
@@ -184,7 +183,7 @@ bool Server::HandleHeadersDone(EpollManager& manager, Connection& connection, in
   if (r2 == HTTPParser::ParseResult::Error)
   {
     Logger::Log(LogLevel::ERROR, "Server {}: Parser error after body decision from client {}", socket_, client_fd);
-    // TODO: QueueBadRequest(manager, it);
+    QueueError(manager, it, ValidationResult::BadRequest);
     return false;
   }
   return (r2 == HTTPParser::ParseResult::Done);
@@ -201,9 +200,8 @@ bool Server::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse
 
 void Server::QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPResponse resp, bool closeAfter)
 {
-  (void)resp;
   auto& [fd, connection] = *it;
-  //   connection.out = HTTP::wire::SerializeResponse(resp);
+  connection.out = HTTP::wire::SerializeResponse(resp);
   connection.sent = 0;
   connection.closeAfterSend = closeAfter;
 
@@ -216,10 +214,15 @@ void Server::QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPRespons
 
 void Server::QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResult result)
 {
-  (void)mgr;
-  (void)it;
   HTTPResponse response;
   response.SetStatus(HTTP::ToHTTPStatus(result));
+
+  std::string body = std::string(response.GetReason()) + "\n";
+  response.SetHeader("Content-Type", "text/plain");
+  response.SetBody(body);
+  bool closeAfter = CheckConnectionClose(it->second.request ? &*it->second.request : nullptr, response);
+
+  QueueResponse(mgr, it, std::move(response), closeAfter);
 }
 
 void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
@@ -244,32 +247,24 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
   if (result == HTTPParser::ParseResult::Error)
   {
     Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error", socket_, client_fd);
-    // TODO: QueueBadRequest(manager, it);
+    QueueError(manager, it, ValidationResult::BadRequest);
     return;
   }
   if (result == HTTPParser::ParseResult::HeadersDone)
   {
-    const bool done = HandleHeadersDone(manager, connection, client_fd);
+    const bool done = HandleHeadersDone(manager, it, connection, client_fd);
     if (!done)
       return;
     result = HTTPParser::ParseResult::Done;
   }
-  // Done: take request
+
+  if (result != HTTPParser::ParseResult::Done)
+    return;
+
   connection.request.emplace(connection.parser.TakeRequest());
   const HTTPRequest& req = *connection.request;
-  ValidationResult vr = ValidateRequest(req);
-  if (vr != ValidationResult::OK)
-  {
-    Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Validation error", socket_, client_fd);
-    QueueError(manager, it, vr);
-    return;
-  }
-  Logger::Log(LogLevel::INFO, "Server {}: {} {} from Client {}", socket_, req.GetMethodString(), req.GetRawPath(),
-              client_fd);
-  // TODO: DispatchRequest(...) -> QueueResponse(...) -> switch to EPOLLOUT
+  // Dispatch...
 }
-
-
 
 void Server::FinishResponse(EpollManager& mgr, ConnectionIterator it)
 {
@@ -283,6 +278,7 @@ void Server::FinishResponse(EpollManager& mgr, ConnectionIterator it)
 
   if (connection.closeAfterSend)
     return (CloseConnection(mgr, it));
+  connection.closeAfterSend = false;
   mgr.ModifyFd(client_fd, EPOLLIN | EPOLLERR | EPOLLHUP,
                [this](EpollManager& m, const epoll_event& ev)
                {
