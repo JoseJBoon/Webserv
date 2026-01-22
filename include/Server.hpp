@@ -76,6 +76,7 @@ class Server
     void ParseRequest(std::string_view data);
     void FinishResponse(EpollManager& manager, ConnectionIterator it);
     bool CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const;
+    HTTPResponse DispatchRequest(const HTTPRequest& req);
     void QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
     void QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResult result);
     Socket socket_;

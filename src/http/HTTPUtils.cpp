@@ -112,7 +112,7 @@ namespace HTTP::wire
     out += response.GetReason();
     out += HTTP::kCRLF;
 
-    for (const auto& [key, values] : response.GetHeaders())
+    for (const auto& [key, values] : response.Headers())
     {
       if (key == "content-length" || key == "connection")
         continue;
@@ -131,8 +131,8 @@ namespace HTTP::wire
 
     out += "Connection: close\r\n";
     out += HTTP::kCRLF;
-    
-    out += HTTP::kCRLF;
+
+    // out += HTTP::kCRLF;
     out += body;
     return out;
   }

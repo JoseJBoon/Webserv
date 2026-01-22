@@ -28,7 +28,7 @@ void HTTPResponse::SetStatus(HTTP::Status status)
     reason_ = ToReasonPhrase(status);
 }
 
-const HTTP::Headers& HTTPResponse::GetHeaders(void) const
+const HTTP::Headers& HTTPResponse::Headers(void) const
 {
     return GetHeaders();
 }

@@ -225,6 +225,22 @@ void Server::QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResu
   QueueResponse(mgr, it, std::move(response), closeAfter);
 }
 
+HTTPResponse Server::DispatchRequest(const HTTPRequest& req)
+{
+  HTTPResponse response;
+  if (req.GetMethodString() != "GET")
+  {
+    response.SetStatus(HTTP::Status::NOT_IMPLEMENTED);
+    response.SetHeader("Content-Type", "text/plain");
+    response.SetBody("Method Not Implemented\n");
+    return response;
+  }
+  response.SetStatus(HTTP::Status::OK);
+  response.SetHeader("Content-Type", "text/plain");
+  response.SetBody("Success\n");
+  return response;
+}
+
 void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
 {
   ConnectionIterator it = connections_.find(event.data.fd);
@@ -241,6 +257,7 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
   if (rr == ReadResult::Closed || rr == ReadResult::Fatal)
     return CloseConnection(manager, it);
   Logger::Log(LogLevel::LDEBUG, "Server {}: Received {} bytes from client {}", socket_, msg.size(), client_fd);
+
   HTTPParser::ParseResult result = connection.parser.Parse(msg);
   if (result == HTTPParser::ParseResult::NeedMoreData)
     return;
@@ -257,13 +274,11 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
       return;
     result = HTTPParser::ParseResult::Done;
   }
-
-  if (result != HTTPParser::ParseResult::Done)
-    return;
-
   connection.request.emplace(connection.parser.TakeRequest());
   const HTTPRequest& req = *connection.request;
-  // Dispatch...
+  HTTPResponse response = DispatchRequest(req);
+  bool closeAfter = CheckConnectionClose(&req, response);
+  QueueResponse(manager, it, std::move(response), closeAfter);
 }
 
 void Server::FinishResponse(EpollManager& mgr, ConnectionIterator it)
