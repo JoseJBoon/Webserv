@@ -171,16 +171,16 @@ bool Server::HandleHeadersDone(EpollManager& manager, Connection& connection, in
     return false;
   }
   InitBodyParser(connection.parser, partial);
-  auto r2 = connection.parser.Parse({});  // continue consuming what we have left instead of append new bytes
-  if (r2 == HTTPParser::ParseResult::NeedMoreData)
+  auto vResult = connection.parser.Parse({});  // continue consuming what we have left instead of append new bytes
+  if (vResult == HTTPParser::ParseResult::NeedMoreData)
     return false;
-  if (r2 == HTTPParser::ParseResult::Error)
+  if (vResult == HTTPParser::ParseResult::Error)
   {
     Logger::Log(LogLevel::ERROR, "Server {}: Parser error after body decision from client {}", socket_, client_fd);
     // TODO: QueueBadRequest(manager, it);
     return false;
   }
-  return (r2 == HTTPParser::ParseResult::Done);
+  return (vResult == HTTPParser::ParseResult::Done);
 }
 
 void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
