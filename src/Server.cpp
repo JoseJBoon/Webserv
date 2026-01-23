@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Server.cpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/01/13 19:08:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/21 16:44:49 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Server.cpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
+/*   Updated: 2026/01/23 11:42:56 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -125,11 +125,6 @@ Server::ReadResult Server::ReadOnce(Connection& c, std::string& out, int client_
     Logger::Log(LogLevel::ERROR, "Recv failed ({})! Server <{}> closing connection <{}>", errno, socket_, client_fd);
     return ReadResult::Fatal;
   }
-  if (out.empty())
-  {
-    Logger::Log(LogLevel::LDEBUG, "Server {}: Empty message received from client {}", socket_, client_fd);
-    return ReadResult::Empty;
-  }
   return ReadResult::Ok;
 }
 
@@ -177,16 +172,16 @@ bool Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Con
     return false;
   }
   InitBodyParser(connection.parser, partial);
-  auto r2 = connection.parser.Parse({});  // continue consuming what we have left instead of append new bytes
-  if (r2 == HTTPParser::ParseResult::NeedMoreData)
+  auto vResult = connection.parser.Parse({});  // continue consuming what we have left instead of append new bytes
+  if (vResult == HTTPParser::ParseResult::NeedMoreData)
     return false;
-  if (r2 == HTTPParser::ParseResult::Error)
+  if (vResult == HTTPParser::ParseResult::Error)
   {
     Logger::Log(LogLevel::ERROR, "Server {}: Parser error after body decision from client {}", socket_, client_fd);
     QueueError(manager, it, ValidationResult::BadRequest);
     return false;
   }
-  return (r2 == HTTPParser::ParseResult::Done);
+  return (vResult == HTTPParser::ParseResult::Done);
 }
 
 bool Server::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const
