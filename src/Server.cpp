@@ -123,11 +123,6 @@ Server::ReadResult Server::ReadOnce(Connection& c, std::string& out, int client_
     Logger::Log(LogLevel::ERROR, "Recv failed ({})! Server <{}> closing connection <{}>", errno, socket_, client_fd);
     return ReadResult::Fatal;
   }
-  if (out.empty())
-  {
-    Logger::Log(LogLevel::LDEBUG, "Server {}: Empty message received from client {}", socket_, client_fd);
-    return ReadResult::Empty;
-  }
   return ReadResult::Ok;
 }
 
@@ -215,7 +210,7 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
   }
   if (result == HTTPParser::ParseResult::HeadersDone)
   {
-    const bool done = HandleHeadersDone(manager, connection, client_fd);
+    const bool done = HandleHeadersDone(manager, connection, client_fd); // TODO will return state later, now keep it returning bool
     if (!done)
       return;
     result = HTTPParser::ParseResult::Done;
