@@ -12,6 +12,7 @@
 
 #include "cgi/CGI.hpp"
 
+#include <csignal>
 #include <cstdio>
 #include <filesystem>
 #include <string_view>
@@ -61,7 +62,8 @@ CGIProcess CGI::ExecuteCGIScript(const HTTPRequest& http_request, std::string_vi
   process.CloseSocket();  // closing socket to sent EOF
   // TODO: instead of exit throw an exception that will return all the way to main and have it exit there (might be
   // confusing)
-  std::exit(EXIT_FAILURE);
+  // std::exit(EXIT_FAILURE);
+  throw 127;
   return CGIProcess::ScriptUnableToRun();
 }
 

@@ -38,8 +38,8 @@ class CGIProcess
     bool IsError(void) const noexcept;
     bool IsCompleted(void) const noexcept;
     void CloseSocket(void) noexcept;
-    void Update(void);
-    void WaitPid(void);  // Use a non-blocking way for wait.
+    void Update(void) noexcept;
+    void WaitPid(void) noexcept;  // Use a non-blocking way for wait.
 
     const CGIRequest& GetRequest(void) const noexcept;
 
@@ -50,15 +50,20 @@ class CGIProcess
       kSendRequest,
       kAwaitResponse,
       kWaitPid,
-      kComplete
+      kComplete,
+      kError
     };
 
     CGIProcess(pid_t child_pid, const CGIRequest& request);
+
+    void SendRequest(void) noexcept;
+    void AwaitResponse(void) noexcept;
 
     CGIState state_{CGIState::kNone};
     pid_t child_pid_{-1};
     Socket socket_;
     CGIRequest request_;
+    std::string raw_response_;
     CGIResponse response_;
 };
 

@@ -47,7 +47,7 @@ std::array<std::string_view, 7> CGIRequest::filter_ = {
 // TODO: Not all meta-variables are properly set yet
 CGIRequest::CGIRequest(const HTTPRequest& http_request, const Path& script, std::string_view server_info,
                        std::string_view client_info)
-    : body_(http_request.GetBody())
+    : body_(http_request.GetBody()), leftover_(body_.length())
 {
   argv_.emplace_back(script.u8string());
 

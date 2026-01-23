@@ -12,8 +12,12 @@
 
 #include "cgi/CGIProcess.hpp"
 
+#include <sys/socket.h>
+#include <unistd.h>
+
 #include "Logger.hpp"
 #include "cgi/CGIRequest.hpp"
+#include "cgi/CGIResponse.hpp"
 
 CGIProcess CGIProcess::Fork(const CGIRequest& request) noexcept
 {
@@ -69,7 +73,8 @@ void CGIProcess::Update(void)
   switch (state_)
   {
     case CGIProcess::CGIState::kSendRequest:
-      break;  // Send
+      SendRequest();
+      break;
     case CGIProcess::CGIState::kAwaitResponse:
       break;  // Recv
     case CGIProcess::CGIState::kWaitPid:
@@ -82,3 +87,32 @@ void CGIProcess::Update(void)
 /* ================================ PRIVATE ========================================= */
 
 CGIProcess::CGIProcess(pid_t child_pid, const CGIRequest& request) : child_pid_(child_pid), request_(request) {}
+
+void CGIProcess::SendRequest(void) noexcept
+{
+  std::size_t& leftover = request_.GetLeftover();
+  ssize_t bytes = socket_.Send(request_.GetBody(), leftover, MSG_DONTWAIT);
+
+  if (bytes < 1)
+    state_ = CGIProcess::CGIState::kError;
+  else if (leftover == 0)
+    state_ = CGIState::kAwaitResponse;
+}
+
+void CGIProcess::AwaitResponse(void) noexcept
+{
+  ssize_t bytes = socket_.Recv(raw_response_, MSG_DONTWAIT);
+  if (bytes == -1)
+  {
+    state_ = CGIProcess::CGIState::kError;
+    return;
+  }
+  if (bytes > 0)
+    return;
+
+  response_ = CGIResponse{raw_response_};
+  if (response_.IsValid())
+    state_ = CGIState::kWaitPid;
+  else
+    state_ = CGIState::kError;
+}

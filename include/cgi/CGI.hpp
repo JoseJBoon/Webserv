@@ -24,6 +24,8 @@
 class CGI
 {
   public:
+    // TODO: allow dir_name_ init (or set it when caching the script paths)
+    // TODO: dir_name_ is only checked at the url part (alias it?)
     CGI(void) = default;
     CGI(const CGI& other) = delete;
     CGI(CGI&& other) noexcept = delete;

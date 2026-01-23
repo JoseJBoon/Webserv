@@ -24,6 +24,7 @@ class CGIRequest
     using Path = std::filesystem::path;
 
     CGIRequest(void) = delete;
+    // TODO: server_info/client_info should be server/client configuration
     CGIRequest(const HTTPRequest& http_request, const Path& script, std::string_view server_info,
                std::string_view client_info);
     CGIRequest(const CGIRequest& other) = default;
@@ -36,13 +37,15 @@ class CGIRequest
     const std::string& GetBody(void) const noexcept;
     const std::vector<std::string>& GetArgv(void) const noexcept;
     const std::vector<std::string>& GetEnvp(void) const noexcept;
+    std::size_t& GetLeftover(void) const noexcept;
 
   private:
     static std::array<std::string_view, 7> filter_;
 
     std::vector<std::string> argv_;
     std::vector<std::string> envp_;
-    const std::string& body_;
+    const std::string& body_;  // Reference to the HTTPRequest body (safe?)
+    std::size_t leftover_;
 };
 
 #endif  // CGIREQUEST_H_
