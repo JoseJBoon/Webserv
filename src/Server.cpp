@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.cpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/23 11:42:56 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.cpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/13 19:08:02 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/24 17:30:51 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,6 +25,7 @@
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
 #include "io/Socket.hpp"
+#include "string.hpp"
 
 Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
 {
@@ -134,28 +135,12 @@ Server::ReadResult Server::ReadOnce(Connection& c, std::string& out, int client_
 // - content-length (if present) is valid and within limits
 void Server::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
 {
-  const auto* te = req.GetHeaderValuesOf("transfer-encoding");
-  const auto* cl = req.GetHeaderValuesOf("content-length");
+  if (req.HasHeader("transfer-encoding"))
+    return parser.SetChunked();
 
-  const bool has_te = te && !te->empty();
-  const bool has_cl = cl && !cl->empty();
+  if (auto len = req.GetContentLength())
+    return parser.SetContentLength(*len);
 
-  if (has_te)
-  {
-    parser.SetChunked();
-    return;
-  }
-  if (has_cl)
-  {
-    auto len = req.GetContentLength();
-    if (!len)
-    {
-      parser.SetNoBody();
-      return;  // validation should have already returned 400
-    }
-    parser.SetContentLength(*len);
-    return;
-  }
   parser.SetNoBody();
 }
 
@@ -188,23 +173,29 @@ bool Server::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse
 {
   if (!request)
     return true;
-  const std::string_view request_connection = request->GetFirstHeaderValueOf("connection");
-  const std::string_view response_connection = response.GetFirstHeaderValueOf("connection");
-  return request_connection == "close" || response_connection == "close";
+  return String::IsCloseToken(request->GetFirstHeaderValueOf("connection")) ||
+         String::IsCloseToken(response.GetFirstHeaderValueOf("connection"));
 }
 
 void Server::QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPResponse resp, bool closeAfter)
 {
   auto& [fd, connection] = *it;
-  connection.out = HTTP::wire::SerializeResponse(resp);
-  connection.sent = 0;
-  connection.closeAfterSend = closeAfter;
 
-  mgr.ModifyFd(fd, EPOLLOUT | EPOLLERR | EPOLLHUP,
-               [this](EpollManager& mgr, const struct epoll_event& event)
-               {
-                 HandleResponse(mgr, event);
-               });
+  const bool wasEmpty = connection.outq.empty();
+  connection.outq.push_back(HTTP::wire::SerializeResponse(resp));
+
+  // If any queued response needs close, we close after we drain the queue.
+  connection.closeAfterSend = connection.closeAfterSend || closeAfter;
+
+  if (wasEmpty)
+  {
+    connection.sent = 0;
+    mgr.ModifyFd(fd, EPOLLOUT | EPOLLERR | EPOLLHUP,
+                 [this](EpollManager& mgr, const epoll_event& event)
+                 {
+                   HandleResponse(mgr, event);
+                 });
+  }
 }
 
 void Server::QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResult result)
@@ -241,9 +232,12 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
   ConnectionIterator it = connections_.find(event.data.fd);
   if (it == connections_.end())
     return;
+
   if ((event.events & (EPOLLERR | EPOLLHUP)) != 0)
     return CloseConnection(manager, it);
+
   auto& [client_fd, connection] = *it;
+
   std::string msg;
   const ReadResult rr = ReadOnce(connection, msg, client_fd);
 
@@ -251,44 +245,76 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
     return;
   if (rr == ReadResult::Closed || rr == ReadResult::Fatal)
     return CloseConnection(manager, it);
+
   Logger::Log(LogLevel::LDEBUG, "Server {}: Received {} bytes from client {}", socket_, msg.size(), client_fd);
 
-  HTTPParser::ParseResult result = connection.parser.Parse(msg);
-  if (result == HTTPParser::ParseResult::NeedMoreData)
-    return;
-  if (result == HTTPParser::ParseResult::Error)
+  // First parse consumes the newly-received bytes. Subsequent parses consume buffered leftovers.
+  std::string_view in = msg;
+
+  while (true)
   {
-    Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error", socket_, client_fd);
-    QueueError(manager, it, ValidationResult::BadRequest);
-    return;
-  }
-  if (result == HTTPParser::ParseResult::HeadersDone)
-  {
-    const bool done = HandleHeadersDone(manager, it, connection, client_fd);
-    if (!done)
+    HTTPParser::ParseResult result = connection.parser.Parse(in);
+    in = {};  // from now on, parse only what's already in parser.buffer_
+
+    if (result == HTTPParser::ParseResult::NeedMoreData)
       return;
-    result = HTTPParser::ParseResult::Done;
+
+    if (result == HTTPParser::ParseResult::Error)
+    {
+      Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error", socket_, client_fd);
+      QueueError(manager, it, ValidationResult::BadRequest);
+      return;
+    }
+
+    if (result == HTTPParser::ParseResult::HeadersDone)
+    {
+      const bool done = HandleHeadersDone(manager, it, connection, client_fd);
+      if (!done)
+        return;
+      // HeadersDone handler sets body mode; parser may already have body bytes buffered
+      // so continue looping to finish this request.
+      continue;
+    }
+
+    // result == Done: we have a full request
+    HTTPRequest req = connection.parser.TakeRequest();
+    connection.parser.ResetNextRequest();
+
+    HTTPResponse resp = DispatchRequest(req);
+
+    const bool closeAfter = CheckConnectionClose(&req, resp);
+    QueueResponse(manager, it, std::move(resp), closeAfter);
+
+    // If either side wants close, stop parsing further pipelined requests.
+    // (Even if more bytes are buffered, they won't be processed on this connection.)
+    if (closeAfter)
+      return;
+
+    // If we already have another full request buffered, Parse({}) in next loop iteration
+    // will return Done/HeadersDone immediately. If not, it will return NeedMoreData and we return.
   }
-  connection.request.emplace(connection.parser.TakeRequest());
-  const HTTPRequest& req = *connection.request;
-  HTTPResponse response = DispatchRequest(req);
-  bool closeAfter = CheckConnectionClose(&req, response);
-  QueueResponse(manager, it, std::move(response), closeAfter);
 }
 
 void Server::FinishResponse(EpollManager& mgr, ConnectionIterator it)
 {
   auto& [client_fd, connection] = *it;
 
-  connection.out.clear();
   connection.sent = 0;
-
   connection.request.reset();
-  connection.parser.Reset();
 
   if (connection.closeAfterSend)
     return (CloseConnection(mgr, it));
   connection.closeAfterSend = false;
+
+  if (!connection.outq.empty())
+  {
+    mgr.ModifyFd(client_fd, EPOLLOUT | EPOLLERR | EPOLLHUP,
+                 [this](EpollManager& m, const epoll_event& ev)
+                 {
+                   this->HandleResponse(m, ev);
+                 });
+    return;
+  }
   mgr.ModifyFd(client_fd, EPOLLIN | EPOLLERR | EPOLLHUP,
                [this](EpollManager& m, const epoll_event& ev)
                {
@@ -306,10 +332,18 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
 
   auto& [client_fd, connection] = *it;
   // if there's nothing left to send, reset the connection and go back to reading
-  if (connection.out.empty() || connection.sent >= connection.out.size())
+  if (connection.outq.empty())
     return FinishResponse(manager, it);
+  const std::string& out = connection.outq.front();
 
-  std::string_view slice(connection.out.data() + connection.sent, connection.out.size() - connection.sent);
+  if (connection.sent >= out.size())
+  {
+    connection.outq.pop_front();
+    connection.sent = 0;
+    return FinishResponse(manager, it);
+  }
+
+  std::string_view slice(out.data() + connection.sent, out.size() - connection.sent);
   std::size_t leftover = 0;
   const ssize_t ret = connection.socket.Send(slice, leftover);
 
@@ -318,8 +352,12 @@ void Server::HandleResponse(EpollManager& manager, const struct epoll_event& eve
   if (ret == 0)
     return;
   connection.sent += static_cast<std::size_t>(ret);
-  if (connection.sent >= connection.out.size())
+  if (connection.sent >= out.size())
+  {
+    connection.outq.pop_front();
+    connection.sent = 0;
     return FinishResponse(manager, it);
+  }
 }
 
 void Server::Connection::Clear(void)

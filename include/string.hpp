@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   string.hpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/22 16:23:40 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/16 09:59:29 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   string.hpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/22 16:23:40 by jboon             #+#    #+#             */
+/*   Updated: 2026/01/24 17:29:26 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,4 +23,5 @@ namespace String
   void AppendHex(std::string& result, unsigned char c);
   bool starts_with(std::string_view s, std::string_view prefix);
   bool ConvertToNumber(std::string_view sv, std::size_t& result, int base = 10);
+  bool IsCloseToken(std::string_view v);
 }  // namespace String

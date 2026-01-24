@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.hpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/06 14:04:06 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/23 11:37:42 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.hpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/06 14:04:06 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/24 16:53:02 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,6 +15,7 @@
 
 #include <netdb.h>
 
+#include <deque>
 #include <optional>
 #include <unordered_map>
 
@@ -48,8 +49,8 @@ class Server
         HTTPParser parser;
         std::optional<HTTPRequest> request;
         std::optional<HTTPResponse> response;
-        std::string out;       // serialized HTTP response bytes
-        std::size_t sent = 0;  // number of bytes already sent
+        std::deque<std::string> outq;  // queued responses (pipeline)
+        std::size_t sent = 0;          // number of bytes already sent
         bool closeAfterSend = false;
     };  // Current size 72 bytes
 

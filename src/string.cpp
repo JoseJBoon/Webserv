@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   string.cpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/22 16:22:46 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/16 09:59:59 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   string.cpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/22 16:22:46 by jboon             #+#    #+#             */
+/*   Updated: 2026/01/24 17:29:13 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -86,5 +86,10 @@ namespace String
     const char* end = sv.data() + sv.length();
     auto [ptr, ec] = std::from_chars(sv.data(), end, result, base);
     return (ec == std::errc{} && ptr == end);
+  }
+
+  bool IsCloseToken(std::string_view v)
+  {
+    return String::ToLower(String::Trim(v)) == "close";
   }
 }  // namespace String

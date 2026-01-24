@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPParser.cpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/23 11:37:54 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPParser.cpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/24 16:52:53 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -445,4 +445,16 @@ HTTPParser::ParseResult HTTPParser::Parse(std::string_view input)
   if (state_ == ParserState::Chunked && !ParseChunked())
     return ExitResult();
   return ExitResult();
+}
+
+void HTTPParser::ResetNextRequest(void)
+{
+  if (pos_ > 0)
+    buffer_.erase(0, pos_);
+  pos_ = 0;
+  req_ = HTTPRequest();
+  state_ = ParserState::StartLine;
+  contentLength_ = 0;
+  bodyRead_ = 0;
+  chunk_ = ChunkState{};
 }
