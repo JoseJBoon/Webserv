@@ -112,10 +112,12 @@ namespace HTTP::wire
     out += response.GetReason();
     out += HTTP::kCRLF;
 
+    // Write headers except content-length (we compute it)
     for (const auto& [key, values] : response.Headers())
     {
-      if (key == "content-length" || key == "connection")
+      if (key == "content-length")
         continue;
+
       for (const auto& v : values)
       {
         out += key;
@@ -129,13 +131,11 @@ namespace HTTP::wire
     out += std::to_string(body.size());
     out += HTTP::kCRLF;
 
-    out += "Connection: close\r\n";
     out += HTTP::kCRLF;
-
-    // out += HTTP::kCRLF;
     out += body;
     return out;
   }
+
   //   std::string MakeChunk(const std::string& data) {}
   //   std::string MakeLastChunk(void) {}
 

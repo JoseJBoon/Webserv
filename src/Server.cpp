@@ -27,6 +27,8 @@
 #include "io/Socket.hpp"
 #include "string.hpp"
 
+/******************************************** Server Lifecycle ********************************************************/
+
 Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
 {
   socket_.SetNonBlocking(true);
@@ -110,6 +112,7 @@ void Server::CloseConnection(EpollManager& manager, ConnectionIterator it)
   manager.RemoveFd(it->first);
   connections_.erase(it);
 }
+/*********************************************** SOCKET I/O ***********************************************************/
 
 Server::ReadResult Server::ReadOnce(Connection& c, std::string& out, int client_fd)
 {
@@ -117,10 +120,7 @@ Server::ReadResult Server::ReadOnce(Connection& c, std::string& out, int client_
   const ssize_t bytes = c.socket.Recv(out);
 
   if (bytes == 0)
-  {
-    Logger::Log(LogLevel::INFO, "Server <{}> connection with <{}> got closed by client", socket_, client_fd);
     return ReadResult::Closed;
-  }
   if (bytes < 0)
   {
     Logger::Log(LogLevel::ERROR, "Recv failed ({})! Server <{}> closing connection <{}>", errno, socket_, client_fd);
@@ -128,6 +128,30 @@ Server::ReadResult Server::ReadOnce(Connection& c, std::string& out, int client_
   }
   return ReadResult::Ok;
 }
+/******************************************** Epoll Callbacks *********************************************************/
+
+void Server::EnableReadWrite(EpollManager& mgr, int fd)
+{
+  mgr.ModifyFd(fd, EPOLLIN | EPOLLOUT | EPOLLRDHUP | EPOLLERR | EPOLLHUP,
+               [this](EpollManager& m, const epoll_event& ev)
+               {
+                 if (ev.events & EPOLLIN)
+                   HandleRequest(m, ev);
+                 if (ev.events & EPOLLOUT)
+                   HandleResponse(m, ev);
+               });
+}
+
+void Server::EnableReadOnly(EpollManager& mgr, int fd)
+{
+  mgr.ModifyFd(fd, EPOLLIN | EPOLLRDHUP | EPOLLERR | EPOLLHUP,
+               [this](EpollManager& m, const epoll_event& ev)
+               {
+                 HandleRequest(m, ev);
+               });
+}
+
+/*************************************** Parsing / Validation / Body **************************************************/
 
 // After ValidateRequest(req) == OK:
 // - transfer-encoding is either absent or exactly "chunked"
@@ -144,24 +168,21 @@ void Server::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
   parser.SetNoBody();
 }
 
-bool Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd)
+void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd)
 {
   const HTTPRequest& partial = connection.parser.GetRequest();
   const ValidationResult vr = ValidateRequest(partial);
 
   if (vr != ValidationResult::OK)
   {
-    Logger::Log(LogLevel::ERROR, "Validation error ({}) on req [{} {}] from client {}", (int)vr,
+    Logger::Log(LogLevel::ERROR, "Validation error ({}) on req [{} {}] from client {}", static_cast<int>(vr),
                 partial.GetMethodString(), partial.GetTarget(), client_fd);
-
     QueueError(manager, it, vr);
     connection.closeAfterSend = true;
-    connection.parser.ResetNextRequest();  // avoid re-validating same request
-    return true;                           // keep draining pipelined buffered reqs (your policy)
+    connection.parser.ResetNextRequest();
+    return;
   }
-
   InitBodyParser(connection.parser, partial);
-  return true;
 }
 
 bool Server::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const
@@ -172,43 +193,33 @@ bool Server::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse
          String::IsCloseToken(response.GetFirstHeaderValueOf("connection"));
 }
 
+/********************************************* Queue Response *********************************************************/
 void Server::QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPResponse resp, bool closeAfter)
 {
-  auto& [fd, connection] = *it;
+  auto& [fd, c] = *it;
 
-  const bool wasEmpty = connection.outq.empty();
-  connection.outq.push_back(HTTP::wire::SerializeResponse(resp));
+  c.outq.push_back(HTTP::wire::SerializeResponse(resp));
+  c.closeAfterSend = c.closeAfterSend || closeAfter;
 
-  // If any queued response needs close, we close after we drain the queue.
-  connection.closeAfterSend = connection.closeAfterSend || closeAfter;
+  // If we just queued the first item, reset send offset
+  if (c.outq.size() == 1)
+    c.sent = 0;
 
-  if (wasEmpty)
-  {
-    connection.sent = 0;
-    mgr.ModifyFd(fd, EPOLLIN | EPOLLOUT | EPOLLRDHUP | EPOLLERR | EPOLLHUP,
-                 [this](EpollManager& mgr, const epoll_event& event)
-                 {
-                   // either a unified handler OR call both conditionally
-                   if (event.events & EPOLLIN)
-                     HandleRequest(mgr, event);
-                   if (event.events & EPOLLOUT)
-                     HandleResponse(mgr, event);
-                 });
-  }
+  // Always ensure EPOLLOUT is enabled while outq is non-empty
+  EnableReadWrite(mgr, fd);
 }
 
 void Server::QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResult result)
 {
   HTTPResponse response;
   response.SetStatus(HTTP::ToHTTPStatus(result));
-
-  std::string body = std::string(response.GetReason()) + "\n";
   response.SetHeader("Content-Type", "text/plain");
-  response.SetBody(body);
-
-  // close on error (especially 400/501)
+  response.SetBody(std::string(response.GetReason()) + "\n");
+  response.SetHeader("Connection", "close");
   QueueResponse(mgr, it, std::move(response), true);
 }
+
+/********************************************* Event Handlers *********************************************************/
 
 HTTPResponse Server::DispatchRequest(const HTTPRequest& req)
 {
@@ -236,8 +247,6 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
 
   if (event.events & EPOLLERR)
     return CloseConnection(manager, it);
-
-  // mark peerClosed on HUP/RDHUP but don't close now if we might still send
   if (event.events & (EPOLLHUP | EPOLLRDHUP))
     connection.peerClosed = true;
 
@@ -267,7 +276,6 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
 
     if (result == HTTPParser::ParseResult::NeedMoreData)
       return;
-
     if (result == HTTPParser::ParseResult::Error)
     {
       Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error", socket_, client_fd);
@@ -275,31 +283,22 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
       connection.closeAfterSend = true;  // parser error: close
       return;
     }
-
     if (result == HTTPParser::ParseResult::HeadersDone)
     {
-      // HandleHeadersDone now only validates + sets body mode.
-      // It also resets parser on validation error, letting us continue draining.
-      const bool ok = HandleHeadersDone(manager, it, connection, client_fd);
-      if (!ok)
-        return;
+      HandleHeadersDone(manager, it, connection, client_fd);
       continue;
     }
 
-    // Done: full request
     HTTPRequest req = connection.parser.TakeRequest();
     connection.parser.ResetNextRequest();
-
     HTTPResponse resp = DispatchRequest(req);
-
     const bool closeAfter = CheckConnectionClose(&req, resp);
-    QueueResponse(manager, it, std::move(resp), closeAfter);
 
     if (closeAfter)
-      connection.closeAfterSend = true;
-
-    // Keep looping to drain buffered pipelined requests.
-    // We'll stop naturally on NeedMoreData.
+      resp.SetHeader("Connection", "close");
+    QueueResponse(manager, it, std::move(resp), closeAfter);
+    if (closeAfter)
+      return;  // stop processing further pipelined requests on this connection
   }
 }
 
@@ -312,25 +311,14 @@ void Server::FinishResponse(EpollManager& mgr, ConnectionIterator it)
 
   if (!connection.outq.empty())
   {
-    mgr.ModifyFd(client_fd, EPOLLIN | EPOLLOUT | EPOLLRDHUP | EPOLLERR | EPOLLHUP,
-                 [this](EpollManager& m, const epoll_event& ev)
-                 {
-                   if (ev.events & EPOLLIN)
-                     HandleRequest(m, ev);
-                   if (ev.events & EPOLLOUT)
-                     HandleResponse(m, ev);
-                 });
+    EnableReadWrite(mgr, client_fd);
     return;
   }
 
   if (connection.closeAfterSend || connection.peerClosed)
     return CloseConnection(mgr, it);
 
-  mgr.ModifyFd(client_fd, EPOLLIN | EPOLLRDHUP | EPOLLERR | EPOLLHUP,
-               [this](EpollManager& m, const epoll_event& ev)
-               {
-                 HandleRequest(m, ev);
-               });
+  EnableReadOnly(mgr, client_fd);
 }
 
 void Server::HandleResponse(EpollManager& manager, const epoll_event& event)

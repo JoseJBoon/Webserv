@@ -69,8 +69,10 @@ class Server
 
     ReadResult ReadOnce(Connection& c, std::string& out, int fd);
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
-    bool HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd);
-
+    void HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd);
+    void EnableReadWrite(EpollManager& mgr, int fd);
+    void EnableReadOnly(EpollManager& mgr, int fd);
+    
     void Accept(EpollManager& manager, const struct epoll_event&);
     void HandleRequest(EpollManager& manager, const struct epoll_event&);
     void HandleResponse(EpollManager& manager, const struct epoll_event&);
