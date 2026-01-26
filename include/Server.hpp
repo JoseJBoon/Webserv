@@ -52,6 +52,7 @@ class Server
         std::deque<std::string> outq;  // queued responses (pipeline)
         std::size_t sent = 0;          // number of bytes already sent
         bool closeAfterSend = false;
+        bool peerClosed = false;
     };  // Current size 72 bytes
 
     enum class ReadResult
