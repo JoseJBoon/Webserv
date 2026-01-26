@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/06 14:04:06 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/24 16:53:02 by bewong           ###   ########.fr       */
+/*   Updated: 2026/01/26 20:18:30 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -72,7 +72,7 @@ class Server
     void HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd);
     void EnableReadWrite(EpollManager& mgr, int fd);
     void EnableReadOnly(EpollManager& mgr, int fd);
-    
+
     void Accept(EpollManager& manager, const struct epoll_event&);
     void HandleRequest(EpollManager& manager, const struct epoll_event&);
     void HandleResponse(EpollManager& manager, const struct epoll_event&);
