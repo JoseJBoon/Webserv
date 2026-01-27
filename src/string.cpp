@@ -92,4 +92,23 @@ namespace String
   {
     return String::ToLower(String::Trim(v)) == "close";
   }
+
+  std::string CanonicalizeHeader(std::string_view key)
+  {
+    std::string out;
+    out.reserve(key.size());
+
+    bool upper = true;
+    for (unsigned char ch : key)
+    {
+      if (upper && std::isalpha(ch))
+        out.push_back(static_cast<char>(std::toupper(ch)));
+      else
+        out.push_back(static_cast<char>(std::tolower(ch)));
+
+      upper = (ch == '-');
+    }
+    return out;
+  }
+
 }  // namespace String

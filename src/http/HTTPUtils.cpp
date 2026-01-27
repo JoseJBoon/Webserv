@@ -115,12 +115,14 @@ namespace HTTP::wire
     // Write headers except content-length (we compute it)
     for (const auto& [key, values] : response.Headers())
     {
-      if (key == "content-length")
+      if (key == "content-length" || key == "transfer-encoding")
         continue;
+
+      const std::string printedKey = String::CanonicalizeHeader(key);
 
       for (const auto& v : values)
       {
-        out += key;
+        out += printedKey;
         out += ": ";
         out += v;
         out += HTTP::kCRLF;
