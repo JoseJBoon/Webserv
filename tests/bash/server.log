@@ -1,0 +1,48 @@
+[2026-01-27 20:47:54] [38;5;203m[1mCRITICAL[0m: ヽ(°〇°)ﾉ Webserv crashed Bind: Address already in use!
+
+###############
+##### AST #####
+###############
+
+CONFIGS:
+
+    BLOCKDIRECTIVE:   Name: events   Context: main
+
+    BLOCKDIRECTIVE:   Name: http   Context: main
+
+        BLOCKDIRECTIVE:   Name: server   Context: http
+
+            DIRECTIVE:   Name: listen   Context: server
+                PARAM:   8080
+
+            DIRECTIVE:   Name: root   Context: server
+                PARAM:   ./www
+
+            DIRECTIVE:   Name: index   Context: server
+                PARAM:   index.html
+
+###################
+##### END AST #####
+###################
+
+
+##############################
+##### CONFIGS FILE DEBUG #####
+##############################
+
+events {
+}
+
+http {
+  server {
+    listen 8080;
+    root ./www;
+    index index.html;
+  }
+}
+
+
+##################################
+##### END CONFIGS FILE DEBUG #####
+##################################
+

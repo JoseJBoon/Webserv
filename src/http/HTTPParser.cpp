@@ -60,9 +60,15 @@ bool HTTPParser::HasError(void) const
   return state_ == ParserState::Error;
 }
 
-void HTTPParser::Fail(void)
+ValidationResult HTTPParser::GetError(void) const
 {
-  Logger::Log(LogLevel::LDEBUG, "Parser failed in state {}", static_cast<int>(state_));
+  return error_;
+}
+
+void HTTPParser::Fail(ValidationResult vr)
+{
+  Logger::Log(LogLevel::LDEBUG, "Parser failed in state {} (vr={})", static_cast<int>(state_), static_cast<int>(vr));
+  error_ = vr;
   state_ = ParserState::Error;
 }
 
@@ -82,6 +88,7 @@ void HTTPParser::Reset(void)
   contentLength_ = 0;
   bodyRead_ = 0;
   chunk_ = ChunkState{};
+  error_ = ValidationResult::OK;
 }
 
 HTTPRequest HTTPParser::TakeRequest(void)
@@ -298,7 +305,7 @@ bool HTTPParser::ParseStartLine(void)
     {
       if (buffer_.size() - lineStart > HTTP::kMaxRequestLine)  // if the request line is too long
       {
-        Fail();  // set state to error
+        Fail(ValidationResult::URITooLong);
         return false;
       }
       return false;  // is incomplete, need more data
@@ -457,4 +464,5 @@ void HTTPParser::ResetNextRequest(void)
   contentLength_ = 0;
   bodyRead_ = 0;
   chunk_ = ChunkState{};
+  error_ = ValidationResult::OK;
 }

@@ -18,6 +18,7 @@
 #include <string_view>
 
 #include "http/HTTPRequest.hpp"
+#include "http/HTTPValidator.hpp"
 
 class HTTPParser
 {
@@ -73,6 +74,7 @@ class HTTPParser
     bool NeedsBodyDecision() const;
 
     const HTTPRequest& GetRequest(void) const;
+    ValidationResult GetError(void) const;
     HTTPRequest TakeRequest(void);
     void ResetNextRequest(void);
     void Reset(void);
@@ -92,10 +94,11 @@ class HTTPParser
     bool ConsumeLine(const std::string& buf, size_t& pos, size_t& lineEnd);
     bool ParseRequestLine(const size_t lineStart, size_t lineEnd);
     bool ParseHeaderLine(const size_t lineStart, size_t lineEnd);
-    void Fail(void);
+    void Fail(ValidationResult vr = ValidationResult::BadRequest);
 
     HTTPRequest req_;
     ParserState state_{ParserState::StartLine};
+    ValidationResult error_ = ValidationResult::OK;
     std::string buffer_;
     std::size_t pos_{0};
 

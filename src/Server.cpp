@@ -284,7 +284,7 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
     if (result == HTTPParser::ParseResult::Error)
     {
       Logger::Log(LogLevel::ERROR, "Server {}: Bad request from client {} - Parser error", socket_, client_fd);
-      QueueError(manager, it, ValidationResult::BadRequest);
+      QueueError(manager, it, connection.parser.GetError());
       connection.closeAfterSend = true;  // parser error: close
       return;
     }
