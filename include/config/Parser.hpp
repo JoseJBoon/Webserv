@@ -27,6 +27,9 @@ enum class Identifier
   Index,
   Try_files,
   Alias,
+  Client_max_body_size,
+  Error_page,
+  Allowed_methods,
   Events,
   Http,
   Server,
@@ -77,7 +80,6 @@ class Parser
     void Next();
     void PrintError(std::string_view errorType, std::string_view expectedMessage = "");
     void Error(std::string_view error_type, std::string_view message, bool skip, Node& node);
-    void ContextError(Node& node);
 
     // parsing logic
     Node ParseDirective(Identifier context);

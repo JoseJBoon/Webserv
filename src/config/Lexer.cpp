@@ -69,6 +69,11 @@ void Lexer::SetTokenErrorTrue(ssize_t idxTokenList)
   tokenList_[idxTokenList].error = true;
 }
 
+bool Lexer::GetTokenError(ssize_t idxTokenList)
+{
+  return (tokenList_[idxTokenList].error);
+}
+
 //////////////////// PRIVATE ////////////////////
 bool Lexer::Is(char c)
 {
@@ -122,6 +127,18 @@ TokenKind Lexer::DetermineKind()
   if (Is("alias"))
   {
     return (TokenKind::Alias);
+  }
+  if (Is("client_max_body_size"))
+  {
+    return (TokenKind::Client_max_body_size);
+  }
+  if (Is("error_page"))
+  {
+    return (TokenKind::Error_page);
+  }
+  if (Is("allowed_methods"))
+  {
+    return (TokenKind::Allowed_methods);
   }
   if (Is("events"))
   {
@@ -183,6 +200,12 @@ std::string Lexer::DetermineLexeme(TokenKind kind)
       return ("try_files");
     case TokenKind::Alias:
       return ("alias");
+    case TokenKind::Client_max_body_size:
+      return ("client_max_body_size");
+    case TokenKind::Error_page:
+      return ("error_page");
+    case TokenKind::Allowed_methods:
+      return ("allowed_methods");
     case TokenKind::Events:
       return ("events");
     case TokenKind::Http:
@@ -261,6 +284,12 @@ std::string Lexer::TokenKindToString(TokenKind kind)
       return ("Try_files");
     case TokenKind::Alias:
       return ("Alias");
+    case TokenKind::Client_max_body_size:
+      return ("Client_max_body_size");
+    case TokenKind::Error_page:
+      return ("Error_page");
+    case TokenKind::Allowed_methods:
+      return ("Allowed_methods");
     case TokenKind::Http:
       return ("Http");
     case TokenKind::Server:

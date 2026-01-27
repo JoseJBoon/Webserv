@@ -118,7 +118,9 @@ bool Parser::IsDirective()
 {
   return (currentToken_.kind == TokenKind::Listen || currentToken_.kind == TokenKind::Server_name ||
           currentToken_.kind == TokenKind::Root || currentToken_.kind == TokenKind::Index ||
-          currentToken_.kind == TokenKind::Try_files || currentToken_.kind == TokenKind::Alias);
+          currentToken_.kind == TokenKind::Try_files || currentToken_.kind == TokenKind::Alias ||
+          currentToken_.kind == TokenKind::Client_max_body_size || currentToken_.kind == TokenKind::Error_page ||
+          currentToken_.kind == TokenKind::Allowed_methods);
 }
 
 bool Parser::IsSemicolon()
@@ -155,6 +157,12 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind)
       return (Identifier::Try_files);
     case TokenKind::Alias:
       return (Identifier::Alias);
+    case TokenKind::Client_max_body_size:
+      return (Identifier::Client_max_body_size);
+    case TokenKind::Error_page:
+      return (Identifier::Error_page);
+    case TokenKind::Allowed_methods:
+      return (Identifier::Allowed_methods);
     default:
       assert(false && "Invalid TokenKind passed to kindToIdentifier");
       __builtin_unreachable();
@@ -192,11 +200,11 @@ void Parser::Error(std::string_view error_type, std::string_view message, bool s
   }
 }
 
-void Parser::ContextError(Node& blockDirective)
-{
-  Error("incorrect context", " not allowed in context " + IdentifierToString(blockDirective.name), false, blockDirective);
-  //blockDirective.error = true;
-}
+// void Parser::ContextError(Node& blockDirective)
+// {
+//   Error("incorrect context", " not allowed in context " + IdentifierToString(blockDirective.name), false, blockDirective);
+//   //blockDirective.error = true;
+// }
 
 //////////////////// parsing logic ////////////////////
 Node Parser::ParseDirective(Identifier context)
@@ -313,7 +321,6 @@ void Parser::ParseLocationParam(Node& blockDirective)
     param.lexeme = currentToken_.lexeme;
     param.line = currentToken_.line;
     param.col = currentToken_.col;
-    //param.token->error = true;
     blockDirective.params.emplace_back(param);
     Next();
   }
@@ -364,6 +371,12 @@ std::string Parser::IdentifierToString(Identifier identifier)
       return ("try_files");
     case Identifier::Alias:
       return ("alias");
+    case Identifier::Client_max_body_size:
+      return ("client_max_body_size");
+    case Identifier::Error_page:
+      return ("error_page");
+    case Identifier::Allowed_methods:
+      return ("allowed_methods");
     case Identifier::Events:
       return ("events");
     case Identifier::Http:

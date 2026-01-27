@@ -1,63 +1,110 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <fstream>
 
 #include "catch_amalgamated.hpp"
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
 
-// TEST_CASE("parser.Parse() parses correct tree without printing errors", "[parser]")
-// {
-//   std::string raw =
-//       "directive 1234param;events{directive param;}http{directive param;server{directive param;location "
-//       "param{directive param 1234param;}}}";
+TEST_CASE("parser.Parse() parses correct tree without printing errors", "[parser]")
+{
+  std::string raw = "listen 1234param;events{listen param;} http{root param;                    server {alias param;location param{index param 1234param;}}} alias param;";
 
-//   Lexer lexer(raw);
-//   lexer.Lex();
+  Lexer lexer(raw);
+  lexer.Lex();
 
-//   Parser parser(lexer);
+  Parser parser(lexer);
 
-//   std::stringstream buffer;
+  std::stringstream buffer;
 
-//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
 
-//   parser.Parse();
-//   std::cerr.rdbuf(oldBuf);
-//   std::string output = buffer.str();
+  parser.Parse();
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
 
-//   REQUIRE(output.empty());
-// }
+  REQUIRE(output.empty());
+}
 
-// TEST_CASE("parser.Parse() parses incorrect tree printing correct errors", "[parser]")
-// {
-//   std::string raw =
-//       "directive 1234param;;events param {directive param;}http{directive param;   http  {directive http "
-//       "param;location param{directive param 1234param;}}}}";
+TEST_CASE("parser.Parse() prints correct errors for misplaced semicolons", "[parser]")
+{
+  std::string raw = ";listen 1234param;events{listen param;} http{root param;\n;                    server {alias param;location param{index param 1234param;}}} alias param;;";
 
-//   Lexer lexer(raw);
-//   lexer.Lex();
+  Lexer lexer(raw);
+  lexer.Lex();
 
-//   Parser parser(lexer);
+  Parser parser(lexer);
 
-//   std::stringstream buffer;
+  std::stringstream buffer;
 
-//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
 
-//   parser.Parse();
-//   std::cerr.rdbuf(oldBuf);
-//   std::string output = buffer.str();
+  parser.Parse();
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
 
-//   std::string expected =
-//       "1:21: \033[31merror:\033[0m unexpected token: `\033[31m;\033[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n"
-//       "1:29: \033[31merror:\033[0m unexpected token: `\033[31mparam\033[0m` expected: `{`\n"
-//       "1:77: \033[31merror:\033[0m incorrect context: `\033[31mhttp\033[0m` not allowed in context http\n"
-//       "1:77: \033[31merror:\033[0m duplicate `http`: `\033[31mhttp\033[0m`\n"
-//       "1:94: \033[31merror:\033[0m unexpected token: `\033[31mhttp\033[0m` expected: PARAMETER\n"
-//       "1:105: \033[31merror:\033[0m incorrect context: `\033[31mlocation\033[0m` not allowed in context http\n"
-//       "1:149: \033[31merror:\033[0m unexpected token: `\033[31m}\033[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n";
+  std::string expected =
+      "1:1: \033[31merror:\033[0m unexpected token: `\033[31m;\033[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n"
+      "2:1: \033[31merror:\033[0m unexpected token: `\033[31m;\033[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n"
+      "2:95: \033[31merror:\033[0m unexpected token: `\033[31m;\033[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n";
+  
+  REQUIRE(output == expected);
+}
 
-//   REQUIRE(output == expected);
-// }
+TEST_CASE("parser.Parse() correctly sets token error flags for misplaced semicolons", "[parser]")
+{
+  std::string raw = ";listen 1234param;events{listen param;} http{root param;\n;                    server {alias param;location param{index param 1234param;}}} alias param;;";
+
+  Lexer lexer(raw);
+  lexer.Lex();
+
+  Parser parser(lexer);
+
+  std::ofstream nullStream;
+  auto* oldBuf = std::cerr.rdbuf(nullStream.rdbuf());
+
+  parser.Parse();
+
+  std::cerr.rdbuf(oldBuf);
+  
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenError(2) == false);
+  REQUIRE(lexer.GetTokenError(3) == false);
+  REQUIRE(lexer.GetTokenError(4) == false);
+  REQUIRE(lexer.GetTokenError(5) == false);
+  REQUIRE(lexer.GetTokenError(6) == false);
+  REQUIRE(lexer.GetTokenError(7) == false);
+  REQUIRE(lexer.GetTokenError(8) == false);
+  REQUIRE(lexer.GetTokenError(9) == false);
+  REQUIRE(lexer.GetTokenError(10) == false);
+  REQUIRE(lexer.GetTokenError(11) == false);
+  REQUIRE(lexer.GetTokenError(12) == false);
+  REQUIRE(lexer.GetTokenError(13) == false);
+  REQUIRE(lexer.GetTokenError(14) == false);
+  REQUIRE(lexer.GetTokenError(15) == true);
+  REQUIRE(lexer.GetTokenError(16) == false);
+  REQUIRE(lexer.GetTokenError(17) == false);
+  REQUIRE(lexer.GetTokenError(18) == false);
+  REQUIRE(lexer.GetTokenError(19) == false);
+  REQUIRE(lexer.GetTokenError(20) == false);
+  REQUIRE(lexer.GetTokenError(21) == false);
+  REQUIRE(lexer.GetTokenError(22) == false);
+  REQUIRE(lexer.GetTokenError(23) == false);
+  REQUIRE(lexer.GetTokenError(24) == false);
+  REQUIRE(lexer.GetTokenError(25) == false);
+  REQUIRE(lexer.GetTokenError(26) == false);
+  REQUIRE(lexer.GetTokenError(27) == false);
+  REQUIRE(lexer.GetTokenError(28) == false);
+  REQUIRE(lexer.GetTokenError(29) == false);
+  REQUIRE(lexer.GetTokenError(30) == false);
+  REQUIRE(lexer.GetTokenError(31) == false);
+  REQUIRE(lexer.GetTokenError(32) == false);
+  REQUIRE(lexer.GetTokenError(33) == false);
+  REQUIRE(lexer.GetTokenError(34) == true);
+  REQUIRE(lexer.GetTokenError(35) == false);
+}
 
 // TEST_CASE("parser.PrintDetailedAST() correctly prints tree for valid input", "[parser]")
 // {

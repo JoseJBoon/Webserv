@@ -40,7 +40,6 @@ private:
 
   // validation logic
   void ValidateNumHttpAndEvents(Node& main);
-  void ValidateContext(Node& node);
   void ValidateMain(Node& node);
   void ValidateEvents(Node& node);
   void ValidateHttp(Node& node);
@@ -51,6 +50,9 @@ private:
   void ValidateRoot(Node& node);
   void ValidateTry_files(Node& node);
   void ValidateAlias(Node& node);
+  void ValidateClient_max_body_size(Node& node);
+  void ValidateError_page(Node& node);
+  void ValidateAllowed_methods(Node& node);
 
   bool error_ = false;
   Lexer& lexer_;

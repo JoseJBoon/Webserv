@@ -18,8 +18,6 @@
 #include <cassert>
 #include <iostream>
 #include <vector>
-#include <unordered_map>
-#include <unordered_set>
 
 Validator::Validator(Lexer& lexer) : lexer_(lexer)
 {
@@ -52,6 +50,12 @@ std::string Validator::IdentifierToString(Identifier identifier)
       return ("try_files");
     case Identifier::Alias:
       return ("alias");
+    case Identifier::Client_max_body_size:
+      return ("client_max_body_size");
+    case Identifier::Error_page:
+      return ("error_page");
+    case Identifier::Allowed_methods:
+      return ("allowed_methods");
     case Identifier::Events:
       return ("events");
     case Identifier::Http:
@@ -118,62 +122,268 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
   }
 }
 
-void Validator::ValidateContext(Node& node)
-{
-  (void)node;
-}
-
 void Validator::ValidateMain(Node& main)
 {
   ValidateNumHttpAndEvents(main);
-  // for (auto dir : main.directives)
-  // {
-  //   // add legal directives if we want
-  // }
-
+  for (auto dir : main.directives)
+  {
+    // Add legal dirs if we want to
+    Error("invalid context", "", dir);
+  }
+  for (auto block : main.nestedBlocks)
+  {
+    switch (block.name)
+    {
+    case Identifier::Events:
+      ValidateEvents(block);
+      break;
+    case Identifier::Http:
+      ValidateHttp(block);
+      break;
+    default:
+      Error("invalid context", "", block);
+    }
+  }
 }
 
-void Validator::ValidateEvents(Node& node)
+void Validator::ValidateEvents(Node& events)
 {
-  (void)node;
+  for (auto dir : events.directives)
+  {
+    (void)dir;
+  }
+  for (auto block : events.nestedBlocks)
+  {
+    Error("invalid context", "", block);
+  }
 }
 
-void Validator::ValidateHttp(Node& node)
+void Validator::ValidateHttp(Node& http)
 {
-  (void)node;
+  for (auto dir : http.directives)
+  {
+    (void)dir;
+  }
+  for (auto block : http.nestedBlocks)
+  {
+    switch (block.name)
+    {
+    case Identifier::Server:
+      ValidateServer(block);
+      break;
+    case Identifier::Location:
+      ValidateLocation(block);
+      break;
+    default:
+      Error("invalid context", "", block);
+    }
+  }
 }
 
-void Validator::ValidateServer(Node& node)
+void Validator::ValidateServer(Node& server)
 {
-  (void)node;
+  for (auto dir : server.directives)
+  {
+    switch (dir.name)
+    {
+    case Identifier::Listen:
+      ValidateListen(dir);
+      break;
+    case Identifier::Server_name:
+      ValidateServer_name(dir);
+      break;
+    case Identifier::Root:
+      ValidateRoot(dir);
+      break;
+    case Identifier::Try_files:
+      ValidateTry_files(dir);
+      break;
+    case Identifier::Client_max_body_size:
+      ValidateClient_max_body_size(dir);
+      break;
+    case Identifier::Error_page:
+      ValidateError_page(dir);
+      break;
+    default:
+      Error("invalid context", "", dir);
+    }
+  }
+  for (auto block : server.nestedBlocks)
+  {
+    switch (block.name)
+    {
+    case Identifier::Location:
+      ValidateLocation(block);
+      break;
+    default:
+      Error("invalid context", "", block);
+    }
+  }
 }
 
-void Validator::ValidateLocation(Node& node)
+void Validator::ValidateLocation(Node& location)
 {
-  (void)node;
+  for (auto dir : location.directives)
+  {
+    switch (dir.name)
+    {
+    case Identifier::Root:
+      ValidateRoot(dir);
+      break;
+    case Identifier::Try_files:
+      ValidateTry_files(dir);
+      break;
+    case Identifier::Alias:
+      ValidateAlias(dir);
+      break;
+    case Identifier::Client_max_body_size:
+      ValidateClient_max_body_size(dir);
+      break;
+    case Identifier::Error_page:
+      ValidateError_page(dir);
+      break;
+    default:
+      Error("invalid context", "", dir);
+    }
+  }
+  for (auto block : location.nestedBlocks)
+  {
+    Error("invalid context", "", block);
+  }
 }
 
 void Validator::ValidateListen(Node& node)
 {
+  /*
+  Syntax: listen address[:port] [default_server] [ssl] [http2 | quic] [proxy_protocol] [setfib=number] [fastopen=number] [backlog=number] [rcvbuf=size] [sndbuf=size] [accept_filter=filter] [deferred] [bind] [ipv6only=on|off] [reuseport] [so_keepalive=on|off|[keepidle]:[keepintvl]:[keepcnt]];
+  listen port [default_server] [ssl] [http2 | quic] [proxy_protocol] [setfib=number] [fastopen=number] [backlog=number] [rcvbuf=size] [sndbuf=size] [accept_filter=filter] [deferred] [bind] [ipv6only=on|off] [reuseport] [so_keepalive=on|off|[keepidle]:[keepintvl]:[keepcnt]];
+  listen unix:path [default_server] [ssl] [http2 | quic] [proxy_protocol] [backlog=number] [rcvbuf=size] [sndbuf=size] [accept_filter=filter] [deferred] [bind] [so_keepalive=on|off|[keepidle]:[keepintvl]:[keepcnt]];
+  Default:  listen *:80 | *:8000;
+  Context:  server
+  listen 127.0.0.1:8000;
+  listen 127.0.0.1;
+  listen 8000;
+  listen *:8000;
+  listen localhost:8000;
+  */
+
   (void)node;
 }
 
 void Validator::ValidateServer_name(Node& node)
 {
-  (void)node;
+  /*
+  Syntax:   server_name name ...;
+  Default:  server_name "";
+  Context:  server
+  */
+  if (node.params.empty())
+  {
+    Error("missing token", "valid input: `server_name name ...;`", node);
+  }
+  for (auto param : node.params)
+  {
+    if (param.name != Identifier::String)
+    {
+      Error("invalid context", "", param);
+    }
+  }
 }
 
 void Validator::ValidateRoot(Node& node)
 {
-  (void)node;
+  /*
+  Syntax:   root path;
+  Default:  root html;
+  Context:  http, server, location, if in location
+  */
+  if (node.params.empty())
+  {
+    Error("missing token", "valid input: `root path;`", node);
+  }
+  for (size_t i = 0; i < node.params.size(); ++i)
+  {
+    if (node.params[i].name != Identifier::String)
+    {
+      Error("invalid token", "valid input: `root path;`", node.params[i]);
+    }
+    if (i > 1)
+    {
+      Error("invalid token", "valid input: `root path;`", node.params[i]);
+    }
+  }
 }
 
 void Validator::ValidateTry_files(Node& node)
 {
+  /*
+  Syntax:   try_files file ... uri;
+            try_files file ... =code;
+  Default:  —
+  Context:  server, location
+  */
   (void)node;
 }
 
 void Validator::ValidateAlias(Node& node)
+{
+  /*
+  Syntax: alias path;
+  Default:  —
+  Context:  location
+  */
+  if (node.params.empty())
+  {
+    Error("missing token", "valid input: `alias path;`", node);
+  }
+  for (size_t i = 0; i < node.params.size(); ++i)
+  {
+    if (node.params[i].name != Identifier::String)
+    {
+      Error("invalid token", "valid input: `alias path;`", node.params[i]);
+    }
+    if (i > 1)
+    {
+      Error("invalid token", "valid input: `alias path;`", node.params[i]);
+    }
+  }
+}
+
+void Validator::ValidateClient_max_body_size(Node& node)
+{
+  /*
+  Syntax:   client_max_body_size size;
+  Default:  client_max_body_size 1m;
+  Context:  http, server, location
+  */
+  if (node.params.empty())
+  {
+    Error("missing parameter", "valid input: `client_max_body_size size;`", node);
+  }
+  for (size_t i = 0; i < node.params.size(); ++i)
+  {
+    if (node.params[i].name != Identifier::Number)
+    {
+      Error("invalid token", "valid input: `client_max_body_size size;`", node.params[i]);
+    }
+    if (i > 1)
+    {
+      Error("invalid token", "valid input: `client_max_body_size size;`", node.params[i]);
+    }
+  }
+}
+
+void Validator::ValidateError_page(Node& node)
+{
+  /*
+  Syntax: error_page code ... [=[response]] uri;
+  Default:  —
+  Context:  http, server, location, if in location
+  */
+  (void)node;
+}
+
+void Validator::ValidateAllowed_methods(Node& node)
 {
   (void)node;
 }

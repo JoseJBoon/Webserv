@@ -27,6 +27,9 @@ enum class TokenKind
   Index,
   Try_files,
   Alias,
+  Client_max_body_size,
+  Error_page,
+  Allowed_methods,
   Events,
   Http,
   Location,
@@ -64,6 +67,7 @@ class Lexer
     Token& Next();
     Token& Current();
     void SetTokenErrorTrue(ssize_t idxTokenList);
+    bool GetTokenError(ssize_t idxTokenList);
 
   private:
     bool Is(char c);
