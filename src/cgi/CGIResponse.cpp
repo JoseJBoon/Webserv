@@ -12,14 +12,50 @@
 
 #include "cgi/CGIResponse.hpp"
 
-#include <string>
+#include <algorithm>
+#include <cctype>
 #include <string_view>
+
+#include "string.hpp"
+
+namespace
+{
+  bool IsToken(std::string_view sv)
+  {
+    using namespace std::string_view_literals;
+    return sv.length() > 0 && std::all_of(sv.begin(), sv.end(),
+                                          [](unsigned char uc)
+                                          {
+                                            return std::isalnum(uc) ||
+                                                   "!#$%&'*+-.`^_{|}~"sv.find(uc) == std::string_view::npos;
+                                          });
+  }
+
+  bool IsFieldValue(std::string_view value)
+  {
+    value = String::Trim(value);
+    if (value.empty())
+      return true;
+
+    int double_quote_count{};
+    for (char c : value)
+    {
+      if (!std::isprint(static_cast<unsigned char>(c)) && c != '\t')
+        return false;
+      if (c == '"')
+        ++double_quote_count;
+    }
+
+    return (double_quote_count & 1) == 0;
+  }
+}  // namespace
 
 /* ============================ PUBLIC  ===================================== */
 
 CGIResponse::CGIResponse(std::string_view raw_response)
 {
-  (void)ParseHeaders(raw_response);
+  RawResponse raw_data{raw_response, {}, 0};
+  (void)ParseHeaders(raw_data);
 }
 
 /* ============================ PRIVATE ===================================== */
@@ -36,48 +72,50 @@ CGIResponse::CGIResponse(std::string_view raw_response)
  field-content   = *( token | separator | quoted-string )
  */
 
-bool CGIResponse::ParseHeaders(std::string_view raw_response) noexcept
+bool CGIResponse::ParseHeaders(RawResponse& raw_response) noexcept
 {
   using namespace std::string_view_literals;
 
-  // starts with Content-Type: | Location:
-  // Header line
-  std::size_t nl = raw_response.find_first_of('\n');
-  if (nl == std::string_view::npos)
-    return false;
-  std::string_view line = raw_response.substr(nl);
-  if (line.empty())
+  if (raw_response.IsEndofString() || !raw_response.NextLine())
     return false;
 
-  std::string_view header;
-  std::string_view value;
-
-  if (line.compare(0, "Content-Type"sv.length(), "Content-Type") == 0)
-  {
-    // value of content type can be trimmed... follows the rule of media-type
-    // followed by !optional! status
-    // followed by n more fields..
-    // followed by NL
-  }
-  else if (line.compare(0, "Location:"sv.length(), "Location:") == 0)
-  {
-  }
-  else
-  {
+  HeaderField field;
+  if (!SplitHeaderValue(raw_response.current_line, field))
     return false;
-  }
 
+  field.type = DetectHeaderField(field.header);
+  if (!field.IsValid())
+    return false;
+
+  // ONLY ONE OF EACH CGI FIELD ALLOWED
   // Optional fields
 
   return false;
 }
 
-bool CGIResponse::SplitHeader(std::string_view line, std::string_view& header, std::string_view& value) noexcept
+CGIResponse::HeaderFieldType CGIResponse::DetectHeaderField(std::string_view header)
+{
+  using namespace std::string_view_literals;
+
+  if (header == "Content-Type")
+    return HeaderFieldType::ContentType;
+  if (header == "Location")
+    return HeaderFieldType::Location;
+  if (header.length() == 3 && String::IsDigitOnly(header))
+    return HeaderFieldType::Status;
+  if (header.compare(0, "X-CGI-"sv.length(), "X-CGI-") == 0 && IsToken(header))
+    return HeaderFieldType::Extension;
+  if (IsToken(header))
+    return HeaderFieldType::Protocol;
+  return HeaderFieldType::Invalid;
+}
+
+bool CGIResponse::SplitHeaderValue(std::string_view line, HeaderField& field) noexcept
 {
   std::size_t delimiter{line.find_first_of(':')};
   if (delimiter == std::string_view::npos)
     return false;
-  header = line.substr(0, delimiter);
-  value = line.substr(delimiter + 1);
+  field.header = line.substr(0, delimiter);
+  field.value = line.substr(delimiter + 1);
   return true;
 }

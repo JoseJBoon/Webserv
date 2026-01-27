@@ -41,10 +41,57 @@ class CGIResponse
       kInvalidResponse
     };
 
+    enum class HeaderFieldType
+    {
+      Invalid,      // None
+      Protocol,     // any generic field that fits token will be considered a protocol field
+      Extension,    // X-CGI- prefix
+      ContentType,  // Content-Type:
+      Location,     // Location:
+      Status        // Status: status-code SP reason-phrase NL
+    };
+
+    struct HeaderField
+    {
+        std::string_view header;
+        std::string_view value;
+        HeaderFieldType type = HeaderFieldType::Invalid;
+
+        bool IsValid(void)
+        {
+          return type != HeaderFieldType::Invalid;
+        }
+    };
+
+    struct RawResponse
+    {
+        std::string_view data;
+        std::string_view current_line;
+        std::size_t last_pos;
+
+        // TODO: line folding with \r\n\s
+        bool NextLine(void)
+        {
+          std::size_t nl_pos = data.find_first_of(last_pos, '\n');
+          if (nl_pos == std::string_view::npos)
+            return false;
+          current_line = data.substr(last_pos, nl_pos - last_pos);
+          last_pos = nl_pos + 1;
+          return true;
+        }
+
+        bool IsEndofString(void)
+        {
+          return last_pos >= data.length();
+        }
+    };
+
     using CGIHeaders = std::unordered_map<std::string, std::string>;
 
-    bool ParseHeaders(std::string_view raw_response) noexcept;
-    bool SplitHeader(std::string_view line, std::string_view& header, std::string_view value) noexcept;
+    bool ParseHeaders(RawResponse& raw_response) noexcept;
+
+    HeaderFieldType DetectHeaderField(std::string_view header);
+    bool SplitHeaderValue(std::string_view line, HeaderField& field) noexcept;
 
     bool ValidateBody(void) noexcept;
 

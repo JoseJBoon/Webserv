@@ -16,6 +16,7 @@
 namespace String
 {
   bool IsDigitOnly(const char* s);
+  bool IsDigitOnly(std::string_view sv);
   bool IsEmptyOrNull(const char* s);
   std::string_view Trim(std::string_view str);
   std::string ToLower(std::string_view str);

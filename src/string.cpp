@@ -32,6 +32,15 @@ namespace String
     return (true);
   }
 
+  bool IsDigitOnly(std::string_view sv)
+  {
+    return std::all_of(sv.begin(), sv.end(),
+                       [](unsigned char c)
+                       {
+                         return std::isdigit(c);
+                       });
+  }
+
   bool IsEmptyOrNull(const char* s)
   {
     return (s == nullptr || *s == '\0');
