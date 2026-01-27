@@ -224,7 +224,12 @@ void Server::QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResu
 HTTPResponse Server::DispatchRequest(const HTTPRequest& req)
 {
   HTTPResponse response;
-  if (req.GetMethodString() != "GET")
+  if (req.GetMethodString() == "POST")
+  {
+    response.SetStatus(HTTP::Status::NO_CONTENT);  // TODO: need to extend this and implement properly later
+    return response;
+  }
+  else if (req.GetMethodString() != "GET")
   {
     response.SetStatus(HTTP::Status::NOT_IMPLEMENTED);
     response.SetHeader("Content-Type", "text/plain");

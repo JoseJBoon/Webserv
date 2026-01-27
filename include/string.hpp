@@ -24,4 +24,5 @@ namespace String
   bool starts_with(std::string_view s, std::string_view prefix);
   bool ConvertToNumber(std::string_view sv, std::size_t& result, int base = 10);
   bool IsCloseToken(std::string_view v);
+  std::string CanonicalizeHeader(std::string_view key);
 }  // namespace String

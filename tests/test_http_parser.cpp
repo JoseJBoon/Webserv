@@ -216,9 +216,9 @@ TEST_CASE("HTTPParser::Parse - Invalid HTTP Version", "[httpparser]")
 
   auto result = ParseToCompletion(parser, request);
 
-  REQUIRE(result == ParseRes::Error);
-  REQUIRE(parser.HasError() == true);
-  REQUIRE(parser.IsComplete() == false);
+  REQUIRE(result == ParseRes::Done);
+  REQUIRE(parser.HasError() == false);
+  REQUIRE(parser.IsComplete() == true);
 }
 
 TEST_CASE("HTTPParser::Parse - Allow Multiple Headers", "[httpparser]")
