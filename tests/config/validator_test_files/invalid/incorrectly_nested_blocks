@@ -45,10 +45,23 @@ http{location /documents/{location /documents/{}}}
 
 # multiple recursively incorrectly nested blocks
 
-http {
-  server {
-    location /documents/ {
-      http {
+http {server {location /documents/ {http{
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         server {
           location /documents/ {
             location /documents/ {

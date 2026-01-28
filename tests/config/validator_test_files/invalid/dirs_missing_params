@@ -9,7 +9,7 @@ http {
     try_files ;
     client_max_body_size ;
     error_page ;
-    location {
+    location /path/{
       alias ;
     }
   }

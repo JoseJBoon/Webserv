@@ -28,6 +28,7 @@ Validator::Validator(Lexer& lexer) : lexer_(lexer)
 
 bool Validator::ValidateAst(Node& ast)
 {
+  //ast.directives[0].name = Identifier::Location;
   ValidateBlock(ast);
   return (error_);
 }
@@ -99,7 +100,7 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
 {
   int num_http = 0;
   int num_events = 0;
-  for (auto block_dir : main.nestedBlocks)
+  for (auto& block_dir : main.nestedBlocks)
   {
     if (block_dir.name == Identifier::Http)
     {
@@ -127,12 +128,12 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
 void Validator::ValidateMain(Node& main)
 {
   ValidateNumHttpAndEvents(main);
-  for (auto dir : main.directives)
+  for (auto& dir : main.directives)
   {
     // Add legal dirs if we want to
     Error("invalid context", "", dir);
   }
-  for (auto block : main.nestedBlocks)
+  for (auto& block : main.nestedBlocks)
   {
     switch (block.name)
     {
@@ -150,11 +151,11 @@ void Validator::ValidateMain(Node& main)
 
 void Validator::ValidateEvents(Node& events)
 {
-  for (auto dir : events.directives)
+  for (auto& dir : events.directives)
   {
     (void)dir;
   }
-  for (auto block : events.nestedBlocks)
+  for (auto& block : events.nestedBlocks)
   {
     Error("invalid context", "", block);
   }
@@ -162,11 +163,11 @@ void Validator::ValidateEvents(Node& events)
 
 void Validator::ValidateHttp(Node& http)
 {
-  for (auto dir : http.directives)
+  for (auto& dir : http.directives)
   {
     (void)dir;
   }
-  for (auto block : http.nestedBlocks)
+  for (auto& block : http.nestedBlocks)
   {
     switch (block.name)
     {
@@ -184,7 +185,7 @@ void Validator::ValidateHttp(Node& http)
 
 void Validator::ValidateServer(Node& server)
 {
-  for (auto dir : server.directives)
+  for (auto& dir : server.directives)
   {
     switch (dir.name)
     {
@@ -210,7 +211,7 @@ void Validator::ValidateServer(Node& server)
       Error("invalid context", "", dir);
     }
   }
-  for (auto block : server.nestedBlocks)
+  for (auto& block : server.nestedBlocks)
   {
     switch (block.name)
     {
@@ -225,7 +226,7 @@ void Validator::ValidateServer(Node& server)
 
 void Validator::ValidateLocation(Node& location)
 {
-  for (auto dir : location.directives)
+  for (auto& dir : location.directives)
   {
     switch (dir.name)
     {
@@ -248,7 +249,7 @@ void Validator::ValidateLocation(Node& location)
       Error("invalid context", "", dir);
     }
   }
-  for (auto block : location.nestedBlocks)
+  for (auto& block : location.nestedBlocks)
   {
     Error("invalid context", "", block);
   }
@@ -257,7 +258,7 @@ void Validator::ValidateLocation(Node& location)
 
 void Validator::ValidateContextDirs(Node& block)
 {
-  for (auto dir : block.directives)
+  for (auto& dir : block.directives)
   {
     if (!valid_dirs_.at(block.name).count(dir.name))
     {
@@ -268,7 +269,7 @@ void Validator::ValidateContextDirs(Node& block)
 
 void Validator::ValidateContextBlocks(Node& block)
 {
-  for (auto nestedBlock : block.nestedBlocks)
+  for (auto& nestedBlock : block.nestedBlocks)
   {
     if (!valid_blocks_.at(block.name).count(nestedBlock.name))
     {
@@ -289,7 +290,7 @@ void Validator::ValidateNumBlocks(Node& node)
 
 void Validator::ValidateNestedDirs(Node& node)
 {
-  for (auto dir : node.directives)
+  for (auto& dir : node.directives)
   {
     switch (dir.name)
     {
@@ -322,14 +323,13 @@ void Validator::ValidateNestedDirs(Node& node)
       break;
     default:
       break;
-      //Error("invalid context", "", dir);
     }
   }
 }
 
 void Validator::ValidateNestedBlocks(Node& node)
 {
-  for (auto block : node.nestedBlocks)
+  for (auto& block : node.nestedBlocks)
   {
     if (block.name == Identifier::Events || block.name == Identifier::Http
       || block.name == Identifier::Server || block.name == Identifier::Location)
@@ -378,7 +378,7 @@ void Validator::ValidateServer_name(Node& node)
   {
     Error("missing token", "valid input: `server_name name ...;`", node);
   }
-  // for (auto param : node.params)
+  // for (auto& param : node.params)
   // {
   //   if (param.name != Identifier::String)
   //   {

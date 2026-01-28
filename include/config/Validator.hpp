@@ -80,10 +80,14 @@ private:
   std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_blocks_ {
     {Identifier::Main, {Identifier::Events, Identifier::Http}},
     {Identifier::Events, {}},
-    {Identifier::Http, {Identifier::Server, Identifier::Location}},
+    {Identifier::Http, {Identifier::Server}},
     {Identifier::Server, {Identifier::Location}},
     {Identifier::Location, {}}
   };
 };
 
 #endif
+
+// allowed methods: get post delete
+
+// remove try_files?
