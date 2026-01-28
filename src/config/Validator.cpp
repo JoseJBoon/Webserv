@@ -28,7 +28,7 @@ Validator::Validator(Lexer& lexer) : lexer_(lexer)
 
 bool Validator::ValidateAst(Node& ast)
 {
-  ValidateMain(ast);
+  ValidateBlock(ast);
   return (error_);
 }
 
@@ -252,19 +252,42 @@ void Validator::ValidateLocation(Node& location)
   {
     Error("invalid context", "", block);
   }
+
 }
 
-void Validator::ValidateContextDirs(Node& node)
+void Validator::ValidateContextDirs(Node& block)
+{
+  for (auto dir : block.directives)
+  {
+    if (!valid_dirs_.at(block.name).count(dir.name))
+    {
+      Error("invalid context", "", block);
+    }
+  }
+}
+
+void Validator::ValidateContextBlocks(Node& block)
+{
+  for (auto nestedBlock : block.nestedBlocks)
+  {
+    if (!valid_blocks_.at(block.name).count(nestedBlock.name))
+    {
+      Error("invalid context", "", nestedBlock);
+    }
+  }
+}
+
+void Validator::ValidateNumDirs(Node& node)
 {
   (void)node;
 }
 
-void Validator::ValidateContextBlocks(Node& node)
+void Validator::ValidateNumBlocks(Node& node)
 {
   (void)node;
 }
 
-void Validator::ValidateDirs(Node& node)
+void Validator::ValidateNestedDirs(Node& node)
 {
   for (auto dir : node.directives)
   {
@@ -280,7 +303,7 @@ void Validator::ValidateDirs(Node& node)
       ValidateRoot(dir);
       break;
     case Identifier::Index:
-      ValidateIndex(dir)
+      ValidateIndex(dir);
       break;
     case Identifier::Try_files:
       ValidateTry_files(dir);
@@ -298,12 +321,13 @@ void Validator::ValidateDirs(Node& node)
       ValidateAllowed_methods(dir);
       break;
     default:
-      Error("invalid context", "", dir);
+      break;
+      //Error("invalid context", "", dir);
     }
   }
 }
 
-void Validator::ValidateBlocks(Node& node)
+void Validator::ValidateNestedBlocks(Node& node)
 {
   for (auto block : node.nestedBlocks)
   {
@@ -312,19 +336,17 @@ void Validator::ValidateBlocks(Node& node)
     {
       ValidateBlock(block);
     }
-    else
-    {
-      Error("invalid context", "", block);
-    }
   }
 }
 
 void Validator::ValidateBlock(Node& node)
 {
   ValidateContextDirs(node);
-  ValidateDirs(node);
+  ValidateNumDirs(node);
+  ValidateNestedDirs(node);
   ValidateContextBlocks(node);
-  ValidateBlocks(node);
+  ValidateNumBlocks(node);
+  ValidateNestedBlocks(node);
 }
 
 void Validator::ValidateListen(Node& node)
@@ -356,13 +378,13 @@ void Validator::ValidateServer_name(Node& node)
   {
     Error("missing token", "valid input: `server_name name ...;`", node);
   }
-  for (auto param : node.params)
-  {
-    if (param.name != Identifier::String)
-    {
-      Error("invalid context", "", param);
-    }
-  }
+  // for (auto param : node.params)
+  // {
+  //   if (param.name != Identifier::String)
+  //   {
+  //     Error("invalid context", "", param);
+  //   }
+  // }
 }
 
 void Validator::ValidateRoot(Node& node)
@@ -378,15 +400,20 @@ void Validator::ValidateRoot(Node& node)
   }
   for (size_t i = 0; i < node.params.size(); ++i)
   {
-    if (node.params[i].name != Identifier::String)
-    {
-      Error("invalid token", "valid input: `root path;`", node.params[i]);
-    }
+    // if (node.params[i].name != Identifier::String)
+    // {
+    //   Error("invalid token", "valid input: `root path;`", node.params[i]);
+    // }
     if (i > 1)
     {
       Error("invalid token", "valid input: `root path;`", node.params[i]);
     }
   }
+}
+
+void Validator::ValidateIndex(Node& node)
+{
+  (void)node;
 }
 
 void Validator::ValidateTry_files(Node& node)
@@ -413,10 +440,10 @@ void Validator::ValidateAlias(Node& node)
   }
   for (size_t i = 0; i < node.params.size(); ++i)
   {
-    if (node.params[i].name != Identifier::String)
-    {
-      Error("invalid token", "valid input: `alias path;`", node.params[i]);
-    }
+    // if (node.params[i].name != Identifier::String)
+    // {
+    //   Error("invalid token", "valid input: `alias path;`", node.params[i]);
+    // }
     if (i > 1)
     {
       Error("invalid token", "valid input: `alias path;`", node.params[i]);
@@ -437,10 +464,10 @@ void Validator::ValidateClient_max_body_size(Node& node)
   }
   for (size_t i = 0; i < node.params.size(); ++i)
   {
-    if (node.params[i].name != Identifier::Number)
-    {
-      Error("invalid token", "valid input: `client_max_body_size size;`", node.params[i]);
-    }
+    // if (node.params[i].name != Identifier::Number)
+    // {
+    //   Error("invalid token", "valid input: `client_max_body_size size;`", node.params[i]);
+    // }
     if (i > 1)
     {
       Error("invalid token", "valid input: `client_max_body_size size;`", node.params[i]);

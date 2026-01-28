@@ -1,0 +1,88 @@
+# incorrectly nested events
+
+events {events{}}
+
+http{events{}}
+
+http{server{events{}}}
+
+http{server{location{events{}}}}
+
+
+# incorrectly nested http
+
+events{http{}}
+
+http{http{}}
+
+http{server{http{}}}
+
+http{server{location{http{}}}}
+
+# incorrectly nested server
+
+server{}
+
+events{server{}}
+
+http{server{server{}}}
+
+http{location{server{}}}
+
+http{server{location{server{}}}}
+
+# incorrectly nested location
+
+location{}
+
+location{location{location{}}}
+
+events{location{}}
+
+http{server{location{location{}}}}
+
+http{location{location{}}}
+
+# multiple recursively incorrectly nested blocks
+
+http {
+  server {
+    location {
+      http {
+        server {
+          location {
+            location {
+              server {
+                events {
+                  http {
+                    events {
+                      http {
+                        events {
+                          location {
+                            server {
+                              http {
+                                server {
+                                  location {
+
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+
+
+
