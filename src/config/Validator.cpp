@@ -18,6 +18,8 @@
 #include <cassert>
 #include <iostream>
 #include <vector>
+#include <unordered_map>
+#include <unordered_set>
 
 Validator::Validator(Lexer& lexer) : lexer_(lexer)
 {
@@ -250,6 +252,79 @@ void Validator::ValidateLocation(Node& location)
   {
     Error("invalid context", "", block);
   }
+}
+
+void Validator::ValidateContextDirs(Node& node)
+{
+  (void)node;
+}
+
+void Validator::ValidateContextBlocks(Node& node)
+{
+  (void)node;
+}
+
+void Validator::ValidateDirs(Node& node)
+{
+  for (auto dir : node.directives)
+  {
+    switch (dir.name)
+    {
+    case Identifier::Listen:
+      ValidateListen(dir);
+      break;
+    case Identifier::Server_name:
+      ValidateServer_name(dir);
+      break;
+    case Identifier::Root:
+      ValidateRoot(dir);
+      break;
+    case Identifier::Index:
+      ValidateIndex(dir)
+      break;
+    case Identifier::Try_files:
+      ValidateTry_files(dir);
+      break;
+    case Identifier::Alias:
+      ValidateAlias(dir);
+      break;
+    case Identifier::Client_max_body_size:
+      ValidateClient_max_body_size(dir);
+      break;
+    case Identifier::Error_page:
+      ValidateError_page(dir);
+      break;
+    case Identifier::Allowed_methods:
+      ValidateAllowed_methods(dir);
+      break;
+    default:
+      Error("invalid context", "", dir);
+    }
+  }
+}
+
+void Validator::ValidateBlocks(Node& node)
+{
+  for (auto block : node.nestedBlocks)
+  {
+    if (block.name == Identifier::Events || block.name == Identifier::Http
+      || block.name == Identifier::Server || block.name == Identifier::Location)
+    {
+      ValidateBlock(block);
+    }
+    else
+    {
+      Error("invalid context", "", block);
+    }
+  }
+}
+
+void Validator::ValidateBlock(Node& node)
+{
+  ValidateContextDirs(node);
+  ValidateDirs(node);
+  ValidateContextBlocks(node);
+  ValidateBlocks(node);
 }
 
 void Validator::ValidateListen(Node& node)
