@@ -413,6 +413,11 @@ void Validator::ValidateRoot(Node& node)
 
 void Validator::ValidateIndex(Node& node)
 {
+  /*
+  Syntax:   index file ...;
+  Default:  index index.html;
+  Context:  http, server, location
+  */
   (void)node;
 }
 

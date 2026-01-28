@@ -1,0 +1,27 @@
+
+events {}
+
+http {
+  server {
+    listen ;
+    server_name ;
+    root ;
+    try_files ;
+    client_max_body_size ;
+    error_page ;
+    location {
+      alias ;
+    }
+  }
+}
+
+
+listen ;
+server_name ;
+root ;
+index ;
+try_files ;
+alias ;
+client_max_body_size ;
+error_page ;
+allowed_methods ;

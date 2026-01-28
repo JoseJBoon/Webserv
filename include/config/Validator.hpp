@@ -73,9 +73,9 @@ private:
   std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_dirs_ {
     {Identifier::Main, {}},
     {Identifier::Events, {}},
-    {Identifier::Http, {}},
-    {Identifier::Server, {Identifier::Listen, Identifier::Server_name, Identifier::Root, Identifier::Try_files, Identifier::Client_max_body_size, Identifier::Error_page}},
-    {Identifier::Location, {Identifier::Root, Identifier::Try_files, Identifier::Alias, Identifier::Client_max_body_size, Identifier::Error_page}}
+    {Identifier::Http, {Identifier::Index}},
+    {Identifier::Server, {Identifier::Listen, Identifier::Server_name, Identifier::Root, Identifier::Index, Identifier::Try_files, Identifier::Client_max_body_size, Identifier::Error_page}},
+    {Identifier::Location, {Identifier::Root, Identifier::Index, Identifier::Try_files, Identifier::Alias, Identifier::Client_max_body_size, Identifier::Error_page}}
   };
   std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_blocks_ {
     {Identifier::Main, {Identifier::Events, Identifier::Http}},
