@@ -261,7 +261,7 @@ void Validator::ValidateContextDirs(Node& block)
   {
     if (!valid_dirs_.at(block.name).count(dir.name))
     {
-      Error("invalid context", "", block);
+      Error("invalid context", "", dir);
     }
   }
 }
