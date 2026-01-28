@@ -4,7 +4,7 @@ source "$(dirname "$0")/_lib.sh"
 
 start_server
 
-# Make a path longer than kMaxRequestLine (adjust 9000 if your max differs)
+# kMaxRequestLine = 8000
 wire="$(
 python3 - <<'PY' | send_raw
 path = "/" + ("a" * 9000)

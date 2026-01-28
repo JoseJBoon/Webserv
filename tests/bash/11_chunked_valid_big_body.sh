@@ -15,7 +15,7 @@ wire="$(
   ' || true
 )"
 
-# With your current DispatchRequest (GET only), POST should map to 501.
-ASSERT_STATUS 501 "$wire"
+# With current DispatchRequest (GET and POST are accepted, but POST return 204), POST should map to 501.
+ASSERT_STATUS 204 "$wire"
 
 stop_server

@@ -45,13 +45,13 @@ http {
 ##### END CONFIGS FILE DEBUG #####
 ##################################
 
-[2026-01-28 09:59:37] [38;5;114m[1mINFO    [0m: Server succesfully created and is bound to the socket <4, :::8080>
-[2026-01-28 09:59:37] [38;5;114m[1mINFO    [0m: Server is now listening on socket <4, :::8080>
-[2026-01-28 09:59:37] [38;5;114m[1mINFO    [0m: (⌒ω⌒)ﾉ Webserv running!
-[2026-01-28 09:59:37] [38;5;114m[1mINFO    [0m: Server <4, :::8080> accepted client connection <5, ::ffff:127.0.0.1:47278>
-[2026-01-28 09:59:37] [38;5;114m[1mINFO    [0m: Server <4, :::8080> closing <5> connection
-[2026-01-28 09:59:37] [38;5;114m[1mINFO    [0m: Server <4, :::8080> accepted client connection <5, ::ffff:127.0.0.1:47280>
-[2026-01-28 09:59:37] [38;5;139m[1mDEBUG   [0m: [38;5;139m./include/Logger.tpp (38): [0mServer 4, :::8080: Received 78 bytes from client 5
-[2026-01-28 09:59:37] [38;5;114m[1mINFO    [0m: Server <4, :::8080> closing <5> connection
-[2026-01-28 09:59:37] [38;5;114m[1mINFO    [0m: Server <4, :::8080> shutting down with 0 active connections
-[2026-01-28 09:59:37] [38;5;114m[1mINFO    [0m: (´ ▽ ` )ﾉ Goodbye!
+[2026-01-28 11:19:15] [38;5;114m[1mINFO    [0m: Server succesfully created and is bound to the socket <4, :::8080>
+[2026-01-28 11:19:15] [38;5;114m[1mINFO    [0m: Server is now listening on socket <4, :::8080>
+[2026-01-28 11:19:15] [38;5;114m[1mINFO    [0m: (⌒ω⌒)ﾉ Webserv running!
+[2026-01-28 11:19:15] [38;5;114m[1mINFO    [0m: Server <4, :::8080> accepted client connection <5, ::ffff:127.0.0.1:49046>
+[2026-01-28 11:19:15] [38;5;114m[1mINFO    [0m: Server <4, :::8080> closing <5> connection
+[2026-01-28 11:19:15] [38;5;114m[1mINFO    [0m: Server <4, :::8080> accepted client connection <5, ::ffff:127.0.0.1:49062>
+[2026-01-28 11:19:15] [38;5;139m[1mDEBUG   [0m: [38;5;139m./include/Logger.tpp (38): [0mServer 4, :::8080: Received 78 bytes from client 5
+[2026-01-28 11:19:15] [38;5;114m[1mINFO    [0m: Server <4, :::8080> closing <5> connection
+[2026-01-28 11:19:15] [38;5;114m[1mINFO    [0m: Server <4, :::8080> shutting down with 0 active connections
+[2026-01-28 11:19:15] [38;5;114m[1mINFO    [0m: (´ ▽ ` )ﾉ Goodbye!

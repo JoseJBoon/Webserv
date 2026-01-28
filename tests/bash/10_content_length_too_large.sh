@@ -2,7 +2,7 @@
 set -euo pipefail
 source "$(dirname "$0")/_lib.sh"
 
-# Adjust this number if your kMaxBodySize differs.
+# kMaxBodySize = 1024 * 1024
 start_server
 wire="$(
   (
