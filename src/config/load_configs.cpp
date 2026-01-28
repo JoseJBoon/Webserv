@@ -51,13 +51,16 @@ int LoadConfigs(int argc, char* argv[])
 
   Lexer lexer(readFile(argv[1]));
   lexer.Lex();
-  lexer.PrintTokenList();
+  //lexer.PrintTokenList();
   Parser parser(lexer);
   Node* ast = parser.Parse();
   Validator validator(lexer);
   validator.ValidateAst(*ast);
-  parser.PrintDetailedAST();
+
   lexer.PrintTokenList();
+
+  parser.PrintDetailedAST();
+  
   lexer.PrintConfigsDebug();
 
   (void)ast;

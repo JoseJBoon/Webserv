@@ -6,7 +6,7 @@ http{events{}}
 
 http{server{events{}}}
 
-http{server{location{events{}}}}
+http{server{location /documents/{events{}}}}
 
 
 # incorrectly nested http
@@ -17,7 +17,7 @@ http{http{}}
 
 http{server{http{}}}
 
-http{server{location{http{}}}}
+http{server{location /documents/{http{}}}}
 
 # incorrectly nested server
 
@@ -27,42 +27,42 @@ events{server{}}
 
 http{server{server{}}}
 
-http{location{server{}}}
+http{location /documents/{server{}}}
 
-http{server{location{server{}}}}
+http{server{location /documents/{server{}}}}
 
-# incorrectly nested location
+# incorrectly nested location /documents/
 
-location{}
+location /documents/{}
 
-location{location{location{}}}
+location /documents/{location /documents/{location /documents/{}}}
 
-events{location{}}
+events{location /documents/{}}
 
-http{server{location{location{}}}}
+http{server{location /documents/{location /documents/{}}}}
 
-http{location{location{}}}
+http{location /documents/{location /documents/{}}}
 
 # multiple recursively incorrectly nested blocks
 
 http {
   server {
-    location {
+    location /documents/ {
       http {
         server {
-          location {
-            location {
+          location /documents/ {
+            location /documents/ {
               server {
                 events {
                   http {
                     events {
                       http {
                         events {
-                          location {
+                          location /documents/ {
                             server {
                               http {
                                 server {
-                                  location {
+                                  location /documents/ {
 
                                   }
                                 }
