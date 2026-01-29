@@ -1,7 +1,7 @@
 #include "catch_amalgamated.hpp"
 #include "http/HTTPResponse.hpp"
 
-TEST_CASE("HTTPResponse SetStatus updates code and reason")
+TEST_CASE("HTTPResponse SetStatus updates code and reason", "[http][SetStatus]")
 {
   HTTPResponse resp;
   resp.SetStatus(HTTP::Status::NOT_FOUND);
@@ -10,7 +10,7 @@ TEST_CASE("HTTPResponse SetStatus updates code and reason")
   REQUIRE(resp.GetReason() == "Not Found");
 }
 
-TEST_CASE("HTTPResponse SetHeader overwrites existing header")
+TEST_CASE("HTTPResponse SetHeader overwrites existing header", "[http][SetHeader]")
 {
   HTTPResponse resp;
   resp.SetHeader("Content-Type", "text/plain");
@@ -22,13 +22,13 @@ TEST_CASE("HTTPResponse SetHeader overwrites existing header")
   REQUIRE(val == "application/json");
 }
 
-TEST_CASE("HTTPResponse GetFirstHeaderValueOf returns empty when missing")
+TEST_CASE("HTTPResponse GetFirstHeaderValueOf returns empty when missing", "[http][GetFirstHeaderValueOf]")
 {
   HTTPResponse resp;
   REQUIRE(resp.GetFirstHeaderValueOf("X-Nope").empty());
 }
 
-TEST_CASE("HTTPResponse body is stored verbatim")
+TEST_CASE("HTTPResponse body is stored verbatim", "[http][SetBody]")
 {
   HTTPResponse resp;
   resp.SetBody("abc");
@@ -37,7 +37,7 @@ TEST_CASE("HTTPResponse body is stored verbatim")
   REQUIRE(resp.GetBody().size() == 3);
 }
 
-TEST_CASE("ToHTTPStatus maps ValidationResult correctly")
+TEST_CASE("ToHTTPStatus maps ValidationResult correctly", "[http][ToHTTPStatus]")
 {
   REQUIRE(HTTP::ToHTTPStatus(ValidationResult::BadRequest) == HTTP::Status::BAD_REQUEST);
 
@@ -50,7 +50,7 @@ TEST_CASE("ToHTTPStatus maps ValidationResult correctly")
   REQUIRE(HTTP::ToHTTPStatus(ValidationResult::VersionNotSupported) == HTTP::Status::HTTP_VERSION_NOT_SUPPORTED);
 }
 
-TEST_CASE("ToReasonPhrase returns non-empty for all HTTP statuses")
+TEST_CASE("ToReasonPhrase returns non-empty for all HTTP statuses", "[http][ToReasonPhrase]")
 {
   using HTTP::Status;
 
