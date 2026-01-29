@@ -28,7 +28,6 @@ Validator::Validator(Lexer& lexer) : lexer_(lexer)
 
 bool Validator::ValidateAst(Node& ast)
 {
-  //ast.directives[0].name = Identifier::Location;
   ValidateBlock(ast);
   return (error_);
 }

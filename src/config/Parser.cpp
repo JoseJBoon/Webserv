@@ -28,6 +28,10 @@ Parser::Parser(Lexer& lexer) : lexer_(lexer)
 Node* Parser::Parse()
 {
   ast_.name = Identifier::Main;
+  if (IsEof())
+  {
+    Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", false, ast_);
+  }
   while (!IsEof())
   {
     if (IsDirective())

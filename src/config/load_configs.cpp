@@ -29,10 +29,6 @@ static std::string readFile(const std::string& filename)
   std::ostringstream stream;
   stream << file.rdbuf();
   std::string buffer = stream.str();
-  if (buffer.empty())
-  {
-    throw std::runtime_error("Error: config file empty");
-  }
   return (buffer);
 }
 
@@ -51,16 +47,19 @@ int LoadConfigs(int argc, char* argv[])
 
   Lexer lexer(readFile(argv[1]));
   lexer.Lex();
+
+
   lexer.PrintTokenList();
   Parser parser(lexer);
   Node* ast = parser.Parse();
+
 
   Validator validator(lexer);
   validator.ValidateAst(*ast);
 
   //lexer.PrintTokenList();
 
-  //parser.PrintDetailedAST();
+  parser.PrintDetailedAST();
   
   lexer.PrintConfigsDebug();
 
