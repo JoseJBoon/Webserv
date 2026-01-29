@@ -406,11 +406,11 @@ void Validator::ValidateRoot(Node& node)
   {
     // if (node.params[i].name != Identifier::String)
     // {
-    //   Error("invalid token", "valid input: `root path;`", node.params[i]);
+    //   Error("unexpected token", "valid input: `root path;`", node.params[i]);
     // }
-    if (i > 1)
+    if (i > 0)
     {
-      Error("invalid token", " valid input: `root path;`", node.params[i], false);
+      Error("unexpected token", " expected: `;`", node.params[i], false);
     }
   }
 }
@@ -451,11 +451,11 @@ void Validator::ValidateAlias(Node& node)
   {
     // if (node.params[i].name != Identifier::String)
     // {
-    //   Error("invalid token", "valid input: `alias path;`", node.params[i]);
+    //   Error("unexpected token", "valid input: `alias path;`", node.params[i]);
     // }
     if (i > 0)
     {
-      Error("invalid token", " valid input: `alias path;`", node.params[i], false);
+      Error("unexpected token", " expected: `;`", node.params[i], false);
     }
   }
 }
@@ -475,11 +475,11 @@ void Validator::ValidateClient_max_body_size(Node& node)
   {
     // if (node.params[i].name != Identifier::Number)
     // {
-    //   Error("invalid token", "valid input: `client_max_body_size size;`", node.params[i]);
+    //   Error("unexpected token", "valid input: `client_max_body_size size;`", node.params[i]);
     // }
     if (i > 0)
     {
-      Error("invalid token", "valid input: `client_max_body_size size;`", node.params[i], false);
+      Error("unexpected token", "expected: `;`", node.params[i], false);
     }
   }
 }

@@ -1,0 +1,26 @@
+events {}
+
+http {
+  server {
+    listen 8000 8000 8000;
+    server_name name name name;
+    root path path path;
+    try_files ;
+    client_max_body_size size size size;
+    error_page 400 500 600;
+    location /path/ path/ {
+      alias path path path;
+    }
+  }
+}
+
+
+listen 8000 8000 8000;
+server_name name name name;
+root path path path;
+index ;
+try_files ;
+alias path path path;
+client_max_body_size size size size;
+error_page 400 500 600;
+allowed_methods ;
