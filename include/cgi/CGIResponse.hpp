@@ -69,7 +69,7 @@ class CGIResponse
         std::string_view current_line;
         std::size_t last_pos;
 
-        // TODO: line folding with \r\n\s
+        // TODO: consider supporting line folding with \r\n\s
         bool NextLine(void)
         {
           std::size_t nl_pos = data.find_first_of(last_pos, '\n');
@@ -89,10 +89,11 @@ class CGIResponse
     using CGIHeaders = std::unordered_map<std::string, std::string>;
 
     bool ParseHeaders(RawResponse& raw_response) noexcept;
-
-    HeaderFieldType DetectHeaderField(std::string_view header);
+    HeaderFieldType DetectHeaderField(std::string_view header) noexcept;
     bool SplitHeaderValue(std::string_view line, HeaderField& field) noexcept;
+    bool ParseDocumentResponse(RawResponse& raw_response) noexcept;
 
+    // TODO: unneeded :question_mark:?
     bool ValidateBody(void) noexcept;
 
     CGIResponseType type_;  // Must be determined by the header

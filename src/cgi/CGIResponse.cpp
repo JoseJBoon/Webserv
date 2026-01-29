@@ -12,43 +12,10 @@
 
 #include "cgi/CGIResponse.hpp"
 
-#include <algorithm>
-#include <cctype>
 #include <string_view>
 
+#include "cgi/CGIParsingRules.hpp"
 #include "string.hpp"
-
-namespace
-{
-  bool IsToken(std::string_view sv)
-  {
-    using namespace std::string_view_literals;
-    return sv.length() > 0 && std::all_of(sv.begin(), sv.end(),
-                                          [](unsigned char uc)
-                                          {
-                                            return std::isalnum(uc) ||
-                                                   "!#$%&'*+-.`^_{|}~"sv.find(uc) == std::string_view::npos;
-                                          });
-  }
-
-  bool IsFieldValue(std::string_view value)
-  {
-    value = String::Trim(value);
-    if (value.empty())
-      return true;
-
-    int double_quote_count{};
-    for (char c : value)
-    {
-      if (!std::isprint(static_cast<unsigned char>(c)) && c != '\t')
-        return false;
-      if (c == '"')
-        ++double_quote_count;
-    }
-
-    return (double_quote_count & 1) == 0;
-  }
-}  // namespace
 
 /* ============================ PUBLIC  ===================================== */
 
@@ -87,13 +54,14 @@ bool CGIResponse::ParseHeaders(RawResponse& raw_response) noexcept
   if (!field.IsValid())
     return false;
 
-  // ONLY ONE OF EACH CGI FIELD ALLOWED
-  // Optional fields
-
+  if (field.type == HeaderFieldType::ContentType)
+    return ParseDocumentResponse(raw_response);
+  else if (field.type == HeaderFieldType::Location)
+    return false;  // Unsupported
   return false;
 }
 
-CGIResponse::HeaderFieldType CGIResponse::DetectHeaderField(std::string_view header)
+CGIResponse::HeaderFieldType CGIResponse::DetectHeaderField(std::string_view header) noexcept
 {
   using namespace std::string_view_literals;
 
@@ -103,9 +71,9 @@ CGIResponse::HeaderFieldType CGIResponse::DetectHeaderField(std::string_view hea
     return HeaderFieldType::Location;
   if (header.length() == 3 && String::IsDigitOnly(header))
     return HeaderFieldType::Status;
-  if (header.compare(0, "X-CGI-"sv.length(), "X-CGI-") == 0 && IsToken(header))
+  if (header.compare(0, "X-CGI-"sv.length(), "X-CGI-") == 0 && cgi::IsToken(header))
     return HeaderFieldType::Extension;
-  if (IsToken(header))
+  if (cgi::IsToken(header))
     return HeaderFieldType::Protocol;
   return HeaderFieldType::Invalid;
 }
@@ -117,5 +85,21 @@ bool CGIResponse::SplitHeaderValue(std::string_view line, HeaderField& field) no
     return false;
   field.header = line.substr(0, delimiter);
   field.value = line.substr(delimiter + 1);
+  return true;
+}
+
+bool CGIResponse::ParseDocumentResponse(RawResponse& raw_response) noexcept
+{
+  if (raw_response.IsEndofString() || !raw_response.NextLine())
+    return false;
+
+  HeaderField field;
+  if (!SplitHeaderValue(raw_response.current_line, field))
+    return false;
+
+  if (field.type == HeaderFieldType::Status)
+  {
+  }
+
   return true;
 }
