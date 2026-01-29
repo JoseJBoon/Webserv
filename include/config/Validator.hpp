@@ -48,13 +48,7 @@ private:
 
   void ValidateBlock(Node& node);
 
-
   void ValidateNumHttpAndEvents(Node& main);
-  void ValidateMain(Node& node);
-  void ValidateEvents(Node& node);
-  void ValidateHttp(Node& node);
-  void ValidateServer(Node& node);
-  void ValidateLocation(Node& node);
 
   void ValidateListen(Node& node);
   void ValidateServer_name(Node& node);
