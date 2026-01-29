@@ -1,0 +1,22 @@
+http {
+  server {
+    server_name ;
+    server_name &/();
+    server_name test.test.test.test!!.test;
+    server_name teeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeest;
+    server_name teeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeest.test.test;
+    server_name test.test.teeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeest.test.test;
+    server_name test.test.teeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeest;
+    server_name -test.test;
+    server_name test-.test;
+    server_name test.-test;
+    server_name test.test-;
+
+    server_name .test;
+    server_name test..test;
+    server_name test.;
+    
+
+    server_name www.example.com;
+  }
+}

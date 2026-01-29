@@ -35,6 +35,7 @@ public:
 private:
   // helper functions
   std::string IdentifierToString(Identifier identifier);
+  void ValidateName(Node& param);
   bool IsAllowedMethod(std::string_view lexeme);
   bool IsDuplicate(std::string_view lexeme, std::vector<std::size_t>& counts);
   void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
