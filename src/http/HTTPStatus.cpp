@@ -33,7 +33,7 @@ namespace HTTP
       case ValidationResult::VersionNotSupported:
         return Status::HTTP_VERSION_NOT_SUPPORTED;
     }
-    __builtin_unreachable();
+    return Status::INTERNAL_SERVER_ERROR;
   }
 
   std::string_view ToReasonPhrase(Status status)
@@ -79,8 +79,7 @@ namespace HTTP
       case Status::HTTP_VERSION_NOT_SUPPORTED:
         return "HTTP Version Not Supported";
     }
-
-    __builtin_unreachable();
+    return "Internal Server Error";
   }
 
 }  // namespace HTTP

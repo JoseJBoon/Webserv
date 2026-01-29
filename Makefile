@@ -3,7 +3,7 @@ CC			:= c++ -std=c++17
 CXXFLAGS	:= -Wall -Wextra -Werror
 CXXINC		:= -I./include
 CXXEXTRA	:=
-D_FLAGS		:= -MMD -MP -Wno-switch-enum
+D_FLAGS		:= -MMD -MP
 SRC_DIR		:= src/
 BIN			:= bin/
 BIN_DIRS	:= $(BIN) $(BIN)exception/ $(BIN)config/ $(BIN)io/ $(BIN)http/
