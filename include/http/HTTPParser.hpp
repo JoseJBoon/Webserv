@@ -102,6 +102,7 @@ class HTTPParser
     std::string buffer_;
     std::size_t pos_{0};
 
+    size_t headerStart_{0};
     std::size_t contentLength_{0};
     std::size_t bodyRead_{0};
     ChunkState chunk_;

@@ -89,6 +89,7 @@ void HTTPParser::Reset(void)
   bodyRead_ = 0;
   chunk_ = ChunkState{};
   error_ = ValidationResult::OK;
+  headerStart_ = 0;
 }
 
 HTTPRequest HTTPParser::TakeRequest(void)
@@ -316,6 +317,7 @@ bool HTTPParser::ParseStartLine(void)
     if (!ParseRequestLine(lineStart, lineEnd))
       return false;
     state_ = ParserState::Headers;  // move to next state
+    headerStart_ = pos_;
     return true;
   }
 }
@@ -335,8 +337,16 @@ bool HTTPParser::ParseHeaders(void)
     size_t lineEnd = 0;
 
     if (!ConsumeLine(buffer_, pos_, lineEnd))
+    {
+      if (buffer_.size() - headerStart_ > HTTP::kMaxHeaderSize)
+        Fail(ValidationResult::PayloadTooLarge);
       return false;
-
+    }
+    if (lineEnd - headerStart_ > HTTP::kMaxHeaderSize)
+    {
+      Fail(ValidationResult::PayloadTooLarge);
+      return false;
+    }
     if (lineEnd == lineStart)
     {
       state_ = ParserState::AwaitBodyDecision;
@@ -465,4 +475,5 @@ void HTTPParser::ResetNextRequest(void)
   bodyRead_ = 0;
   chunk_ = ChunkState{};
   error_ = ValidationResult::OK;
+  headerStart_ = 0;
 }

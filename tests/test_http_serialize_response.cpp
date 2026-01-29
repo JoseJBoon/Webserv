@@ -1,12 +1,8 @@
 #include <string>
 
-#include "Server.hpp"
 #include "catch_amalgamated.hpp"
-#include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPUtils.hpp"
-
-using Catch::Matchers::ContainsSubstring;
 
 static bool contains(const std::string& str, const std::string& substr)
 {
