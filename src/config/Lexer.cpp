@@ -74,6 +74,26 @@ bool Lexer::GetTokenError(ssize_t idxTokenList)
   return (tokenList_[idxTokenList].error);
 }
 
+std::size_t Lexer::GetLine(ssize_t idxTokenList)
+{
+  return (tokenList_[idxTokenList].line);
+}
+
+std::size_t Lexer::GetCol(ssize_t idxTokenList)
+{
+  return (tokenList_[idxTokenList].col);
+}
+
+std::string_view Lexer::GetLexeme(ssize_t idxTokenList)
+{
+  return (tokenList_[idxTokenList].lexeme);
+}
+
+const Token& Lexer::GetToken(ssize_t idxTokenList) const
+{
+  return (tokenList_[idxTokenList]);
+}
+
 //////////////////// PRIVATE ////////////////////
 bool Lexer::Is(char c)
 {

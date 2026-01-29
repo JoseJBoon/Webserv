@@ -68,6 +68,10 @@ class Lexer
     Token& Current();
     void SetTokenErrorTrue(ssize_t idxTokenList);
     bool GetTokenError(ssize_t idxTokenList);
+    std::size_t GetLine(ssize_t idxTokenList);
+    std::size_t GetCol(ssize_t idxTokenList);
+    std::string_view GetLexeme(ssize_t idxTokenList);
+    const Token& GetToken(ssize_t idxTokenList) const;
 
   private:
     bool Is(char c);

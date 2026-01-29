@@ -410,10 +410,10 @@ void Parser::PrintDirective(const Node& directive, size_t level)
   std::cout << "\n"
             << spaces << "DIRECTIVE:"
             << "   Name: " << IdentifierToString(directive.name) << "   Context: " << IdentifierToString(directive.context) << "\n";
-  // for (auto param : directive.params)
-  // {
-  //   PrintParam(param.token->lexeme, level + 1);
-  // }
+  for (auto& param : directive.params)
+  {
+    PrintParam(param.lexeme, level + 1);
+  }
   if (directive.error == true)
   {
     std::cout << spaces << kRed_ << "<<< ERROR\n" << kReset_;
@@ -431,15 +431,15 @@ void Parser::PrintBlockDirective(const Node& blockDirective, size_t level)
             << spaces << "BLOCKDIRECTIVE:"
             << "   Name: " << IdentifierToString(blockDirective.name)
             << "   Context: " << IdentifierToString(blockDirective.context) << "\n";
-  // for (auto param : blockDirective.params)
-  // {
-  //   PrintParam(param.token->lexeme, level + 1);
-  // }
-  for (auto dir : blockDirective.directives)
+  for (auto& param : blockDirective.params)
+  {
+    PrintParam(param.lexeme, level + 1);
+  }
+  for (auto& dir : blockDirective.directives)
   {
     PrintDirective(dir, level + 1);
   }
-  for (auto blockDir : blockDirective.nestedBlocks)
+  for (auto& blockDir : blockDirective.nestedBlocks)
   {
     PrintBlockDirective(blockDir, level + 1);
   }

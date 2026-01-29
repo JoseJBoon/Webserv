@@ -35,8 +35,8 @@ public:
 private:
   // helper functions
   std::string IdentifierToString(Identifier identifier);
-  void PrintError(std::string_view errorType, std::string_view message, Node& node);
-  void Error(std::string_view error_type, std::string_view message, Node& node);
+  void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
+  void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
 
   // validation logic
   void ValidateNestedBlocks(Node& node);
@@ -73,12 +73,26 @@ private:
   std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_dirs_ {
     {Identifier::Main, {}},
     {Identifier::Events, {}},
-    {Identifier::Http, {Identifier::Index, Identifier::Client_max_body_size, Identifier::Error_page}},
-    {Identifier::Server, {Identifier::Listen, Identifier::Server_name, Identifier::Root, Identifier::Index, Identifier::Try_files, Identifier::Client_max_body_size, Identifier::Error_page}},
-    {Identifier::Location, {Identifier::Root, Identifier::Index, Identifier::Try_files, Identifier::Alias, Identifier::Client_max_body_size, Identifier::Error_page}}
+    {Identifier::Http, {Identifier::Index,
+                        Identifier::Client_max_body_size,
+                        Identifier::Error_page}},
+    {Identifier::Server, {Identifier::Listen,
+                          Identifier::Server_name,
+                          Identifier::Root,
+                          Identifier::Index,
+                          Identifier::Try_files,
+                          Identifier::Client_max_body_size,
+                          Identifier::Error_page}},
+    {Identifier::Location, {Identifier::Root,
+                            Identifier::Index,
+                            Identifier::Try_files,
+                            Identifier::Alias,
+                            Identifier::Client_max_body_size,
+                            Identifier::Error_page}}
   };
   std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_blocks_ {
-    {Identifier::Main, {Identifier::Events, Identifier::Http}},
+    {Identifier::Main, {Identifier::Events,
+                        Identifier::Http}},
     {Identifier::Events, {}},
     {Identifier::Http, {Identifier::Server}},
     {Identifier::Server, {Identifier::Location}},
