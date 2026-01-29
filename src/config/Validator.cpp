@@ -99,7 +99,7 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
 {
   int num_http = 0;
   int num_events = 0;
-  for (auto& block_dir : main.nestedBlocks)
+  for (Node& block_dir : main.nestedBlocks)
   {
     if (block_dir.name == Identifier::Http)
     {
@@ -127,12 +127,12 @@ void Validator::ValidateNumHttpAndEvents(Node& main)
 void Validator::ValidateMain(Node& main)
 {
   ValidateNumHttpAndEvents(main);
-  for (auto& dir : main.directives)
+  for (Node& dir : main.directives)
   {
     // Add legal dirs if we want to
     Error("invalid context", "", dir);
   }
-  for (auto& block : main.nestedBlocks)
+  for (Node& block : main.nestedBlocks)
   {
     switch (block.name)
     {
@@ -150,11 +150,11 @@ void Validator::ValidateMain(Node& main)
 
 void Validator::ValidateEvents(Node& events)
 {
-  for (auto& dir : events.directives)
+  for (Node& dir : events.directives)
   {
     (void)dir;
   }
-  for (auto& block : events.nestedBlocks)
+  for (Node& block : events.nestedBlocks)
   {
     Error("invalid context", "", block);
   }
@@ -162,11 +162,11 @@ void Validator::ValidateEvents(Node& events)
 
 void Validator::ValidateHttp(Node& http)
 {
-  for (auto& dir : http.directives)
+  for (Node& dir : http.directives)
   {
     (void)dir;
   }
-  for (auto& block : http.nestedBlocks)
+  for (Node& block : http.nestedBlocks)
   {
     switch (block.name)
     {
@@ -184,7 +184,7 @@ void Validator::ValidateHttp(Node& http)
 
 void Validator::ValidateServer(Node& server)
 {
-  for (auto& dir : server.directives)
+  for (Node& dir : server.directives)
   {
     switch (dir.name)
     {
@@ -210,7 +210,7 @@ void Validator::ValidateServer(Node& server)
       Error("invalid context", "", dir);
     }
   }
-  for (auto& block : server.nestedBlocks)
+  for (Node& block : server.nestedBlocks)
   {
     switch (block.name)
     {
@@ -225,7 +225,7 @@ void Validator::ValidateServer(Node& server)
 
 void Validator::ValidateLocation(Node& location)
 {
-  for (auto& dir : location.directives)
+  for (Node& dir : location.directives)
   {
     switch (dir.name)
     {
@@ -248,7 +248,7 @@ void Validator::ValidateLocation(Node& location)
       Error("invalid context", "", dir);
     }
   }
-  for (auto& block : location.nestedBlocks)
+  for (Node& block : location.nestedBlocks)
   {
     Error("invalid context", "", block);
   }
@@ -257,7 +257,7 @@ void Validator::ValidateLocation(Node& location)
 
 void Validator::ValidateContextDirs(Node& block)
 {
-  for (auto& dir : block.directives)
+  for (Node& dir : block.directives)
   {
     if (!valid_dirs_.at(block.name).count(dir.name))
     {
@@ -268,7 +268,7 @@ void Validator::ValidateContextDirs(Node& block)
 
 void Validator::ValidateContextBlocks(Node& block)
 {
-  for (auto& nestedBlock : block.nestedBlocks)
+  for (Node& nestedBlock : block.nestedBlocks)
   {
     if (!valid_blocks_.at(block.name).count(nestedBlock.name))
     {
@@ -289,7 +289,7 @@ void Validator::ValidateNumBlocks(Node& node)
 
 void Validator::ValidateNestedDirs(Node& node)
 {
-  for (auto& dir : node.directives)
+  for (Node& dir : node.directives)
   {
     switch (dir.name)
     {
@@ -328,7 +328,7 @@ void Validator::ValidateNestedDirs(Node& node)
 
 void Validator::ValidateNestedBlocks(Node& node)
 {
-  for (auto& block : node.nestedBlocks)
+  for (Node& block : node.nestedBlocks)
   {
     if (block.name == Identifier::Events || block.name == Identifier::Http
       || block.name == Identifier::Server || block.name == Identifier::Location)
@@ -377,7 +377,7 @@ void Validator::ValidateServer_name(Node& node)
   {
     Error("missing token", "valid input: `server_name name ...;`", node);
   }
-  // for (auto& param : node.params)
+  // for (Node& param : node.params)
   // {
   //   if (param.name != Identifier::String)
   //   {
@@ -472,7 +472,7 @@ void Validator::ValidateClient_max_body_size(Node& node)
     // {
     //   Error("invalid token", "valid input: `client_max_body_size size;`", node.params[i]);
     // }
-    if (i > 1)
+    if (i > 0)
     {
       Error("invalid token", "valid input: `client_max_body_size size;`", node.params[i]);
     }
