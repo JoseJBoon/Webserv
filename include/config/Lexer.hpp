@@ -25,17 +25,17 @@ enum class TokenKind
   Server_name,
   Root,
   Index,
-  Try_files,
   Alias,
   Client_max_body_size,
+  Client_body_temp_path,
   Error_page,
+  Return,
   Allowed_methods,
   Events,
   Http,
   Location,
   Server,
   String,
-  Number,
   Eof
 };
 

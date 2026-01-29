@@ -36,7 +36,7 @@ void Lexer::Lex()
 void Lexer::PrintTokenList()
 {
   std::cout << "\n#####################\n##### TOKENLIST #####\n#####################\n\n";
-  for (auto token : tokenList_)
+  for (Token& token : tokenList_)
   {
     PrintToken(token);
   }
@@ -46,7 +46,7 @@ void Lexer::PrintTokenList()
 void Lexer::PrintConfigsDebug()
 {
   std::cout << "\n##############################\n##### CONFIGS FILE DEBUG #####\n##############################\n\n";
-  for (auto token : tokenList_)
+  for (Token& token : tokenList_)
   {
     PrintTriviaAndLexeme(token);
   }
@@ -140,10 +140,6 @@ TokenKind Lexer::DetermineKind()
   {
     return (TokenKind::Index);
   }
-  if (Is("try_files"))
-  {
-    return (TokenKind::Try_files);
-  }
   if (Is("alias"))
   {
     return (TokenKind::Alias);
@@ -152,9 +148,17 @@ TokenKind Lexer::DetermineKind()
   {
     return (TokenKind::Client_max_body_size);
   }
+  if (Is("Client_body_temp_path"))
+  {
+    return (TokenKind::Client_body_temp_path);
+  }
   if (Is("error_page"))
   {
     return (TokenKind::Error_page);
+  }
+  if (Is("return"))
+  {
+    return (TokenKind::Return);
   }
   if (Is("allowed_methods"))
   {
@@ -175,10 +179,6 @@ TokenKind Lexer::DetermineKind()
   if (Is("location"))
   {
     return (TokenKind::Location);
-  }
-  if (std::isdigit(buffer_[posBuffer_]))
-  {
-    return (TokenKind::Number);
   }
   if (Is('\0'))
   {
@@ -216,14 +216,16 @@ std::string Lexer::DetermineLexeme(TokenKind kind)
       return ("root");
     case TokenKind::Index:
       return ("index");
-    case TokenKind::Try_files:
-      return ("try_files");
     case TokenKind::Alias:
       return ("alias");
     case TokenKind::Client_max_body_size:
       return ("client_max_body_size");
+    case TokenKind::Client_body_temp_path:
+      return ("Client_body_temp_path");
     case TokenKind::Error_page:
       return ("error_page");
+    case TokenKind::Return:
+      return ("return");
     case TokenKind::Allowed_methods:
       return ("allowed_methods");
     case TokenKind::Events:
@@ -235,8 +237,6 @@ std::string Lexer::DetermineLexeme(TokenKind kind)
     case TokenKind::Server:
       return ("server");
     case TokenKind::String:
-      return (ExtractLexeme());
-    case TokenKind::Number:
       return (ExtractLexeme());
     case TokenKind::Eof:
       return ("\0");
@@ -300,14 +300,16 @@ std::string Lexer::TokenKindToString(TokenKind kind)
       return ("Root");
     case TokenKind::Index:
       return ("Index");
-    case TokenKind::Try_files:
-      return ("Try_files");
     case TokenKind::Alias:
       return ("Alias");
     case TokenKind::Client_max_body_size:
       return ("Client_max_body_size");
+    case TokenKind::Client_body_temp_path:
+      return ("Client_body_temp_path");
     case TokenKind::Error_page:
       return ("Error_page");
+    case TokenKind::Return:
+      return ("return");
     case TokenKind::Allowed_methods:
       return ("Allowed_methods");
     case TokenKind::Http:
@@ -320,8 +322,6 @@ std::string Lexer::TokenKindToString(TokenKind kind)
       return ("Events");
     case TokenKind::String:
       return ("String");
-    case TokenKind::Number:
-      return ("Number");
     case TokenKind::Eof:
       return ("Eof");
   }

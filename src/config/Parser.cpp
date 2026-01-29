@@ -122,9 +122,9 @@ bool Parser::IsDirective()
 {
   return (currentToken_.kind == TokenKind::Listen || currentToken_.kind == TokenKind::Server_name ||
           currentToken_.kind == TokenKind::Root || currentToken_.kind == TokenKind::Index ||
-          currentToken_.kind == TokenKind::Try_files || currentToken_.kind == TokenKind::Alias ||
-          currentToken_.kind == TokenKind::Client_max_body_size || currentToken_.kind == TokenKind::Error_page ||
-          currentToken_.kind == TokenKind::Allowed_methods);
+          currentToken_.kind == TokenKind::Alias || currentToken_.kind == TokenKind::Client_max_body_size ||
+          currentToken_.kind == TokenKind::Client_body_temp_path || currentToken_.kind == TokenKind::Error_page ||
+          currentToken_.kind == TokenKind::Return || currentToken_.kind == TokenKind::Allowed_methods);
 }
 
 bool Parser::IsSemicolon()
@@ -134,7 +134,7 @@ bool Parser::IsSemicolon()
 
 bool Parser::IsParam()
 {
-  return (currentToken_.kind == TokenKind::String || currentToken_.kind == TokenKind::Number);
+  return (currentToken_.kind == TokenKind::String);
 }
 
 Identifier Parser::TokenKindToIdentifier(TokenKind kind)
@@ -157,14 +157,16 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind)
       return (Identifier::Root);
     case TokenKind::Index:
       return (Identifier::Index);
-    case TokenKind::Try_files:
-      return (Identifier::Try_files);
     case TokenKind::Alias:
       return (Identifier::Alias);
     case TokenKind::Client_max_body_size:
       return (Identifier::Client_max_body_size);
+    case TokenKind::Client_body_temp_path:
+      return (Identifier::Client_body_temp_path);
     case TokenKind::Error_page:
       return (Identifier::Error_page);
+    case TokenKind::Return:
+      return (Identifier::Return);
     case TokenKind::Allowed_methods:
       return (Identifier::Allowed_methods);
     default:
@@ -371,14 +373,16 @@ std::string Parser::IdentifierToString(Identifier identifier)
       return ("root");
     case Identifier::Index:
       return ("index");
-    case Identifier::Try_files:
-      return ("try_files");
     case Identifier::Alias:
       return ("alias");
     case Identifier::Client_max_body_size:
       return ("client_max_body_size");
+    case Identifier::Client_body_temp_path:
+      return ("client_body_temp_path");
     case Identifier::Error_page:
       return ("error_page");
+    case Identifier::Return:
+      return ("return");
     case Identifier::Allowed_methods:
       return ("allowed_methods");
     case Identifier::Events:

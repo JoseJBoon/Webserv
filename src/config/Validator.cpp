@@ -43,19 +43,21 @@ std::string Validator::IdentifierToString(Identifier identifier)
     case Identifier::Listen:
       return ("listen");
     case Identifier::Server_name:
-      return ("server_name");
+      return ("Server_name");
     case Identifier::Root:
       return ("root");
     case Identifier::Index:
       return ("index");
-    case Identifier::Try_files:
-      return ("try_files");
     case Identifier::Alias:
       return ("alias");
     case Identifier::Client_max_body_size:
       return ("client_max_body_size");
+    case Identifier::Client_body_temp_path:
+      return ("client_body_temp_path");
     case Identifier::Error_page:
       return ("error_page");
+    case Identifier::Return:
+      return ("return");
     case Identifier::Allowed_methods:
       return ("allowed_methods");
     case Identifier::Events:
@@ -69,6 +71,34 @@ std::string Validator::IdentifierToString(Identifier identifier)
   }
   assert(false && "Invalid Identifier passed to identifierToString");
   __builtin_unreachable();
+}
+
+bool Validator::IsAllowedMethod(std::string_view lexeme)
+{
+  for (std::string_view method : AllowedMethods_)
+  {
+    if (method == lexeme)
+    {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool Validator::IsDuplicate(std::string_view lexeme, std::vector<std::size_t>& counts)
+{
+  for (std::size_t i = 0; i < 3; ++i)
+  {
+    if (lexeme == AllowedMethods_[i])
+    {
+      ++counts[i];
+      if (counts[i] > 1)
+      {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 void Validator::PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken)
@@ -180,17 +210,20 @@ void Validator::ValidateNestedDirs(Node& node)
     case Identifier::Index:
       ValidateIndex(dir);
       break;
-    case Identifier::Try_files:
-      ValidateTry_files(dir);
-      break;
     case Identifier::Alias:
       ValidateAlias(dir);
       break;
     case Identifier::Client_max_body_size:
       ValidateClient_max_body_size(dir);
       break;
+    case Identifier::Client_body_temp_path:
+      ValidateClient_body_temp_path(dir);
+      break;
     case Identifier::Error_page:
       ValidateError_page(dir);
+      break;
+    case Identifier::Return:
+      ValidateReturn(dir);
       break;
     case Identifier::Allowed_methods:
       ValidateAllowed_methods(dir);
@@ -254,10 +287,6 @@ void Validator::ValidateServer_name(Node& node)
   }
   // for (Node& param : node.params)
   // {
-  //   if (param.name != Identifier::String)
-  //   {
-  //     Error("invalid context", "", param);
-  //   }
   // }
 }
 
@@ -274,10 +303,6 @@ void Validator::ValidateRoot(Node& node)
   }
   for (size_t i = 0; i < node.params.size(); ++i)
   {
-    // if (node.params[i].name != Identifier::String)
-    // {
-    //   Error("unexpected token", "valid input: `root path;`", node.params[i]);
-    // }
     if (i > 0)
     {
       Error("unexpected token", " expected: `;`", node.params[i], false);
@@ -295,17 +320,6 @@ void Validator::ValidateIndex(Node& node)
   (void)node;
 }
 
-void Validator::ValidateTry_files(Node& node)
-{
-  /*
-  Syntax:   try_files file ... uri;
-            try_files file ... =code;
-  Default:  —
-  Context:  server, location
-  */
-  (void)node;
-}
-
 void Validator::ValidateAlias(Node& node)
 {
   /*
@@ -319,10 +333,6 @@ void Validator::ValidateAlias(Node& node)
   }
   for (size_t i = 0; i < node.params.size(); ++i)
   {
-    // if (node.params[i].name != Identifier::String)
-    // {
-    //   Error("unexpected token", "valid input: `alias path;`", node.params[i]);
-    // }
     if (i > 0)
     {
       Error("unexpected token", " expected: `;`", node.params[i], false);
@@ -343,15 +353,22 @@ void Validator::ValidateClient_max_body_size(Node& node)
   }
   for (size_t i = 0; i < node.params.size(); ++i)
   {
-    // if (node.params[i].name != Identifier::Number)
-    // {
-    //   Error("unexpected token", "valid input: `client_max_body_size size;`", node.params[i]);
-    // }
     if (i > 0)
     {
       Error("unexpected token", "expected: `;`", node.params[i], false);
     }
   }
+}
+
+void Validator::ValidateClient_body_temp_path(Node& node)
+{
+  /*
+  Syntax: client_body_temp_path path [level1 [level2 [level3]]];
+  Default:  
+  client_body_temp_path client_body_temp;
+  Context:  http, server, location
+  */
+  (void)node;
 }
 
 void Validator::ValidateError_page(Node& node)
@@ -364,7 +381,39 @@ void Validator::ValidateError_page(Node& node)
   (void)node;
 }
 
-void Validator::ValidateAllowed_methods(Node& node)
+void Validator::ValidateReturn(Node& node)
 {
+  /*
+  Syntax: return code [text];
+  return code URL;
+  return URL;
+  Default:  —
+  Context:  server, location, if
+  */
   (void)node;
+}
+
+void Validator::ValidateAllowed_methods(Node& dir)
+{
+  /*
+  Syntax: allowed_methods 1*3method;
+  Default: -
+  Context: location
+  */
+  if (dir.params.empty())
+  {
+    Error("unexpected token", " expected: <GET> | <POST> | <DELETE>", dir, true);
+  }
+  std::vector<std::size_t> counts(3);
+  for (Node& param : dir.params)
+  {
+    if (!IsAllowedMethod(param.lexeme))
+    {
+      Error("unexpected token", " expected: <GET> | <POST> | <DELETE>", param, false);
+    }
+    else if (IsDuplicate(param.lexeme, counts))
+    {
+      Error("duplicate token", "", param, false);
+    }
+  }
 }

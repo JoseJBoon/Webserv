@@ -21,19 +21,20 @@
 enum class Identifier
 {
   Main,
+  Events,
+  Http,
+  Server,
+  Location,
   Listen,
   Server_name,
   Root,
   Index,
-  Try_files,
   Alias,
   Client_max_body_size,
+  Client_body_temp_path,
   Error_page,
-  Allowed_methods,
-  Events,
-  Http,
-  Server,
-  Location
+  Return,
+  Allowed_methods
 };
 
 struct Node

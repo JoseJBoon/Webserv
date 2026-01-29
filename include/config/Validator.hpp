@@ -35,6 +35,8 @@ public:
 private:
   // helper functions
   std::string IdentifierToString(Identifier identifier);
+  bool IsAllowedMethod(std::string_view lexeme);
+  bool IsDuplicate(std::string_view lexeme, std::vector<std::size_t>& counts);
   void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
   void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
 
@@ -57,32 +59,43 @@ private:
   void ValidateTry_files(Node& node);
   void ValidateAlias(Node& node);
   void ValidateClient_max_body_size(Node& node);
+  void ValidateClient_body_temp_path(Node& node);
   void ValidateError_page(Node& node);
+  void ValidateReturn(Node& node);
   void ValidateAllowed_methods(Node& node);
 
   bool error_ = false;
   Lexer& lexer_;
   static constexpr std::string_view kRed_ = "\033[31m";
   static constexpr std::string_view kReset_ = "\033[0m";
+  std::vector<std::string_view> AllowedMethods_ {
+    "GET",
+    "POST",
+    "DELETE"
+  };
   std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_dirs_ {
     {Identifier::Main, {}},
     {Identifier::Events, {}},
     {Identifier::Http, {Identifier::Index,
                         Identifier::Client_max_body_size,
+                        Identifier::Client_body_temp_path,
                         Identifier::Error_page}},
     {Identifier::Server, {Identifier::Listen,
                           Identifier::Server_name,
                           Identifier::Root,
                           Identifier::Index,
-                          Identifier::Try_files,
                           Identifier::Client_max_body_size,
-                          Identifier::Error_page}},
+                          Identifier::Client_body_temp_path,
+                          Identifier::Error_page,
+                          Identifier::Return}},
     {Identifier::Location, {Identifier::Root,
                             Identifier::Index,
-                            Identifier::Try_files,
                             Identifier::Alias,
                             Identifier::Client_max_body_size,
-                            Identifier::Error_page}}
+                            Identifier::Client_body_temp_path,
+                            Identifier::Error_page,
+                            Identifier::Return,
+                            Identifier::Allowed_methods}}
   };
   std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_blocks_ {
     {Identifier::Main, {Identifier::Events,
@@ -97,5 +110,3 @@ private:
 #endif
 
 // allowed methods: get post delete
-
-// remove try_files?
