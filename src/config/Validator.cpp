@@ -239,11 +239,9 @@ void Validator::ValidateIpAddress(Node& param)
   
   std::string ipAddress = param.lexeme;
 
-  std::vector<std::string> octetts(4);
+  std::vector<std::string> octetts;
   std::string::size_type start = 0;
   std::string::size_type end = ipAddress.find('.');
-  
-  std::cout << end << "\n";
   if (end == std::string::npos)
   {
     Error("invalid IP address", "", param, false);
@@ -256,43 +254,41 @@ void Validator::ValidateIpAddress(Node& param)
     end = ipAddress.find('.', start);
   }
   octetts.push_back(ipAddress.substr(start));
-
-  for (std::string_view octett : octetts)
+  if (octetts.size() != 4)
   {
-    std::cout << octett << "\n";
+    Error("IP address must have four octetts", "", param, false);
   }
-
-  // for (const std::string_view octett : octetts)
-  // {
-  //   for (char c : octett)
-  //   {
-  //     if (!isdigit(c))
-  //     {
-  //       Error("illegal character", "", param, false);
-  //       continue;
-  //     }
-  //   }
-  //   if (octett.empty())
-  //   {
-  //     Error("empty octett in IP address", "", param, false);
-  //     continue;
-  //   }
-  //   if (octett[0] == '0' && isdigit(octett[1]))
-  //   {
-  //     Error("leading zeros", "", param, false);
-  //   }
-  //   std::size_t octettNum;
-  //   auto [ptr, ec] = std::from_chars(octett.data(), octett.data() + octett.size(), octettNum);
-  //   if (ec == std::errc::result_out_of_range)
-  //   {
-  //     Error("overflow", "", param, false);
-  //     continue;
-  //   }
-  //   if (octettNum > 255)
-  //   {
-  //     Error("number too large", "", param, false);
-  //   }
-  // }
+  for (const std::string_view octett : octetts)
+  {
+    for (char c : octett)
+    {
+      if (!isdigit(c))
+      {
+        Error("illegal character", "", param, false);
+        continue;
+      }
+    }
+    if (octett.empty())
+    {
+      Error("empty octett in IP address", "", param, false);
+      continue;
+    }
+    if (octett[0] == '0' && isdigit(octett[1]))
+    {
+      Error("leading zeros", "", param, false);
+    }
+    std::size_t octettNum;
+    auto [ptr, ec] = std::from_chars(octett.data(), octett.data() + octett.size(), octettNum);
+    if (ec == std::errc::result_out_of_range)
+    {
+      Error("overflow", "", param, false);
+      continue;
+    }
+    if (octettNum > 255)
+    {
+      Error("number too large", "", param, false);
+    }
+  }
 }
 
 void Validator::ValidateListen(Node& dir)
@@ -310,23 +306,22 @@ void Validator::ValidateListen(Node& dir)
   listen localhost:8000;
   */
 
-  // if (dir.params.empty())
-  // {
-  //   Error("unexpected token", "expected <ADDRESS> | <ADDRESS:PORT> | <PORT>", dir, true);
-  // }
-  // for (size_t i = 0; i < dir.params.size(); ++i)
-  // {
-  //   if (i == 0)
-  //   {
-  //     std::cout << "calling validate ipAddress" << "\n"; 
-  //     ValidateIpAddress(dir.params[i]);
-  //   }
-  //   if (i > 0)
-  //   {
-  //     Error("unexpected token", "expected: `;`", dir, false);
-  //   }
-  // }
-  (void)dir;
+  if (dir.params.empty())
+  {
+    Error("unexpected token", "expected <ADDRESS> | <ADDRESS:PORT> | <PORT>", dir, true);
+  }
+  for (size_t i = 0; i < dir.params.size(); ++i)
+  {
+    if (i == 0)
+    {
+      std::cout << "calling validate ipAddress" << "\n"; 
+      ValidateIpAddress(dir.params[i]);
+    }
+    if (i > 0)
+    {
+      Error("unexpected token", "expected: `;`", dir, false);
+    }
+  }
 }
 
 //////////////////// server_name //////////////////

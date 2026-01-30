@@ -32,7 +32,16 @@ http {
     listen 1.1..1;
     listen 1.1.1.;
 
+    listen .;
+    listen 1;
+    listen 1.;
     listen 1.1;
+    listen 1.1.;
+    listen 1.1.1;
+    listen 1.1.1.;
+    listen 1.1.1.1.;
+    listen 1.1.1.1.1;
+    listen 1.1.1.1.1.;
     listen 255255255255;
   }
 }
