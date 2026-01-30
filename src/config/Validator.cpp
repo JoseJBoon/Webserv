@@ -232,7 +232,7 @@ void Validator::ValidateBlock(Node& node)
 
 //////////////////// listen //////////////////
 
-void Validator::ValidateListen(Node& node)
+void Validator::ValidateListen(Node& param)
 {
   /*
   Syntax: listen address[:port] [default_server] [ssl] [http2 | quic] [proxy_protocol] [setfib=number] [fastopen=number] [backlog=number] [rcvbuf=size] [sndbuf=size] [accept_filter=filter] [deferred] [bind] [ipv6only=on|off] [reuseport] [so_keepalive=on|off|[keepidle]:[keepintvl]:[keepcnt]];
@@ -246,6 +246,9 @@ void Validator::ValidateListen(Node& node)
   listen *:8000;
   listen localhost:8000;
   */
+
+  std::string::size_type endIp = param.lexeme.find(':') == std::string::npos ? param.lexeme.size() : param.lexeme.find(':');
+  std::string ipAddress = param.lexeme.substr(0, endIp);
 
   (void)node;
 }
@@ -456,7 +459,7 @@ void Validator::ValidateClient_body_temp_path(Node& node)
 void Validator::ValidateError_page(Node& node)
 {
   /*
-  Syntax: error_page code ... [=[response]] uri;
+  Syntax:   error_page code ... [=[response]] uri;
   Default:  —
   Context:  http, server, location, if in location
   */
@@ -468,9 +471,9 @@ void Validator::ValidateError_page(Node& node)
 void Validator::ValidateReturn(Node& node)
 {
   /*
-  Syntax: return code [text];
-  return code URL;
-  return URL;
+  Syntax:   return code [text];
+            return code URL;
+            return URL;
   Default:  —
   Context:  server, location, if
   */
