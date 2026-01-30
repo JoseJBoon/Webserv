@@ -7,9 +7,9 @@ http {
     client_max_body_size 
 1g;
     client_max_body_size 18446744073709551615;
-    client_max_body_size 18446744073709551k;
-    client_max_body_size 18446744073709m;
-    client_max_body_size 18446744073g;
+    client_max_body_size 18014398509481983k;
+    client_max_body_size 17592186044415m;
+    client_max_body_size 17179869183g;
 
 
     # invalid
@@ -28,9 +28,9 @@ http {
     client_max_body_size 1 1;
     client_max_body_size 000000000000000000000000000000000000000000001;
     client_max_body_size 18446744073709551616;
-    client_max_body_size 18446744073709552k;
-    client_max_body_size 18446744073710m;
-    client_max_body_size 18446744074g;
+    client_max_body_size 18014398509481984k;
+    client_max_body_size 17592186044416m;
+    client_max_body_size 17179869184g;
     
   }
 }

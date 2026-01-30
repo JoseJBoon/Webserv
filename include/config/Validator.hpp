@@ -35,9 +35,6 @@ public:
 private:
   // helper functions
   std::string IdentifierToString(Identifier identifier);
-  void ValidateName(Node& param);
-  void ValidateSize(Node& param);
-  bool IsAllowedMethod(std::string_view lexeme);
   bool IsDuplicate(std::string_view lexeme, std::vector<std::size_t>& counts);
   void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
   void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
@@ -54,7 +51,9 @@ private:
 
   void ValidateNumHttpAndEvents(Node& main);
 
+  void ValidateIpAddress(Node& param);
   void ValidateListen(Node& node);
+  void ValidateName(Node& param);
   void ValidateServer_name(Node& node);
   void ValidateRoot(Node& node);
   void ValidateIndex(Node& node);
@@ -64,6 +63,8 @@ private:
   void ValidateClient_body_temp_path(Node& node);
   void ValidateError_page(Node& node);
   void ValidateReturn(Node& node);
+  void ValidateSize(Node& param);
+  bool IsAllowedMethod(std::string_view lexeme);
   void ValidateAllowed_methods(Node& node);
 
   bool error_ = false;

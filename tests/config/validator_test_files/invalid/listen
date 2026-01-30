@@ -1,0 +1,38 @@
+
+
+http {
+  server {
+    # valid
+    listen 0.0.0.0;
+    listen 255.255.255.255;
+
+
+
+
+    # invalid
+    listen ;
+
+    listen 256.0.0.0;
+    listen 0.256.0.0;
+    listen 0.0.256.0;
+    listen 0.0.0.256;
+
+    listen 18446744073709551616.0.0.0;
+    listen 0.18446744073709551616.0.0;
+    listen 0.0.18446744073709551616.0;
+    listen 0.0.0.18446744073709551616;
+
+    listen 01.1.1.1;
+    listen 1.01.1.1;
+    listen 1.1.01.1;
+    listen 1.1.1.00000000000000000001;
+
+    listen .1.1.1;
+    listen 1..1.1;
+    listen 1.1..1;
+    listen 1.1.1.;
+
+    listen 1.1;
+    listen 255255255255;
+  }
+}

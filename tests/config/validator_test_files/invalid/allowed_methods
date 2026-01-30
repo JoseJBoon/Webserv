@@ -12,6 +12,8 @@ http {
       allowed_methods;
       allowed_methods GET POST delete DELETE;
       allowed_methods method;
+      allowed_methods METHOD;
+      allowed_methods POSt;
       allowed_methods GET POST DELETE GET POST DELETE;
       allowed_methods get post delete GET POST delete GET POST DELETE get post DELETE GET POST DELETE;
     }

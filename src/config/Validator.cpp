@@ -232,7 +232,70 @@ void Validator::ValidateBlock(Node& node)
 
 //////////////////// listen //////////////////
 
-void Validator::ValidateListen(Node& param)
+void Validator::ValidateIpAddress(Node& param)
+{
+  //std::string::size_type endIp = param.lexeme.find(':') == std::string::npos ? param.lexeme.size() : param.lexeme.find(':');
+  //std::string ipAddress = param.lexeme.substr(0, endIp);
+  
+  std::string ipAddress = param.lexeme;
+
+  std::vector<std::string> octetts(4);
+  std::string::size_type start = 0;
+  std::string::size_type end = ipAddress.find('.');
+  
+  std::cout << end << "\n";
+  if (end == std::string::npos)
+  {
+    Error("invalid IP address", "", param, false);
+    return;
+  }
+  while (end != std::string::npos)
+  {
+    octetts.push_back(ipAddress.substr(start, end - start));
+    start = end + 1;
+    end = ipAddress.find('.', start);
+  }
+  octetts.push_back(ipAddress.substr(start));
+
+  for (std::string_view octett : octetts)
+  {
+    std::cout << octett << "\n";
+  }
+
+  // for (const std::string_view octett : octetts)
+  // {
+  //   for (char c : octett)
+  //   {
+  //     if (!isdigit(c))
+  //     {
+  //       Error("illegal character", "", param, false);
+  //       continue;
+  //     }
+  //   }
+  //   if (octett.empty())
+  //   {
+  //     Error("empty octett in IP address", "", param, false);
+  //     continue;
+  //   }
+  //   if (octett[0] == '0' && isdigit(octett[1]))
+  //   {
+  //     Error("leading zeros", "", param, false);
+  //   }
+  //   std::size_t octettNum;
+  //   auto [ptr, ec] = std::from_chars(octett.data(), octett.data() + octett.size(), octettNum);
+  //   if (ec == std::errc::result_out_of_range)
+  //   {
+  //     Error("overflow", "", param, false);
+  //     continue;
+  //   }
+  //   if (octettNum > 255)
+  //   {
+  //     Error("number too large", "", param, false);
+  //   }
+  // }
+}
+
+void Validator::ValidateListen(Node& dir)
 {
   /*
   Syntax: listen address[:port] [default_server] [ssl] [http2 | quic] [proxy_protocol] [setfib=number] [fastopen=number] [backlog=number] [rcvbuf=size] [sndbuf=size] [accept_filter=filter] [deferred] [bind] [ipv6only=on|off] [reuseport] [so_keepalive=on|off|[keepidle]:[keepintvl]:[keepcnt]];
@@ -247,10 +310,23 @@ void Validator::ValidateListen(Node& param)
   listen localhost:8000;
   */
 
-  std::string::size_type endIp = param.lexeme.find(':') == std::string::npos ? param.lexeme.size() : param.lexeme.find(':');
-  std::string ipAddress = param.lexeme.substr(0, endIp);
-
-  (void)node;
+  // if (dir.params.empty())
+  // {
+  //   Error("unexpected token", "expected <ADDRESS> | <ADDRESS:PORT> | <PORT>", dir, true);
+  // }
+  // for (size_t i = 0; i < dir.params.size(); ++i)
+  // {
+  //   if (i == 0)
+  //   {
+  //     std::cout << "calling validate ipAddress" << "\n"; 
+  //     ValidateIpAddress(dir.params[i]);
+  //   }
+  //   if (i > 0)
+  //   {
+  //     Error("unexpected token", "expected: `;`", dir, false);
+  //   }
+  // }
+  (void)dir;
 }
 
 //////////////////// server_name //////////////////
@@ -270,7 +346,7 @@ void Validator::ValidateName(Node& param)
     start = end + 1;
     end = param.lexeme.find('.', start);
   }
-  labels.push_back(param.lexeme.substr(start, end - start));
+  labels.push_back(param.lexeme.substr(start));
   for (const std::string_view label : labels)
   {
     for (char c : label)
@@ -409,9 +485,9 @@ void Validator::ValidateSize(Node& param)
   }
   if (!unitPrefix.empty())
   {
-    if ((unitPrefix == "k" && number > SIZE_MAX / 1000) ||
-        (unitPrefix == "m" && number > SIZE_MAX / 1000000) ||
-        (unitPrefix == "g" && number > SIZE_MAX / 1000000000))
+    if ((unitPrefix == "k" && number > SIZE_MAX / 1024) ||
+        (unitPrefix == "m" && number > SIZE_MAX / 1048576) ||
+        (unitPrefix == "g" && number > SIZE_MAX / 1073741824))
     {
       Error("number too large", "", param, false);
     }
