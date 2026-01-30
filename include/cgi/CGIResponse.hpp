@@ -80,7 +80,7 @@ class CGIResponse
           return true;
         }
 
-        bool IsEndofString(void)
+        bool IsEndOfString(void)
         {
           return last_pos >= data.length();
         }
@@ -91,7 +91,8 @@ class CGIResponse
     bool ParseHeaders(RawResponse& raw_response) noexcept;
     HeaderFieldType DetectHeaderField(std::string_view header) noexcept;
     bool SplitHeaderValue(std::string_view line, HeaderField& field) noexcept;
-    bool ParseDocumentResponse(RawResponse& raw_response) noexcept;
+
+    bool ParseDocumentResponse(RawResponse& raw_response, const HeaderField& content_type) noexcept;
 
     // TODO: unneeded :question_mark:?
     bool ValidateBody(void) noexcept;
@@ -99,8 +100,9 @@ class CGIResponse
     CGIResponseType type_;  // Must be determined by the header
     CGIHeaders headers_;    // Should be one or more and NL separates it from the body
     // TODO: use string_view and point to the part where body starts within the raw_response. (transfer ownership)
-    std::string body_;      // Depends on the type; Can be Null/Empty and body is complete on recv of EOF
-    int16_t status_ = 200;  // Depends on the type
+    std::string body_;  // Depends on the type; Can be Null/Empty and body is complete on recv of EOF
+    // int16_t status_ = 200;  // Depends on the type
+    Status status_{200, "OK"};
 };
 
 #endif  // CGIRESPONSE_H_

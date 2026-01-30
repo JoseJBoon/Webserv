@@ -1,8 +1,12 @@
+#include "cgi/CGIParsingRules.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
 #include <optional>
 #include <string_view>
+
+#include "string.hpp"
 
 namespace cgi
 {
@@ -25,6 +29,15 @@ namespace cgi
                        {
                          return uc != '"' && (uc == '\t' || std::isprint(uc));
                        });
+  }
+
+  bool IsText(std::string_view text)
+  {
+    return text.length() > 0 && std::all_of(text.begin(), text.end(),
+                                            [](unsigned char uc)
+                                            {
+                                              return std::isprint(uc);
+                                            });
   }
 
   bool IsParameter(std::string_view parameter)
@@ -71,11 +84,30 @@ namespace cgi
     return true;
   }
 
-  std::optional<int16_t> ParseStatus(std::string_view status)
+  /*
+   * Status Rule:
+   * Status         = "Status:" status-code SP reason-phrase NL
+   * status-code    = "200" | "302" | "400" | "501" | extension-code
+   * extension-code = 3digit
+   * reason-phrase  = *TEXT
+   */
+  std::optional<Status> ParseStatus(std::string_view status)
   {
-    if (status.length() != 3)
+    if (status.length() < 3)
       return std::nullopt;
-    // TODO: rest of the logic goes here :_)
-    return std::nullopt;
+    std::size_t status_code;
+    if (!String::ConvertToNumber(status.substr(0, 3), status_code))
+      return std::nullopt;
+
+    if (status.length() == 3)
+      return Status{static_cast<int>(status_code), ""};
+
+    if (status.length() == 4 || status[3] != ' ' || std::isspace(status[4]))
+      return std::nullopt;
+
+    std::string_view reason{status.substr(4)};
+    if (!IsText(reason))
+      return std::nullopt;
+    return Status{static_cast<int>(status_code), std::string(reason)};
   }
 }  // namespace cgi

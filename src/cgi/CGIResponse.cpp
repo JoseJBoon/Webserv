@@ -43,20 +43,20 @@ bool CGIResponse::ParseHeaders(RawResponse& raw_response) noexcept
 {
   using namespace std::string_view_literals;
 
-  if (raw_response.IsEndofString() || !raw_response.NextLine())
+  if (raw_response.IsEndOfString() || !raw_response.NextLine())
     return false;
 
-  HeaderField field;
-  if (!SplitHeaderValue(raw_response.current_line, field))
+  HeaderField cgi_field;
+  if (!SplitHeaderValue(raw_response.current_line, cgi_field))
     return false;
 
-  field.type = DetectHeaderField(field.header);
-  if (!field.IsValid())
+  cgi_field.type = DetectHeaderField(cgi_field.header);
+  if (!cgi_field.IsValid())
     return false;
 
-  if (field.type == HeaderFieldType::ContentType)
-    return ParseDocumentResponse(raw_response);
-  else if (field.type == HeaderFieldType::Location)
+  if (cgi_field.type == HeaderFieldType::ContentType)
+    return ParseDocumentResponse(raw_response, cgi_field.value);
+  else if (cgi_field.type == HeaderFieldType::Location)
     return false;  // Unsupported
   return false;
 }
@@ -88,17 +88,21 @@ bool CGIResponse::SplitHeaderValue(std::string_view line, HeaderField& field) no
   return true;
 }
 
-bool CGIResponse::ParseDocumentResponse(RawResponse& raw_response) noexcept
+bool CGIResponse::ParseDocumentResponse(RawResponse& raw_response, const HeaderField& content_type) noexcept
 {
-  if (raw_response.IsEndofString() || !raw_response.NextLine())
+  if (!cgi::IsMediaType(content_type.value) || raw_response.IsEndOfString() || !raw_response.NextLine())
     return false;
+
+  headers_.try_emplace(std::string{content_type.header}, std::string{content_type.value});
 
   HeaderField field;
   if (!SplitHeaderValue(raw_response.current_line, field))
     return false;
 
+  field.type = DetectHeaderField(field.header);
   if (field.type == HeaderFieldType::Status)
   {
+    auto status = cgi::ParseStatus(field.value);
   }
 
   return true;
