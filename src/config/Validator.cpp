@@ -20,6 +20,8 @@
 #include <vector>
 #include <unordered_map>
 #include <unordered_set>
+#include <cstdint>
+#include <charconv>
 
 Validator::Validator(Lexer& lexer) : lexer_(lexer)
 {
@@ -71,80 +73,6 @@ std::string Validator::IdentifierToString(Identifier identifier)
   }
   assert(false && "Invalid Identifier passed to identifierToString");
   __builtin_unreachable();
-}
-
-void Validator::ValidateName(Node& param)
-{
-  if (param.lexeme.size() > 253)
-  {
-    Error("name exceeds maximum length of 253 characters", "", param, false);
-  }
-  std::vector<std::string> labels;
-  std::string::size_type start = 0;
-  std::string::size_type end = param.lexeme.find('.');
-  while (end != std::string::npos)
-  {
-    labels.push_back(param.lexeme.substr(start, end - start));
-    start = end + 1;
-    end = param.lexeme.find('.', start);
-  }
-  labels.push_back(param.lexeme.substr(start, end - start));
-  for (const std::string& label : labels)
-  {
-    for (char c : label)
-    {
-      if (!islower(c) && !isdigit(c) && c != '-')
-      {
-        Error("name contains illegal character", "", param, false);
-        break;
-      }
-    }
-    if (label.size() == 0)
-    {
-      Error("label has length zero", "", param, false);
-      continue;
-    }
-    if (label.size() > 63)
-    {
-      Error("label exceeds maximum length of 63 characters", "", param, false);
-    }
-    if (label.front() == '-')
-    {
-      Error("label starts with hyphen", "", param, false);
-    }
-    if (label.back() == '-')
-    {
-      Error("label ends with hyphen", "", param, false);
-    }
-  }
-}
-
-bool Validator::IsAllowedMethod(std::string_view lexeme)
-{
-  for (std::string_view method : AllowedMethods_)
-  {
-    if (method == lexeme)
-    {
-      return true;
-    }
-  }
-  return false;
-}
-
-bool Validator::IsDuplicate(std::string_view lexeme, std::vector<std::size_t>& counts)
-{
-  for (std::size_t i = 0; i < 3; ++i)
-  {
-    if (lexeme == AllowedMethods_[i])
-    {
-      ++counts[i];
-      if (counts[i] > 1)
-      {
-        return true;
-      }
-    }
-  }
-  return false;
 }
 
 void Validator::PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken)
@@ -320,6 +248,52 @@ void Validator::ValidateListen(Node& node)
   (void)node;
 }
 
+void Validator::ValidateName(Node& param)
+{
+  if (param.lexeme.size() > 253)
+  {
+    Error("name exceeds maximum length of 253 characters", "", param, false);
+  }
+  std::vector<std::string> labels;
+  std::string::size_type start = 0;
+  std::string::size_type end = param.lexeme.find('.');
+  while (end != std::string::npos)
+  {
+    labels.push_back(param.lexeme.substr(start, end - start));
+    start = end + 1;
+    end = param.lexeme.find('.', start);
+  }
+  labels.push_back(param.lexeme.substr(start, end - start));
+  for (const std::string& label : labels)
+  {
+    for (char c : label)
+    {
+      if (!islower(c) && !isdigit(c) && c != '-')
+      {
+        Error("name contains illegal character", "", param, false);
+        break;
+      }
+    }
+    if (label.size() == 0)
+    {
+      Error("label has length zero", "", param, false);
+      continue;
+    }
+    if (label.size() > 63)
+    {
+      Error("label exceeds maximum length of 63 characters", "", param, false);
+    }
+    if (label.front() == '-')
+    {
+      Error("label starts with hyphen", "", param, false);
+    }
+    if (label.back() == '-')
+    {
+      Error("label ends with hyphen", "", param, false);
+    }
+  }
+}
+
 void Validator::ValidateServer_name(Node& dir)
 {
   /*
@@ -389,22 +363,66 @@ void Validator::ValidateAlias(Node& node)
   }
 }
 
-void Validator::ValidateClient_max_body_size(Node& node)
+void Validator::ValidateSize(Node& param)
+{
+  std::size_t posFirstNonDigit = param.lexeme.find_first_not_of("0123456789");
+  std::string numPart = param.lexeme.substr(0, posFirstNonDigit);
+  std::string unitPrefix = posFirstNonDigit == std::string::npos ? "" : param.lexeme.substr(posFirstNonDigit, param.lexeme.size() - posFirstNonDigit);
+
+  if (!unitPrefix.empty() && unitPrefix != "k" && unitPrefix != "m" && unitPrefix != "g")
+  {
+    Error("invalid unit prefix", " valid unit prefixes: `k`, `m`, `g`", param, false);
+  }
+  if (numPart.empty())
+  {
+    Error("missing number value", "", param, false);
+    return;
+  }
+  if (numPart[0] == '0' && isdigit(numPart[1]))
+  {
+  Error("leading zeros", "", param, false);
+  }
+  std::size_t number{};
+  auto [ptr, ec] = std::from_chars(numPart.data(), numPart.data() + numPart.size(), number);
+  if (ec == std::errc::result_out_of_range)
+  {
+    Error("number too large", "", param, false);
+  }
+  if (ec == std::errc() && number == 0)
+  {
+    Error("size may not be zero", "", param, false);
+  }
+  if (!unitPrefix.empty())
+  {
+    if ((unitPrefix == "k" && number > SIZE_MAX / 1000) ||
+        (unitPrefix == "m" && number > SIZE_MAX / 1000000) ||
+        (unitPrefix == "g" && number > SIZE_MAX / 1000000000))
+    {
+      Error("number too large", "", param, false);
+    }
+  }
+}
+
+void Validator::ValidateClient_max_body_size(Node& dir)
 {
   /*
   Syntax:   client_max_body_size size;
   Default:  client_max_body_size 1m;
   Context:  http, server, location
   */
-  if (node.params.empty())
+  if (dir.params.empty())
   {
-    Error("unexpected token", " expected: <SIZE>", node, true);
+    Error("unexpected token", " expected: <SIZE>", dir, true);
   }
-  for (size_t i = 0; i < node.params.size(); ++i)
+  for (size_t i = 0; i < dir.params.size(); ++i)
   {
-    if (i > 0)
+    if (i == 0)
     {
-      Error("unexpected token", "expected: `;`", node.params[i], false);
+      ValidateSize(dir.params[i]);
+    }
+    else
+    {
+      Error("unexpected token", " expected: `;`", dir.params[i], false);
     }
   }
 }
@@ -412,9 +430,8 @@ void Validator::ValidateClient_max_body_size(Node& node)
 void Validator::ValidateClient_body_temp_path(Node& node)
 {
   /*
-  Syntax: client_body_temp_path path [level1 [level2 [level3]]];
-  Default:  
-  client_body_temp_path client_body_temp;
+  Syntax:   client_body_temp_path path [level1 [level2 [level3]]];
+  Default:  client_body_temp_path client_body_temp;
   Context:  http, server, location
   */
   (void)node;
@@ -440,6 +457,34 @@ void Validator::ValidateReturn(Node& node)
   Context:  server, location, if
   */
   (void)node;
+}
+
+bool Validator::IsAllowedMethod(std::string_view lexeme)
+{
+  for (std::string_view method : AllowedMethods_)
+  {
+    if (method == lexeme)
+    {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool Validator::IsDuplicate(std::string_view lexeme, std::vector<std::size_t>& counts)
+{
+  for (std::size_t i = 0; i < 3; ++i)
+  {
+    if (lexeme == AllowedMethods_[i])
+    {
+      ++counts[i];
+      if (counts[i] > 1)
+      {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 void Validator::ValidateAllowed_methods(Node& dir)

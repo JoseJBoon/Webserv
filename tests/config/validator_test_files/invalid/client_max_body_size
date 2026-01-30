@@ -1,0 +1,36 @@
+http {
+  server {
+    # valid
+    client_max_body_size 1;
+    client_max_body_size        1k;
+    client_max_body_size                    1m;
+    client_max_body_size 
+1g;
+    client_max_body_size 18446744073709551615;
+    client_max_body_size 18446744073709551k;
+    client_max_body_size 18446744073709m;
+    client_max_body_size 18446744073g;
+
+
+    # invalid
+    client_max_body_size ;
+    client_max_body_size 0;
+    client_max_body_size k;
+    client_max_body_size m;
+    client_max_body_size g;
+    client_max_body_size 1ka;
+    client_max_body_size 1ma;
+    client_max_body_size 1g9;
+    client_max_body_size 01;
+    client_max_body_size 1 k;
+    client_max_body_size 1 m;
+    client_max_body_size 1 g;
+    client_max_body_size 1 1;
+    client_max_body_size 000000000000000000000000000000000000000000001;
+    client_max_body_size 18446744073709551616;
+    client_max_body_size 18446744073709552k;
+    client_max_body_size 18446744073710m;
+    client_max_body_size 18446744074g;
+    
+  }
+}
