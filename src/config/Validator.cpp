@@ -481,7 +481,7 @@ void Validator::ValidateReturn(Node& node)
 
 bool Validator::IsAllowedMethod(std::string_view lexeme)
 {
-  for (std::string_view method : AllowedMethods_)
+  for (const std::string_view method : AllowedMethods_)
   {
     if (method == lexeme)
     {
