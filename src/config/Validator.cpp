@@ -230,6 +230,8 @@ void Validator::ValidateBlock(Node& node)
   ValidateNestedBlocks(node);
 }
 
+//////////////////// listen //////////////////
+
 void Validator::ValidateListen(Node& node)
 {
   /*
@@ -248,6 +250,8 @@ void Validator::ValidateListen(Node& node)
   (void)node;
 }
 
+//////////////////// server_name //////////////////
+
 void Validator::ValidateName(Node& param)
 {
   if (param.lexeme.size() > 253)
@@ -264,7 +268,7 @@ void Validator::ValidateName(Node& param)
     end = param.lexeme.find('.', start);
   }
   labels.push_back(param.lexeme.substr(start, end - start));
-  for (const std::string& label : labels)
+  for (const std::string_view label : labels)
   {
     for (char c : label)
     {
@@ -313,6 +317,8 @@ void Validator::ValidateServer_name(Node& dir)
   }
 }
 
+//////////////////// root //////////////////
+
 void Validator::ValidateRoot(Node& node)
 {
   /*
@@ -333,6 +339,8 @@ void Validator::ValidateRoot(Node& node)
   }
 }
 
+//////////////////// index //////////////////
+
 void Validator::ValidateIndex(Node& node)
 {
   /*
@@ -342,6 +350,8 @@ void Validator::ValidateIndex(Node& node)
   */
   (void)node;
 }
+
+//////////////////// alias //////////////////
 
 void Validator::ValidateAlias(Node& node)
 {
@@ -362,6 +372,8 @@ void Validator::ValidateAlias(Node& node)
     }
   }
 }
+
+//////////////////// client_max_body_size //////////////////
 
 void Validator::ValidateSize(Node& param)
 {
@@ -427,6 +439,8 @@ void Validator::ValidateClient_max_body_size(Node& dir)
   }
 }
 
+//////////////////// client_body_temp_path //////////////////
+
 void Validator::ValidateClient_body_temp_path(Node& node)
 {
   /*
@@ -437,6 +451,8 @@ void Validator::ValidateClient_body_temp_path(Node& node)
   (void)node;
 }
 
+//////////////////// error_page //////////////////
+
 void Validator::ValidateError_page(Node& node)
 {
   /*
@@ -446,6 +462,8 @@ void Validator::ValidateError_page(Node& node)
   */
   (void)node;
 }
+
+//////////////////// return //////////////////
 
 void Validator::ValidateReturn(Node& node)
 {
@@ -458,6 +476,8 @@ void Validator::ValidateReturn(Node& node)
   */
   (void)node;
 }
+
+//////////////////// allowed_methods //////////////////
 
 bool Validator::IsAllowedMethod(std::string_view lexeme)
 {
