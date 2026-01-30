@@ -18,13 +18,20 @@
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPStatus.hpp"
 
+inline constexpr std::string_view kDefaultCT = "text/plain; charset=utf-8";
+inline constexpr std::string_view kDefaultHTMLCT = "text/html; charset=utf-8";
+inline constexpr std::string_view kDefaultCTHeader = "Content-Type";
+
 namespace HTTP::response
 {
-  HTTPResponse MakeText(Status st, std::string body, std::string contentType = "text/plain; charset=utf-8");
-  HTTPResponse MakeHTML(Status st, std::string body);
-  HTTPResponse MakeEmpty(Status st);
-  HTTPResponse MakeFile(Status st, const std::string& path, std::string body);
-  HTTPResponse MakeError(Status st);
+  HTTPResponse MakeText(HTTP::Status st, std::string body, std::string_view ct = kDefaultCT);
+  HTTPResponse MakeHTML(HTTP::Status st, std::string body);
+  HTTPResponse MakeEmpty(HTTP::Status st);
+  HTTPResponse MakeFile(HTTP::Status st, const std::string& path, std::string body);
+  HTTPResponse MakeError(HTTP::Status st);
+  HTTPResponse MakeRedirect(HTTP::Status st, std::string location);
+  HTTPResponse MakeRedirectPermanent(std::string location);
+
 }  // namespace HTTP::response
 
 #endif

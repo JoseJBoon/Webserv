@@ -15,35 +15,35 @@
 
 namespace HTTP::response
 {
-  inline HTTPResponse MakeText(HTTP::Status st, std::string_view body,
-                               std::string_view ct = "text/plain; charset=utf-8")
+  HTTPResponse MakeText(HTTP::Status st, std::string body,
+                               std::string_view ct)
   {
     HTTPResponse r;
     r.SetStatus(st);
-    r.SetHeader("Content-Type", std::string(ct));
-    r.SetBody(std::string(body));
-    return r;
-  }
-
-  inline HTTPResponse MakeHtml(HTTP::Status st, std::string body)
-  {
-    HTTPResponse r;
-    r.SetStatus(st);
-    r.SetHeader("Content-Type", "text/html; charset=utf-8");
+    r.SetHeader(kDefaultCTHeader,ct);
     r.SetBody(std::move(body));
     return r;
   }
 
-  inline HTTPResponse MakeFile(HTTP::Status st, const std::string& filepath, std::string body)
+  HTTPResponse MakeHTML(HTTP::Status st, std::string body)
   {
     HTTPResponse r;
     r.SetStatus(st);
-    r.SetHeader("Content-Type", HTTP::wire::GetMimeType(filepath));
+    r.SetHeader(kDefaultCTHeader, kDefaultHTMLCT);
     r.SetBody(std::move(body));
     return r;
   }
 
-  inline HTTPResponse MakeEmpty(HTTP::Status st)
+  HTTPResponse MakeFile(HTTP::Status st, const std::string& filepath, std::string body)
+  {
+    HTTPResponse r;
+    r.SetStatus(st);
+    r.SetHeader(kDefaultCTHeader, HTTP::wire::GetMimeType(filepath));
+    r.SetBody(std::move(body));
+    return r;
+  }
+
+  HTTPResponse MakeEmpty(HTTP::Status st)
   {
     HTTPResponse r;
     r.SetStatus(st);
@@ -51,12 +51,26 @@ namespace HTTP::response
     return r;
   }
 
-  inline HTTPResponse MakeError(HTTP::Status st)
+  HTTPResponse MakeError(HTTP::Status st)
   {
     HTTPResponse r;
     r.SetStatus(st);
-    r.SetHeader("Content-Type", "text/plain; charset=utf-8");
+    r.SetHeader(kDefaultCTHeader, kDefaultCT);
     r.SetBody(std::string(r.GetReason()) + "\n");
     return r;
+  }
+
+  HTTPResponse MakeRedirect(HTTP::Status st, std::string location)
+  {
+    HTTPResponse r;
+    r.SetStatus(st);
+    r.SetHeader("Location", location);
+    r.SetBody("");
+    return r;
+  }
+
+  HTTPResponse MakeRedirectPermanent(std::string location)
+  {
+    return MakeRedirect(HTTP::Status::MOVED_PERMANENTLY, std::move(location));
   }
 }  // namespace HTTP::response

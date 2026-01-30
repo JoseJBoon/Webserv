@@ -55,10 +55,9 @@ class RequestHandler
     HTTPResponse HandlePost(const HTTPRequest& req);
     HTTPResponse HandleDelete(const HTTPRequest& req);
 
-    HTTPResponse MakeError(int status);
     HTTPResponse MethodNotAllowed(const std::vector<std::string>& allow);
 
-    std::string ResolvePath(const std::string& path);
+    std::string ResolvePath(const std::string_view path);
     RouteView route_;
 };
 

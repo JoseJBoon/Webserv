@@ -46,6 +46,10 @@ namespace HTTP
         return "Created";
       case Status::NO_CONTENT:
         return "No Content";
+      case Status::MOVED_PERMANENTLY:
+        return "Moved Permanently";
+      case Status::FOUND:
+        return "Found";
 
       case Status::BAD_REQUEST:
         return "Bad Request";

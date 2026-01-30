@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPMessage.hpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/15 16:20:44 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/15 16:20:49 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPMessage.hpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/15 16:20:44 by bewong            #+#    #+#             */
+/*   Updated: 2026/01/30 11:32:30 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,7 +37,7 @@ class HTTPMessage
     const std::string& GetBody(void) const;
 
     void SetVersion(std::string ver);
-    void SetBody(const std::string& body);
+    void SetBody(std::string&& body);
     void SetHeader(std::string_view name, std::string_view value);
 
     void AddHeader(std::string_view name, std::string_view value);

@@ -6,15 +6,15 @@ CXXEXTRA	:=
 D_FLAGS		:= -MMD -MP
 SRC_DIR		:= src/
 BIN			:= bin/
-BIN_DIRS	:= $(BIN) $(BIN)exception/ $(BIN)config/ $(BIN)io/ $(BIN)http/
+BIN_DIRS	:= $(BIN) $(BIN)exception/ $(BIN)config/ $(BIN)io/ $(BIN)http/ $(BIN)router/
 MAIN		:= $(BIN)main.o
 SRCS		:= Logger.cpp helper.cpp signal.cpp Server.cpp EpollManager.cpp string.cpp
 SRCS_CONFIG	:= $(addprefix config/, Lexer.cpp Parser.cpp load_configs.cpp)
 SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp ServerException.cpp EPollManagerException.cpp)
 SRCS_IO		:= $(addprefix io/, SharedFD.cpp Socket.cpp)
 SRCS_HTTP	:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp\
-				HTTPValidator.cpp HTTPStatus.cpp HTTPResponse.cpp)
-SRCS_ROUTER	:= $(addprefix router/, Router.cpp Handlerequest.cpp)
+				HTTPValidator.cpp HTTPStatus.cpp HTTPResponse.cpp ResponseFactory.cpp)
+SRCS_ROUTER	:= $(addprefix router/, Router.cpp RequestHandler.cpp)
 SRCS		:= $(SRCS) $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_IO) $(SRCS_HTTP) $(SRCS_ROUTER)
 
 OBJS		:= $(SRCS:%.cpp=$(BIN)%.o)
