@@ -236,28 +236,21 @@ void Validator::ValidateBlock(Node& node)
 void Validator::ValidateIpv4(Node& param)
 {
   std::string::size_type endIp = param.lexeme.find(':') == std::string::npos ? param.lexeme.size() : param.lexeme.find(':');
-  std::string ipAddress = param.lexeme.substr(0, endIp);
-  
-  //std::string ipAddress = param.lexeme;
-
+  std::string ipv4 = param.lexeme.substr(0, endIp);
   std::vector<std::string> octetts;
   std::string::size_type start = 0;
-  std::string::size_type end = ipAddress.find('.');
-  if (end == std::string::npos)
-  {
-    Error("invalid IP address", "", param, false);
-    return;
-  }
+  std::string::size_type end = ipv4.find('.');
   while (end != std::string::npos)
   {
-    octetts.push_back(ipAddress.substr(start, end - start));
+    octetts.emplace_back(ipv4.substr(start, end - start));
     start = end + 1;
-    end = ipAddress.find('.', start);
+    end = ipv4.find('.', start);
   }
-  octetts.push_back(ipAddress.substr(start));
+  octetts.emplace_back(ipv4.substr(start));
   if (octetts.size() != 4)
   {
-    Error("IP address must have four octetts", "", param, false);
+    Error("ipv4 address must have four octetts", "", param, false);
+    return;
   }
   for (const std::string& octett : octetts)
   {
@@ -266,13 +259,13 @@ void Validator::ValidateIpv4(Node& param)
       if (!isdigit(c))
       {
         Error("illegal character", "", param, false);
-        continue;
+        return;
       }
     }
     if (octett.empty())
     {
-      Error("empty octett in IP address", "", param, false);
-      continue;
+      Error("empty octett in ipv4 address", "", param, false);
+      return;
     }
     if (octett[0] == '0' && isdigit(octett[1]))
     {
@@ -283,13 +276,144 @@ void Validator::ValidateIpv4(Node& param)
     if (ec == std::errc::result_out_of_range)
     {
       Error("overflow", "", param, false);
-      continue;
+      return;
     }
     if (octettNum > 255)
     {
       Error("number too large", "", param, false);
+      return;
     }
   }
+}
+
+bool Validator::ValidateDoubleColon(Node& param, std::string_view ipv6)
+{
+  size_t count = 0;
+  size_t left = 0;
+  size_t right = 1;
+  while (right < ipv6.size())
+  {
+    if (ipv6[left] == ':' && ipv6[right] == ':')
+    {
+      ++count;
+    }
+  }
+  if (count > 1)
+  {
+    Error("unexpected `::`", "", param, false);
+    return false;
+  }
+  return true;
+}
+
+bool Validator::ExpandIpv6Left(Node& param, std::string_view ipv6, std::array<std::string, 8>&  quartets)
+{
+  std::string::size_type start = 0;
+  std::string::size_type end = ipv6.find("::") == std::string::npos ? ipv6.size() : ipv6.find("::");
+  std::string_view ipv6Left = ipv6.substr(start, end);
+  if (ipv6Left.empty())
+  {
+    return true;
+  }
+  if (ipv6Left.front() == ':' || ipv6Left.back() == ':')
+  {
+    Error("empty quartet in ipv6 address", "", param, false);
+    return false;
+  }
+  end = ipv6Left.find(':') == std::string::npos ? ipv6Left.size() : ipv6.find(':');
+  std::size_t i = 0;
+  while (end != std::string::npos)
+  {
+    quartets[i] = ipv6Left.substr(start, end);
+    ++i;
+    start = end + 1;
+    end = ipv6Left.find(':');
+  }
+  quartets[i] = ipv6Left.substr(start);
+  return true;
+}
+
+bool Validator::ExpandIpv6Right(Node& param, std::string_view ipv6, std::array<std::string, 8>& quartets)
+{
+  if (ipv6.find("::") == std::string::npos)
+  {
+    return true;
+  }
+  std::string::size_type start = ipv6.find("::") + 2;
+  std::string::size_type end = ipv6.size();
+  std::string_view ipv6Right = ipv6.substr(start, end);
+  if (ipv6Right.empty())
+  {
+    return true;
+  }
+  if (ipv6Right.front() == ':' || ipv6Right.back() == ':')
+  {
+    Error("empty quartet in ipv6 address", "", param, false);
+    return false;
+  }
+  start = ipv6Right.find_last_of(':');
+  std::size_t i = 7;
+  while (start > 0)
+  {
+    quartets[i] = ipv6Right.substr(start, end);
+    ++i;
+    end = start - 1;
+    start = ipv6Right.find_last_of(':', end);
+  }
+  quartets[i] = ipv6Right.substr(start, end);
+  return true;
+}
+
+bool Validator::ExpandIpv6(Node& param, std::string_view ipv6, std::array<std::string, 8>& quartets)
+{
+  //std::string::size_type start = 0;
+  std::string::size_type end = ipv6.find(':');
+  if (end == std::string::npos)
+  {
+    Error("invalid ipv6 address", "", param, false);
+    return false;
+  }
+  if (!ExpandIpv6Left(param, ipv6, quartets) || !ExpandIpv6Right(param, ipv6, quartets))
+  {
+    return false;
+  }
+  return true;
+}
+
+void Validator::ValidateQuartets(Node& param, std::array<std::string, 8>& quartets)
+{
+  (void)param;
+  (void)quartets;
+}
+
+void Validator::ValidateIpv6(Node& param)
+{
+  std::string::size_type endIp = param.lexeme.find(']');
+  if (endIp == std::string::npos)
+  {
+    Error("missing `]` in ipv6 address", "", param, false);
+    return;
+  }
+  std::string ipv6 = param.lexeme.substr(1, endIp);
+  if (ipv6.empty())
+  {
+    Error("empty ipv6 address", "", param, false);
+    return;
+  }
+  if (!ValidateDoubleColon(param, ipv6))
+  {
+    return;
+  }
+  std::array<std::string, 8> quartets;
+  for (std::string_view q : quartets)
+  {
+    q = "0000";
+  }
+  if (!ExpandIpv6(param, ipv6, quartets))
+  {
+    return;
+  }
+  ValidateQuartets(param, quartets);
 }
 
 void Validator::ValidateListen(Node& dir)
