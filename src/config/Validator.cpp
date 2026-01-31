@@ -480,7 +480,7 @@ void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
   auto [ptr, ec] = std::from_chars(portNum.data(), portNum.data() + portNum.size(), num);
   if (ec == std::errc())
   {
-    if (num < 0 || num > 65535)
+    if (num > 65535)
     {
       Error("port number out of range", "", param, false);
     }
@@ -489,7 +489,7 @@ void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
   {
     Error("illegal character", "", param, false);
   }
-  else if (ec == std::result_out_of_range)
+  else if (ec == std::errc::result_out_of_range)
   {
     Error("overflow", "", param, false);
   }
@@ -506,7 +506,6 @@ void Validator::ValidateListen(Node& dir)
   Examples: listen 127.0.0.1:8000;
             listen 127.0.0.1;
             listen 8000;
-            listen localhost:8000;
             listen [::]:8000;
             listen [::1];
   */
@@ -536,11 +535,11 @@ void Validator::ValidateName(Node& param)
   std::string::size_type end = param.lexeme.find('.');
   while (end != std::string::npos)
   {
-    labels.push_back(param.lexeme.substr(start, end - start));
+    labels.emplace_back(param.lexeme.substr(start, end - start));
     start = end + 1;
     end = param.lexeme.find('.', start);
   }
-  labels.push_back(param.lexeme.substr(start));
+  labels.emplace_back(param.lexeme.substr(start));
   for (const std::string_view label : labels)
   {
     for (char c : label)
