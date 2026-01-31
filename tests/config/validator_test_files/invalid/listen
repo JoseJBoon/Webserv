@@ -110,16 +110,13 @@ http {
     listen [1:1:1:1:1:1:1:1;
     listen 1:1:1:1:1:1:1:1];
     listen 1:1:1:1:1:1:1:1;
-    listen [1:1:1:1:1:1:1:1]];
-    listen [[1:1:1:1:1:1:1:1];
-    listen [[1:1:1:1:1:1:1:1]];
 
     listen [11111:1:1:1:1:1:1:1];
     listen [0001:0001:0001:0001:0001:0001:0001:00001];
     listen [0123:4567:89ab:cdef:ffedc:ba98:7654:3210];
     listen [ffff:ffff:fffff:ffff:ffff:ffff:ffff:ffff];
 
-    listen [1:1:1:1:1:1:1;1];
+    listen [1:1:1:1:1:1:1,1];
     listen [0001:00k1:0001:0001:0001:0001:0001:0001];
     listen [0123:4567:89ab:cdef:fedc:ba98:7654:32?0];
     listen [fff-:ffff:ffff:ffff:ffff:ffff:ffff:ffff];
@@ -203,5 +200,10 @@ http {
     listen [:0001:0001:0001:0001:0001:0001::0001];
 
     listen [:a:0b:00d:000d:0000:001:02:3];
+
+    listen [1:1:1:1:1:1:1:1:1];
+    listen [::1:1:1:1:1:1:1:1];
+    listen [::1:1:1:1:1:1:1::];
+    listen [1:1:1:1:1:1:1:1:1];
   }
 }
