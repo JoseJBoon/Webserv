@@ -51,13 +51,13 @@ private:
 
   void ValidateNumHttpAndEvents(Node& main);
 
-  void ValidateIpv4(Node& param);
+  bool ValidateIpv4(Node& param);
   bool ValidateDoubleColon(Node& param, const std::string& ipv6);
   bool ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>&  quartets, std::size_t& numQuartets);
   bool ExpandIpv6Right(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets, std::size_t& numQuartets);
   bool ExpandIpv6(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets);
-  void ValidateQuartets(Node& param, std::array<std::string, 8>& quartets);
-  void ValidateIpv6(Node& param);
+  bool ValidateQuartets(Node& param, std::array<std::string, 8>& quartets);
+  bool ValidateIpv6(Node& param);
   void ValidateListen(Node& node);
   void ValidateName(Node& param);
   void ValidateServer_name(Node& node);

@@ -436,7 +436,7 @@ void Validator::ValidateQuartets(Node& param, std::array<std::string, 8>& quarte
     }
     for (const char c : q)
     {
-      if (!isdigit(c) && (c < 'a' || c > 'f'))
+      if (!isdigit(c) && (c < 'a' || c > 'f') && (c < 'A' || c > 'F'))
       {
         Error("illegal character in ipv6 quartet", "", param, false);
       }
@@ -474,35 +474,52 @@ void Validator::ValidateIpv6(Node& param)
   ValidateQuartets(param, quartets);
 }
 
+void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
+{
+  std::size_t num{};
+  auto [ptr, ec] = std::from_chars(portNum.data(), portNum.data() + portNum.size(), num);
+  if (ec == std::errc())
+  {
+    if (num < 0 || num > 65535)
+    {
+      Error("port number out of range", "", param, false);
+    }
+  }
+  else if (ec == std::errc::invalid_argument)
+  {
+    Error("illegal character", "", param, false);
+  }
+  else if (ec == std::result_out_of_range)
+  {
+    Error("overflow", "", param, false);
+  }
+}
+
 void Validator::ValidateListen(Node& dir)
 {
   /*
-  Syntax: listen address[:port] [default_server] [ssl] [http2 | quic] [proxy_protocol] [setfib=number] [fastopen=number] [backlog=number] [rcvbuf=size] [sndbuf=size] [accept_filter=filter] [deferred] [bind] [ipv6only=on|off] [reuseport] [so_keepalive=on|off|[keepidle]:[keepintvl]:[keepcnt]];
-  listen port [default_server] [ssl] [http2 | quic] [proxy_protocol] [setfib=number] [fastopen=number] [backlog=number] [rcvbuf=size] [sndbuf=size] [accept_filter=filter] [deferred] [bind] [ipv6only=on|off] [reuseport] [so_keepalive=on|off|[keepidle]:[keepintvl]:[keepcnt]];
-  listen unix:path [default_server] [ssl] [http2 | quic] [proxy_protocol] [backlog=number] [rcvbuf=size] [sndbuf=size] [accept_filter=filter] [deferred] [bind] [so_keepalive=on|off|[keepidle]:[keepintvl]:[keepcnt]];
+  Syntax: listen address[:port];
+          listen port;
   Default:  listen *:80 | *:8000;
   Context:  server
-  listen 127.0.0.1:8000;
-  listen 127.0.0.1;
-  listen 8000;
-  listen *:8000;
-  listen localhost:8000;
+
+  Examples: listen 127.0.0.1:8000;
+            listen 127.0.0.1;
+            listen 8000;
+            listen localhost:8000;
+            listen [::]:8000;
+            listen [::1];
   */
 
   if (dir.params.empty())
   {
     Error("unexpected token", "expected <ADDRESS> | <ADDRESS:PORT> | <PORT>", dir, true);
+    return;
   }
-  for (size_t i = 0; i < dir.params.size(); ++i)
+  dir.params[0].lexeme.front() == '[' ? ValidateIpv6(dir.params[0]) : ValidateIpv4(dir.params[0]);
+  for (size_t i = 1; i < dir.params.size(); ++i)
   {
-    if (i == 0)
-    {
-      dir.params[i].lexeme.front() == '[' ? ValidateIpv6(dir.params[i]) : ValidateIpv4(dir.params[i]);
-    }
-    if (i > 0)
-    {
-      Error("unexpected token", " expected: `;`", dir.params[i], false);
-    }
+    Error("unexpected token", " expected: `;`", dir.params[i], false);
   }
 }
 
