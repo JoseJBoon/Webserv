@@ -17,6 +17,7 @@
 #include "Lexer.hpp"
 #include "Parser.hpp"
 #include <vector>
+#include <array>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -35,7 +36,6 @@ public:
 private:
   // helper functions
   std::string IdentifierToString(Identifier identifier);
-  bool IsDuplicate(std::string_view lexeme, std::vector<std::size_t>& counts);
   void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
   void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
 
@@ -65,13 +65,14 @@ private:
   void ValidateReturn(Node& node);
   void ValidateSize(Node& param);
   bool IsAllowedMethod(std::string_view lexeme);
+  bool IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>& counts);
   void ValidateAllowed_methods(Node& node);
 
   bool error_ = false;
   Lexer& lexer_;
   static constexpr std::string_view kRed_ = "\033[31m";
   static constexpr std::string_view kReset_ = "\033[0m";
-  std::vector<std::string_view> AllowedMethods_ {
+  std::array<std::string, 3> AllowedMethods_{
     "GET",
     "POST",
     "DELETE"

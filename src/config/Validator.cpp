@@ -18,6 +18,7 @@
 #include <cassert>
 #include <iostream>
 #include <vector>
+#include <array>
 #include <unordered_map>
 #include <unordered_set>
 #include <cstdint>
@@ -234,10 +235,10 @@ void Validator::ValidateBlock(Node& node)
 
 void Validator::ValidateIpAddress(Node& param)
 {
-  //std::string::size_type endIp = param.lexeme.find(':') == std::string::npos ? param.lexeme.size() : param.lexeme.find(':');
-  //std::string ipAddress = param.lexeme.substr(0, endIp);
+  std::string::size_type endIp = param.lexeme.find(':') == std::string::npos ? param.lexeme.size() : param.lexeme.find(':');
+  std::string ipAddress = param.lexeme.substr(0, endIp);
   
-  std::string ipAddress = param.lexeme;
+  //std::string ipAddress = param.lexeme;
 
   std::vector<std::string> octetts;
   std::string::size_type start = 0;
@@ -258,7 +259,7 @@ void Validator::ValidateIpAddress(Node& param)
   {
     Error("IP address must have four octetts", "", param, false);
   }
-  for (const std::string_view octett : octetts)
+  for (const std::string& octett : octetts)
   {
     for (char c : octett)
     {
@@ -277,7 +278,7 @@ void Validator::ValidateIpAddress(Node& param)
     {
       Error("leading zeros", "", param, false);
     }
-    std::size_t octettNum;
+    std::size_t octettNum{};
     auto [ptr, ec] = std::from_chars(octett.data(), octett.data() + octett.size(), octettNum);
     if (ec == std::errc::result_out_of_range)
     {
@@ -314,7 +315,6 @@ void Validator::ValidateListen(Node& dir)
   {
     if (i == 0)
     {
-      std::cout << "calling validate ipAddress" << "\n"; 
       ValidateIpAddress(dir.params[i]);
     }
     if (i > 0)
@@ -565,7 +565,7 @@ bool Validator::IsAllowedMethod(std::string_view lexeme)
   return false;
 }
 
-bool Validator::IsDuplicate(std::string_view lexeme, std::vector<std::size_t>& counts)
+bool Validator::IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>& counts)
 {
   for (std::size_t i = 0; i < 3; ++i)
   {
@@ -592,7 +592,7 @@ void Validator::ValidateAllowed_methods(Node& dir)
   {
     Error("unexpected token", " expected: <GET> | <POST> | <DELETE>", dir, true);
   }
-  std::vector<std::size_t> counts(3);
+  std::array<std::size_t, 3> counts{};
   for (Node& param : dir.params)
   {
     if (!IsAllowedMethod(param.lexeme))
