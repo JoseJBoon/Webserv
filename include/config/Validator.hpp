@@ -51,7 +51,7 @@ private:
 
   void ValidateNumHttpAndEvents(Node& main);
 
-  void ValidateIpAddress(Node& param);
+  void ValidateIpv4(Node& param);
   void ValidateListen(Node& node);
   void ValidateName(Node& param);
   void ValidateServer_name(Node& node);

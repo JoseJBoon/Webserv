@@ -6,9 +6,6 @@ http {
     listen 0.0.0.0;
     listen 255.255.255.255;
 
-
-
-
     # invalid
     listen ;
 
@@ -17,10 +14,10 @@ http {
     listen 0.0.256.0;
     listen 0.0.0.256;
 
-    listen 18446744073709551616.0.0.0;
-    listen 0.18446744073709551616.0.0;
-    listen 0.0.18446744073709551616.0;
-    listen 0.0.0.18446744073709551616;
+    listen 018446744073709551616.0.0.0;
+    listen 00.18446744073709551616.0.0;
+    listen 0.0.18446744073709551616.00;
+    listen 0.0.0.018446744073709551616;
 
     listen 01.1.1.1;
     listen 1.01.1.1;
@@ -37,7 +34,11 @@ http {
     listen 1.1..1;
     listen 1.1.1.;
 
-    listen .;
+    listen -1.1.1.1;
+    listen 1.-1.1.1;
+    listen 1.1.-1.1;
+    listen 1.1.1.-1;
+
     listen 1;
     listen 1.;
     listen 1.1;
@@ -47,10 +48,19 @@ http {
     listen 1.1.1.1.;
     listen 1.1.1.1.1;
     listen 1.1.1.1.1.;
+
+    listen .;
+    listen ..;
+    listen ...;
+
+    listen 255.255.255.255 1.1.1.1 1.2.3.4;
+
     listen 255255255255;
 
     # valid
 
     listen 1.1.1.1:8000;
+
+
   }
 }

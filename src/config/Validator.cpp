@@ -233,7 +233,7 @@ void Validator::ValidateBlock(Node& node)
 
 //////////////////// listen //////////////////
 
-void Validator::ValidateIpAddress(Node& param)
+void Validator::ValidateIpv4(Node& param)
 {
   std::string::size_type endIp = param.lexeme.find(':') == std::string::npos ? param.lexeme.size() : param.lexeme.find(':');
   std::string ipAddress = param.lexeme.substr(0, endIp);
@@ -276,7 +276,7 @@ void Validator::ValidateIpAddress(Node& param)
     }
     if (octett[0] == '0' && isdigit(octett[1]))
     {
-      Error("leading zeros", "", param, false);
+      Error("leading zero", "", param, false);
     }
     std::size_t octettNum{};
     auto [ptr, ec] = std::from_chars(octett.data(), octett.data() + octett.size(), octettNum);
@@ -315,11 +315,11 @@ void Validator::ValidateListen(Node& dir)
   {
     if (i == 0)
     {
-      ValidateIpAddress(dir.params[i]);
+      ValidateIpv4(dir.params[i]);
     }
     if (i > 0)
     {
-      Error("unexpected token", "expected: `;`", dir, false);
+      Error("unexpected token", " expected: `;`", dir.params[i], false);
     }
   }
 }
