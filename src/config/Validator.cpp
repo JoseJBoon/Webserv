@@ -84,14 +84,13 @@ std::string Validator::IdentifierToString(Identifier identifier)
   __builtin_unreachable();
 }
 
-bool Validator::ValidateChars(Node& node, const std::string& str)
+bool Validator::CheckNonPrintable(Node& node, const std::string& str)
 {
   for (const char c : str)
   {
-    if (!isprint(c) && !isspace(c) && c != '\0')
+    if (c <= 31 || c == 127)
     {
-      std::cout << "illegal char: " << (int)c << "\n";
-      Error("illegal character", "", node, false);
+      Error("non-printable character", "", node, false);
       return false;
     }
   }
@@ -606,7 +605,7 @@ void Validator::ValidateListen(Node& dir)
     return;
   }
 
-  if (!ValidateChars(dir.params[0], dir.params[0].lexeme))
+  if (!CheckNonPrintable(dir.params[0], dir.params[0].lexeme))
   {
     return;
   }

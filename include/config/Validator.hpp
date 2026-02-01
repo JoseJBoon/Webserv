@@ -37,7 +37,7 @@ public:
 private:
   // helper functions
   std::string IdentifierToString(Identifier identifier);
-  bool ValidateChars(Node& node, const std::string& str);
+  bool CheckNonPrintable(Node& node, const std::string& str);
   void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
   void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
 
