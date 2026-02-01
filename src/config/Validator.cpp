@@ -550,7 +550,6 @@ bool Validator::ExtractPortNum(Node& param, std::string& portNum)
     std::string::size_type posRBrace = param.lexeme.find(']');
     if (posRBrace == std::string::npos)
     {
-      //Error("missing `]`", "", param, false);
       return false;
     }
     if (posRBrace + 1 != param.lexeme.size() && param.lexeme[posRBrace + 1] != ':')
@@ -558,7 +557,6 @@ bool Validator::ExtractPortNum(Node& param, std::string& portNum)
       Error("illegal character", "", param, false);
     }
     std::string::size_type start = param.lexeme.find(':', posRBrace);
-    //std::cout << start << "\n";
     if (start == std::string::npos)
     {
       return false;
