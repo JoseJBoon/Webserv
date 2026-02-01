@@ -308,23 +308,21 @@ void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
 bool Validator::ValidateDoubleColon(Node& param, const std::string& ipv6)
 {
   size_t count = 0;
-  size_t left = 0;
-  size_t right = 1;
-  while (right < ipv6.size())
+  std::string::size_type posDoubleColon = ipv6.find("::");
+  while (true)
   {
-    if (ipv6[left] == ':' && ipv6[right] == ':')
+    if (posDoubleColon == std::string::npos)
     {
-      ++count;
+      return true;
     }
-    ++left;
-    ++right;
+    ++count;
+    if (count > 1)
+    {
+      Error("unexpected `::`", "", param, false);
+      return false;
+    }
+    posDoubleColon = ipv6.find("::", posDoubleColon + 1);
   }
-  if (count > 1)
-  {
-    Error("unexpected `::`", "", param, false);
-    return false;
-  }
-  return true;
 }
 
 bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>&  quartets, std::size_t& numQuartets)
