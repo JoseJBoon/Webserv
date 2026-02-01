@@ -84,11 +84,11 @@ std::string Validator::IdentifierToString(Identifier identifier)
   __builtin_unreachable();
 }
 
-bool Validator::CheckNonPrintable(Node& node, const std::string& str)
+bool Validator::CheckNonPrintable(Node& node, std::string_view str)
 {
   for (const char c : str)
   {
-    if (c <= 31 || c == 127)
+    if (c < 32 || c > 126)
     {
       Error("non-printable character", "", node, false);
       return false;
@@ -704,57 +704,60 @@ void Validator::ValidateServer_name(Node& dir)
 
 //////////////////// root //////////////////
 
-void Validator::ValidateRoot(Node& node)
+void Validator::ValidateRoot(Node& dir)
 {
   /*
   Syntax:   root path;
   Default:  root html;
   Context:  http, server, location, if in location
   */
-  if (node.params.empty())
+  if (dir.params.empty())
   {
-    Error("unexpected token", " expected: <PATH>", node, true);
+    Error("unexpected token", " expected: <PATH>", dir, true);
   }
-  for (size_t i = 0; i < node.params.size(); ++i)
+  CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
+  for (size_t i = 1; i < dir.params.size(); ++i)
   {
-    if (i > 0)
-    {
-      Error("unexpected token", " expected: `;`", node.params[i], false);
-    }
+    Error("unexpected token", " expected: `;`", dir.params[i], false);
   }
 }
 
 //////////////////// index //////////////////
 
-void Validator::ValidateIndex(Node& node)
+void Validator::ValidateIndex(Node& dir)
 {
   /*
   Syntax:   index file ...;
   Default:  index index.html;
   Context:  http, server, location
   */
-  (void)node;
+  if (dir.params.empty())
+  {
+    Error("unexpected token", " expected: <FILE>", dir, true);
+  }
+  for (Node& param : dir.params)
+  {
+    CheckNonPrintable(param, param.lexeme);
+  }
 }
 
 //////////////////// alias //////////////////
 
-void Validator::ValidateAlias(Node& node)
+void Validator::ValidateAlias(Node& dir)
 {
   /*
   Syntax: alias path;
   Default:  —
   Context:  location
   */
-  if (node.params.empty())
+  if (dir.params.empty())
   {
-    Error("unexpected token", " expected: <PATH>", node, true);
+    Error("unexpected token", " expected: <PATH>", dir, true);
   }
-  for (size_t i = 0; i < node.params.size(); ++i)
+  CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
+  for (size_t i = 1; i < dir.params.size(); ++i)
   {
-    if (i > 0)
-    {
-      Error("unexpected token", " expected: `;`", node.params[i], false);
-    }
+    Error("unexpected token", " expected: `;`", dir.params[i], false);
   }
 }
 
