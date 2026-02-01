@@ -84,6 +84,16 @@ std::string Validator::IdentifierToString(Identifier identifier)
   __builtin_unreachable();
 }
 
+bool Validator::CheckParamsEmpty(Node& dir, std::string_view message)
+{
+  if (dir.params.empty())
+  {
+    Error("unexpected token", message, dir, true);
+    return false;
+  }
+  return true;
+}
+
 bool Validator::CheckNonPrintable(Node& node, std::string_view str)
 {
   for (const char c : str)
@@ -593,9 +603,8 @@ void Validator::ValidateListen(Node& dir)
             listen [::1];
   */
 
-  if (dir.params.empty())
+  if (!CheckParamsEmpty(dir, " expected <ADDRESS> | <ADDRESS:PORT> | <PORT>"))
   {
-    Error("unexpected token", "expected <ADDRESS> | <ADDRESS:PORT> | <PORT>", dir, true);
     return;
   }
   std::string ipv4; 
@@ -678,9 +687,8 @@ void Validator::ValidateServer_name(Node& dir)
 
   https://man7.org/linux/man-pages/man7/hostname.7.html
   */
-  if (dir.params.empty())
+  if (!CheckParamsEmpty(dir, " expected: NAME ..."))
   {
-    Error("unexpected token", " expected: <NAME ...>", dir, true);
     return;
   }
   for (Node& param : dir.params)
@@ -698,9 +706,8 @@ void Validator::ValidateRoot(Node& dir)
   Default:  root html;
   Context:  http, server, location, if in location
   */
-  if (dir.params.empty())
+  if (!CheckParamsEmpty(dir, " expected: PATH"))
   {
-    Error("unexpected token", " expected: <PATH>", dir, true);
     return;
   }
   CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
@@ -719,9 +726,8 @@ void Validator::ValidateIndex(Node& dir)
   Default:  index index.html;
   Context:  http, server, location
   */
-  if (dir.params.empty())
+  if (!CheckParamsEmpty(dir, " expected: FILE"))
   {
-    Error("unexpected token", " expected: <FILE>", dir, true);
     return;
   }
   for (Node& param : dir.params)
@@ -739,9 +745,8 @@ void Validator::ValidateAlias(Node& dir)
   Default:  —
   Context:  location
   */
-  if (dir.params.empty())
+  if (!CheckParamsEmpty(dir, " expected: PATH"))
   {
-    Error("unexpected token", " expected: <PATH>", dir, true);
     return;
   }
   CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
@@ -800,9 +805,8 @@ void Validator::ValidateClient_max_body_size(Node& dir)
   Default:  client_max_body_size 1m;
   Context:  http, server, location
   */
-  if (dir.params.empty())
+  if (!CheckParamsEmpty(dir, " expected: SIZE"))
   {
-    Error("unexpected token", " expected: SIZE", dir, true);
     return;
   }
   for (size_t i = 0; i < dir.params.size(); ++i)
@@ -820,14 +824,22 @@ void Validator::ValidateClient_max_body_size(Node& dir)
 
 //////////////////// client_body_temp_path //////////////////
 
-void Validator::ValidateClient_body_temp_path(Node& node)
+void Validator::ValidateClient_body_temp_path(Node& dir)
 {
   /*
-  Syntax:   client_body_temp_path path [level1 [level2 [level3]]];
+  Syntax:   client_body_temp_path path;
   Default:  client_body_temp_path client_body_temp;
   Context:  http, server, location
   */
-  (void)node;
+  if (!CheckParamsEmpty(dir, " expected: PATH"))
+  {
+    return;
+  }
+  CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
+  for (size_t i = 1; i < dir.params.size(); ++i)
+  {
+    Error("unexpected token", " expected: `;`", dir.params[i], false);
+  }
 }
 
 //////////////////// error_page //////////////////
@@ -839,9 +851,8 @@ void Validator::ValidateError_page(Node& dir)
   Default:  —
   Context:  http, server, location
   */
-  if (dir.params.empty())
+  if (!CheckParamsEmpty(dir, " expected: CODE ... URL"))
   {
-    Error("unexpected token", " expected: CODE ... URL", dir, true);
     return;
   }
   if (dir.params.size() < 2)
@@ -870,9 +881,8 @@ void Validator::ValidateReturn(Node& dir)
   Default:  —
   Context:  server, location
   */
-  if (dir.params.empty())
+  if (!CheckParamsEmpty(dir, " expected: CODE"))
   {
-    Error("unexpected token", " expected: CODE", dir, true);
     return;
   }
   if (HttpStatusCodesSet_.count(dir.params[0].lexeme) == 0)
@@ -922,9 +932,8 @@ void Validator::ValidateAllowed_methods(Node& dir)
   Default: -
   Context: location
   */
-  if (dir.params.empty())
+  if (!CheckParamsEmpty(dir, " expected: GET | POST | DELETE"))
   {
-    Error("unexpected token", " expected: GET | POST | DELETE", dir, true);
     return;
   }
   std::array<std::size_t, 3> counts{};
