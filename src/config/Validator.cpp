@@ -495,6 +495,48 @@ void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
   }
 }
 
+std::string Validator::ExtractIpv4(Node& param)
+{
+  if (param.lexeme.front() == '[' || param.lexeme.find('.') == std::string::npos)
+  {
+    return {};
+  }
+  std::string::size_type end = param.lexeme.find(':');
+  if (end == std::string::npos)
+  {
+    return param.lexeme;
+  }
+  return param.lexeme.substr(0, end);
+}
+
+std::string Validator::ExtractIpv6(Node& param)
+{
+  if (param.lexeme.front() != '[')
+  {
+    return {};
+  }
+  return param.lexeme.substr(1, param.lexeme.find(']'));
+}
+
+std::string Validator::ExtractPortNum(Node& param)
+{
+  if (param.lexeme.front() == '[')
+  {
+    std::string::size_type start = param.lexeme.find(':', param.lexeme.find(']')) + 1;
+    if (start == std::string::npos)
+    {
+      return {};
+    }
+    return param.lexeme.substr(start);
+  }
+  if (param.lexeme.find('.') != std::string::npos)
+  {
+    std::string::size_type start = parama.lexeme.find(':') + 1;
+    return param.lexeme.substr(start);
+  }
+  return param.lexeme;
+}
+
 void Validator::ValidateListen(Node& dir)
 {
   /*
@@ -515,7 +557,14 @@ void Validator::ValidateListen(Node& dir)
     Error("unexpected token", "expected <ADDRESS> | <ADDRESS:PORT> | <PORT>", dir, true);
     return;
   }
-  dir.params[0].lexeme.front() == '[' ? ValidateIpv6(dir.params[0]) : ValidateIpv4(dir.params[0]);
+  std::string ipv4 = ExtractIpv4(dir.params[0]); 
+  std::string ipv6 = ExtractIpv6(dir.params[0]);
+  std::string portNum = ExtractPortNum(dir.params[0]);
+
+  ValidateIpv4(dir.params[0], ipv4);
+  ValidateIpv6(dir.params[0], ipv6);
+  ValidatePortNum(dir.params[0], portNum);
+
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
