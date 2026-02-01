@@ -1,0 +1,10 @@
+http {
+  error_page ;
+  server {
+    error_page 400 401 402 404 path;
+    location path {
+      error_page 400 500 600 401 402 403 path;
+      error_page path path;
+    }
+  }
+}

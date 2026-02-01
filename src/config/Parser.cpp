@@ -233,11 +233,12 @@ Node Parser::ParseDirective(Identifier context)
     else
     {
       Node param;
+      param.name = directive.name;
+      param.context = directive.name;
       param.idxTokenList = currentToken_.idxTokenList;
       param.lexeme = currentToken_.lexeme;
       param.line = currentToken_.line;
       param.col = currentToken_.col;
-      param.context = directive.name;
       directive.params.emplace_back(param);
       Next();
     }

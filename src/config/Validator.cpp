@@ -598,16 +598,9 @@ void Validator::ValidateListen(Node& dir)
     Error("unexpected token", "expected <ADDRESS> | <ADDRESS:PORT> | <PORT>", dir, true);
     return;
   }
-
-  if (!CheckNonPrintable(dir.params[0], dir.params[0].lexeme))
-  {
-    return;
-  }
-
   std::string ipv4; 
   std::string ipv6;
   std::string portNum;
-
   if (ExtractIpv4(dir.params[0], ipv4))
   {
     ValidateIpv4(dir.params[0], ipv4);
@@ -622,7 +615,6 @@ void Validator::ValidateListen(Node& dir)
     std::cout << portNum << "\n";
     ValidatePortNum(dir.params[0], portNum);
   }
-
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
@@ -689,6 +681,7 @@ void Validator::ValidateServer_name(Node& dir)
   if (dir.params.empty())
   {
     Error("unexpected token", " expected: <NAME ...>", dir, true);
+    return;
   }
   for (Node& param : dir.params)
   {
@@ -708,6 +701,7 @@ void Validator::ValidateRoot(Node& dir)
   if (dir.params.empty())
   {
     Error("unexpected token", " expected: <PATH>", dir, true);
+    return;
   }
   CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
   for (size_t i = 1; i < dir.params.size(); ++i)
@@ -728,6 +722,7 @@ void Validator::ValidateIndex(Node& dir)
   if (dir.params.empty())
   {
     Error("unexpected token", " expected: <FILE>", dir, true);
+    return;
   }
   for (Node& param : dir.params)
   {
@@ -747,6 +742,7 @@ void Validator::ValidateAlias(Node& dir)
   if (dir.params.empty())
   {
     Error("unexpected token", " expected: <PATH>", dir, true);
+    return;
   }
   CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
   for (size_t i = 1; i < dir.params.size(); ++i)
@@ -806,7 +802,8 @@ void Validator::ValidateClient_max_body_size(Node& dir)
   */
   if (dir.params.empty())
   {
-    Error("unexpected token", " expected: <SIZE>", dir, true);
+    Error("unexpected token", " expected: SIZE", dir, true);
+    return;
   }
   for (size_t i = 0; i < dir.params.size(); ++i)
   {
@@ -835,14 +832,31 @@ void Validator::ValidateClient_body_temp_path(Node& node)
 
 //////////////////// error_page //////////////////
 
-void Validator::ValidateError_page(Node& node)
+void Validator::ValidateError_page(Node& dir)
 {
   /*
   Syntax:   error_page code ... [=[response]] uri;
   Default:  —
   Context:  http, server, location
   */
-  (void)node;
+  if (dir.params.empty())
+  {
+    Error("unexpected token", " expected: CODE ... URL", dir, true);
+    return;
+  }
+  if (dir.params.size() < 2)
+  {
+    Error("unexpected token", " expected: CODE ... URL", dir.params[0], true);
+  }
+  std::size_t i = 0;
+  for (; i < dir.params.size() - 1; ++i)
+  {
+    if (HttpStatusCodesSet_.count(dir.params[i].lexeme) == 0)
+    {
+      Error("unknown http status code", supportedStatusCodesStr_, dir.params[i], false);
+    }
+  }
+  CheckNonPrintable(dir.params[i], dir.params[i].lexeme);
 }
 
 //////////////////// return //////////////////
@@ -859,6 +873,7 @@ void Validator::ValidateReturn(Node& dir)
   if (dir.params.empty())
   {
     Error("unexpected token", " expected: CODE", dir, true);
+    return;
   }
   if (HttpStatusCodesSet_.count(dir.params[0].lexeme) == 0)
   {
@@ -909,14 +924,15 @@ void Validator::ValidateAllowed_methods(Node& dir)
   */
   if (dir.params.empty())
   {
-    Error("unexpected token", " expected: <GET> | <POST> | <DELETE>", dir, true);
+    Error("unexpected token", " expected: GET | POST | DELETE", dir, true);
+    return;
   }
   std::array<std::size_t, 3> counts{};
   for (Node& param : dir.params)
   {
     if (!IsAllowedMethod(param.lexeme))
     {
-      Error("unexpected token", " expected: <GET> | <POST> | <DELETE>", param, false);
+      Error("unexpected token", " expected: GET | POST | DELETE", param, false);
     }
     else if (IsDuplicate(param.lexeme, counts))
     {
