@@ -227,5 +227,25 @@ http {
     listen [::1:1:1:1:1:1:1:1];
     listen [::1:1:1:1:1:1:1::];
     listen [1:1:1:1:1:1:1:1:1];
+
+    # ipv4 and port number
+    # valid
+
+    listen 1.1.1.1:1;
+
+    # invalid
+
+    listen 1.1.1.1:65536;
+    listen 1.1.1.1,1;
+
+    # ipv6 and port number
+    # valid
+
+    listen [::]:1;
+
+    # invalid
+
+    listen [::]:65536;
+    listen [::],65535;
   }
 }
