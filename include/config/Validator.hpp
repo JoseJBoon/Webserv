@@ -48,11 +48,8 @@ private:
   void ValidateContextDirs(Node& node);
   void ValidateNumDirs(Node& node);
   void ValidateNumBlocks(Node& node);
-
   void ValidateBlock(Node& node);
-
   void ValidateNumHttpAndEvents(Node& main);
-
   void ValidateIpv4(Node& param, const std::string& ipv4);
   bool ValidateDoubleColon(Node& param, const std::string& ipv6);
   bool ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>&  quartets, std::size_t& numQuartets);
@@ -84,19 +81,23 @@ private:
   Lexer& lexer_;
   static constexpr std::string_view kRed_ = "\033[31m";
   static constexpr std::string_view kReset_ = "\033[0m";
+
   std::array<std::string, 3> AllowedMethods_{
     "GET",
     "POST",
     "DELETE"
   };
+
   std::set<std::string> HttpStatusCodesSet_{
     "400",
     "401",
     "402",
     "404"
   };
+
   std::string supportedStatusCodesStr_;
-  std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_dirs_ {
+  
+  std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_dirs_{
     {Identifier::Main, {}},
     {Identifier::Events, {}},
     {Identifier::Http, {Identifier::Index,
@@ -120,7 +121,8 @@ private:
                             Identifier::Return,
                             Identifier::Allowed_methods}}
   };
-  std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_blocks_ {
+  
+  std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_blocks_{
     {Identifier::Main, {Identifier::Events,
                         Identifier::Http}},
     {Identifier::Events, {}},
