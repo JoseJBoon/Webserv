@@ -18,6 +18,7 @@
 #include "Parser.hpp"
 #include <vector>
 #include <array>
+#include <set>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -88,6 +89,13 @@ private:
     "POST",
     "DELETE"
   };
+  std::set<std::string> HttpStatusCodesSet_{
+    "400",
+    "401",
+    "402",
+    "404"
+  };
+  std::string supportedStatusCodesStr_;
   std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_dirs_ {
     {Identifier::Main, {}},
     {Identifier::Events, {}},
@@ -123,5 +131,3 @@ private:
 };
 
 #endif
-
-// allowed methods: get post delete

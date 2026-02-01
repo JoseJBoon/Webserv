@@ -19,6 +19,7 @@
 #include <iostream>
 #include <vector>
 #include <array>
+#include <set>
 #include <unordered_map>
 #include <unordered_set>
 #include <cstdint>
@@ -26,7 +27,14 @@
 
 Validator::Validator(Lexer& lexer) : lexer_(lexer)
 {
-
+  std::string::size_type size = 25 + (HttpStatusCodesSet_.size() * 4);
+  supportedStatusCodesStr_.reserve(size);
+  supportedStatusCodesStr_.append(" supported status codes: ");
+  for (const std::string& s : HttpStatusCodesSet_)
+  {
+    supportedStatusCodesStr_.append(s);
+    supportedStatusCodesStr_.append(" ");
+  }
 }
 
 bool Validator::ValidateAst(Node& ast)
@@ -836,23 +844,34 @@ void Validator::ValidateError_page(Node& node)
   /*
   Syntax:   error_page code ... [=[response]] uri;
   Default:  —
-  Context:  http, server, location, if in location
+  Context:  http, server, location
   */
   (void)node;
 }
 
 //////////////////// return //////////////////
 
-void Validator::ValidateReturn(Node& node)
+void Validator::ValidateReturn(Node& dir)
 {
   /*
-  Syntax:   return code [text];
-            return code URL;
+  Syntax:   return code;
+            return code URL; // I haven't implemented URL validation. Do we need this? If not, do we want this?
             return URL;
   Default:  —
-  Context:  server, location, if
+  Context:  server, location
   */
-  (void)node;
+  if (dir.params.empty())
+  {
+    Error("unexpected token", " expected: CODE", dir, true);
+  }
+  if (HttpStatusCodesSet_.count(dir.params[0].lexeme) == 0)
+  {
+    Error("unknown http status code", supportedStatusCodesStr_, dir.params[0], false);
+  }
+  for (std::size_t i = 1; i < dir.params.size(); ++i)
+  {
+    Error("unexpected token", " expected `;`", dir.params[i], false);
+  }
 }
 
 //////////////////// allowed_methods //////////////////

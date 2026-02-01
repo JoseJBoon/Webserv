@@ -1,0 +1,8 @@
+http {
+  server {
+    return 505;
+    location  ../path/path {
+      return 404 this should not be here!;
+    }
+  }
+}
