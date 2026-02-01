@@ -76,6 +76,20 @@ std::string Validator::IdentifierToString(Identifier identifier)
   __builtin_unreachable();
 }
 
+bool Validator::ValidateChars(Node& node, const std::string& str)
+{
+  for (const char c : str)
+  {
+    if (!isprint(c) && !isspace(c) && c != '\0')
+    {
+      std::cout << "illegal char: " << (int)c << "\n";
+      Error("illegal character", "", node, false);
+      return false;
+    }
+  }
+  return true;
+}
+
 void Validator::PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken)
 {
   std::size_t line = displayNextToken ? lexer_.GetLine(node.idxTokenList + 1) : node.line;
@@ -551,12 +565,12 @@ bool Validator::ExtractPortNum(Node& param, std::string& portNum)
   }
   if (param.lexeme.find('.') != std::string::npos)
   {
-    std::string::size_type start = param.lexeme.find(':') + 1;
+    std::string::size_type start = param.lexeme.find(':');
     if (start == std::string::npos)
     {
       return false;
     }
-    portNum = param.lexeme.substr(start);
+    portNum = param.lexeme.substr(start + 1);
     return true;
   }
   portNum = param.lexeme;
@@ -583,6 +597,12 @@ void Validator::ValidateListen(Node& dir)
     Error("unexpected token", "expected <ADDRESS> | <ADDRESS:PORT> | <PORT>", dir, true);
     return;
   }
+
+  if (!ValidateChars(dir.params[0], dir.params[0].lexeme))
+  {
+    return;
+  }
+
   std::string ipv4; 
   std::string ipv6;
   std::string portNum;
@@ -598,7 +618,7 @@ void Validator::ValidateListen(Node& dir)
   }
   if(ExtractPortNum(dir.params[0], portNum))
   {
-    //std::cout << portNum << "\n";
+    std::cout << portNum << "\n";
     ValidatePortNum(dir.params[0], portNum);
   }
 
