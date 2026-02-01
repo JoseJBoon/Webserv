@@ -309,20 +309,18 @@ bool Validator::ValidateDoubleColon(Node& param, const std::string& ipv6)
 {
   size_t count = 0;
   std::string::size_type posDoubleColon = ipv6.find("::");
-  while (true)
+  if (posDoubleColon == std::string::npos)
   {
-    if (posDoubleColon == std::string::npos)
-    {
-      return true;
-    }
-    ++count;
-    if (count > 1)
-    {
-      Error("unexpected `::`", "", param, false);
-      return false;
-    }
-    posDoubleColon = ipv6.find("::", posDoubleColon + 1);
+    return true;
   }
+  ++count;
+  posDoubleColon = ipv6.find("::", posDoubleColon + 1);
+  if (posDoubleColon == std::string::npos)
+  {
+    return true;
+  }
+  Error("unexpected `::`", "", param, false);
+  return false;
 }
 
 bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>&  quartets, std::size_t& numQuartets)
