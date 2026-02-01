@@ -1,6 +1,6 @@
  http{
   server {
-    listen [a:0b:00d:000d:0000:001:02:3];
+    listen 1;
   }
  }
 

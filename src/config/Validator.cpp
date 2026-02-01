@@ -233,10 +233,8 @@ void Validator::ValidateBlock(Node& node)
 
 //////////////////// listen //////////////////
 
-void Validator::ValidateIpv4(Node& param)
+void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
 {
-  std::string::size_type endIp = param.lexeme.find(':') == std::string::npos ? param.lexeme.size() : param.lexeme.find(':');
-  std::string ipv4 = param.lexeme.substr(0, endIp);
   std::vector<std::string> octetts;
   std::string::size_type start = 0;
   std::string::size_type end = ipv4.find('.');
@@ -444,15 +442,8 @@ void Validator::ValidateQuartets(Node& param, std::array<std::string, 8>& quarte
   }
 }
 
-void Validator::ValidateIpv6(Node& param)
+void Validator::ValidateIpv6(Node& param, const std::string& ipv6)
 {
-  std::string::size_type endIp = param.lexeme.find(']');
-  if (endIp == std::string::npos)
-  {
-    Error("missing `]` in ipv6 address", "", param, false);
-    return;
-  }
-  std::string ipv6 = param.lexeme.substr(1, endIp - 1);
   if (ipv6.empty())
   {
     Error("empty ipv6 address", "", param, false);
@@ -476,6 +467,18 @@ void Validator::ValidateIpv6(Node& param)
 
 void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
 {
+  for (const char c : portNum)
+  {
+    if (!isdigit(c))
+    {
+      Error("illegal character", "", param, false);
+      return;
+    }
+  }
+  if (portNum.size() > 1 && portNum[0] == '0')
+  {
+    Error("leading zero", "", param, false);
+  }
   std::size_t num{};
   auto [ptr, ec] = std::from_chars(portNum.data(), portNum.data() + portNum.size(), num);
   if (ec == std::errc())
@@ -485,56 +488,79 @@ void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
       Error("port number out of range", "", param, false);
     }
   }
-  else if (ec == std::errc::invalid_argument)
-  {
-    Error("illegal character", "", param, false);
-  }
   else if (ec == std::errc::result_out_of_range)
   {
     Error("overflow", "", param, false);
   }
 }
 
-std::string Validator::ExtractIpv4(Node& param)
+bool Validator::ExtractIpv4(Node& param, std::string& ipv4)
 {
   if (param.lexeme.front() == '[' || param.lexeme.find('.') == std::string::npos)
   {
-    return {};
+    return false;
   }
   std::string::size_type end = param.lexeme.find(':');
   if (end == std::string::npos)
   {
-    return param.lexeme;
+    ipv4 = param.lexeme;
+    return true;
   }
-  return param.lexeme.substr(0, end);
+  ipv4 = param.lexeme.substr(0, end);
+  return true;
 }
 
-std::string Validator::ExtractIpv6(Node& param)
+bool Validator::ExtractIpv6(Node& param, std::string& ipv6)
 {
   if (param.lexeme.front() != '[')
   {
-    return {};
+    return false;
   }
-  return param.lexeme.substr(1, param.lexeme.find(']'));
+  std::string::size_type end = param.lexeme.find(']');
+  if (end == std::string::npos)
+  {
+    Error("missing `]`", "", param, false);
+    return false;
+  }
+  ipv6 = param.lexeme.substr(1, end - 1);
+  return true;
 }
 
-std::string Validator::ExtractPortNum(Node& param)
+bool Validator::ExtractPortNum(Node& param, std::string& portNum)
 {
   if (param.lexeme.front() == '[')
   {
-    std::string::size_type start = param.lexeme.find(':', param.lexeme.find(']')) + 1;
+    std::string::size_type posRBrace = param.lexeme.find(']');
+    if (posRBrace == std::string::npos)
+    {
+      //Error("missing `]`", "", param, false);
+      return false;
+    }
+    if (posRBrace + 1 != param.lexeme.size() && param.lexeme[posRBrace + 1] != ':')
+    {
+      Error("illegal character", "", param, false);
+    }
+    std::string::size_type start = param.lexeme.find(':', posRBrace);
+    //std::cout << start << "\n";
     if (start == std::string::npos)
     {
-      return {};
+      return false;
     }
-    return param.lexeme.substr(start);
+    portNum = param.lexeme.substr(start + 1);
+    return true;
   }
   if (param.lexeme.find('.') != std::string::npos)
   {
-    std::string::size_type start = parama.lexeme.find(':') + 1;
-    return param.lexeme.substr(start);
+    std::string::size_type start = param.lexeme.find(':') + 1;
+    if (start == std::string::npos)
+    {
+      return false;
+    }
+    portNum = param.lexeme.substr(start);
+    return true;
   }
-  return param.lexeme;
+  portNum = param.lexeme;
+  return true;
 }
 
 void Validator::ValidateListen(Node& dir)
@@ -557,13 +583,24 @@ void Validator::ValidateListen(Node& dir)
     Error("unexpected token", "expected <ADDRESS> | <ADDRESS:PORT> | <PORT>", dir, true);
     return;
   }
-  std::string ipv4 = ExtractIpv4(dir.params[0]); 
-  std::string ipv6 = ExtractIpv6(dir.params[0]);
-  std::string portNum = ExtractPortNum(dir.params[0]);
+  std::string ipv4; 
+  std::string ipv6;
+  std::string portNum;
 
-  ValidateIpv4(dir.params[0], ipv4);
-  ValidateIpv6(dir.params[0], ipv6);
-  ValidatePortNum(dir.params[0], portNum);
+  if (ExtractIpv4(dir.params[0], ipv4))
+  {
+    ValidateIpv4(dir.params[0], ipv4);
+  }
+  else if (ExtractIpv6(dir.params[0], ipv6))
+  {
+    //std::cout << ipv6 << "\n";
+    ValidateIpv6(dir.params[0], ipv6);
+  }
+  if(ExtractPortNum(dir.params[0], portNum))
+  {
+    //std::cout << portNum << "\n";
+    ValidatePortNum(dir.params[0], portNum);
+  }
 
   for (size_t i = 1; i < dir.params.size(); ++i)
   {

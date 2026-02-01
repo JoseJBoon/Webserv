@@ -2,6 +2,24 @@
 
 http {
   server {
+
+    # PORT NUMBER
+    # valid
+
+    listen 0;
+    listen 8000;
+    listen 65535;
+
+    # invalid
+    listen -1;
+    listen 65536;
+    listen 018446744073709551616;
+    listen portNumber;
+    listen 65535a;
+    listen +65535;
+    listen 01;
+
+    # IPV4
     # valid
     listen 0.0.0.0;
     listen 255.255.255.255;
@@ -39,7 +57,6 @@ http {
     listen 1.1.-1.1;
     listen 1.1.1.-1;
 
-    listen 1;
     listen 1.;
     listen 1.1;
     listen 1.1.;
@@ -58,6 +75,7 @@ http {
     listen 255255255255;
     listen ipv4address;
 
+    # IPV6
     # valid
 
     listen [1:1:1:1:1:1:1:1];
@@ -111,7 +129,9 @@ http {
 
     listen [1:1:1:1:1:1:1:1;
     listen 1:1:1:1:1:1:1:1];
-    listen 1:1:1:1:1:1:1:1;
+    listen [[1:1:1:1:1:1:1:1];
+    listen [[1:1:1:1:1:1:1:1]];
+    listen [1:1:1:1:1:1:1:1]];
 
     listen [11111:1:1:1:1:1:1:1];
     listen [0001:0001:0001:0001:0001:0001:0001:00001];
