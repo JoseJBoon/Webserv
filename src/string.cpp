@@ -76,7 +76,7 @@ namespace String
     result += hex[c & 0x0F];
   }
 
-  bool starts_with(std::string_view s, std::string_view prefix)
+  bool StartsWith(std::string_view s, std::string_view prefix)
   {
     return s.size() >= prefix.size() && s.compare(0, prefix.size(), prefix) == 0;
   }

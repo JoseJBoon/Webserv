@@ -67,7 +67,7 @@ namespace HTTP::validate
     if (method == "OPTIONS" && target == "*")
       return true;
 
-    if (String::starts_with(target, "http://") || String::starts_with(target, "https://"))
+    if (String::StartsWith(target, "http://") || String::StartsWith(target, "https://"))
       return false;
 
     return IsValidPath(target);

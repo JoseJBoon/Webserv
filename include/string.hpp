@@ -21,7 +21,7 @@ namespace String
   std::string ToLower(std::string_view str);
   void ToLowerInPlace(std::string& s);
   void AppendHex(std::string& result, unsigned char c);
-  bool starts_with(std::string_view s, std::string_view prefix);
+  bool StartsWith(std::string_view s, std::string_view prefix);
   bool ConvertToNumber(std::string_view sv, std::size_t& result, int base = 10);
   bool IsCloseToken(std::string_view v);
   std::string CanonicalizeHeader(std::string_view key);

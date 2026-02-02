@@ -26,7 +26,7 @@ namespace
     std::string_view path = req.GetPath();  // normalized path
     return StartsWith(path, "/cgi-bin/");
   }
-}
+}  // namespace
 
 Router::Router(RequestHandler::RouteView route) : handler_(std::move(route)) {}
 
