@@ -14,6 +14,7 @@
 #define REQUESTHANDLER_HPP
 
 #include <cstddef>
+
 #include <string>
 #include <vector>
 
@@ -55,7 +56,6 @@ class RequestHandler
     HTTPResponse HandleGet(const HTTPRequest& req);
     HTTPResponse HandlePost(const HTTPRequest& req);
     HTTPResponse HandleDelete(const HTTPRequest& req);
-
     HTTPResponse MethodNotAllowed(const std::vector<std::string>& allow);
 
     std::string ResolvePath(const std::string_view path);

@@ -55,6 +55,7 @@ namespace
     fs::file_status st = fs::status(path, ec);
     if (ec)
       return FsResult::IOError;
+
     if (!HasAnyPerm(st, fs::perms::owner_read, fs::perms::group_read, fs::perms::others_read))
       return FsResult::PermissionDenied;
 
@@ -269,11 +270,14 @@ std::string RequestHandler::ResolvePath(const std::string_view path)
 HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
 {
   const std::string_view urlPath = req.GetPath();
+
   const std::string resolved = ResolvePath(urlPath);
   if (resolved.empty())
     return HTTP::response::MakeError(Status::FORBIDDEN);
+
   fs::path p(resolved);
   PathInfo info = InspectPath(p);
+
   if (!info.exists)
     return HTTP::response::MakeError(Status::NOT_FOUND);
   // ---- directory ----
@@ -307,44 +311,43 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
 HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req)
 {
   const std::string_view urlPath = req.GetPath();
+
   if (urlPath.size() > 1 && urlPath.back() == '/')
     return HTTP::response::MakeError(Status::BAD_REQUEST);
-  if (urlPath == "/")
-  {
-    if (req.GetBody().size() > route_.clientMaxBody)
-      return HTTP::response::MakeError(Status::PAYLOAD_TOO_LARGE);
-    return HTTP::response::MakeEmpty(Status::NO_CONTENT);
-  }
-
-  const std::string resolved = ResolvePath(urlPath);
-  if (resolved.empty())
-    return HTTP::response::MakeError(Status::FORBIDDEN);
 
   const std::string& body = req.GetBody();
   if (body.size() > route_.clientMaxBody)
     return HTTP::response::MakeError(Status::PAYLOAD_TOO_LARGE);
 
+  if (urlPath == "/")
+    return HTTP::response::MakeEmpty(Status::NO_CONTENT);
+
+  const std::string resolved = ResolvePath(urlPath);
+  if (resolved.empty())
+    return HTTP::response::MakeError(Status::FORBIDDEN);
+
   fs::path p(resolved);
   PathInfo info = InspectPath(p);
+
   if (info.exists && info.isDir)
     return HTTP::response::MakeError(Status::BAD_REQUEST);
 
-  fs::path parent = p.parent_path();
+  const fs::path parent = p.parent_path();
   if (!parent.empty())
   {
-    PathInfo parentInfo = InspectPath(parent);
+    const PathInfo parentInfo = InspectPath(parent);
     if (!parentInfo.exists || !parentInfo.isDir)
       return HTTP::response::MakeError(Status::NOT_FOUND);
   }
 
-  bool existed = info.exists;
-  FsResult wr = WriteFile(p, body);
+  const bool existed = info.exists;
+
+  const FsResult wr = WriteFile(p, body);
+  if (wr == FsResult::PermissionDenied)
+    return HTTP::response::MakeError(Status::FORBIDDEN);
   if (wr != FsResult::Ok)
-  {
-    if (wr == FsResult::PermissionDenied)
-      return HTTP::response::MakeError(Status::FORBIDDEN);
     return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
-  }
+
   return HTTP::response::MakeEmpty(existed ? Status::NO_CONTENT : Status::CREATED);
 }
 
@@ -352,8 +355,24 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req)
 
 HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req)
 {
-  (void)req;
-  return HTTP::response::MakeEmpty(Status::NOT_IMPLEMENTED);
+  const std::string resolved = ResolvePath(req.GetPath());
+  if (resolved.empty())
+    return HTTP::response::MakeError(Status::FORBIDDEN);
+
+  fs::path p(resolved);
+  PathInfo info = InspectPath(p);
+
+  if (!info.exists)
+    return HTTP::response::MakeError(Status::NOT_FOUND);
+  if (info.isDir)
+    return HTTP::response::MakeError(Status::FORBIDDEN);
+
+  //TODO permission pre-check
+
+  if (!fs::remove(p))
+    return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+
+  return HTTP::response::MakeEmpty(Status::NO_CONTENT);
 }
 
 /*************************************************** CGI ***********************************************************/
