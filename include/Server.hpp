@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.hpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/06 14:04:06 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/28 09:55:33 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.hpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/06 14:04:06 by bewong            #+#    #+#             */
+/*   Updated: 2026/02/02 14:43:58 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,6 +24,7 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "io/Socket.hpp"
+#include "router/RequestHandler.hpp"
 
 class Server
 {
@@ -83,8 +84,10 @@ class Server
     HTTPResponse DispatchRequest(const HTTPRequest& req);
     void QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
     void QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResult result);
+
     Socket socket_;
     std::unordered_map<int, Connection> connections_;
+    RequestHandler::RouteView route_;
 };
 
 #endif  // SERVER_H_

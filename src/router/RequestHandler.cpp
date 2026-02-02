@@ -294,12 +294,18 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
 
 /*************************************************** POST ***********************************************************/
 
-//accept the body bytes and write them to a file under the root without decoding the payload
+// accept the body bytes and write them to a file under the root without decoding the payload
 HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req)
 {
   const std::string_view urlPath = req.GetPath();
-  if (!urlPath.empty() && urlPath.back() == '/')
+  if (urlPath.size() > 1 && urlPath.back() == '/')
     return HTTP::response::MakeError(Status::BAD_REQUEST);
+  if (urlPath == "/")
+  {
+    if (req.GetBody().size() > route_.clientMaxBody)
+      return HTTP::response::MakeError(Status::PAYLOAD_TOO_LARGE);
+    return HTTP::response::MakeEmpty(Status::NO_CONTENT);
+  }
 
   const std::string resolved = ResolvePath(urlPath);
   if (resolved.empty())

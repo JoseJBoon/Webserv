@@ -28,7 +28,7 @@ namespace
   }
 }
 
-Router::Router(RequestHandler::RouteView& route) : handler_(std::move(route)) {}
+Router::Router(RequestHandler::RouteView route) : handler_(std::move(route)) {}
 
 HTTPResponse Router::Dispatch(const HTTPRequest& req)
 {

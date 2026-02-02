@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.cpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/28 09:54:57 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.cpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/13 19:08:02 by bewong            #+#    #+#             */
+/*   Updated: 2026/02/02 14:43:14 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,6 +25,7 @@
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
 #include "io/Socket.hpp"
+#include "router/Router.hpp"
 #include "string.hpp"
 
 /******************************************** Server Lifecycle ********************************************************/
@@ -223,23 +224,8 @@ void Server::QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResu
 
 HTTPResponse Server::DispatchRequest(const HTTPRequest& req)
 {
-  HTTPResponse response;
-  if (req.GetMethodString() == "POST")
-  {
-    response.SetStatus(HTTP::Status::NO_CONTENT);  // TODO: need to extend this and implement properly later
-    return response;
-  }
-  else if (req.GetMethodString() != "GET")
-  {
-    response.SetStatus(HTTP::Status::NOT_IMPLEMENTED);
-    response.SetHeader("Content-Type", "text/plain");
-    response.SetBody("Method Not Implemented\n");
-    return response;
-  }
-  response.SetStatus(HTTP::Status::OK);
-  response.SetHeader("Content-Type", "text/plain");
-  response.SetBody("Success\n");
-  return response;
+  Router router(route_);
+  return router.Dispatch(req);
 }
 
 void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
