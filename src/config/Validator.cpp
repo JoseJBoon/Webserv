@@ -28,11 +28,11 @@ Validator::Validator(Lexer& lexer) : lexer_(lexer)
 {
   std::string::size_type size = 25 + (HttpStatusCodesSet_.size() * 4);
   supportedStatusCodesStr_.reserve(size);
-  supportedStatusCodesStr_.append(" supported status codes: ");
+  supportedStatusCodesStr_.append(" supported status codes:");
   for (const std::string& s : HttpStatusCodesSet_)
-  {
-    supportedStatusCodesStr_.append(s);
+  {  
     supportedStatusCodesStr_.append(" ");
+    supportedStatusCodesStr_.append(s);
   }
 }
 
@@ -104,6 +104,14 @@ bool Validator::CheckNonPrintable(Node& node, std::string_view str)
     }
   }
   return true;
+}
+
+void Validator::ValidatePath(Node& node)
+{
+  if (node.lexeme.front() != '/')
+  {
+    Error("invalid path", "path must begin with `/`", node, false);
+  }
 }
 
 void Validator::PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken)
@@ -704,6 +712,7 @@ void Validator::ValidateRoot(Node& dir)
     return;
   }
   CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
+  ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
@@ -743,6 +752,7 @@ void Validator::ValidateAlias(Node& dir)
     return;
   }
   CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
+  ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
@@ -751,16 +761,28 @@ void Validator::ValidateAlias(Node& dir)
 
 //////////////////// client_max_body_size //////////////////
 
-void Validator::ValidateSize(Node& param)
+bool Validator::ValidateUnitPrefix(Node& param, std::string& unitPrefix)
 {
-  std::size_t posFirstNonDigit = param.lexeme.find_first_not_of("0123456789");
-  std::string numPart = param.lexeme.substr(0, posFirstNonDigit);
-  std::string unitPrefix = posFirstNonDigit == std::string::npos ? "" : param.lexeme.substr(posFirstNonDigit, param.lexeme.size() - posFirstNonDigit);
-
-  if (!unitPrefix.empty() && unitPrefix != "k" && unitPrefix != "m" && unitPrefix != "g")
+  if (unitPrefix.empty())
   {
-    Error("invalid unit prefix", " valid unit prefixes: `k`, `m`, `g`", param, false);
+    return true;
   }
+  if (unitPrefix.size() > 1)
+  {
+    Error("invalid unit prefix", " valid unit prefixes: `k`, `m`, `g`, `K`, `M`, `G`", param, false);
+    return false;
+  }
+  char unitPrefixChar = std::tolower(unitPrefix[0]);
+  if (unitPrefixChar != 'k' && unitPrefixChar != 'm' && unitPrefixChar != 'g')
+  {
+    Error("invalid unit prefix", " valid unit prefixes: `k`, `m`, `g`, `K`, `M`, `G`", param, false);
+    return false;
+  }
+  return true;
+}
+
+void Validator::ValidateNumPart(Node& param, std::string& numPart, std::string& unitPrefix)
+{
   if (numPart.empty())
   {
     Error("missing number value", "", param, false);
@@ -791,6 +813,19 @@ void Validator::ValidateSize(Node& param)
   }
 }
 
+void Validator::ValidateSize(Node& param)
+{
+  std::size_t posFirstNonDigit = param.lexeme.find_first_not_of("0123456789");
+  std::string numPart = param.lexeme.substr(0, posFirstNonDigit);
+  std::string unitPrefix = posFirstNonDigit == std::string::npos ? "" : param.lexeme.substr(posFirstNonDigit, param.lexeme.size() - posFirstNonDigit);
+
+  if (!ValidateUnitPrefix(param, unitPrefix))
+  {
+    return;
+  }
+  ValidateNumPart(param, numPart, unitPrefix);
+}
+
 void Validator::ValidateClient_max_body_size(Node& dir)
 {
   /*
@@ -798,6 +833,7 @@ void Validator::ValidateClient_max_body_size(Node& dir)
   Default:  client_max_body_size 1m;
   Context:  http, server, location
   */
+
   if (!CheckParamsEmpty(dir, " expected: SIZE"))
   {
     return;
@@ -829,6 +865,7 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
     return;
   }
   CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
+  ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
@@ -840,7 +877,7 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
 void Validator::ValidateError_page(Node& dir)
 {
   /*
-  Syntax:   error_page code ... [=[response]] uri;
+  Syntax:   error_page code ... [=[response]] uri; // add URI validation?
   Default:  —
   Context:  http, server, location
   */
@@ -861,6 +898,7 @@ void Validator::ValidateError_page(Node& dir)
     }
   }
   CheckNonPrintable(dir.params[i], dir.params[i].lexeme);
+  ValidatePath(dir.params[i]);
 }
 
 //////////////////// return //////////////////

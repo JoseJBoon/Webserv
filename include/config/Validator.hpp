@@ -38,6 +38,7 @@ private:
   std::string IdentifierToString(Identifier identifier);
   bool CheckParamsEmpty(Node& dir, std::string_view message);
   bool CheckNonPrintable(Node& node, std::string_view str);
+  void ValidatePath(Node& node);
   void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
   void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
 
@@ -67,6 +68,8 @@ private:
   void ValidateRoot(Node& dir);
   void ValidateIndex(Node& dir);
   void ValidateAlias(Node& dir);
+  bool ValidateUnitPrefix(Node& param, std::string& unitPrefix);
+  void ValidateNumPart(Node& param, std::string& numPart, std::string& unitPrefix);
   void ValidateSize(Node& param);
   void ValidateClient_max_body_size(Node& dir);
   void ValidateClient_body_temp_path(Node& dir);
