@@ -73,4 +73,7 @@ namespace HTTP::response
   {
     return MakeRedirect(HTTP::Status::MOVED_PERMANENTLY, std::move(location));
   }
+
+//   HTTPResponse FromCGI(const CGIResponse& cgi){}; // TODO
+
 }  // namespace HTTP::response

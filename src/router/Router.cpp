@@ -14,9 +14,25 @@
 
 #include "router/RequestHandler.hpp"
 
-Router::Router(const RequestHandler::RouteView& route) : handler_(std::move(route)) {}
+namespace
+{
+  bool StartsWith(std::string_view s, std::string_view prefix)
+  {
+    return s.size() >= prefix.size() && s.compare(0, prefix.size(), prefix) == 0;
+  }
+
+  bool IsCgiRequest(const HTTPRequest& req)
+  {
+    std::string_view path = req.GetPath();  // normalized path
+    return StartsWith(path, "/cgi-bin/");
+  }
+}
+
+Router::Router(RequestHandler::RouteView& route) : handler_(std::move(route)) {}
 
 HTTPResponse Router::Dispatch(const HTTPRequest& req)
 {
+  if (IsCgiRequest(req))
+    return handler_.HandleCgi(req);
   return handler_.HandleMethods(req);
 }

@@ -28,7 +28,7 @@ class Router
     Router& operator=(Router&& other) noexcept = delete;
     ~Router(void) = default;
 
-    explicit Router(const RequestHandler::RouteView& route);
+    explicit Router(RequestHandler::RouteView& route);
     HTTPResponse Dispatch(const HTTPRequest& req);
 
   private:

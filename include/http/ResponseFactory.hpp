@@ -31,6 +31,7 @@ namespace HTTP::response
   HTTPResponse MakeError(HTTP::Status st);
   HTTPResponse MakeRedirect(HTTP::Status st, std::string location);
   HTTPResponse MakeRedirectPermanent(std::string location);
+//   HTTPResponse FromCGI(const CGIResponse& cgi); // TODO
 
 }  // namespace HTTP::response
 

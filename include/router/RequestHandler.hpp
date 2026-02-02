@@ -49,6 +49,7 @@ class RequestHandler
 
     explicit RequestHandler(RouteView router);  // fake one
     HTTPResponse HandleMethods(const HTTPRequest& request);
+    HTTPResponse HandleCgi(const HTTPRequest& req);
 
   private:
     HTTPResponse HandleGet(const HTTPRequest& req);

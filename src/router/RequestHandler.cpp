@@ -21,12 +21,22 @@
 #include "http/ResponseFactory.hpp"
 
 namespace fs = std::filesystem;
+using Status = HTTP::Status;
 
 RequestHandler::RequestHandler(RouteView router) : route_(std::move(router)) {}
 
 /*************************************************** Helpers **********************************************************/
 namespace
 {
+  enum class FsResult
+  {
+    Ok,
+    NotFound,
+    PermissionDenied,
+    NotAFile,
+    IOError
+  };
+
   struct PathInfo
   {
       bool exists = false;
@@ -34,37 +44,56 @@ namespace
       bool isFile = false;
   };
 
-  bool ReadFile(const fs::path& path, std::string& out)
+  FsResult ReadFile(const fs::path& path, std::string& out)
   {
     std::ifstream ifs(path, std::ios::binary);
     if (!ifs)
-      return false;
+    {
+      if (errno == EACCES)
+        return FsResult::PermissionDenied;
+      return FsResult::NotFound;
+    }
+
     ifs.seekg(0, std::ios::end);
     if (!ifs)
-      return false;
+      return FsResult::IOError;
+
     std::streamsize size = ifs.tellg();
     if (size < 0)
-      return false;
+      return FsResult::IOError;
+
     ifs.seekg(0, std::ios::beg);
     if (!ifs)
-      return false;
+      return FsResult::IOError;
 
     out.clear();
     out.resize(static_cast<std::size_t>(size));
-    if (size == 0)
-      return true;
-    ifs.read(&out[0], size);
-    return static_cast<bool>(ifs);
+    if (size > 0 && !ifs.read(&out[0], size))
+      return FsResult::IOError;
+
+    return FsResult::Ok;
   }
 
-  //   bool WriteFile(const fs::path& path, std::string_view data)
-  //   {
-  //     std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
-  //     if (!ofs)
-  //       return false;
-  //     ofs.write(data.data(), static_cast<std::streamsize>(data.size()));
-  //     return ofs.good();
-  //   }
+  FsResult WriteFile(const fs::path& path, std::string_view data)
+  {
+    std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
+    if (!ofs)
+    {
+      if (errno == EACCES)
+        return FsResult::PermissionDenied;
+      return FsResult::IOError;
+    }
+
+    ofs.write(data.data(), static_cast<std::streamsize>(data.size()));
+    if (!ofs)
+    {
+      if (errno == EACCES)
+        return FsResult::PermissionDenied;
+      return FsResult::IOError;
+    }
+
+    return FsResult::Ok;
+  }
 
   PathInfo InspectPath(const fs::path& path)
   {
@@ -100,10 +129,17 @@ namespace
 
     if (!idxInfo.exists || !idxInfo.isFile)
       return std::nullopt;
+
     std::string body;
-    if (!ReadFile(idx, body))
-      return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
-    return HTTP::response::MakeFile(HTTP::Status::OK, idx.string(), std::move(body));
+    switch (ReadFile(idx, body))
+    {
+      case FsResult::Ok:
+        return HTTP::response::MakeFile(Status::OK, idx.string(), std::move(body));
+      case FsResult::PermissionDenied:
+        return HTTP::response::MakeError(Status::FORBIDDEN);
+      default:
+        return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+    }
   }
 
   // iterate over directory and make a listing
@@ -111,7 +147,7 @@ namespace
                              std::string_view urlPath)
   {
     if (!route.autoindex)
-      return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+      return HTTP::response::MakeError(Status::FORBIDDEN);
     std::error_code ec;
     std::ostringstream html;
 
@@ -139,7 +175,7 @@ namespace
       html << "<li><a href='" << href << "'>" << name << (isDir ? "/" : "") << "</a></li>";
     }
     html << "</ul></body></html>";
-    return HTTP::response::MakeHTML(HTTP::Status::OK, html.str());
+    return HTTP::response::MakeHTML(Status::OK, html.str());
   }
 
   HTTPResponse HandleDirectoryGet(const RequestHandler::RouteView& route, const fs::path& dirFsPath,
@@ -177,7 +213,7 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request)
 */
 HTTPResponse RequestHandler::MethodNotAllowed(const std::vector<std::string>& allow)
 {
-  HTTPResponse res = HTTP::response::MakeText(HTTP::Status::METHOD_NOT_ALLOWED, "Method Not Allowed\n");
+  HTTPResponse res = HTTP::response::MakeText(Status::METHOD_NOT_ALLOWED, "Method Not Allowed\n");
 
   if (!allow.empty())  // allow can be empty
     res.SetHeader("Allow", JoinAllow(allow));
@@ -195,9 +231,9 @@ HTTPResponse RequestHandler::MethodNotAllowed(const std::vector<std::string>& al
 */
 std::string RequestHandler::ResolvePath(const std::string_view path)
 {
-  std::string realPath(path);
+  std::string_view realPath(path);
   while (!realPath.empty() && realPath[0] == '/')
-    realPath.erase(0, 1);  // make it relative
+    realPath.remove_prefix(1);  // make it relative
   fs::path root = fs::absolute(route_.root).lexically_normal();
   fs::path joined = (root / realPath).lexically_normal();
 
@@ -225,38 +261,92 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
   const std::string_view urlPath = req.GetPath();
   const std::string resolved = ResolvePath(urlPath);
   if (resolved.empty())
-    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+    return HTTP::response::MakeError(Status::FORBIDDEN);
   fs::path p(resolved);
   PathInfo info = InspectPath(p);
   if (!info.exists)
-    return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+    return HTTP::response::MakeError(Status::NOT_FOUND);
   // ---- directory ----
   if (info.isDir)
   {
     if (!urlPath.empty() && urlPath.back() != '/')
-      return HTTP::response::MakeRedirect(HTTP::Status::MOVED_PERMANENTLY, std::string(urlPath) + "/");
-
+      return HTTP::response::MakeRedirect(Status::MOVED_PERMANENTLY, std::string(urlPath) + "/");
     return HandleDirectoryGet(route_, p, urlPath);
   }
 
   // ---- file ----
   if (!info.isFile)
-    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+    return HTTP::response::MakeError(Status::FORBIDDEN);
 
   std::string body;
-  if (!ReadFile(p, body))
-    return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
-
-  return HTTP::response::MakeFile(HTTP::Status::OK, p.string(), std::move(body));
+  switch (ReadFile(p, body))
+  {
+    case FsResult::Ok:
+      return HTTP::response::MakeFile(Status::OK, p.string(), body);
+    case FsResult::PermissionDenied:
+      return HTTP::response::MakeError(Status::FORBIDDEN);
+    case FsResult::NotFound:
+      return HTTP::response::MakeError(Status::NOT_FOUND);
+    default:
+      return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+  }
 }
 
+/*************************************************** POST ***********************************************************/
+
+//accept the body bytes and write them to a file under the root without decoding the payload
 HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req)
 {
-  (void)req;
-  return HTTP::response::MakeEmpty(HTTP::Status::NOT_IMPLEMENTED);
+  const std::string_view urlPath = req.GetPath();
+  if (!urlPath.empty() && urlPath.back() == '/')
+    return HTTP::response::MakeError(Status::BAD_REQUEST);
+
+  const std::string resolved = ResolvePath(urlPath);
+  if (resolved.empty())
+    return HTTP::response::MakeError(Status::FORBIDDEN);
+
+  const std::string& body = req.GetBody();
+  if (body.size() > route_.clientMaxBody)
+    return HTTP::response::MakeError(Status::PAYLOAD_TOO_LARGE);
+
+  fs::path p(resolved);
+  PathInfo info = InspectPath(p);
+  if (info.exists && info.isDir)
+    return HTTP::response::MakeError(Status::BAD_REQUEST);
+
+  fs::path parent = p.parent_path();
+  if (!parent.empty())
+  {
+    PathInfo parentInfo = InspectPath(parent);
+    if (!parentInfo.exists || !parentInfo.isDir)
+      return HTTP::response::MakeError(Status::NOT_FOUND);
+  }
+
+  bool existed = fs::exists(p);
+  FsResult wr = WriteFile(p, body);
+  if (wr != FsResult::Ok)
+  {
+    if (wr == FsResult::PermissionDenied)
+      return HTTP::response::MakeError(Status::FORBIDDEN);
+    return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+  }
+  return HTTP::response::MakeEmpty(existed ? Status::NO_CONTENT : Status::CREATED);
 }
+
+/*************************************************** DELETE ***********************************************************/
+
 HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req)
 {
   (void)req;
-  return HTTP::response::MakeEmpty(HTTP::Status::NOT_IMPLEMENTED);
+  return HTTP::response::MakeEmpty(Status::NOT_IMPLEMENTED);
+}
+
+/*************************************************** CGI ***********************************************************/
+
+HTTPResponse RequestHandler::HandleCgi(const HTTPRequest& req)
+{
+  if (req.GetBody().size() > route_.clientMaxBody)
+    return HTTP::response::MakeError(HTTP::Status::PAYLOAD_TOO_LARGE);
+
+  return HTTP::response::MakeError(HTTP::Status::NOT_IMPLEMENTED);  // until CGI finished
 }
