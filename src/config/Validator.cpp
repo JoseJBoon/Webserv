@@ -124,7 +124,7 @@ void Validator::ValidatePath(Node& node)
 bool Validator::IsValidURL(Node& param)
 {
   ValidatePrintable(param);
-  if (param.lexeme[0] == '/' || param.lexeme.substr(0, 7) == "http://")
+  if (param.lexeme.front() == '/' || param.lexeme.substr(0, 7) == "http://")
   {
     return true;
   }
@@ -886,8 +886,8 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
   {
     return;
   }
-  ValidatePrintable(dir.params[0]);
-  ValidatePath(dir.params[0]);
+  ValidatePrintable(dir.params.front());
+  ValidatePath(dir.params.front());
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
@@ -899,7 +899,7 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
 void Validator::ValidateError_page(Node& dir)
 {
   /*
-  Syntax:   error_page code ... [=[response]] uri;
+  Syntax:   error_page code ... [=[response]] uri; // currently no support for [=[response]] - do we want that?
   Default:  —
   Context:  http, server, location
   */

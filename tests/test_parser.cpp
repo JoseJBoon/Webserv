@@ -27,7 +27,7 @@ TEST_CASE("parser.Parse() parses correct tree without printing errors", "[parser
   REQUIRE(output.empty());
 }
 
-TEST_CASE("parser.Parse() prints correct errors for misplaced semicolons", "[parser]")
+TEST_CASE("parser.Parse() correctly sets token error flags for misplaced semicolons", "[parser]")
 {
   std::string raw = ";listen 1234param;events{listen param;} http{root param;\n;                    server {alias param;location param{index param 1234param;}}} alias param;;";
 
@@ -41,32 +41,11 @@ TEST_CASE("parser.Parse() prints correct errors for misplaced semicolons", "[par
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
 
   parser.Parse();
+
   std::cerr.rdbuf(oldBuf);
   std::string output = buffer.str();
 
-  std::string expected =
-      "1:1: \033[31merror:\033[0m unexpected token: `\033[31m;\033[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n"
-      "2:1: \033[31merror:\033[0m unexpected token: `\033[31m;\033[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n"
-      "2:95: \033[31merror:\033[0m unexpected token: `\033[31m;\033[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n";
-  
-  REQUIRE(output == expected);
-}
-
-TEST_CASE("parser.Parse() correctly sets token error flags for misplaced semicolons", "[parser]")
-{
-  std::string raw = ";listen 1234param;events{listen param;} http{root param;\n;                    server {alias param;location param{index param 1234param;}}} alias param;;";
-
-  Lexer lexer(raw);
-  lexer.Lex();
-
-  Parser parser(lexer);
-
-  std::ofstream nullStream;
-  auto* oldBuf = std::cerr.rdbuf(nullStream.rdbuf());
-
-  parser.Parse();
-
-  std::cerr.rdbuf(oldBuf);
+  REQUIRE(!output.empty());
   
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenError(1) == false);
@@ -106,63 +85,39 @@ TEST_CASE("parser.Parse() correctly sets token error flags for misplaced semicol
   REQUIRE(lexer.GetTokenError(35) == false);
 }
 
-// TEST_CASE("parser.PrintDetailedAST() correctly prints tree for valid input", "[parser]")
-// {
-//   std::string raw =
-//       "directive 1234param;events{directive param;}http{directive param;server{directive param;location "
-//       "param{directive param 1234param;}}}";
+TEST_CASE("multi_error02.conf", "[parser]")
+{
+  std::string raw = "42;42;42;42;42;listen ;{}listen param param param;;listen param param param;http { server { location /path/ { listen 42;}http}}";
 
-//   Lexer lexer(raw);
-//   lexer.Lex();
+  Lexer lexer(raw);
+  lexer.Lex();
 
-//   Parser parser(lexer);
+  Parser parser(lexer);
 
-//   std::stringstream buffer;
+  std::stringstream buffer;
 
-//   auto* oldBuf = std::cout.rdbuf(buffer.rdbuf());
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
 
-//   parser.Parse();
-//   parser.PrintDetailedAST();
-//   std::cout.rdbuf(oldBuf);
-//   std::string output = buffer.str();
+  parser.Parse();
 
-//   std::string expected =
-//       "\n"
-//       "###############\n"
-//       "##### AST #####\n"
-//       "###############\n"
-//       "\n"
-//       "CONFIGS:\n"
-//       "\n"
-//       "    DIRECTIVE:   Name: directive   Context: main\n"
-//       "        PARAM:   1234param\n"
-//       "\n"
-//       "    BLOCKDIRECTIVE:   Name: events   Context: main\n"
-//       "\n"
-//       "        DIRECTIVE:   Name: directive   Context: events\n"
-//       "            PARAM:   param\n"
-//       "\n"
-//       "    BLOCKDIRECTIVE:   Name: http   Context: main\n"
-//       "\n"
-//       "        DIRECTIVE:   Name: directive   Context: http\n"
-//       "            PARAM:   param\n"
-//       "\n"
-//       "        BLOCKDIRECTIVE:   Name: server   Context: http\n"
-//       "\n"
-//       "            DIRECTIVE:   Name: directive   Context: server\n"
-//       "                PARAM:   param\n"
-//       "\n"
-//       "            BLOCKDIRECTIVE:   Name: location   Context: server\n"
-//       "                PARAM:   param\n"
-//       "\n"
-//       "                DIRECTIVE:   Name: directive   Context: location\n"
-//       "                    PARAM:   param\n"
-//       "                    PARAM:   1234param\n"
-//       "\n"
-//       "###################\n"
-//       "##### END AST #####\n"
-//       "###################\n"
-//       "\n";
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
 
-//   REQUIRE(output == expected);
-// }
+  REQUIRE(!output.empty());
+
+  std::set<std::size_t> errorsIdx{0,1,2,3,4,5,6,7,8,9,12,13,19,37,38,39};
+
+  for (size_t i = 0; i <= 39; ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}

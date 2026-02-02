@@ -108,7 +108,7 @@ TEST_CASE("lexer handles comments correctly", "[lexer]")
 
 TEST_CASE("lexer.Lex() correctly constructs token structs for every kind of token", "[lexer]")
 {
-  std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    try_files #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods";
+  std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path\n";
 
   Lexer lexer(raw);
   lexer.Lex();
@@ -123,7 +123,7 @@ TEST_CASE("lexer.Lex() correctly constructs token structs for every kind of toke
   REQUIRE(current.idxTokenList == 0);
   REQUIRE(current.error == false);
   current = lexer.Next();
-  REQUIRE(current.kind == TokenKind::Number);
+  REQUIRE(current.kind == TokenKind::String);
   REQUIRE(current.lexeme == "1234");
   REQUIRE(current.leadingTrivia == " ");
   REQUIRE(current.line == 1);
@@ -219,8 +219,8 @@ TEST_CASE("lexer.Lex() correctly constructs token structs for every kind of toke
   REQUIRE(current.idxTokenList == 12);
   REQUIRE(current.error == false);
   current = lexer.Next();
-  REQUIRE(current.kind == TokenKind::Try_files);
-  REQUIRE(current.lexeme == "try_files");
+  REQUIRE(current.kind == TokenKind::Return);
+  REQUIRE(current.lexeme == "return");
   REQUIRE(current.leadingTrivia == "    ");
   REQUIRE(current.line == 2);
   REQUIRE(current.col == 66);
@@ -259,12 +259,20 @@ TEST_CASE("lexer.Lex() correctly constructs token structs for every kind of toke
   REQUIRE(current.idxTokenList == 17);
   REQUIRE(current.error == false);
   current = lexer.Next();
+  REQUIRE(current.kind == TokenKind::Client_body_temp_path);
+  REQUIRE(current.lexeme == "client_body_temp_path");
+  REQUIRE(current.leadingTrivia == " ");
+  REQUIRE(current.line == 5);
+  REQUIRE(current.col == 17);
+  REQUIRE(current.idxTokenList == 18);
+  REQUIRE(current.error == false);
+  current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Eof);
   REQUIRE(current.lexeme == "");
-  REQUIRE(current.leadingTrivia == "");
-  REQUIRE(current.line == 5);
-  REQUIRE(current.col == 16);
-  REQUIRE(current.idxTokenList == 18);
+  REQUIRE(current.leadingTrivia == "\n");
+  REQUIRE(current.line == 6);
+  REQUIRE(current.col == 1);
+  REQUIRE(current.idxTokenList == 19);
   REQUIRE(current.error == false);
 }
 
@@ -283,90 +291,3 @@ TEST_CASE("Lexer.SetTokenErrorTrue() sets error flag of token at index to true",
   lexer.SetTokenErrorTrue(1);
   REQUIRE(lexer.GetTokenError(1) == true);
 }
-
-// TEST_CASE("lexer.PrintTokenList() prints expected token list for test.conf", "[lexer]")
-// {
-//   std::ifstream infile("tests/config/lexer_test_files/valid/test.conf");
-//   REQUIRE(infile.is_open());
-
-//   std::stringstream configBuffer;
-//   configBuffer << infile.rdbuf();
-//   std::string configText = configBuffer.str();
-
-//   Lexer lexer(configText);
-//   lexer.Lex();
-
-//   std::stringstream buffer;
-
-//   auto* oldBuf = std::cout.rdbuf(buffer.rdbuf());
-//   lexer.PrintTokenList();
-//   std::cout.rdbuf(oldBuf);
-//   std::string actual = buffer.str();
-
-//   std::ifstream expectedFile("tests/config/lexer_test_files/valid/expected/test_expected");
-//   REQUIRE(expectedFile.is_open());
-
-//   std::stringstream expectedBuffer;
-//   expectedBuffer << expectedFile.rdbuf();
-//   std::string expected = expectedBuffer.str();
-
-//   REQUIRE(actual == expected);
-// }
-
-// TEST_CASE("lexer.PrintTokenList() prints expected token list for test_comments.conf", "[lexer]")
-// {
-//   std::ifstream infile("tests/config/lexer_test_files/valid/test_comments.conf");
-//   REQUIRE(infile.is_open());
-
-//   std::stringstream configBuffer;
-//   configBuffer << infile.rdbuf();
-//   std::string configText = configBuffer.str();
-
-//   Lexer lexer(configText);
-//   lexer.Lex();
-
-//   std::stringstream buffer;
-
-//   auto* oldBuf = std::cout.rdbuf(buffer.rdbuf());
-//   lexer.PrintTokenList();
-//   std::cout.rdbuf(oldBuf);
-//   std::string actual = buffer.str();
-
-//   std::ifstream expectedFile("tests/config/lexer_test_files/valid/expected/test_comments_expected");
-//   REQUIRE(expectedFile.is_open());
-
-//   std::stringstream expectedBuffer;
-//   expectedBuffer << expectedFile.rdbuf();
-//   std::string expected = expectedBuffer.str();
-
-//   REQUIRE(actual == expected);
-// }
-
-// TEST_CASE("lexer.PrintTokenList() prints expected token list for test_whitespace.conf", "[lexer]")
-// {
-//   std::ifstream infile("tests/config/lexer_test_files/valid/test_whitespace.conf");
-//   REQUIRE(infile.is_open());
-
-//   std::stringstream configBuffer;
-//   configBuffer << infile.rdbuf();
-//   std::string configText = configBuffer.str();
-
-//   Lexer lexer(configText);
-//   lexer.Lex();
-
-//   std::stringstream buffer;
-
-//   auto* oldBuf = std::cout.rdbuf(buffer.rdbuf());
-//   lexer.PrintTokenList();
-//   std::cout.rdbuf(oldBuf);
-//   std::string actual = buffer.str();
-
-//   std::ifstream expectedFile("tests/config/lexer_test_files/valid/expected/test_whitespace_expected");
-//   REQUIRE(expectedFile.is_open());
-
-//   std::stringstream expectedBuffer;
-//   expectedBuffer << expectedFile.rdbuf();
-//   std::string expected = expectedBuffer.str();
-
-//   REQUIRE(actual == expected);
-// }

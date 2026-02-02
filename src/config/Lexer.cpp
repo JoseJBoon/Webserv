@@ -54,6 +54,17 @@ void Lexer::PrintConfigsDebug()
                "#####\n##################################\n\n";
 }
 
+void Lexer::PrintErrorNums()
+{
+  for (Token& token : tokenList_)
+  {
+    if (token.error == true)
+    {
+      std::cout << token.idxTokenList << ",";
+    }
+  }
+}
+
 Token& Lexer::Next()
 {
   return (tokenList_[++idxCurrentToken_]);
@@ -221,7 +232,7 @@ std::string Lexer::DetermineLexeme(TokenKind kind)
     case TokenKind::Client_max_body_size:
       return ("client_max_body_size");
     case TokenKind::Client_body_temp_path:
-      return ("Client_body_temp_path");
+      return ("client_body_temp_path");
     case TokenKind::Error_page:
       return ("error_page");
     case TokenKind::Return:
