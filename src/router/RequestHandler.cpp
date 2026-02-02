@@ -31,9 +31,7 @@ namespace
   enum class FsResult
   {
     Ok,
-    NotFound,
     PermissionDenied,
-    NotAFile,
     IOError
   };
 
@@ -44,15 +42,28 @@ namespace
       bool isFile = false;
   };
 
+  inline bool HasAnyPerm(const fs::file_status& st, fs::perms owner, fs::perms group, fs::perms others)
+  {
+    const fs::perms p = st.permissions();
+    return ((p & owner) != fs::perms::none) || ((p & group) != fs::perms::none) || ((p & others) != fs::perms::none);
+  }
+
   FsResult ReadFile(const fs::path& path, std::string& out)
   {
+    out.clear();
+    std::error_code ec;
+    fs::file_status st = fs::status(path, ec);
+    if (ec || !fs::exists(st))
+      return FsResult::NotFound;
+    if (!fs::is_regular_file(st))
+      return FsResult::NotAFile;
+
+    if (!HasAnyPerm(st, fs::perms::owner_read, fs::perms::group_read, fs::perms::others_read))
+      return FsResult::PermissionDenied;
+
     std::ifstream ifs(path, std::ios::binary);
     if (!ifs)
-    {
-      if (errno == EACCES)
-        return FsResult::PermissionDenied;
-      return FsResult::NotFound;
-    }
+      return FsResult::IOError;
 
     ifs.seekg(0, std::ios::end);
     if (!ifs)
@@ -66,7 +77,6 @@ namespace
     if (!ifs)
       return FsResult::IOError;
 
-    out.clear();
     out.resize(static_cast<std::size_t>(size));
     if (size > 0 && !ifs.read(&out[0], size))
       return FsResult::IOError;
@@ -76,21 +86,25 @@ namespace
 
   FsResult WriteFile(const fs::path& path, std::string_view data)
   {
+    std::error_code ec;
+
+    fs::path parent = path.parent_path();
+    if (!parent.empty())
+    {
+      auto st = fs::status(parent, ec);
+      if (!HasAnyPerm(st, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write))
+      {
+        return FsResult::PermissionDenied;
+      }
+    }
+
     std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
     if (!ofs)
-    {
-      if (errno == EACCES)
-        return FsResult::PermissionDenied;
       return FsResult::IOError;
-    }
 
     ofs.write(data.data(), static_cast<std::streamsize>(data.size()));
     if (!ofs)
-    {
-      if (errno == EACCES)
-        return FsResult::PermissionDenied;
       return FsResult::IOError;
-    }
 
     return FsResult::Ok;
   }
