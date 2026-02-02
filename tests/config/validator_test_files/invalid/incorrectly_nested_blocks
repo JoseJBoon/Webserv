@@ -63,7 +63,7 @@ http {server {location /documents/ {http{
 
 
         server {
-          location /documents/ {
+          location path {
             location /documents/ {
               server {
                 events {
@@ -71,11 +71,11 @@ http {server {location /documents/ {http{
                     events {
                       http {
                         events {
-                          location /documents/ {
+                          location /documents/ /path {
                             server {
                               http {
                                 server {
-                                  location /documents/ {
+                                  location /documents/ {
 
                                   }
                                 }

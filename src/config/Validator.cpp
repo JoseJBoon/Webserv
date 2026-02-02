@@ -102,17 +102,15 @@ bool Validator::CheckParamsEmpty(Node& dir, std::string_view message)
   return true;
 }
 
-bool Validator::CheckNonPrintable(Node& node)
+void Validator::ValidatePrintable(Node& node)
 {
   for (const char c : node.lexeme)
   {
     if (c < 32 || c > 126)
     {
       Error("non-printable character", "", node, false);
-      return false;
     }
   }
-  return true;
 }
 
 void Validator::ValidatePath(Node& node)
@@ -125,7 +123,7 @@ void Validator::ValidatePath(Node& node)
 
 bool Validator::IsValidURL(Node& param)
 {
-  CheckNonPrintable(param);
+  ValidatePrintable(param);
   if (param.lexeme[0] == '/' || param.lexeme.substr(0, 7) == "http://")
   {
     return true;
@@ -270,6 +268,11 @@ void Validator::ValidateNestedBlocks(Node& block)
 {
   for (Node& nestedBlock : block.nestedBlocks)
   {
+    if (nestedBlock.name == Identifier::Location)
+    {
+      ValidatePrintable(nestedBlock.params[0]);
+      ValidatePath(nestedBlock.params[0]);
+    }
     ValidateBlock(nestedBlock);
   }
 }
@@ -730,7 +733,7 @@ void Validator::ValidateRoot(Node& dir)
   {
     return;
   }
-  CheckNonPrintable(dir.params[0]);
+  ValidatePrintable(dir.params[0]);
   ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
@@ -753,7 +756,7 @@ void Validator::ValidateIndex(Node& dir)
   }
   for (Node& param : dir.params)
   {
-    CheckNonPrintable(param);
+    ValidatePrintable(param);
   }
 }
 
@@ -770,7 +773,7 @@ void Validator::ValidateAlias(Node& dir)
   {
     return;
   }
-  CheckNonPrintable(dir.params[0]);
+  ValidatePrintable(dir.params[0]);
   ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
@@ -883,7 +886,7 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
   {
     return;
   }
-  CheckNonPrintable(dir.params[0]);
+  ValidatePrintable(dir.params[0]);
   ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
@@ -916,7 +919,7 @@ void Validator::ValidateError_page(Node& dir)
       Error("unknown http status code", supportedErrorPageCodesStr_, dir.params[i], false);
     }
   }
-  CheckNonPrintable(dir.params[i]);
+  ValidatePrintable(dir.params[i]);
   if (!IsValidURL(dir.params[i]))
   {
     Error("invalid URL prefix", " URL may begin with `/` or `http://`", dir.params[i], false);

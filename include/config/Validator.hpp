@@ -37,7 +37,7 @@ private:
   // helper functions
   std::string IdentifierToString(Identifier identifier);
   bool CheckParamsEmpty(Node& dir, std::string_view message);
-  bool CheckNonPrintable(Node& node);
+  void ValidatePrintable(Node& node);
   void ValidatePath(Node& node);
   bool IsValidURL(Node& param);
   void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
