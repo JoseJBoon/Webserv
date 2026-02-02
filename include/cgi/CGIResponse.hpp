@@ -13,7 +13,6 @@
 #ifndef CGIRESPONSE_H_
 #define CGIRESPONSE_H_
 
-#include <cstdint>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -43,12 +42,13 @@ class CGIResponse
 
     enum class HeaderFieldType
     {
-      Invalid,      // None
-      Protocol,     // any generic field that fits token will be considered a protocol field
-      Extension,    // X-CGI- prefix
-      ContentType,  // Content-Type:
-      Location,     // Location:
-      Status        // Status: status-code SP reason-phrase NL
+      Invalid = 0x00,      // None
+      Protocol = 0x01,     // any generic field that fits token will be considered a protocol field
+      Extension = 0x02,    // X-CGI- prefix
+      ContentType = 0x04,  // Content-Type:
+      Location = 0x08,     // Location:
+      Status = 0x10,       // Status: status-code SP reason-phrase NL
+      CGIField = ContentType | Location | Status
     };
 
     struct HeaderField
@@ -72,12 +72,17 @@ class CGIResponse
         // TODO: consider supporting line folding with \r\n\s
         bool NextLine(void)
         {
-          std::size_t nl_pos = data.find_first_of(last_pos, '\n');
+          std::size_t nl_pos = data.find_first_of('\n', last_pos);
           if (nl_pos == std::string_view::npos)
             return false;
           current_line = data.substr(last_pos, nl_pos - last_pos);
           last_pos = nl_pos + 1;
           return true;
+        }
+
+        std::string_view SubstrRemaining(void)
+        {
+          return data.substr(last_pos);
         }
 
         bool IsEndOfString(void)
@@ -97,11 +102,15 @@ class CGIResponse
     // TODO: unneeded :question_mark:?
     bool ValidateBody(void) noexcept;
 
+    friend HeaderFieldType operator|(HeaderFieldType lhs, HeaderFieldType rhs);
+    friend HeaderFieldType operator&(HeaderFieldType lhs, HeaderFieldType rhs);
+    friend HeaderFieldType& operator|=(HeaderFieldType& lhs, HeaderFieldType rhs);
+    friend HeaderFieldType& operator&=(HeaderFieldType& lhs, HeaderFieldType rhs);
+
     CGIResponseType type_;  // Must be determined by the header
     CGIHeaders headers_;    // Should be one or more and NL separates it from the body
     // TODO: use string_view and point to the part where body starts within the raw_response. (transfer ownership)
     std::string body_;  // Depends on the type; Can be Null/Empty and body is complete on recv of EOF
-    // int16_t status_ = 200;  // Depends on the type
     Status status_{200, "OK"};
 };
 

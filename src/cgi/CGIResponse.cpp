@@ -12,6 +12,7 @@
 
 #include "cgi/CGIResponse.hpp"
 
+#include <optional>
 #include <string_view>
 
 #include "cgi/CGIParsingRules.hpp"
@@ -55,7 +56,7 @@ bool CGIResponse::ParseHeaders(RawResponse& raw_response) noexcept
     return false;
 
   if (cgi_field.type == HeaderFieldType::ContentType)
-    return ParseDocumentResponse(raw_response, cgi_field.value);
+    return ParseDocumentResponse(raw_response, cgi_field);
   else if (cgi_field.type == HeaderFieldType::Location)
     return false;  // Unsupported
   return false;
@@ -90,10 +91,12 @@ bool CGIResponse::SplitHeaderValue(std::string_view line, HeaderField& field) no
 
 bool CGIResponse::ParseDocumentResponse(RawResponse& raw_response, const HeaderField& content_type) noexcept
 {
-  if (!cgi::IsMediaType(content_type.value) || raw_response.IsEndOfString() || !raw_response.NextLine())
+  if (!cgi::IsMediaType(content_type.value))
     return false;
+  headers_.emplace(std::string{content_type.header}, std::string{content_type.value});
 
-  headers_.try_emplace(std::string{content_type.header}, std::string{content_type.value});
+  if (!raw_response.NextLine())
+    return false;
 
   HeaderField field;
   if (!SplitHeaderValue(raw_response.current_line, field))
@@ -102,8 +105,59 @@ bool CGIResponse::ParseDocumentResponse(RawResponse& raw_response, const HeaderF
   field.type = DetectHeaderField(field.header);
   if (field.type == HeaderFieldType::Status)
   {
-    auto status = cgi::ParseStatus(field.value);
+    std::optional<cgi::Status> status = cgi::ParseStatus(field.value);
+    if (!status.has_value())
+      return false;
+    status_ = std::move(status.value());
+  }
+  else
+  {
   }
 
+  HeaderFieldType mask = HeaderFieldType::ContentType | HeaderFieldType::Status;
+  while (raw_response.NextLine())
+  {
+    if (raw_response.current_line.empty())
+      break;
+
+    if (!SplitHeaderValue(raw_response.current_line, field))
+      return false;  // Improper formatted
+
+    HeaderFieldType current_type = DetectHeaderField(field.header);
+    if (current_type == HeaderFieldType::Invalid || ((current_type & mask) != HeaderFieldType::Invalid))
+      return false;  // Invalid or duplicate header found
+    if (current_type == HeaderFieldType::Location)
+      mask |= current_type;
+
+    auto [it, inserted] = headers_.emplace(std::string{field.header}, std::string{field.value});
+    if (!inserted)
+      it->second.append(", ").append(field.value);
+  }
+
+  body_ = std::string{raw_response.SubstrRemaining()};
   return true;
+}
+
+/* ============================ FRIEND ===================================== */
+
+CGIResponse::HeaderFieldType operator|(CGIResponse::HeaderFieldType lhs, CGIResponse::HeaderFieldType rhs)
+{
+  return static_cast<CGIResponse::HeaderFieldType>(static_cast<int>(lhs) | static_cast<int>(rhs));
+}
+
+CGIResponse::HeaderFieldType operator&(CGIResponse::HeaderFieldType lhs, CGIResponse::HeaderFieldType rhs)
+{
+  return static_cast<CGIResponse::HeaderFieldType>(static_cast<int>(lhs) & static_cast<int>(rhs));
+}
+
+CGIResponse::HeaderFieldType operator|=(CGIResponse::HeaderFieldType lhs, CGIResponse::HeaderFieldType rhs)
+{
+  lhs = lhs | rhs;
+  return lhs;
+}
+
+CGIResponse::HeaderFieldType operator&=(CGIResponse::HeaderFieldType lhs, CGIResponse::HeaderFieldType rhs)
+{
+  lhs = lhs & rhs;
+  return lhs;
 }
