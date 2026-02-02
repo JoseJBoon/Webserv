@@ -29,7 +29,7 @@ Validator::Validator(Lexer& lexer) : lexer_(lexer)
   std::string::size_type size = 25 + (supportedErrorPageCodesSet_.size() * 4);
   supportedErrorPageCodesStr_.reserve(size);
   supportedErrorPageCodesStr_.append(" supported status codes:");
-  for (const std::string& s : supportedErrorPageCodesSet_)
+  for (std::string_view s : supportedErrorPageCodesSet_)
   {  
     supportedErrorPageCodesStr_.append(" ");
     supportedErrorPageCodesStr_.append(s);
@@ -38,7 +38,7 @@ Validator::Validator(Lexer& lexer) : lexer_(lexer)
   size = 25 + (supportedReturnCodesSet_.size() * 4);
   supportedReturnCodesStr_.reserve(size);
   supportedReturnCodesStr_.append(" supported status code:");
-  for (const std::string& s : supportedReturnCodesSet_)
+  for (std::string_view s : supportedReturnCodesSet_)
   {
     supportedReturnCodesStr_.append(" ");
     supportedReturnCodesStr_.append(s);
@@ -102,9 +102,9 @@ bool Validator::CheckParamsEmpty(Node& dir, std::string_view message)
   return true;
 }
 
-bool Validator::CheckNonPrintable(Node& node, std::string_view str)
+bool Validator::CheckNonPrintable(Node& node)
 {
-  for (const char c : str)
+  for (const char c : node.lexeme)
   {
     if (c < 32 || c > 126)
     {
@@ -720,7 +720,7 @@ void Validator::ValidateRoot(Node& dir)
   {
     return;
   }
-  CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
+  CheckNonPrintable(dir.params[0]);
   ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
@@ -743,7 +743,7 @@ void Validator::ValidateIndex(Node& dir)
   }
   for (Node& param : dir.params)
   {
-    CheckNonPrintable(param, param.lexeme);
+    CheckNonPrintable(param);
   }
 }
 
@@ -760,7 +760,7 @@ void Validator::ValidateAlias(Node& dir)
   {
     return;
   }
-  CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
+  CheckNonPrintable(dir.params[0]);
   ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
@@ -869,11 +869,11 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
   Default:  client_body_temp_path client_body_temp;
   Context:  http, server, location
   */
-  if (!CheckParamsEmpty(dir, " expected: PATH"))
+  if (!CheckParamsEmpty(dir, " expected: /PATH"))
   {
     return;
   }
-  CheckNonPrintable(dir.params[0], dir.params[0].lexeme);
+  CheckNonPrintable(dir.params[0]);
   ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
@@ -886,17 +886,17 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
 void Validator::ValidateError_page(Node& dir)
 {
   /*
-  Syntax:   error_page code ... [=[response]] uri; // add URI validation?
+  Syntax:   error_page code ... [=[response]] uri;
   Default:  —
   Context:  http, server, location
   */
-  if (!CheckParamsEmpty(dir, " expected: CODE ... URL"))
+  if (!CheckParamsEmpty(dir, " expected: CODE ... URI"))
   {
     return;
   }
   if (dir.params.size() < 2)
   {
-    Error("unexpected token", " expected: CODE ... URL", dir.params[0], true);
+    Error("unexpected token", " expected: CODE ... URI", dir.params[0], true);
   }
   std::size_t i = 0;
   for (; i < dir.params.size() - 1; ++i)
@@ -906,16 +906,35 @@ void Validator::ValidateError_page(Node& dir)
       Error("unknown http status code", supportedErrorPageCodesStr_, dir.params[i], false);
     }
   }
-  CheckNonPrintable(dir.params[i], dir.params[i].lexeme);
+  CheckNonPrintable(dir.params[i]);
 }
 
 //////////////////// return //////////////////
+
+bool Validator::IsValidReturnURL(Node& param)
+{
+  CheckNonPrintable(param);
+  if (param.lexeme[0] == '/' || param.lexeme.substr(0, 7) == "http://")
+  {
+    return true;
+  }
+  return false;
+}
+
+bool Validator::IsValidReturnCode(Node& param)
+{
+  if (supportedReturnCodesSet_.count(param.lexeme) != 0)
+  {
+    return true;
+  }
+  return false;
+}
 
 void Validator::ValidateReturn(Node& dir)
 {
   /*
   Syntax:   return code;
-            return code URL; // Should return also accept a URL? Do we need this? If not, do we want this?
+            return code URL;
             return URL;
   Default:  —
   Context:  server, location
@@ -924,13 +943,33 @@ void Validator::ValidateReturn(Node& dir)
   {
     return;
   }
-  if (supportedReturnCodesSet_.count(dir.params[0].lexeme) == 0)
+  std::size_t i = 0;
+  if (!IsValidReturnCode(dir.params[i]) && !IsValidReturnURL(dir.params[i]))
   {
-    Error("unknown http status code", supportedReturnCodesStr_, dir.params[0], false);
+    Error("invalid parameter", " expected CODE or URL", dir.params[i], false);
+    return;
   }
-  for (std::size_t i = 1; i < dir.params.size(); ++i)
+  if (IsValidReturnCode(dir.params[i]))
   {
-    Error("unexpected token", " expected `;`", dir.params[i], false);
+    ++i;
+    if (dir.params.size() >= 2 && !IsValidReturnURL(dir.params[i]))
+    {
+      Error("invalid URL prefix", " URL may begin with `/` or `http://`", dir.params[i], false);
+    }
+    ++i;
+    for (; i < dir.params.size(); ++i)
+    {
+      Error("unexpected token", " expected `;`", dir.params[i], false);
+    }
+    return;
+  }
+  if (IsValidReturnURL(dir.params[i]))
+  {
+    ++i;
+    for (; i < dir.params.size(); ++i)
+    {
+      Error("unexpected token", " expected `;`", dir.params[i], false);
+    }
   }
 }
 

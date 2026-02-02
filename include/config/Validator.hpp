@@ -37,7 +37,7 @@ private:
   // helper functions
   std::string IdentifierToString(Identifier identifier);
   bool CheckParamsEmpty(Node& dir, std::string_view message);
-  bool CheckNonPrintable(Node& node, std::string_view str);
+  bool CheckNonPrintable(Node& node);
   void ValidatePath(Node& node);
   void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
   void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
@@ -74,6 +74,8 @@ private:
   void ValidateClient_max_body_size(Node& dir);
   void ValidateClient_body_temp_path(Node& dir);
   void ValidateError_page(Node& dir);
+  bool IsValidReturnURL(Node& param);
+  bool IsValidReturnCode(Node& param);
   void ValidateReturn(Node& dir);
   bool IsAllowedMethod(std::string_view lexeme);
   bool IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>& counts);
@@ -84,13 +86,13 @@ private:
   static constexpr std::string_view kRed_ = "\033[31m";
   static constexpr std::string_view kReset_ = "\033[0m";
 
-  const std::array<std::string, 3> allowedMethods_{
+  const std::array<std::string_view, 3> allowedMethods_{
     "GET",
     "POST",
     "DELETE"
   };
 
-  const std::set<std::string> supportedErrorPageCodesSet_{
+  const std::set<std::string_view> supportedErrorPageCodesSet_{
     "301",
     "400",
     "401",
@@ -104,7 +106,7 @@ private:
 
   std::string supportedErrorPageCodesStr_;
   
-  const std::set<std::string> supportedReturnCodesSet_{
+  const std::set<std::string_view> supportedReturnCodesSet_{
     "100"
   };
 

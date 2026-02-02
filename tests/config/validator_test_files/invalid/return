@@ -1,10 +1,26 @@
 
-
 http {
   server {
-    return 505;
-    location  ../path/path {
-      return 404  this should not be here! ;
+    location  /path/path {
+
+      # valid
+
+      return 100 /path;
+      return 100 http://someplacesomewhere;
+      return 100;
+      return /path;
+      return http://someplace;
+
+      # invalid
+
+      return ;
+      return code;
+      return path;
+      return 100 path;
+      return code /path;
+      return 100 /path more more more;
+
+      return 100 /path;
     }
   }
-}
+}
