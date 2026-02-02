@@ -39,6 +39,7 @@ private:
   bool CheckParamsEmpty(Node& dir, std::string_view message);
   bool CheckNonPrintable(Node& node);
   void ValidatePath(Node& node);
+  bool IsValidURL(Node& param);
   void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
   void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
 
@@ -74,7 +75,6 @@ private:
   void ValidateClient_max_body_size(Node& dir);
   void ValidateClient_body_temp_path(Node& dir);
   void ValidateError_page(Node& dir);
-  bool IsValidReturnURL(Node& param);
   bool IsValidReturnCode(Node& param);
   void ValidateReturn(Node& dir);
   bool IsAllowedMethod(std::string_view lexeme);

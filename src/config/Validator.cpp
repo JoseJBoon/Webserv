@@ -119,8 +119,18 @@ void Validator::ValidatePath(Node& node)
 {
   if (node.lexeme.front() != '/')
   {
-    Error("invalid path", "path must begin with `/`", node, false);
+    Error("invalid path", " path must begin with `/`", node, false);
   }
+}
+
+bool Validator::IsValidURL(Node& param)
+{
+  CheckNonPrintable(param);
+  if (param.lexeme[0] == '/' || param.lexeme.substr(0, 7) == "http://")
+  {
+    return true;
+  }
+  return false;
 }
 
 void Validator::PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken)
@@ -907,19 +917,13 @@ void Validator::ValidateError_page(Node& dir)
     }
   }
   CheckNonPrintable(dir.params[i]);
+  if (!IsValidURL(dir.params[i]))
+  {
+    Error("invalid URL prefix", " URL may begin with `/` or `http://`", dir.params[i], false);
+  }
 }
 
 //////////////////// return //////////////////
-
-bool Validator::IsValidReturnURL(Node& param)
-{
-  CheckNonPrintable(param);
-  if (param.lexeme[0] == '/' || param.lexeme.substr(0, 7) == "http://")
-  {
-    return true;
-  }
-  return false;
-}
 
 bool Validator::IsValidReturnCode(Node& param)
 {
@@ -944,7 +948,7 @@ void Validator::ValidateReturn(Node& dir)
     return;
   }
   std::size_t i = 0;
-  if (!IsValidReturnCode(dir.params[i]) && !IsValidReturnURL(dir.params[i]))
+  if (!IsValidReturnCode(dir.params[i]) && !IsValidURL(dir.params[i]))
   {
     Error("invalid parameter", " expected CODE or URL", dir.params[i], false);
     return;
@@ -952,7 +956,7 @@ void Validator::ValidateReturn(Node& dir)
   if (IsValidReturnCode(dir.params[i]))
   {
     ++i;
-    if (dir.params.size() >= 2 && !IsValidReturnURL(dir.params[i]))
+    if (dir.params.size() >= 2 && !IsValidURL(dir.params[i]))
     {
       Error("invalid URL prefix", " URL may begin with `/` or `http://`", dir.params[i], false);
     }
@@ -963,7 +967,7 @@ void Validator::ValidateReturn(Node& dir)
     }
     return;
   }
-  if (IsValidReturnURL(dir.params[i]))
+  if (IsValidURL(dir.params[i]))
   {
     ++i;
     for (; i < dir.params.size(); ++i)

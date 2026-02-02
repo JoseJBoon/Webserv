@@ -4,8 +4,7 @@ http {
     client_max_body_size 1;
     client_max_body_size        1k;
     client_max_body_size                    1m;
-    client_max_body_size 
-1g;
+    client_max_body_size 1g;
     client_max_body_size 18446744073709551615;
     client_max_body_size 18014398509481983k;
     client_max_body_size 17592186044415m;
