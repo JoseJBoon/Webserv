@@ -22,17 +22,20 @@ inline constexpr std::string_view kDefaultCT = "text/plain; charset=utf-8";
 inline constexpr std::string_view kDefaultHTMLCT = "text/html; charset=utf-8";
 inline constexpr std::string_view kDefaultCTHeader = "Content-Type";
 
-namespace HTTP::response
+namespace HTTP
 {
-  HTTPResponse MakeText(HTTP::Status st, std::string body, std::string_view ct = kDefaultCT);
-  HTTPResponse MakeHTML(HTTP::Status st, std::string body);
-  HTTPResponse MakeEmpty(HTTP::Status st);
-  HTTPResponse MakeFile(HTTP::Status st, const std::string& path, std::string body);
-  HTTPResponse MakeError(HTTP::Status st);
-  HTTPResponse MakeRedirect(HTTP::Status st, std::string location);
-  HTTPResponse MakeRedirectPermanent(std::string location);
-//   HTTPResponse FromCGI(const CGIResponse& cgi); // TODO
+  namespace response
+  {
+    HTTPResponse MakeText(HTTP::Status st, std::string body, std::string_view ct = kDefaultCT);
+    HTTPResponse MakeHTML(HTTP::Status st, std::string body);
+    HTTPResponse MakeEmpty(HTTP::Status st);
+    HTTPResponse MakeFile(HTTP::Status st, const std::string& path, std::string body);
+    HTTPResponse MakeError(HTTP::Status st);
+    HTTPResponse MakeRedirect(HTTP::Status st, std::string location);
+    HTTPResponse MakeRedirectPermanent(std::string location);
+    //   HTTPResponse FromCGI(const CGIResponse& cgi); // TODO
+  }  // namespace response
 
-}  // namespace HTTP::response
+}  // namespace HTTP
 
 #endif

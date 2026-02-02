@@ -268,7 +268,6 @@ std::string RequestHandler::ResolvePath(const std::string_view path)
 
 HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
 {
-  HTTPResponse res;
   const std::string_view urlPath = req.GetPath();
   const std::string resolved = ResolvePath(urlPath);
   if (resolved.empty())

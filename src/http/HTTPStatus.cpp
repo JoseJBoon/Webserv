@@ -44,6 +44,8 @@ namespace HTTP
         return "OK";
       case Status::CREATED:
         return "Created";
+      case Status::ACCEPTED:
+        return "Accepted";
       case Status::NO_CONTENT:
         return "No Content";
       case Status::MOVED_PERMANENTLY:
