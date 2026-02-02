@@ -20,8 +20,7 @@
 #include <vector>
 #include <array>
 #include <set>
-#include <unordered_map>
-#include <unordered_set>
+#include <map>
 #include <cstdint>
 #include <charconv>
 
@@ -188,19 +187,19 @@ void Validator::ValidateContextBlocks(Node& block)
   }
 }
 
-void Validator::ValidateNumDirs(Node& node)
+void Validator::ValidateNumDirs(Node& block)
 {
-  (void)node;
+  (void)block;
 }
 
-void Validator::ValidateNumBlocks(Node& node)
+void Validator::ValidateNumBlocks(Node& block)
 {
-  (void)node;
+  (void)block;
 }
 
-void Validator::ValidateNestedDirs(Node& node)
+void Validator::ValidateNestedDirs(Node& block)
 {
-  for (Node& dir : node.directives)
+  for (Node& dir : block.directives)
   {
     switch (dir.name)
     {
@@ -240,26 +239,22 @@ void Validator::ValidateNestedDirs(Node& node)
   }
 }
 
-void Validator::ValidateNestedBlocks(Node& node)
+void Validator::ValidateNestedBlocks(Node& block)
 {
-  for (Node& block : node.nestedBlocks)
+  for (Node& nestedBlock : block.nestedBlocks)
   {
-    if (block.name == Identifier::Events || block.name == Identifier::Http
-      || block.name == Identifier::Server || block.name == Identifier::Location)
-    {
-      ValidateBlock(block);
-    }
+    ValidateBlock(nestedBlock);
   }
 }
 
-void Validator::ValidateBlock(Node& node)
+void Validator::ValidateBlock(Node& block)
 {
-  ValidateContextDirs(node);
-  ValidateNumDirs(node);
-  ValidateNestedDirs(node);
-  ValidateContextBlocks(node);
-  ValidateNumBlocks(node);
-  ValidateNestedBlocks(node);
+  ValidateContextDirs(block);
+  ValidateNumDirs(block);
+  ValidateNestedDirs(block);
+  ValidateContextBlocks(block);
+  ValidateNumBlocks(block);
+  ValidateNestedBlocks(block);
 }
 
 //////////////////// listen //////////////////
@@ -616,12 +611,10 @@ void Validator::ValidateListen(Node& dir)
   }
   else if (ExtractIpv6(dir.params[0], ipv6))
   {
-    //std::cout << ipv6 << "\n";
     ValidateIpv6(dir.params[0], ipv6);
   }
   if(ExtractPortNum(dir.params[0], portNum))
   {
-    std::cout << portNum << "\n";
     ValidatePortNum(dir.params[0], portNum);
   }
   for (size_t i = 1; i < dir.params.size(); ++i)
@@ -876,7 +869,7 @@ void Validator::ValidateReturn(Node& dir)
 {
   /*
   Syntax:   return code;
-            return code URL; // I haven't implemented URL validation. Do we need this? If not, do we want this?
+            return code URL; // Should return also accept a URL? Do we need this? If not, do we want this?
             return URL;
   Default:  —
   Context:  server, location

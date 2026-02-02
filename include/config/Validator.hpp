@@ -19,8 +19,7 @@
 #include <vector>
 #include <array>
 #include <set>
-#include <unordered_map>
-#include <unordered_set>
+#include <map>
 
 class Validator
 {
@@ -43,13 +42,13 @@ private:
   void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
 
   // validation logic
-  void ValidateNestedBlocks(Node& node);
-  void ValidateNestedDirs(Node& node);
-  void ValidateContextBlocks(Node& node);
-  void ValidateContextDirs(Node& node);
-  void ValidateNumDirs(Node& node);
-  void ValidateNumBlocks(Node& node);
-  void ValidateBlock(Node& node);
+  void ValidateNestedBlocks(Node& block);
+  void ValidateNestedDirs(Node& block);
+  void ValidateContextBlocks(Node& block);
+  void ValidateContextDirs(Node& block);
+  void ValidateNumDirs(Node& block);
+  void ValidateNumBlocks(Node& block);
+  void ValidateBlock(Node& block);
   void ValidateNumHttpAndEvents(Node& main);
   void ValidateIpv4(Node& param, const std::string& ipv4);
   bool ValidateDoubleColon(Node& param, const std::string& ipv6);
@@ -62,74 +61,113 @@ private:
   bool ExtractIpv4(Node& param, std::string& ipv4);
   bool ExtractIpv6(Node& param, std::string& ipv6);
   bool ExtractPortNum(Node& param, std::string& portNum);
-  void ValidateListen(Node& node);
+  void ValidateListen(Node& dir);
   void ValidateName(Node& param);
-  void ValidateServer_name(Node& node);
-  void ValidateRoot(Node& node);
-  void ValidateIndex(Node& node);
-  void ValidateTry_files(Node& node);
-  void ValidateAlias(Node& node);
-  void ValidateClient_max_body_size(Node& node);
-  void ValidateClient_body_temp_path(Node& node);
-  void ValidateError_page(Node& node);
-  void ValidateReturn(Node& node);
+  void ValidateServer_name(Node& dir);
+  void ValidateRoot(Node& dir);
+  void ValidateIndex(Node& dir);
+  void ValidateAlias(Node& dir);
   void ValidateSize(Node& param);
+  void ValidateClient_max_body_size(Node& dir);
+  void ValidateClient_body_temp_path(Node& dir);
+  void ValidateError_page(Node& dir);
+  void ValidateReturn(Node& dir);
   bool IsAllowedMethod(std::string_view lexeme);
   bool IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>& counts);
-  void ValidateAllowed_methods(Node& node);
+  void ValidateAllowed_methods(Node& dir);
 
   bool error_ = false;
   Lexer& lexer_;
   static constexpr std::string_view kRed_ = "\033[31m";
   static constexpr std::string_view kReset_ = "\033[0m";
 
-  std::array<std::string, 3> AllowedMethods_{
+  const std::array<std::string, 3> AllowedMethods_{
     "GET",
     "POST",
     "DELETE"
   };
 
-  std::set<std::string> HttpStatusCodesSet_{
+  const std::set<std::string> HttpStatusCodesSet_{
+    "301",
     "400",
     "401",
     "402",
-    "404"
+    "404",
+    "500",
+    "502",
+    "503",
+    "504"
   };
 
   std::string supportedStatusCodesStr_;
   
-  std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_dirs_{
-    {Identifier::Main, {}},
-    {Identifier::Events, {}},
-    {Identifier::Http, {Identifier::Index,
-                        Identifier::Client_max_body_size,
-                        Identifier::Client_body_temp_path,
-                        Identifier::Error_page}},
-    {Identifier::Server, {Identifier::Listen,
-                          Identifier::Server_name,
-                          Identifier::Root,
-                          Identifier::Index,
-                          Identifier::Client_max_body_size,
-                          Identifier::Client_body_temp_path,
-                          Identifier::Error_page,
-                          Identifier::Return}},
-    {Identifier::Location, {Identifier::Root,
-                            Identifier::Index,
-                            Identifier::Alias,
-                            Identifier::Client_max_body_size,
-                            Identifier::Client_body_temp_path,
-                            Identifier::Error_page,
-                            Identifier::Return,
-                            Identifier::Allowed_methods}}
+  const std::map<Identifier, std::set<Identifier>> valid_dirs_{
+    {
+      Identifier::Main, {}},
+    {
+      Identifier::Events, {}},
+    {
+      Identifier::Http,
+      {
+        Identifier::Index,
+        Identifier::Client_max_body_size,
+        Identifier::Client_body_temp_path,
+        Identifier::Error_page
+      }
+    },
+    {
+      Identifier::Server,
+      {
+        Identifier::Listen,
+        Identifier::Server_name,
+        Identifier::Root,
+        Identifier::Index,
+        Identifier::Client_max_body_size,
+        Identifier::Client_body_temp_path,
+        Identifier::Error_page,
+        Identifier::Return,
+        Identifier::Allowed_methods
+      }
+    },
+    {
+      Identifier::Location,
+      {
+        Identifier::Root,
+        Identifier::Index,
+        Identifier::Alias,
+        Identifier::Client_max_body_size,
+        Identifier::Client_body_temp_path,
+        Identifier::Error_page,
+        Identifier::Return,
+        Identifier::Allowed_methods
+      }
+    }
   };
   
-  std::unordered_map<Identifier, std::unordered_set<Identifier>> valid_blocks_{
-    {Identifier::Main, {Identifier::Events,
-                        Identifier::Http}},
-    {Identifier::Events, {}},
-    {Identifier::Http, {Identifier::Server}},
-    {Identifier::Server, {Identifier::Location}},
-    {Identifier::Location, {}}
+  const std::map<Identifier, std::set<Identifier>> valid_blocks_{
+    {
+      Identifier::Main,
+      {
+        Identifier::Events,
+        Identifier::Http
+      }
+    },
+    {
+      Identifier::Events, {}},
+    {
+      Identifier::Http,
+      {
+        Identifier::Server
+      }
+    },
+    {
+      Identifier::Server,
+      {
+        Identifier::Location
+      }
+    },
+    {
+      Identifier::Location, {}}
   };
 };
 

@@ -148,7 +148,7 @@ TokenKind Lexer::DetermineKind()
   {
     return (TokenKind::Client_max_body_size);
   }
-  if (Is("Client_body_temp_path"))
+  if (Is("client_body_temp_path"))
   {
     return (TokenKind::Client_body_temp_path);
   }
