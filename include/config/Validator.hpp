@@ -84,13 +84,13 @@ private:
   static constexpr std::string_view kRed_ = "\033[31m";
   static constexpr std::string_view kReset_ = "\033[0m";
 
-  const std::array<std::string, 3> AllowedMethods_{
+  const std::array<std::string, 3> allowedMethods_{
     "GET",
     "POST",
     "DELETE"
   };
 
-  const std::set<std::string> HttpStatusCodesSet_{
+  const std::set<std::string> supportedErrorPageCodesSet_{
     "301",
     "400",
     "401",
@@ -102,8 +102,14 @@ private:
     "504"
   };
 
-  std::string supportedStatusCodesStr_;
+  std::string supportedErrorPageCodesStr_;
   
+  const std::set<std::string> supportedReturnCodesSet_{
+    "100"
+  };
+
+  std::string supportedReturnCodesStr_;
+
   const std::map<Identifier, std::set<Identifier>> valid_dirs_{
     {
       Identifier::Main, {}},

@@ -26,13 +26,22 @@
 
 Validator::Validator(Lexer& lexer) : lexer_(lexer)
 {
-  std::string::size_type size = 25 + (HttpStatusCodesSet_.size() * 4);
-  supportedStatusCodesStr_.reserve(size);
-  supportedStatusCodesStr_.append(" supported status codes:");
-  for (const std::string& s : HttpStatusCodesSet_)
+  std::string::size_type size = 25 + (supportedErrorPageCodesSet_.size() * 4);
+  supportedErrorPageCodesStr_.reserve(size);
+  supportedErrorPageCodesStr_.append(" supported status codes:");
+  for (const std::string& s : supportedErrorPageCodesSet_)
   {  
-    supportedStatusCodesStr_.append(" ");
-    supportedStatusCodesStr_.append(s);
+    supportedErrorPageCodesStr_.append(" ");
+    supportedErrorPageCodesStr_.append(s);
+  }
+
+  size = 25 + (supportedReturnCodesSet_.size() * 4);
+  supportedReturnCodesStr_.reserve(size);
+  supportedReturnCodesStr_.append(" supported status code:");
+  for (const std::string& s : supportedReturnCodesSet_)
+  {
+    supportedReturnCodesStr_.append(" ");
+    supportedReturnCodesStr_.append(s);
   }
 }
 
@@ -892,13 +901,12 @@ void Validator::ValidateError_page(Node& dir)
   std::size_t i = 0;
   for (; i < dir.params.size() - 1; ++i)
   {
-    if (HttpStatusCodesSet_.count(dir.params[i].lexeme) == 0)
+    if (supportedErrorPageCodesSet_.count(dir.params[i].lexeme) == 0)
     {
-      Error("unknown http status code", supportedStatusCodesStr_, dir.params[i], false);
+      Error("unknown http status code", supportedErrorPageCodesStr_, dir.params[i], false);
     }
   }
   CheckNonPrintable(dir.params[i], dir.params[i].lexeme);
-  ValidatePath(dir.params[i]);
 }
 
 //////////////////// return //////////////////
@@ -916,9 +924,9 @@ void Validator::ValidateReturn(Node& dir)
   {
     return;
   }
-  if (HttpStatusCodesSet_.count(dir.params[0].lexeme) == 0)
+  if (supportedReturnCodesSet_.count(dir.params[0].lexeme) == 0)
   {
-    Error("unknown http status code", supportedStatusCodesStr_, dir.params[0], false);
+    Error("unknown http status code", supportedReturnCodesStr_, dir.params[0], false);
   }
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
@@ -930,7 +938,7 @@ void Validator::ValidateReturn(Node& dir)
 
 bool Validator::IsAllowedMethod(std::string_view lexeme)
 {
-  for (const std::string_view method : AllowedMethods_)
+  for (const std::string_view method : allowedMethods_)
   {
     if (method == lexeme)
     {
@@ -944,7 +952,7 @@ bool Validator::IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>&
 {
   for (std::size_t i = 0; i < 3; ++i)
   {
-    if (lexeme == AllowedMethods_[i])
+    if (lexeme == allowedMethods_[i])
     {
       ++counts[i];
       if (counts[i] > 1)
