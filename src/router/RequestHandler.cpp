@@ -53,11 +53,8 @@ namespace
     out.clear();
     std::error_code ec;
     fs::file_status st = fs::status(path, ec);
-    if (ec || !fs::exists(st))
-      return FsResult::NotFound;
-    if (!fs::is_regular_file(st))
-      return FsResult::NotAFile;
-
+    if (ec)
+      return FsResult::IOError;
     if (!HasAnyPerm(st, fs::perms::owner_read, fs::perms::group_read, fs::perms::others_read))
       return FsResult::PermissionDenied;
 
@@ -92,10 +89,10 @@ namespace
     if (!parent.empty())
     {
       auto st = fs::status(parent, ec);
+      if (ec)
+        return FsResult::IOError;
       if (!HasAnyPerm(st, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write))
-      {
         return FsResult::PermissionDenied;
-      }
     }
 
     std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
@@ -299,11 +296,10 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
       return HTTP::response::MakeFile(Status::OK, p.string(), body);
     case FsResult::PermissionDenied:
       return HTTP::response::MakeError(Status::FORBIDDEN);
-    case FsResult::NotFound:
-      return HTTP::response::MakeError(Status::NOT_FOUND);
     default:
       return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
   }
+  return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
 }
 
 /*************************************************** POST ***********************************************************/
@@ -342,7 +338,7 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req)
       return HTTP::response::MakeError(Status::NOT_FOUND);
   }
 
-  bool existed = fs::exists(p);
+  bool existed = info.exists;
   FsResult wr = WriteFile(p, body);
   if (wr != FsResult::Ok)
   {
