@@ -42,13 +42,13 @@ namespace
       bool isFile = false;
   };
 
-  inline bool HasAnyPerm(const fs::file_status& st, fs::perms owner, fs::perms group, fs::perms others)
+  bool HasAnyPerm(const fs::file_status& st, fs::perms owner, fs::perms group, fs::perms others)
   {
     const fs::perms p = st.permissions();
     return ((p & owner) != fs::perms::none) || ((p & group) != fs::perms::none) || ((p & others) != fs::perms::none);
   }
 
-  inline bool HasWriteExecPerm(const fs::file_status& st)
+  bool HasWriteExecPerm(const fs::file_status& st)
   {
     const fs::perms p = st.permissions();
 
