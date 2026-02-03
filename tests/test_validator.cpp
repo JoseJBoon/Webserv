@@ -573,3 +573,45 @@ TEST_CASE("errors server_name", "[Validator]")
     }
   }
 }
+
+// test: multi_error05.conf
+
+TEST_CASE("multi_error05.conf", "[validator]")
+{
+  std::string raw = ";;;http {    client_max_body_size 10000000000M;    error_page 404 /errors/404.html;    error_page 500 502 503 504 /errors/50x.html;    server {        listen 80;        listen 443 ssl;        server_name example.com www.example.com;        root /var/www/example;        error_page 404 /errors/404.html;        error_page 500 502 503 504 /errors/50x.html;                location /errors/404.html {                    }                location /errors/50x.html {            ;        }                location /api {            allowed_methods POST DELETE GET;            root /path /var/www/example;;;;        }                location /old-page {            return 100 /new-page;        }                location /kapouet {            root /tmp/www;        }        g enabled        location /downloads {            root /var/www/example;            autoindex on;        }                location /private {            root /var/www/example;            autoindex off;        }                location /docs {            root /var/www/example;            index index.html index.htm default.html;        }                location /upload {            allowed_methods POST POST;            client_body_temp_path /var/www/uploads/temp /path;            root /var/www/uploads;        }    }        server /invalid_param {        listen 8080;        listen 8443 ssl;        server_name blog.example.com;        root /var/www/blog;        error_page 404 /404.html;        error_page 500 /500.html;        index index.html index.htm;        allowed_methods GEt POST;        location /admin {            root /var/www/blog;            autoindex off;        }    }     server    server {        listen 3000;        server_name static.example.com;        root /var/www/static;        autoindex on;        client_max_body_size 50M;        location / {            allowed_methods GET;        }    }{}        server {        listen 5000;        server_name api.example.commmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm;        error_page 404 /api/errors/not_found.json;        error_page 500 /api/errors/server_error.json;        location /api/v1 {            root /var/www/api;            allowed_methods GET POST DELETE;        }                location /api/v0 /path {            return 999 /api/v1;            }}invalid events {";
+  Lexer lexer(raw);
+  lexer.Lex();
+
+  Parser parser(lexer);
+
+  Validator validator(lexer, parser);
+
+  std::stringstream buffer;
+
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+
+  Node* ast = parser.Parse();
+
+  validator.ValidateAst(*ast);
+
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
+
+  REQUIRE(!output.empty());
+
+  std::set<std::size_t> errorsIdx{0,1,2,26,53,65,67,68,69,86,87,125,129,137,144,165,180,205,207,213,237,240,245,248};
+
+  for (size_t i = 0; i <= 248; ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}

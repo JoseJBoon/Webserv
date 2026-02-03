@@ -109,7 +109,8 @@ private:
   std::string supportedErrorPageCodesStr_;
   
   const std::set<std::string_view> supportedReturnCodesSet_{
-    "100"
+    "100",
+    "301"
   };
 
   std::string supportedReturnCodesStr_;
