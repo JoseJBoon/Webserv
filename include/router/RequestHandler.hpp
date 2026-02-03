@@ -35,10 +35,18 @@ class RequestHandler
   public:
     struct RouteView
     {
+        enum MethodMask : unsigned
+        {
+          M_GET = 1 << 0,
+          M_POST = 1 << 1,
+          M_DELETE = 1 << 2
+        };
+
         std::string root = "./www";
         std::string index = "index.html";
         bool autoindex = false;
         size_t clientMaxBody = 1 << 20;
+        unsigned allowedMask = M_GET;
     };
 
     RequestHandler(void) = default;
@@ -56,7 +64,6 @@ class RequestHandler
     HTTPResponse HandleGet(const HTTPRequest& req);
     HTTPResponse HandlePost(const HTTPRequest& req);
     HTTPResponse HandleDelete(const HTTPRequest& req);
-    HTTPResponse MethodNotAllowed(const std::vector<std::string>& allow);
 
     std::string ResolvePath(const std::string_view path);
     RouteView route_;

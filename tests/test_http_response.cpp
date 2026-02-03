@@ -56,7 +56,10 @@ TEST_CASE("ToReasonPhrase returns non-empty for all HTTP statuses", "[http][ToRe
 
   const Status all[] = {Status::OK,
                         Status::CREATED,
+                        Status::ACCEPTED,
                         Status::NO_CONTENT,
+                        Status::MOVED_PERMANENTLY,
+                        Status::FOUND,
                         Status::BAD_REQUEST,
                         Status::UNAUTHORIZED,
                         Status::FORBIDDEN,

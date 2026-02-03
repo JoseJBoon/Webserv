@@ -57,6 +57,17 @@ namespace
            (((p & fs::perms::others_write) != fs::perms::none) && ((p & fs::perms::others_exec) != fs::perms::none));
   }
 
+  unsigned MethodToMask(std::string_view m)
+  {
+    if (m == "GET")
+      return RequestHandler::RouteView::M_GET;
+    if (m == "POST")
+      return RequestHandler::RouteView::M_POST;
+    if (m == "DELETE")
+      return RequestHandler::RouteView::M_DELETE;
+    return 0;  // unsupported by server
+  }
+
   FsResult ReadFile(const fs::path& path, std::string& out)
   {
     out.clear();
@@ -129,15 +140,23 @@ namespace
     return info;
   }
 
-  std::string JoinAllow(const std::vector<std::string>& allow)
+  std::string BuildAllowHeader(unsigned mask)
   {
     std::string out;
-    for (std::size_t i = 0; i < allow.size(); ++i)
+    auto add = [&](const char* s)
     {
-      if (i)
+      if (!out.empty())
         out += ", ";
-      out += allow[i];
-    }
+      out += s;
+    };
+
+    if (mask & RequestHandler::RouteView::M_GET)
+      add("GET");
+    if (mask & RequestHandler::RouteView::M_POST)
+      add("POST");
+    if (mask & RequestHandler::RouteView::M_DELETE)
+      add("DELETE");
+
     return out;
   }
 
@@ -212,33 +231,26 @@ namespace
 
 HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request)
 {
-  const std::string_view method = request.GetMethodString();
-  if (method == "GET")
+  const unsigned method = MethodToMask(request.GetMethodString());
+
+  if (method == 0)
+    return HTTP::response::MakeError(Status::NOT_IMPLEMENTED);  // 501
+
+  if ((route_.allowedMask & method) == 0)
+  {
+    HTTPResponse res = HTTP::response::MakeError(Status::METHOD_NOT_ALLOWED);  // 405
+    res.SetHeader("Allow", BuildAllowHeader(route_.allowedMask));
+    return res;
+  }
+
+  if (method == RouteView::M_GET)
     return HandleGet(request);
-  if (method == "POST")
+  if (method == RouteView::M_POST)
     return HandlePost(request);
-  if (method == "DELETE")
+  if (method == RouteView::M_DELETE)
     return HandleDelete(request);
-  return MethodNotAllowed({"GET", "POST", "DELETE"});
-}
 
-/********************************************** Response helpers ******************************************************/
-
-/*
-    HTTP/1.1 405 Method Not Allowed
-    Allow: GET, HEAD, OPTIONS
-    Content-Type: text/plain; charset=utf-8
-    Content-Length: 23
-
-    Method Not Allowed
-*/
-HTTPResponse RequestHandler::MethodNotAllowed(const std::vector<std::string>& allow)
-{
-  HTTPResponse res = HTTP::response::MakeText(Status::METHOD_NOT_ALLOWED, "Method Not Allowed\n");
-
-  if (!allow.empty())  // allow can be empty
-    res.SetHeader("Allow", JoinAllow(allow));
-  return res;
+  return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
 }
 
 /************************************************ Path helper *********************************************************/
@@ -373,7 +385,7 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req)
   if (!info.exists)
     return HTTP::response::MakeError(Status::NOT_FOUND);
   if (info.isDir)
-    return HTTP::response::MakeError(Status::FORBIDDEN); // or 403 CONFLICT
+    return HTTP::response::MakeError(Status::FORBIDDEN);  // or 403 CONFLICT
 
   const fs::path parent = p.parent_path();
   if (!parent.empty())
