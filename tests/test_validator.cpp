@@ -205,6 +205,47 @@ TEST_CASE("errors allowed_methods", "[Validator]")
   }
 }
 
+TEST_CASE("errors autoindex", "[Validator]")
+{
+  std::string raw = "http {      autoindex on;  autoindex off;  server {        autoindex on;    autoindex off;    location /path{      autoindex on;      autoindex off;      autoindex ;      autoindex on off;      autoindex off on on on ;      autoindex huh?;      autoindex on;    }  }}";
+
+  Lexer lexer(raw);
+  lexer.Lex();
+
+  Parser parser(lexer);
+
+  Validator validator(lexer, parser);
+
+  std::stringstream buffer;
+
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+
+  Node* ast = parser.Parse();
+
+  validator.ValidateAst(*ast);
+
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
+
+  REQUIRE(!output.empty());
+
+  std::set<std::size_t> errorsIdx{26,29,33,34,35,38,41};
+
+  for (size_t i = 0; i <= 46; ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}
+
 TEST_CASE("errors client_body_temp_path", "[Validator]")
 {
   std::string raw = "http {  client_body_temp_path /path;  client_body_temp_path ;  client_body_temp_path path;  client_body_temp_path /path /path;  client_body_temp_path /path path;  client_body_temp_path path /path;}";
