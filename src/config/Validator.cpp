@@ -964,9 +964,10 @@ bool Validator::IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>&
 void Validator::ValidateAllowed_methods(Node& dir)
 {
   /*
-  Syntax: allowed_methods 1*3method;
+  Syntax:  allowed_methods 1*3method;
   Default: GET
   Context: location
+  Note:    each method must be unique
   */
   if (!CheckParamsEmpty(dir, " expected: `GET` | `POST` | `DELETE`"))
   {
