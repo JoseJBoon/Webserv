@@ -21,12 +21,13 @@
 
 Parser::Parser(Lexer& lexer) : lexer_(lexer)
 {
-  currentToken_ = lexer_.Current();
+  
 }
 
 //////////////////// PUBLIC ////////////////////
-Node* Parser::Parse()
+void Parser::Parse()
 {
+  currentToken_ = lexer_.Current();
   ast_.name = Identifier::Main;
   if (IsEof())
   {
@@ -48,7 +49,6 @@ Node* Parser::Parse()
       Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true, ast_);
     }
   }
-  return (&ast_);
 }
 
 void Parser::PrintDetailedAST()
@@ -73,6 +73,52 @@ void Parser::PrintDetailedAST()
     std::cout << kRed_ << "<<< ERROR in main\n" << kReset_;
   }
   std::cout << "\n###################\n##### END AST #####\n###################\n\n";
+}
+
+Node& Parser::GetAst()
+{
+  return (ast_);
+}
+
+std::string Parser::IdentifierToString(Identifier identifier)
+{
+  switch (identifier)
+  {
+    case Identifier::Main:
+      return ("main");
+    case Identifier::Listen:
+      return ("listen");
+    case Identifier::Server_name:
+      return ("server_name");
+    case Identifier::Root:
+      return ("root");
+    case Identifier::Index:
+      return ("index");
+    case Identifier::Alias:
+      return ("alias");
+    case Identifier::Client_max_body_size:
+      return ("client_max_body_size");
+    case Identifier::Client_body_temp_path:
+      return ("client_body_temp_path");
+    case Identifier::Error_page:
+      return ("error_page");
+    case Identifier::Return:
+      return ("return");
+    case Identifier::Allowed_methods:
+      return ("allowed_methods");
+    case Identifier::Autoindex:
+      return ("autoindex");
+    case Identifier::Events:
+      return ("events");
+    case Identifier::Http:
+      return ("http");
+    case Identifier::Server:
+      return ("server");
+    case Identifier::Location:
+      return ("location");
+  }
+  assert(false && "Invalid Identifier passed to identifierToString");
+  __builtin_unreachable();
 }
 
 //////////////////// PRIVATE ////////////////////
@@ -355,47 +401,6 @@ std::string Parser::MakeSpaces(size_t level)
     spaces.append("    ");
   }
   return (spaces);
-}
-
-std::string Parser::IdentifierToString(Identifier identifier)
-{
-  switch (identifier)
-  {
-    case Identifier::Main:
-      return ("main");
-    case Identifier::Listen:
-      return ("listen");
-    case Identifier::Server_name:
-      return ("server_name");
-    case Identifier::Root:
-      return ("root");
-    case Identifier::Index:
-      return ("index");
-    case Identifier::Alias:
-      return ("alias");
-    case Identifier::Client_max_body_size:
-      return ("client_max_body_size");
-    case Identifier::Client_body_temp_path:
-      return ("client_body_temp_path");
-    case Identifier::Error_page:
-      return ("error_page");
-    case Identifier::Return:
-      return ("return");
-    case Identifier::Allowed_methods:
-      return ("allowed_methods");
-    case Identifier::Autoindex:
-      return ("autoindex");
-    case Identifier::Events:
-      return ("events");
-    case Identifier::Http:
-      return ("http");
-    case Identifier::Server:
-      return ("server");
-    case Identifier::Location:
-      return ("location");
-  }
-  assert(false && "Invalid Identifier passed to identifierToString");
-  __builtin_unreachable();
 }
 
 void Parser::PrintParam(const Node& param, size_t level)

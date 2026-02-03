@@ -62,8 +62,9 @@ class Parser
     Parser& operator=(Parser&& other) = delete;
     ~Parser() = default;
 
-    Node* Parse();
+    void Parse();
     void PrintDetailedAST();
+    Node& GetAst();
     std::string IdentifierToString(Identifier identifier);
 
   private:

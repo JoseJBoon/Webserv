@@ -19,13 +19,13 @@
 #include "config/Validator.hpp"
 #include "webserv.hpp"
 
-static std::string readFile(const std::string& filename, bool* error)
+static std::string readFile(const std::string& filename, bool* readFileError)
 {
   std::ifstream file(filename);
   if (!file)
   {
     std::cerr << "Error: cannot open file: " << filename << "\n";
-    *error = true;
+    *readFileError = true;
     return ("");
   }
   std::ostringstream stream;
@@ -46,32 +46,27 @@ int LoadConfigs(int argc, char* argv[])
     std::cerr << "Please provide exactly one paramater. Valid input: ./webserv <config_file>" << std::endl;
     return (EXIT_FAILURE);
   }
-  bool error = false;
-  std::string buffer = readFile(argv[1], &error);
-  if (error)
+  bool readFileError = false;
+  std::string buffer = readFile(argv[1], &readFileError);
+  if (readFileError)
   {
     return (EXIT_FAILURE);
   }
 
   Lexer lexer(buffer);
-  lexer.Lex();
-
-
-  //lexer.PrintTokenList();
   Parser parser(lexer);
-  Node* ast = parser.Parse();
-
-
   Validator validator(lexer, parser);
-  validator.ValidateAst(*ast);
+
+  lexer.Lex();
+  //lexer.PrintTokenList();
+  parser.Parse();
+  validator.ValidateAst();
+  bool error = validator.GetError();
 
   lexer.PrintTokenList();
   //lexer.PrintErrorIDX();
-
   parser.PrintDetailedAST();
-  
   lexer.PrintConfigsDebug();
-
-  (void)ast;
+  (void)error;
   return (EXIT_SUCCESS);
 }

@@ -47,10 +47,16 @@ Validator::Validator(Lexer& lexer, Parser& parser)
   }
 }
 
-bool Validator::ValidateAst(Node& ast)
+//////////////////// PUBLIC ////////////////////
+
+void Validator::ValidateAst()
 {
-  ValidateBlock(ast);
-  return (error_);
+  ValidateBlock(parser_.GetAst());
+}
+
+bool Validator::GetError()
+{
+  return error_;
 }
 
 //////////////////// PRIVATE ////////////////////

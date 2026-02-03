@@ -31,7 +31,8 @@ public:
   Validator& operator=(Validator&& other) = delete;
   ~Validator() = default;
 
-  bool ValidateAst(Node& ast);
+  void ValidateAst();
+  bool GetError();
 
 private:
   // helper functions
