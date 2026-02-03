@@ -48,6 +48,15 @@ namespace
     return ((p & owner) != fs::perms::none) || ((p & group) != fs::perms::none) || ((p & others) != fs::perms::none);
   }
 
+  inline bool HasWriteExecPerm(const fs::file_status& st)
+  {
+    const fs::perms p = st.permissions();
+
+    return (((p & fs::perms::owner_write) != fs::perms::none) && ((p & fs::perms::owner_exec) != fs::perms::none)) ||
+           (((p & fs::perms::group_write) != fs::perms::none) && ((p & fs::perms::group_exec) != fs::perms::none)) ||
+           (((p & fs::perms::others_write) != fs::perms::none) && ((p & fs::perms::others_exec) != fs::perms::none));
+  }
+
   FsResult ReadFile(const fs::path& path, std::string& out)
   {
     out.clear();
@@ -265,7 +274,7 @@ std::string RequestHandler::ResolvePath(const std::string_view path)
   return joinedStr;
 }
 
-// // ------------------------------- GET ----------------------------------------
+/**************************************************** GET *************************************************************/
 
 HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
 {
@@ -277,9 +286,9 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
 
   fs::path p(resolved);
   PathInfo info = InspectPath(p);
-
   if (!info.exists)
     return HTTP::response::MakeError(Status::NOT_FOUND);
+
   // ---- directory ----
   if (info.isDir)
   {
@@ -305,13 +314,12 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
   return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
 }
 
-/*************************************************** POST ***********************************************************/
+/**************************************************** POST ************************************************************/
 
 // accept the body bytes and write them to a file under the root without decoding the payload
 HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req)
 {
   const std::string_view urlPath = req.GetPath();
-
   if (urlPath.size() > 1 && urlPath.back() == '/')
     return HTTP::response::MakeError(Status::BAD_REQUEST);
 
@@ -320,7 +328,7 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req)
     return HTTP::response::MakeError(Status::PAYLOAD_TOO_LARGE);
 
   if (urlPath == "/")
-    return HTTP::response::MakeEmpty(Status::NO_CONTENT);
+    return HTTP::response::MakeEmpty(Status::NO_CONTENT);  // or return HTTP::response::MakeError(Status::BAD_REQUEST);
 
   const std::string resolved = ResolvePath(urlPath);
   if (resolved.empty())
@@ -365,11 +373,22 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req)
   if (!info.exists)
     return HTTP::response::MakeError(Status::NOT_FOUND);
   if (info.isDir)
-    return HTTP::response::MakeError(Status::FORBIDDEN);
+    return HTTP::response::MakeError(Status::FORBIDDEN); // or 403 CONFLICT
 
-  //TODO permission pre-check
+  const fs::path parent = p.parent_path();
+  if (!parent.empty())
+  {
+    std::error_code ec;
+    fs::file_status pst = fs::status(parent, ec);
+    if (ec)
+      return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+    if (!HasWriteExecPerm(pst))
+      return HTTP::response::MakeError(Status::FORBIDDEN);
+  }
 
-  if (!fs::remove(p))
+  std::error_code ec;
+  const bool removed = fs::remove(p, ec);
+  if (ec || !removed)
     return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
 
   return HTTP::response::MakeEmpty(Status::NO_CONTENT);
