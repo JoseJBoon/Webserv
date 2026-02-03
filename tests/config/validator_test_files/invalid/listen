@@ -114,6 +114,9 @@ http {
     listen ;
     listen [];
     listen [;
+    listen [[]];
+    listen [[;
+    listen ]];
     listen ];
     listen [:];
     listen [:::];

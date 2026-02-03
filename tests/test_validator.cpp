@@ -460,7 +460,7 @@ TEST_CASE("errors server_name", "[Validator]")
   }
 }
 
-// test: multi_error05.conf
+// mixed errors
 
 TEST_CASE("multi_error05.conf", "[validator]")
 {
