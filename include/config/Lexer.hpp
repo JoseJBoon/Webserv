@@ -87,6 +87,7 @@ class Lexer
     bool IsEndComment(std::size_t pos);
     std::string ExtractTrivia();
     std::string TokenKindToString(TokenKind kind);
+    void ValidatePrintable(Token& token);
     void MakeToken();
     bool IsLineBreak();
     void Advance(std::size_t steps = 1);

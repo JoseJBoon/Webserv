@@ -359,6 +359,20 @@ std::string Lexer::TokenKindToString(TokenKind kind)
   __builtin_unreachable();
 }
 
+void Lexer::ValidatePrintable(Token& token)
+{
+  for (const char c : token.lexeme)
+  {
+    if (c < 32 || c > 126)
+    {
+      std::cerr << token.line << ":" << token.col << ": " << kRed_ << "error:" << kReset_ << " "
+            << "non-printable character: " << "`" << kRed_ << token.lexeme << kReset_ << "`";
+      token.error = true;
+      continue;
+    }
+  }
+}
+
 void Lexer::MakeToken()
 {
   Token token;
@@ -372,6 +386,7 @@ void Lexer::MakeToken()
   token.col = col_;
   Traverse(token.lexeme);
   token.error = false;
+  ValidatePrintable(token);
   tokenList_.emplace_back(token);
   if (token.kind == TokenKind::Eof)
   {

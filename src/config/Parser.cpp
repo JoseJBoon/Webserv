@@ -209,12 +209,6 @@ void Parser::Error(std::string_view error_type, std::string_view message, bool s
   }
 }
 
-// void Parser::ContextError(Node& blockDirective)
-// {
-//   Error("incorrect context", " not allowed in context " + IdentifierToString(blockDirective.name), false, blockDirective);
-//   //blockDirective.error = true;
-// }
-
 //////////////////// parsing logic ////////////////////
 Node Parser::ParseDirective(Identifier context)
 {
