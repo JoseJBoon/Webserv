@@ -94,7 +94,7 @@ class Parser
 
     // printAST
     std::string MakeSpaces(size_t level);
-    void PrintParam(std::string_view param, size_t level);
+    void PrintParam(const Node& param, size_t level);
     void PrintDirective(const Node& directive, size_t level);
     void PrintBlockDirective(const Node& blockDirective, size_t level);
 

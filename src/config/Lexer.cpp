@@ -54,15 +54,26 @@ void Lexer::PrintConfigsDebug()
                "#####\n##################################\n\n";
 }
 
-void Lexer::PrintErrorNums()
+void Lexer::PrintErrorIDX()
 {
+  std::cout << "IDX tokens flagged as ERROR:\n";
+  bool isFirst = true;
   for (Token& token : tokenList_)
   {
     if (token.error == true)
     {
-      std::cout << token.idxTokenList << ",";
+      if (isFirst)
+      {
+        isFirst = false;
+      }
+      else
+      {
+        std::cout << ", ";
+      }
+      std::cout << token.idxTokenList;
     }
   }
+  std::cout << "\n";
 }
 
 Token& Lexer::Next()

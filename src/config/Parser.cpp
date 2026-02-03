@@ -60,11 +60,11 @@ void Parser::PrintDetailedAST()
     std::cout << kRed_ << "ERROR in main >>>\n" << kReset_;
   }
   std::cout << "CONFIGS:\n";
-  for (auto dir : ast_.directives)
+  for (auto& dir : ast_.directives)
   {
     PrintDirective(dir, level + 1);
   }
-  for (auto blockDir : ast_.nestedBlocks)
+  for (auto& blockDir : ast_.nestedBlocks)
   {
     PrintBlockDirective(blockDir, level + 1);
   }
@@ -404,10 +404,18 @@ std::string Parser::IdentifierToString(Identifier identifier)
   __builtin_unreachable();
 }
 
-void Parser::PrintParam(std::string_view param, size_t level)
+void Parser::PrintParam(const Node& param, size_t level)
 {
   std::string spaces = MakeSpaces(level);
-  std::cout << spaces << "PARAM:   " << param << "\n";
+  if (param.error == true)
+  {
+    std::cout << "\n" << spaces << kRed_ << "ERROR >>>" << kReset_;
+  }
+  std::cout << "\n" << spaces << "PARAM:   " << param.lexeme << "\n";
+  if (param.error == true)
+  {
+    std::cout << spaces << kRed_ << "<<< ERROR\n" << kReset_;
+  }
 }
 
 void Parser::PrintDirective(const Node& directive, size_t level)
@@ -420,9 +428,9 @@ void Parser::PrintDirective(const Node& directive, size_t level)
   std::cout << "\n"
             << spaces << "DIRECTIVE:"
             << "   Name: " << IdentifierToString(directive.name) << "   Context: " << IdentifierToString(directive.context) << "\n";
-  for (auto& param : directive.params)
+  for (const Node& param : directive.params)
   {
-    PrintParam(param.lexeme, level + 1);
+    PrintParam(param, level + 1);
   }
   if (directive.error == true)
   {
@@ -441,15 +449,15 @@ void Parser::PrintBlockDirective(const Node& blockDirective, size_t level)
             << spaces << "BLOCKDIRECTIVE:"
             << "   Name: " << IdentifierToString(blockDirective.name)
             << "   Context: " << IdentifierToString(blockDirective.context) << "\n";
-  for (auto& param : blockDirective.params)
+  for (const Node& param : blockDirective.params)
   {
-    PrintParam(param.lexeme, level + 1);
+    PrintParam(param, level + 1);
   }
-  for (auto& dir : blockDirective.directives)
+  for (const Node& dir : blockDirective.directives)
   {
     PrintDirective(dir, level + 1);
   }
-  for (auto& blockDir : blockDirective.nestedBlocks)
+  for (const Node& blockDir : blockDirective.nestedBlocks)
   {
     PrintBlockDirective(blockDir, level + 1);
   }

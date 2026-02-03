@@ -65,7 +65,7 @@ class Lexer
     void PrintToken(const Token& token);
     void PrintTokenList();
     void PrintConfigsDebug();
-    void PrintErrorNums();
+    void PrintErrorIDX();
     Token& Next();
     Token& Current();
     void SetTokenErrorTrue(ssize_t idxTokenList);
