@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   FileDescriptorException.hpp                        :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*   By: jboon <jboon@student.ccodam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 17:19:55 by jboon         #+#    #+#                 */
-/*   Updated: 2025/12/15 14:23:02 by jboon         ########   odam.nl         */
+/*   Updated: 2025/12/15 14:23:02 by jboon         ########   codam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,8 @@
 class FileDescriptorException : public std::exception
 {
   public:
+    // TODO: Add file descriptor number to the message
+    // TODO: Support gaierror
     FileDescriptorException(const char* pathname, int err);
     FileDescriptorException(const char* prefix, const char* msg);
     const char* what(void) const noexcept override;
