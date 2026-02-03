@@ -51,7 +51,6 @@ private:
   void ValidateNumDirs(Node& block);
   void ValidateNumBlocks(Node& block);
   void ValidateBlock(Node& block);
-  void ValidateNumHttpAndEvents(Node& main);
   void ValidateIpv4(Node& param, const std::string& ipv4);
   bool ValidateDoubleColon(Node& param, const std::string& ipv6);
   bool ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>&  quartets, std::size_t& numQuartets);

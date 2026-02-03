@@ -119,34 +119,6 @@ void Validator::Error(std::string_view error_type, std::string_view message, Nod
 }
 
 //////////////////// validation logic ///////////////////
-void Validator::ValidateNumHttpAndEvents(Node& main)
-{
-  int num_http = 0;
-  int num_events = 0;
-  for (Node& block_dir : main.nestedBlocks)
-  {
-    if (block_dir.name == Identifier::Http)
-    {
-      if (num_http > 0)
-      {
-        Error("duplicate BLOCKDIRECTIVE", "", block_dir, false);
-      }
-      ++num_http;
-    }
-    else if (block_dir.name == Identifier::Events)
-    {
-      if (num_events > 0)
-      {
-        Error("duplicate BLOCKDIRECTIVE", "", block_dir, false);
-      }
-      ++num_events;
-    }
-  }
-  if (num_http == 0)
-  {
-    Error("missing BLOCKDIRECTIVE", "`http`", main, false);
-  }
-}
 
 void Validator::ValidateContextDirs(Node& block)
 {
