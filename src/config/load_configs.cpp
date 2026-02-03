@@ -53,12 +53,13 @@ int LoadConfigs(int argc, char* argv[])
     return (EXIT_FAILURE);
   }
 
-  Lexer lexer(buffer);
+  Lexer lexer;
   Parser parser(lexer);
   Validator validator(lexer, parser);
 
-  lexer.Lex();
+  lexer.Lex(buffer);
   //lexer.PrintTokenList();
+  std::cout << lexer.GetSizeTokenList() << "\n";
   parser.Parse();
   validator.ValidateAst();
   bool error = validator.GetError();

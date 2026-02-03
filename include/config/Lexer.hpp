@@ -54,14 +54,14 @@ struct Token
 class Lexer
 {
   public:
-    Lexer(const std::string& buffer);
+    Lexer();
     Lexer(const Lexer& other) = delete;
     Lexer(Lexer&& other) = delete;
     Lexer& operator=(const Lexer& other) = delete;
     Lexer& operator=(Lexer&& other) = delete;
     ~Lexer() = default;
 
-    void Lex();
+    void Lex(std::string buffer);
     void PrintToken(const Token& token);
     void PrintTokenList();
     void PrintConfigsDebug();
@@ -73,7 +73,9 @@ class Lexer
     std::size_t GetLine(ssize_t idxTokenList);
     std::size_t GetCol(ssize_t idxTokenList);
     std::string_view GetLexeme(ssize_t idxTokenList);
+    std::size_t GetSizeTokenList();
     const Token& GetToken(ssize_t idxTokenList) const;
+
 
   private:
     bool Is(char c);

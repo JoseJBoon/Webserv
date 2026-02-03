@@ -29,10 +29,6 @@ void Parser::Parse()
 {
   currentToken_ = lexer_.Current();
   ast_.name = Identifier::Main;
-  if (IsEof())
-  {
-    Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", false, ast_);
-  }
   while (!IsEof())
   {
     if (IsDirective())

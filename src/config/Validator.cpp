@@ -965,7 +965,7 @@ void Validator::ValidateAllowed_methods(Node& dir)
 {
   /*
   Syntax: allowed_methods 1*3method;
-  Default: -
+  Default: GET
   Context: location
   */
   if (!CheckParamsEmpty(dir, " expected: `GET` | `POST` | `DELETE`"))

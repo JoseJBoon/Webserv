@@ -17,14 +17,15 @@
 #include <string>
 #include <vector>
 
-Lexer::Lexer(const std::string& buffer)
-    : buffer_(buffer), line_(1), col_(1), posBuffer_(0), idxCurrentToken_(0), madeEofToken_(false)
+Lexer::Lexer()
+    : line_(1), col_(1), posBuffer_(0), idxCurrentToken_(0), madeEofToken_(false)
 {
 }
 
 //////////////////// PUBLIC ////////////////////
-void Lexer::Lex()
+void Lexer::Lex(std::string buffer)
 {
+  buffer_ = buffer;
   while (!madeEofToken_)
   {
     MakeToken();
@@ -109,6 +110,11 @@ std::size_t Lexer::GetCol(ssize_t idxTokenList)
 std::string_view Lexer::GetLexeme(ssize_t idxTokenList)
 {
   return (tokenList_[idxTokenList].lexeme);
+}
+
+std::size_t Lexer::GetSizeTokenList()
+{
+  return tokenList_.size();
 }
 
 const Token& Lexer::GetToken(ssize_t idxTokenList) const
