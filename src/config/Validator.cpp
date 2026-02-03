@@ -24,7 +24,9 @@
 #include <cstdint>
 #include <charconv>
 
-Validator::Validator(Lexer& lexer) : lexer_(lexer)
+Validator::Validator(Lexer& lexer, Parser& parser)
+  : lexer_(lexer)
+  , parser_(parser)
 {
   std::string::size_type size = 25 + (supportedErrorPageCodesSet_.size() * 4);
   supportedErrorPageCodesStr_.reserve(size);
@@ -53,44 +55,6 @@ bool Validator::ValidateAst(Node& ast)
 
 //////////////////// PRIVATE ////////////////////
 //////////////////// helper functions ////////////////////
-std::string Validator::IdentifierToString(Identifier identifier)
-{
-  switch (identifier)
-  {
-    case Identifier::Main:
-      return ("main");
-    case Identifier::Listen:
-      return ("listen");
-    case Identifier::Server_name:
-      return ("Server_name");
-    case Identifier::Root:
-      return ("root");
-    case Identifier::Index:
-      return ("index");
-    case Identifier::Alias:
-      return ("alias");
-    case Identifier::Client_max_body_size:
-      return ("client_max_body_size");
-    case Identifier::Client_body_temp_path:
-      return ("client_body_temp_path");
-    case Identifier::Error_page:
-      return ("error_page");
-    case Identifier::Return:
-      return ("return");
-    case Identifier::Allowed_methods:
-      return ("allowed_methods");
-    case Identifier::Events:
-      return ("events");
-    case Identifier::Http:
-      return ("http");
-    case Identifier::Server:
-      return ("server");
-    case Identifier::Location:
-      return ("location");
-  }
-  assert(false && "Invalid Identifier passed to identifierToString");
-  __builtin_unreachable();
-}
 
 bool Validator::CheckParamsEmpty(Node& dir, std::string_view message)
 {
@@ -145,7 +109,7 @@ void Validator::PrintError(std::string_view errorType, std::string_view message,
     std::cerr << "`" << kRed_ << lexeme << kReset_ << "`";
   }
   std::cerr << message;
-  std::cerr << " context: " << IdentifierToString(context) << "\n";
+  std::cerr << " context: " << parser_.IdentifierToString(context) << "\n";
 }
 
 void Validator::Error(std::string_view error_type, std::string_view message, Node& node, bool displayNextToken)
@@ -258,6 +222,8 @@ void Validator::ValidateNestedDirs(Node& block)
     case Identifier::Allowed_methods:
       ValidateAllowed_methods(dir);
       break;
+    case Identifier::Autoindex:
+      ValidateAutoindex(dir);
     default:
       break;
     }
@@ -1017,7 +983,7 @@ void Validator::ValidateAllowed_methods(Node& dir)
   Default: -
   Context: location
   */
-  if (!CheckParamsEmpty(dir, " expected: GET | POST | DELETE"))
+  if (!CheckParamsEmpty(dir, " expected: `GET` | `POST` | `DELETE`"))
   {
     return;
   }
@@ -1032,5 +998,29 @@ void Validator::ValidateAllowed_methods(Node& dir)
     {
       Error("duplicate token", "", param, false);
     }
+  }
+}
+
+//////////////////// autoindex //////////////////
+
+void Validator::ValidateAutoindex(Node& dir)
+{
+  /*
+  Syntax:   autoindex on | off;
+  Default:  autoindex off;
+  Context:  http, server, location
+  */
+
+  if (!CheckParamsEmpty(dir, " expected: `on` | `off`"))
+  {
+    return;
+  }
+  if (dir.params.front().lexeme != "on" && dir.params.front().lexeme != "off")
+  {
+    Error("unexpected token", " expected: `on` | `off`", dir.params.front(), false);
+  }
+  for (std::size_t i = 1; i < dir.params.size(); ++i)
+  {
+    Error("unexpected token", " expected: ';'", dir.params[i], false);
   }
 }

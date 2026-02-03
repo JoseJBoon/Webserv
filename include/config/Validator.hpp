@@ -24,7 +24,7 @@
 class Validator
 {
 public:
-  Validator(Lexer& lexer);
+  Validator(Lexer& lexer, Parser& parser);
   Validator(const Validator& other) = delete;
   Validator(Validator&& other) = delete;
   Validator& operator=(const Validator& other) = delete;
@@ -80,9 +80,11 @@ private:
   bool IsAllowedMethod(std::string_view lexeme);
   bool IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>& counts);
   void ValidateAllowed_methods(Node& dir);
+  void ValidateAutoindex(Node& dir);
 
   bool error_ = false;
   Lexer& lexer_;
+  Parser& parser_;
   static constexpr std::string_view kRed_ = "\033[31m";
   static constexpr std::string_view kReset_ = "\033[0m";
 
@@ -123,7 +125,8 @@ private:
         Identifier::Index,
         Identifier::Client_max_body_size,
         Identifier::Client_body_temp_path,
-        Identifier::Error_page
+        Identifier::Error_page,
+        Identifier::Autoindex
       }
     },
     {
@@ -137,7 +140,8 @@ private:
         Identifier::Client_body_temp_path,
         Identifier::Error_page,
         Identifier::Return,
-        Identifier::Allowed_methods
+        Identifier::Allowed_methods,
+        Identifier::Autoindex
       }
     },
     {
@@ -150,7 +154,8 @@ private:
         Identifier::Client_body_temp_path,
         Identifier::Error_page,
         Identifier::Return,
-        Identifier::Allowed_methods
+        Identifier::Allowed_methods,
+        Identifier::Autoindex
       }
     }
   };

@@ -20,7 +20,7 @@ TEST_CASE("validator.Validate prints no errors for correct config tree", "[Valid
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -48,7 +48,7 @@ TEST_CASE("errors incorrectly nested blocks", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -89,7 +89,7 @@ TEST_CASE("errors incorrectly nested dirs", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -132,7 +132,7 @@ TEST_CASE("errors alias", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -173,7 +173,7 @@ TEST_CASE("errors allowed_methods", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -214,7 +214,7 @@ TEST_CASE("errors client_body_temp_path", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -255,7 +255,7 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -296,7 +296,7 @@ TEST_CASE("errors error_page", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -337,7 +337,7 @@ TEST_CASE("errors index", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -378,7 +378,7 @@ TEST_CASE("errors listen", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -419,7 +419,7 @@ TEST_CASE("errors return", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -460,7 +460,7 @@ TEST_CASE("errors root", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 
@@ -501,7 +501,7 @@ TEST_CASE("errors server_name", "[Validator]")
 
   Parser parser(lexer);
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
 
   std::stringstream buffer;
 

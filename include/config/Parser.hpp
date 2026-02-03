@@ -34,7 +34,8 @@ enum class Identifier
   Client_body_temp_path,
   Error_page,
   Return,
-  Allowed_methods
+  Allowed_methods,
+  Autoindex
 };
 
 struct Node
@@ -63,6 +64,7 @@ class Parser
 
     Node* Parse();
     void PrintDetailedAST();
+    std::string IdentifierToString(Identifier identifier);
 
   private:
     // helper functions
@@ -92,7 +94,6 @@ class Parser
 
     // printAST
     std::string MakeSpaces(size_t level);
-    std::string IdentifierToString(Identifier identifier);
     void PrintParam(std::string_view param, size_t level);
     void PrintDirective(const Node& directive, size_t level);
     void PrintBlockDirective(const Node& blockDirective, size_t level);

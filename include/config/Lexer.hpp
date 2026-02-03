@@ -31,6 +31,7 @@ enum class TokenKind
   Error_page,
   Return,
   Allowed_methods,
+  Autoindex,
   Events,
   Http,
   Location,

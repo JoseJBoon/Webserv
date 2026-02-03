@@ -62,7 +62,7 @@ int LoadConfigs(int argc, char* argv[])
   Node* ast = parser.Parse();
 
 
-  Validator validator(lexer);
+  Validator validator(lexer, parser);
   validator.ValidateAst(*ast);
 
   lexer.PrintTokenList();
