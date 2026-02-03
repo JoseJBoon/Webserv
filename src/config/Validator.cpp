@@ -66,17 +66,6 @@ bool Validator::CheckParamsEmpty(Node& dir, std::string_view message)
   return true;
 }
 
-void Validator::ValidatePrintable(Node& node)
-{
-  for (const char c : node.lexeme)
-  {
-    if (c < 32 || c > 126)
-    {
-      Error("non-printable character", "", node, false);
-    }
-  }
-}
-
 void Validator::ValidatePath(Node& node)
 {
   if (node.lexeme.front() != '/')
@@ -87,7 +76,6 @@ void Validator::ValidatePath(Node& node)
 
 bool Validator::IsValidURL(Node& param)
 {
-  ValidatePrintable(param);
   if (param.lexeme.front() == '/' || param.lexeme.substr(0, 7) == "http://")
   {
     return true;
@@ -236,7 +224,6 @@ void Validator::ValidateNestedBlocks(Node& block)
   {
     if (nestedBlock.name == Identifier::Location)
     {
-      ValidatePrintable(nestedBlock.params[0]);
       ValidatePath(nestedBlock.params[0]);
     }
     ValidateBlock(nestedBlock);
@@ -699,7 +686,6 @@ void Validator::ValidateRoot(Node& dir)
   {
     return;
   }
-  ValidatePrintable(dir.params[0]);
   ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
@@ -720,10 +706,6 @@ void Validator::ValidateIndex(Node& dir)
   {
     return;
   }
-  for (Node& param : dir.params)
-  {
-    ValidatePrintable(param);
-  }
 }
 
 //////////////////// alias //////////////////
@@ -739,7 +721,6 @@ void Validator::ValidateAlias(Node& dir)
   {
     return;
   }
-  ValidatePrintable(dir.params[0]);
   ValidatePath(dir.params[0]);
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
@@ -852,7 +833,6 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
   {
     return;
   }
-  ValidatePrintable(dir.params.front());
   ValidatePath(dir.params.front());
   for (size_t i = 1; i < dir.params.size(); ++i)
   {
@@ -885,7 +865,6 @@ void Validator::ValidateError_page(Node& dir)
       Error("unknown http status code", supportedErrorPageCodesStr_, dir.params[i], false);
     }
   }
-  ValidatePrintable(dir.params[i]);
   if (!IsValidURL(dir.params[i]))
   {
     Error("invalid URL prefix", " URL may begin with `/` or `http://`", dir.params[i], false);

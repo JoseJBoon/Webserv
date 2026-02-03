@@ -366,7 +366,7 @@ void Lexer::ValidatePrintable(Token& token)
     if (c < 32 || c > 126)
     {
       std::cerr << token.line << ":" << token.col << ": " << kRed_ << "error:" << kReset_ << " "
-            << "non-printable character: " << "`" << kRed_ << token.lexeme << kReset_ << "`";
+            << "non-printable character: " << "`" << kRed_ << token.lexeme << kReset_ << "`\n";
       token.error = true;
       continue;
     }
