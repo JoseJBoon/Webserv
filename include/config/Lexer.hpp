@@ -65,7 +65,7 @@ class Lexer
     void PrintToken(const Token& token);
     void PrintTokenList();
     void PrintConfigsDebug();
-    void PrintErrorIDX();
+    void PrintErrorIdxs();
     Token& Next();
     Token& Current();
     void SetTokenErrorTrue(ssize_t idxTokenList);
@@ -75,6 +75,7 @@ class Lexer
     std::string_view GetLexeme(ssize_t idxTokenList);
     std::size_t GetSizeTokenList();
     const Token& GetToken(ssize_t idxTokenList) const;
+    bool GetError();
 
 
   private:
@@ -99,11 +100,12 @@ class Lexer
 
     std::string buffer_;
     std::vector<Token> tokenList_;
-    std::size_t line_;
-    std::size_t col_;
-    std::size_t posBuffer_;
-    std::size_t idxCurrentToken_;
-    bool madeEofToken_;
+    std::size_t line_ = 1;
+    std::size_t col_ = 1;
+    std::size_t posBuffer_ = 0;
+    std::size_t idxCurrentToken_ = 0;
+    bool madeEofToken_ = false;
+    bool error_ = false;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
 };

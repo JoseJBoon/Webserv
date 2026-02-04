@@ -65,6 +65,7 @@ class Parser
     void Parse();
     void PrintDetailedAST();
     Node& GetAst();
+    bool GetError();
     std::string IdentifierToString(Identifier identifier);
 
   private:
@@ -102,6 +103,7 @@ class Parser
     Node ast_;
     Lexer& lexer_;
     Token currentToken_;
+    bool error_ = false;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
 };

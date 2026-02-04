@@ -19,10 +19,7 @@
 
 #include "config/Lexer.hpp"
 
-Parser::Parser(Lexer& lexer) : lexer_(lexer)
-{
-  
-}
+Parser::Parser(Lexer& lexer) : lexer_(lexer) {}
 
 //////////////////// PUBLIC ////////////////////
 void Parser::Parse()
@@ -74,6 +71,11 @@ void Parser::PrintDetailedAST()
 Node& Parser::GetAst()
 {
   return (ast_);
+}
+
+bool Parser::GetError()
+{
+  return (error_);
 }
 
 std::string Parser::IdentifierToString(Identifier identifier)
@@ -245,6 +247,7 @@ void Parser::Error(std::string_view error_type, std::string_view message, bool s
   PrintError(error_type, message);
   lexer_.SetTokenErrorTrue(currentToken_.idxTokenList);
   node.error = true;
+  error_ = true;
   if (skip && !IsEof())
   {
     Next();

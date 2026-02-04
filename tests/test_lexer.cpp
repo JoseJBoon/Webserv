@@ -108,7 +108,7 @@ TEST_CASE("lexer handles comments correctly", "[lexer]")
 
 TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of token", "[lexer]")
 {
-  std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path\n";
+  std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path autoindex\n";
 
   Lexer lexer;
   lexer.Lex(raw);
@@ -267,12 +267,20 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.idxTokenList == 18);
   REQUIRE(current.error == false);
   current = lexer.Next();
+  REQUIRE(current.kind == TokenKind::Autoindex);
+  REQUIRE(current.lexeme == "autoindex");
+  REQUIRE(current.leadingTrivia == " ");
+  REQUIRE(current.line == 5);
+  REQUIRE(current.col == 39);
+  REQUIRE(current.idxTokenList == 19);
+  REQUIRE(current.error == false);
+  current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Eof);
   REQUIRE(current.lexeme == "");
   REQUIRE(current.leadingTrivia == "\n");
   REQUIRE(current.line == 6);
   REQUIRE(current.col == 1);
-  REQUIRE(current.idxTokenList == 19);
+  REQUIRE(current.idxTokenList == 20);
   REQUIRE(current.error == false);
 }
 
@@ -283,13 +291,19 @@ TEST_CASE("GetTokenError() and SetTokenErrorTrue()", "[lexer]")
   Lexer lexer;
   lexer.Lex(raw);
 
+  REQUIRE(lexer.GetError() == false);
+
   REQUIRE(lexer.GetTokenError(0) == false);
   lexer.SetTokenErrorTrue(0);
   REQUIRE(lexer.GetTokenError(0) == true);
 
+  REQUIRE(lexer.GetError() == true);
+
   REQUIRE(lexer.GetTokenError(1) == false);
   lexer.SetTokenErrorTrue(1);
   REQUIRE(lexer.GetTokenError(1) == true);
+
+  REQUIRE(lexer.GetError() == true);
 }
 
 TEST_CASE("GetSizeTokenList", "[lexer]")
@@ -322,6 +336,7 @@ TEST_CASE("non-printable character", "[lexer]")
   std::string output = buffer.str();
 
   REQUIRE(!output.empty());
+  REQUIRE(lexer.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenError(1) == false);
 }

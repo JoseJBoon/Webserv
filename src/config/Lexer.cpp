@@ -17,10 +17,7 @@
 #include <string>
 #include <vector>
 
-Lexer::Lexer()
-    : line_(1), col_(1), posBuffer_(0), idxCurrentToken_(0), madeEofToken_(false)
-{
-}
+Lexer::Lexer() {}
 
 //////////////////// PUBLIC ////////////////////
 void Lexer::Lex(std::string buffer)
@@ -55,9 +52,9 @@ void Lexer::PrintConfigsDebug()
                "#####\n##################################\n\n";
 }
 
-void Lexer::PrintErrorIDX()
+void Lexer::PrintErrorIdxs()
 {
-  std::cout << "IDX tokens flagged as ERROR:\n";
+  std::cout << "Indexes of tokens flagged as ERROR:\n";
   bool isFirst = true;
   for (Token& token : tokenList_)
   {
@@ -90,6 +87,7 @@ Token& Lexer::Current()
 void Lexer::SetTokenErrorTrue(ssize_t idxTokenList)
 {
   tokenList_[idxTokenList].error = true;
+  error_ = true;
 }
 
 bool Lexer::GetTokenError(ssize_t idxTokenList)
@@ -120,6 +118,11 @@ std::size_t Lexer::GetSizeTokenList()
 const Token& Lexer::GetToken(ssize_t idxTokenList) const
 {
   return (tokenList_[idxTokenList]);
+}
+
+bool Lexer::GetError()
+{
+  return (error_);
 }
 
 //////////////////// PRIVATE ////////////////////
@@ -374,6 +377,7 @@ void Lexer::ValidatePrintable(Token& token)
       std::cerr << token.line << ":" << token.col << ": " << kRed_ << "error:" << kReset_ << " "
             << "non-printable character: " << "`" << kRed_ << token.lexeme << kReset_ << "`\n";
       token.error = true;
+      error_ = true;
       continue;
     }
   }

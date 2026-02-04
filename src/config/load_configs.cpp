@@ -58,16 +58,14 @@ int LoadConfigs(int argc, char* argv[])
   Validator validator(lexer, parser);
 
   lexer.Lex(buffer);
-  //lexer.PrintTokenList();
-  std::cout << lexer.GetSizeTokenList() << "\n";
   parser.Parse();
   validator.ValidateAst();
-  bool error = validator.GetError();
+  bool error = lexer.GetError() || parser.GetError() || validator.GetError();
 
-  lexer.PrintTokenList();
-  //lexer.PrintErrorIDX();
-  parser.PrintDetailedAST();
-  lexer.PrintConfigsDebug();
+  //lexer.PrintTokenList();
+  //lexer.PrintErrorIdxs();
+  //parser.PrintDetailedAST();
+  //lexer.PrintConfigsDebug();
   (void)error;
   return (EXIT_SUCCESS);
 }
