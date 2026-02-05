@@ -43,7 +43,7 @@ private:
   void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
   void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
 
-  // validation logic
+  // core validation logic
   void ValidateNestedBlocks(Node& block);
   void ValidateNestedDirs(Node& block);
   void ValidateContextBlocks(Node& block);
@@ -51,6 +51,8 @@ private:
   void ValidateNumDirs(Node& block);
   void ValidateNumBlocks(Node& block);
   void ValidateBlock(Node& block);
+  
+  // validation individual directives
   void ValidateIpv4(Node& param, const std::string& ipv4);
   bool ValidateDoubleColon(Node& param, const std::string& ipv6);
   bool ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>&  quartets, std::size_t& numQuartets);
@@ -68,8 +70,8 @@ private:
   void ValidateRoot(Node& dir);
   void ValidateIndex(Node& dir);
   void ValidateAlias(Node& dir);
-  bool ValidateUnitPrefix(Node& param, std::string& unitPrefix);
-  void ValidateNumPart(Node& param, std::string& numPart, std::string& unitPrefix);
+  bool ValidateUnitPrefix(Node& param, const std::string& unitPrefix);
+  void ValidateNumPart(Node& param, const std::string& numPart, const std::string& unitPrefix);
   void ValidateSize(Node& param);
   void ValidateClient_max_body_size(Node& dir);
   void ValidateClient_body_temp_path(Node& dir);

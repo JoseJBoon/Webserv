@@ -278,8 +278,6 @@ std::string Lexer::DetermineLexeme(TokenKind kind)
     case TokenKind::Eof:
       return ("\0");
   }
-  assert(false && "Invalid TokenKind passed to detLexeme");
-  __builtin_unreachable();
 }
 
 bool Lexer::IsWhiteSpace(size_t pos)
@@ -364,8 +362,6 @@ std::string Lexer::TokenKindToString(TokenKind kind)
     case TokenKind::Eof:
       return ("Eof");
   }
-  assert(false && "Invalid Identifier passed to tokenKindToString");
-  __builtin_unreachable();
 }
 
 void Lexer::ValidatePrintable(Token& token)

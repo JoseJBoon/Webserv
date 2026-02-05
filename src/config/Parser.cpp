@@ -114,9 +114,9 @@ std::string Parser::IdentifierToString(Identifier identifier)
       return ("server");
     case Identifier::Location:
       return ("location");
+    case Identifier::Param:
+      return ("param");
   }
-  assert(false && "Invalid Identifier passed to identifierToString");
-  __builtin_unreachable();
 }
 
 //////////////////// PRIVATE ////////////////////
@@ -275,7 +275,7 @@ Node Parser::ParseDirective(Identifier context)
     else
     {
       Node param;
-      param.name = directive.name;
+      param.name = Identifier::Param;
       param.context = directive.name;
       param.idxTokenList = currentToken_.idxTokenList;
       param.lexeme = currentToken_.lexeme;
@@ -366,6 +366,8 @@ void Parser::ParseLocationParam(Node& blockDirective)
   if (IsParam())
   {
     Node param;
+    param.name = Identifier::Param;
+    param.context = Identifier::Location;
     param.idxTokenList = currentToken_.idxTokenList;
     param.lexeme = currentToken_.lexeme;
     param.line = currentToken_.line;

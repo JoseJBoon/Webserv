@@ -111,6 +111,9 @@ http {
 
     listen [1:1:1:1:1:1:1:1] [1:1:1:1:1:1:1:1] [1:1:1:1:1:1:1:1] ;
 
+    listen [ipv6address];
+    listen [0001:ipv6address:0001:0001:0001:0001::ipv6address];
+
     listen ;
     listen [];
     listen [;

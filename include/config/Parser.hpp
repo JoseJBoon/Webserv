@@ -35,7 +35,8 @@ enum class Identifier
   Error_page,
   Return,
   Allowed_methods,
-  Autoindex
+  Autoindex,
+  Param
 };
 
 struct Node

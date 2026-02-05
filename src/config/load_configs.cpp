@@ -65,7 +65,7 @@ int LoadConfigs(int argc, char* argv[])
   //lexer.PrintTokenList();
   //lexer.PrintErrorIdxs();
   //parser.PrintDetailedAST();
-  //lexer.PrintConfigsDebug();
+  lexer.PrintConfigsDebug();
   (void)error;
   return (EXIT_SUCCESS);
 }

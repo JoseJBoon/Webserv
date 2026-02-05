@@ -237,11 +237,11 @@ void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
     Error("ipv4 address must have four octetts", "", param, false);
     return;
   }
-  for (const std::string& octett : octetts)
+  for (std::string_view octett : octetts)
   {
     for (char c : octett)
     {
-      if (!isdigit(c))
+      if (!std::isdigit(c))
       {
         Error("illegal character", "", param, false);
         return;
@@ -252,9 +252,10 @@ void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
       Error("empty octett in ipv4 address", "", param, false);
       return;
     }
-    if (octett[0] == '0' && isdigit(octett[1]))
+    if (octett[0] == '0' && std::isdigit(octett[1]))
     {
       Error("leading zero", "", param, false);
+      return;
     }
     std::size_t octettNum{};
     auto [ptr, ec] = std::from_chars(octett.data(), octett.data() + octett.size(), octettNum);
@@ -273,13 +274,11 @@ void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
 
 bool Validator::ValidateDoubleColon(Node& param, const std::string& ipv6)
 {
-  size_t count = 0;
   std::string::size_type posDoubleColon = ipv6.find("::");
   if (posDoubleColon == std::string::npos)
   {
     return true;
   }
-  ++count;
   posDoubleColon = ipv6.find("::", posDoubleColon + 1);
   if (posDoubleColon == std::string::npos)
   {
@@ -414,12 +413,14 @@ void Validator::ValidateQuartets(Node& param, std::array<std::string, 8>& quarte
     if (q.size() > 4)
     {
       Error("ipv6 quartet too long", "", param, false);
+      return;
     }
     for (const char c : q)
     {
-      if (!isdigit(c) && (c < 'a' || c > 'f') && (c < 'A' || c > 'F'))
+      if (!std::isxdigit(c))
       {
         Error("illegal character in ipv6 quartet", "", param, false);
+        return;
       }
     }
   }
@@ -452,7 +453,7 @@ void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
 {
   for (const char c : portNum)
   {
-    if (!isdigit(c))
+    if (!std::isdigit(c))
     {
       Error("illegal character", "", param, false);
       return;
@@ -461,6 +462,7 @@ void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
   if (portNum.size() > 1 && portNum[0] == '0')
   {
     Error("leading zero", "", param, false);
+    return;
   }
   std::size_t num{};
   auto [ptr, ec] = std::from_chars(portNum.data(), portNum.data() + portNum.size(), num);
@@ -578,7 +580,7 @@ void Validator::ValidateListen(Node& dir)
   {
     ValidatePortNum(dir.params[0], portNum);
   }
-  for (size_t i = 1; i < dir.params.size(); ++i)
+  for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
   }
@@ -591,6 +593,7 @@ void Validator::ValidateName(Node& param)
   if (param.lexeme.size() > 253)
   {
     Error("name exceeds maximum length of 253 characters", "", param, false);
+    return;
   }
   std::vector<std::string> labels;
   std::string::size_type start = 0;
@@ -606,28 +609,31 @@ void Validator::ValidateName(Node& param)
   {
     for (char c : label)
     {
-      if (!islower(c) && !isdigit(c) && c != '-')
+      if (!islower(c) && !std::isdigit(c) && c != '-')
       {
         Error("name contains illegal character", "", param, false);
-        break;
+        return;
       }
     }
     if (label.size() == 0)
     {
       Error("label has length zero", "", param, false);
-      continue;
+      return;
     }
     if (label.size() > 63)
     {
       Error("label exceeds maximum length of 63 characters", "", param, false);
+      return;
     }
     if (label.front() == '-')
     {
       Error("label starts with hyphen", "", param, false);
+      return;
     }
     if (label.back() == '-')
     {
       Error("label ends with hyphen", "", param, false);
+      return;
     }
   }
 }
@@ -665,7 +671,7 @@ void Validator::ValidateRoot(Node& dir)
     return;
   }
   ValidatePath(dir.params[0]);
-  for (size_t i = 1; i < dir.params.size(); ++i)
+  for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
   }
@@ -700,7 +706,7 @@ void Validator::ValidateAlias(Node& dir)
     return;
   }
   ValidatePath(dir.params[0]);
-  for (size_t i = 1; i < dir.params.size(); ++i)
+  for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
   }
@@ -708,7 +714,7 @@ void Validator::ValidateAlias(Node& dir)
 
 //////////////////// client_max_body_size //////////////////
 
-bool Validator::ValidateUnitPrefix(Node& param, std::string& unitPrefix)
+bool Validator::ValidateUnitPrefix(Node& param, const std::string& unitPrefix)
 {
   if (unitPrefix.empty())
   {
@@ -728,16 +734,17 @@ bool Validator::ValidateUnitPrefix(Node& param, std::string& unitPrefix)
   return true;
 }
 
-void Validator::ValidateNumPart(Node& param, std::string& numPart, std::string& unitPrefix)
+void Validator::ValidateNumPart(Node& param, const std::string& numPart, const std::string& unitPrefix)
 {
   if (numPart.empty())
   {
     Error("missing number value", "", param, false);
     return;
   }
-  if (numPart[0] == '0' && isdigit(numPart[1]))
+  if (numPart[0] == '0' && std::isdigit(numPart[1]))
   {
   Error("leading zeros", "", param, false);
+  return;
   }
   std::size_t number{};
   auto [ptr, ec] = std::from_chars(numPart.data(), numPart.data() + numPart.size(), number);
@@ -785,16 +792,10 @@ void Validator::ValidateClient_max_body_size(Node& dir)
   {
     return;
   }
-  for (size_t i = 0; i < dir.params.size(); ++i)
+  ValidateSize(dir.params[0]);
+  for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
-    if (i == 0)
-    {
-      ValidateSize(dir.params[i]);
-    }
-    else
-    {
-      Error("unexpected token", " expected: `;`", dir.params[i], false);
-    }
+    Error("unexpected token", " expected: `;`", dir.params[i], false);
   }
 }
 
@@ -812,7 +813,7 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
     return;
   }
   ValidatePath(dir.params.front());
-  for (size_t i = 1; i < dir.params.size(); ++i)
+  for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
   }
