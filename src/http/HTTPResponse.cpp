@@ -6,15 +6,15 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/14 10:48:15 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/23 11:38:00 by bewong        ########   odam.nl         */
+/*   Updated: 2026/02/05 17:33:20 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPResponse.hpp"
 
-size_t HTTPResponse::GetStatusCode(void) const
+std::uint16_t HTTPResponse::GetStatusCode(void) const
 {
-    return static_cast<size_t>(status_);
+  return static_cast<std::uint16_t>(status_);
 }
 
 std::string_view HTTPResponse::GetReason(void) const
