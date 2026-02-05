@@ -187,8 +187,6 @@ void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Con
 
 bool Server::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const
 {
-  if (!request)
-    return true;
   return String::IsCloseToken(request->GetFirstHeaderValueOf("connection")) ||
          String::IsCloseToken(response.GetFirstHeaderValueOf("connection"));
 }
