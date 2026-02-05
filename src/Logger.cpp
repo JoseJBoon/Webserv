@@ -32,7 +32,7 @@ char* Logger::GetTime(char* stime, std::size_t n, TimeFormat fmt)
   if (fmt == TimeFormat::HTTP_GMT)
   {
     gmtime_r(&time, &tm);
-    format = "%a, %d %b %Y %H:%M:%S GMT";  // RFC 7231
+    format = "%a, %d %b %Y %H:%M:%S GMT";
   }
   else
   {
