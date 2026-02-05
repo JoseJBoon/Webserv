@@ -12,6 +12,8 @@
 
 #include "http/HTTPStatus.hpp"
 
+#include <cassert>
+
 #include "http/HTTPValidator.hpp"
 
 namespace HTTP
@@ -33,7 +35,8 @@ namespace HTTP
       case ValidationResult::VersionNotSupported:
         return Status::HTTP_VERSION_NOT_SUPPORTED;
     }
-    return Status::INTERNAL_SERVER_ERROR;
+    assert(false && "Invalid validation result");
+    __builtin_unreachable();
   }
 
   std::string_view ToReasonPhrase(Status status)
@@ -79,7 +82,8 @@ namespace HTTP
       case Status::HTTP_VERSION_NOT_SUPPORTED:
         return "HTTP Version Not Supported";
     }
-    return "Internal Server Error";
+    assert(false && "Invalid status");
+    __builtin_unreachable();
   }
 
 }  // namespace HTTP
