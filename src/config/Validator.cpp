@@ -118,7 +118,7 @@ void Validator::Error(std::string_view error_type, std::string_view message, Nod
   error_ = true;
 }
 
-//////////////////// validation logic ///////////////////
+//////////////////// core validation logic ///////////////////
 
 void Validator::ValidateContextDirs(Node& block)
 {
@@ -218,6 +218,8 @@ void Validator::ValidateBlock(Node& block)
   ValidateNestedBlocks(block);
 }
 
+
+//////////////////// validation individual directive //////////////////
 //////////////////// listen //////////////////
 
 void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
