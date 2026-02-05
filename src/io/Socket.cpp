@@ -186,21 +186,15 @@ ssize_t Socket::Send(const std::string& msg, std::size_t& leftover, int flags, s
 
 ssize_t Socket::Send(std::string_view data, std::size_t& leftover, int flags, std::size_t max_chunk_size)
 {
+  leftover = data.size();
+
   if (GetFD() < 0 || data.empty())
     return 0;
 
-  if (leftover > data.size())
-    leftover = data.size();
-
-  const std::size_t offset = data.size() - leftover;
-  const char* buf = data.data() + offset;
-
-  const std::size_t to_send = std::min(leftover, max_chunk_size);
-  const ssize_t bytes = ::send(GetFD(), buf, to_send, flags);
-
+  const std::size_t to_send = (data.size() > max_chunk_size) ? max_chunk_size : data.size();
+  const ssize_t bytes = ::send(GetFD(), data.data(), to_send, flags);
   if (bytes > 0)
     leftover -= static_cast<std::size_t>(bytes);
-
   return bytes;
 }
 
