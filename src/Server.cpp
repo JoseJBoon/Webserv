@@ -114,7 +114,7 @@ void Server::CloseConnection(EpollManager& manager, ConnectionIterator it)
 }
 /*********************************************** SOCKET I/O ***********************************************************/
 
-Server::ReadResult Server::ReadOnce(Connection& c, std::string& out, int client_fd)
+Server::ReadResult Server::ReadOnce(Connection& c, std::string& out)
 {
   out.clear();
   const ssize_t bytes = c.socket.Recv(out);
@@ -122,10 +122,7 @@ Server::ReadResult Server::ReadOnce(Connection& c, std::string& out, int client_
   if (bytes == 0)
     return ReadResult::Closed;
   if (bytes < 0)
-  {
-    Logger::Log(LogLevel::ERROR, "Recv failed ({})! Server <{}> closing connection <{}>", errno, socket_, client_fd);
     return ReadResult::Fatal;
-  }
   return ReadResult::Ok;
 }
 /******************************************** Epoll Callbacks *********************************************************/
@@ -254,7 +251,7 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
     connection.peerClosed = true;
 
   std::string msg;
-  const ReadResult rr = ReadOnce(connection, msg, client_fd);
+  const ReadResult rr = ReadOnce(connection, msg);
 
   if (rr == ReadResult::Closed)
   {

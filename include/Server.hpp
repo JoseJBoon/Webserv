@@ -67,7 +67,7 @@ class Server
     using sockaddr_storage_t = struct sockaddr_storage;
     using ConnectionIterator = std::unordered_map<int, Connection>::iterator;
 
-    ReadResult ReadOnce(Connection& c, std::string& out, int fd);
+    ReadResult ReadOnce(Connection& c, std::string& out);
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
     void HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd);
     void EnableReadWrite(EpollManager& mgr, int fd);
