@@ -30,7 +30,7 @@ class HTTPResponse : public HTTPMessage
     ~HTTPResponse(void) = default;
 
     std::uint16_t GetStatusCode(void) const;
-    std::string_view GetReason(void) const;
+    const std::string& GetReason(void) const;
     const HTTP::Headers& Headers(void) const;
 
     void SetStatus(HTTP::Status status);

@@ -17,7 +17,7 @@ std::uint16_t HTTPResponse::GetStatusCode(void) const
   return static_cast<std::uint16_t>(status_);
 }
 
-std::string_view HTTPResponse::GetReason(void) const
+const std::string& HTTPResponse::GetReason(void) const
 {
     return reason_;
 }

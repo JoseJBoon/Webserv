@@ -209,7 +209,7 @@ void Server::QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResu
   HTTPResponse response;
   response.SetStatus(HTTP::ToHTTPStatus(result));
   response.SetHeader("Content-Type", "text/plain");
-  response.SetBody(std::string(response.GetReason()) + "\n");
+  response.SetBody(response.GetReason() + "\n");
   response.SetHeader("Connection", "close");
   QueueResponse(mgr, it, std::move(response), true);
 }
