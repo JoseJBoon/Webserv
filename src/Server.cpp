@@ -193,14 +193,14 @@ void Server::QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPRespons
 {
   auto& [fd, c] = *it;
 
-  c.outq.push_back(HTTP::wire::SerializeResponse(resp));
+  c.outputQueue.push_back(HTTP::wire::SerializeResponse(resp));
   c.closeAfterSend = c.closeAfterSend || closeAfter;
 
   // If we just queued the first item, reset send offset
-  if (c.outq.size() == 1)
+  if (c.outputQueue.size() == 1)
     c.sent = 0;
 
-  // Always ensure EPOLLOUT is enabled while outq is non-empty
+  // Always ensure EPOLLOUT is enabled while outputQueue is non-empty
   EnableReadWrite(mgr, fd);
 }
 
@@ -218,23 +218,32 @@ void Server::QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResu
 
 HTTPResponse Server::DispatchRequest(const HTTPRequest& req)
 {
-  HTTPResponse response;
-  if (req.GetMethodString() == "POST")
+  HTTPResponse r;
+
+  auto NotImplemented = [&]
   {
-    response.SetStatus(HTTP::Status::NO_CONTENT);  // TODO: need to extend this and implement properly later
-    return response;
-  }
-  else if (req.GetMethodString() != "GET")
+    r.SetStatus(HTTP::Status::NOT_IMPLEMENTED);
+    r.SetHeader("Content-Type", "text/plain");
+    r.SetBody("Method Not Implemented\n");
+  };
+
+  switch (req.GetMethod())
   {
-    response.SetStatus(HTTP::Status::NOT_IMPLEMENTED);
-    response.SetHeader("Content-Type", "text/plain");
-    response.SetBody("Method Not Implemented\n");
-    return response;
+    case HTTP::Method::POST:
+      r.SetStatus(HTTP::Status::NO_CONTENT);
+      return r;
+    case HTTP::Method::GET:
+      r.SetStatus(HTTP::Status::OK);
+      r.SetHeader("Content-Type", "text/plain");
+      r.SetBody("Success\n");
+      return r;
+    case HTTP::Method::DELETE:
+    case HTTP::Method::UNSUPPORTED:
+      NotImplemented();
+      return r;
   }
-  response.SetStatus(HTTP::Status::OK);
-  response.SetHeader("Content-Type", "text/plain");
-  response.SetBody("Success\n");
-  return response;
+  assert(false && "Invalid HTTP Method");
+  __builtin_unreachable	();
 }
 
 void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
@@ -256,7 +265,7 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
   if (rr == ReadResult::Closed)
   {
     connection.peerClosed = true;
-    if (connection.outq.empty())
+    if (connection.outputQueue.empty())
       return CloseConnection(manager, it);
     return;  // let EPOLLOUT flush
   }
@@ -306,10 +315,7 @@ void Server::FinishResponse(EpollManager& mgr, ConnectionIterator it)
 {
   auto& [client_fd, connection] = *it;
 
-  connection.request.reset();
-  connection.response.reset();
-
-  if (!connection.outq.empty())
+  if (!connection.outputQueue.empty())
   {
     EnableReadWrite(mgr, client_fd);
     return;
@@ -335,15 +341,15 @@ void Server::HandleResponse(EpollManager& manager, const epoll_event& event)
   if ((event.events & (EPOLLHUP | EPOLLRDHUP)) != 0)
     connection.peerClosed = true;
 
-  if (connection.outq.empty())
+  if (connection.outputQueue.empty())
     return FinishResponse(manager, it);
 
-  const std::string& out = connection.outq.front();
+  const std::string& out = connection.outputQueue.front();
 
   // If fully sent current front item, pop and continue finishing.
   if (connection.sent >= out.size())
   {
-    connection.outq.pop_front();
+    connection.outputQueue.pop_front();
     connection.sent = 0;
     return FinishResponse(manager, it);
   }
@@ -362,7 +368,7 @@ void Server::HandleResponse(EpollManager& manager, const epoll_event& event)
 
   if (connection.sent >= out.size())
   {
-    connection.outq.pop_front();
+    connection.outputQueue.pop_front();
     connection.sent = 0;
     return FinishResponse(manager, it);
   }
@@ -370,7 +376,11 @@ void Server::HandleResponse(EpollManager& manager, const epoll_event& event)
 
 void Server::Connection::Clear(void)
 {
-  request.reset();
+  outputQueue.clear();
+  sent = 0;
+  closeAfterSend = false;
+  peerClosed = false;
+
   socket.Reset();
   parser.Reset();
 }

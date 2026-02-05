@@ -47,10 +47,8 @@ class Server
 
         Socket socket;
         HTTPParser parser;
-        std::optional<HTTPRequest> request;
-        std::optional<HTTPResponse> response;
-        std::deque<std::string> outq;  // queued responses (pipeline)
-        std::size_t sent = 0;          // number of bytes already sent
+        std::deque<std::string> outputQueue;  // queued responses (pipeline)
+        std::size_t sent = 0;                 // number of bytes already sent
         bool closeAfterSend = false;
         bool peerClosed = false;
     };  // Current size 72 bytes
