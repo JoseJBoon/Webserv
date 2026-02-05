@@ -84,7 +84,7 @@ class Parser
     bool IsParam();
     Identifier TokenKindToIdentifier(TokenKind kind);
     void Next();
-    void PrintError(std::string_view errorType, std::string_view expectedMessage = "");
+    std::string BuildErrorMessage(std::string_view errorType, std::string_view expectedMessage = "");
     void Error(std::string_view error_type, std::string_view message, bool skip, Node& node);
 
     // parsing logic

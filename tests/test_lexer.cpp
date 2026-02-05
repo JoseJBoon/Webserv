@@ -328,14 +328,21 @@ TEST_CASE("non-printable character", "[lexer]")
 {
   std::string raw = "non-printable:";
 
+
+
+  
+
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
-  std::cerr.rdbuf(oldBuf);
-  std::string output = buffer.str();
+  lexer.PrintErrorMessages();
 
-  REQUIRE(!output.empty());
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+  
+
+  REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenError(1) == false);

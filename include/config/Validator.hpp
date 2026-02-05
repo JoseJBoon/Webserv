@@ -40,7 +40,7 @@ private:
   bool CheckParamsEmpty(Node& dir, std::string_view message);
   void ValidatePath(Node& node);
   bool IsValidURL(Node& param);
-  void PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
+  std::string BuildErrorMessage(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);
   void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
 
   // core validation logic
@@ -51,7 +51,7 @@ private:
   void ValidateNumDirs(Node& block);
   void ValidateNumBlocks(Node& block);
   void ValidateBlock(Node& block);
-  
+
   // validation individual directives
   void ValidateIpv4(Node& param, const std::string& ipv4);
   bool ValidateDoubleColon(Node& param, const std::string& ipv6);

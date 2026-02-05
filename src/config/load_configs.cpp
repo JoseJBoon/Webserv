@@ -60,9 +60,10 @@ int LoadConfigs(int argc, char* argv[])
   lexer.Lex(buffer);
   parser.Parse();
   validator.ValidateAst();
+  lexer.PrintErrorMessages();
   bool error = lexer.GetError() || parser.GetError() || validator.GetError();
 
-  //lexer.PrintTokenList();
+  lexer.PrintTokenList();
   //lexer.PrintErrorIdxs();
   //parser.PrintDetailedAST();
   lexer.PrintConfigsDebug();

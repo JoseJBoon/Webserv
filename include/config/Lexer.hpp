@@ -49,6 +49,7 @@ struct Token
     std::size_t col;
     ssize_t idxTokenList = -1;
     bool error;
+    std::string errorMessage;
 };
 
 class Lexer
@@ -66,6 +67,7 @@ class Lexer
     void PrintTokenList();
     void PrintConfigsDebug();
     void PrintErrorIdxs();
+    void PrintErrorMessages();
     Token& Next();
     Token& Current();
     void SetTokenErrorTrue(ssize_t idxTokenList);
@@ -76,6 +78,7 @@ class Lexer
     std::size_t GetSizeTokenList();
     const Token& GetToken(ssize_t idxTokenList) const;
     bool GetError();
+    void SetTokenErrorMessage(std::size_t idx, const std::string& errorMessage);
 
 
   private:

@@ -18,6 +18,7 @@ TEST_CASE("empty input", "[parser]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
+  lexer.PrintErrorMessages();
   std::cerr.rdbuf(oldBuf);
   std::string output = buffer.str();
 
@@ -36,6 +37,7 @@ TEST_CASE("parser.Parse() parses correct tree without printing errors", "[parser
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   lexer.Lex(raw);
   parser.Parse();
+  lexer.PrintErrorMessages();
   std::cerr.rdbuf(oldBuf);
   std::string output = buffer.str();
 
@@ -58,10 +60,11 @@ TEST_CASE("parser.Parse() correctly sets token error flags for misplaced semicol
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   lexer.Lex(raw);
   parser.Parse();
+  lexer.PrintErrorMessages();
   std::cerr.rdbuf(oldBuf);
   std::string output = buffer.str();
 
-  REQUIRE(!output.empty());
+  REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == true);
   std::set<std::size_t> errorsIdx{0,15,34};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -90,10 +93,11 @@ TEST_CASE("multi_error02.conf", "[parser]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   lexer.Lex(raw);
   parser.Parse();
+  lexer.PrintErrorMessages();
   std::cerr.rdbuf(oldBuf);
   std::string output = buffer.str();
 
-  REQUIRE(!output.empty());
+  REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == true);
   std::set<std::size_t> errorsIdx{0,1,2,3,4,5,6,7,8,9,12,13,19,37,38,39};
 
@@ -122,10 +126,11 @@ TEST_CASE("multi_error05.conf", "[parser]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   lexer.Lex(raw);
   parser.Parse();
+  lexer.PrintErrorMessages();
   std::cerr.rdbuf(oldBuf);
   std::string output = buffer.str();
 
-  REQUIRE(!output.empty());
+  REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == true);
   std::set<std::size_t> errorsIdx{0,1,2,53,67,68,69,86,87,137,180,205,237,245,248};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)

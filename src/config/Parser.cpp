@@ -16,6 +16,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <sstream>
 
 #include "config/Lexer.hpp"
 
@@ -229,24 +230,26 @@ void Parser::Next()
   currentToken_ = lexer_.Next();
 }
 
-void Parser::PrintError(std::string_view errorType, std::string_view expectedMessage)
+std::string Parser::BuildErrorMessage(std::string_view errorType, std::string_view expectedMessage)
 {
-  std::cerr << currentToken_.line << ":" << currentToken_.col << ": " << kRed_ << "error:" << kReset_ << " "
+  std::stringstream ss;
+  ss << currentToken_.line << ":" << currentToken_.col << ": " << kRed_ << "error:" << kReset_ << " "
             << errorType << ": ";
   if (currentToken_.kind == TokenKind::Eof)
   {
-    std::cerr << kRed_ << "EOF" << kReset_;
+    ss << kRed_ << "EOF" << kReset_;
   }
   else
   {
-    std::cerr << "`" << kRed_ << currentToken_.lexeme << kReset_ << "`";
+    ss << "`" << kRed_ << currentToken_.lexeme << kReset_ << "`";
   }
-  std::cerr << expectedMessage << "\n";
+  ss << expectedMessage << "\n";
+  return (ss.str());
 }
 
 void Parser::Error(std::string_view error_type, std::string_view message, bool skip, Node& node)
 {
-  PrintError(error_type, message);
+  lexer_.SetTokenErrorMessage(currentToken_.idxTokenList, BuildErrorMessage(error_type, message));
   lexer_.SetTokenErrorTrue(currentToken_.idxTokenList);
   node.error = true;
   error_ = true;

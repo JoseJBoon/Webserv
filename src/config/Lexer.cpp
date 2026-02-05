@@ -16,6 +16,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <sstream>
 
 Lexer::Lexer() {}
 
@@ -74,6 +75,14 @@ void Lexer::PrintErrorIdxs()
   std::cout << "\n";
 }
 
+void Lexer::PrintErrorMessages()
+{
+  for (Token& token : tokenList_)
+  {
+    std::cerr << token.errorMessage;
+  }
+}
+
 Token& Lexer::Next()
 {
   return (tokenList_[++idxCurrentToken_]);
@@ -123,6 +132,11 @@ const Token& Lexer::GetToken(ssize_t idxTokenList) const
 bool Lexer::GetError()
 {
   return (error_);
+}
+
+void Lexer::SetTokenErrorMessage(std::size_t idx, const std::string& errorMessage)
+{
+  tokenList_[idx].errorMessage.append(errorMessage);
 }
 
 //////////////////// PRIVATE ////////////////////
@@ -374,9 +388,12 @@ void Lexer::ValidatePrintable(Token& token)
   {
     if (c < 32 || c > 126)
     {
-      std::cerr << token.line << ":" << token.col << ": " << kRed_ << "error:" << kReset_ << " "
+      std::stringstream ss;
+
+      ss << token.line << ":" << token.col << ": " << kRed_ << "error:" << kReset_ << " "
             << "non-printable character: " << "`" << kRed_ << token.lexeme << kReset_ << "`\n";
       token.error = true;
+      token.errorMessage.append(ss.str());
       error_ = true;
       continue;
     }
@@ -441,14 +458,15 @@ void Lexer::PrintToken(const Token& token)
   {
     std::cout << kRed_ << "  ERROR" << kReset_ << "\n";
   }
-  std::cout << "  TokenKind: " << TokenKindToString(token.kind) << "\n"
-            << "  lexeme:    '" << token.lexeme << "'"
+  std::cout << "  TokenKind:     " << TokenKindToString(token.kind) << "\n"
+            << "  lexeme:        '" << token.lexeme << "'"
             << "\n"
-            << "  trivia:    '" << token.leadingTrivia << "'"
+            << "  trivia:        '" << token.leadingTrivia << "'"
             << "\n"
-            << "  line:      " << token.line << "\n"
-            << "  col:       " << token.col << "\n"
-            << "  idx:       " << token.idxTokenList << "\n\n";
+            << "  line:          " << token.line << "\n"
+            << "  col:           " << token.col << "\n"
+            << "  idx:           " << token.idxTokenList << "\n"
+            << "  error message: " << token.errorMessage << "\n\n";
 }
 
 void Lexer::PrintTriviaAndLexeme(const Token& token)

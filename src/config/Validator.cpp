@@ -23,6 +23,7 @@
 #include <map>
 #include <cstdint>
 #include <charconv>
+#include <sstream>
 
 Validator::Validator(Lexer& lexer, Parser& parser)
   : lexer_(lexer)
@@ -89,31 +90,30 @@ bool Validator::IsValidURL(Node& param)
   return false;
 }
 
-void Validator::PrintError(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken)
+std::string Validator::BuildErrorMessage(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken)
 {
+  std::stringstream ss;
+
   std::size_t line = displayNextToken ? lexer_.GetLine(node.idxTokenList + 1) : node.line;
   std::size_t col = displayNextToken ? lexer_.GetCol(node.idxTokenList + 1) : node.col;
   std::string_view lexeme = displayNextToken ? lexer_.GetLexeme(node.idxTokenList + 1) : node.lexeme;
   Identifier context = displayNextToken ? node.name : node.context;
 
-  std::cerr << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " "
+  ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " "
             << errorType  << ": ";
   if (!lexeme.empty())
   {
-    std::cerr << "`" << kRed_ << lexeme << kReset_ << "`";
+    ss << "`" << kRed_ << lexeme << kReset_ << "`";
   }
-  std::cerr << message;
-  std::cerr << " context: " << parser_.IdentifierToString(context) << "\n";
+  ss << message << " context: " << parser_.IdentifierToString(context) << "\n";
+  return ss.str();
 }
 
 void Validator::Error(std::string_view error_type, std::string_view message, Node& node, bool displayNextToken)
 {
-  PrintError(error_type, message, node, displayNextToken);
-  if (node.idxTokenList != -1)
-  {
-    ssize_t idx = displayNextToken ? node.idxTokenList + 1 : node.idxTokenList;
-    lexer_.SetTokenErrorTrue(idx);
-  }
+  ssize_t idx = displayNextToken ? node.idxTokenList + 1 : node.idxTokenList;
+  lexer_.SetTokenErrorMessage(idx, BuildErrorMessage(error_type, message, node, displayNextToken));
+  lexer_.SetTokenErrorTrue(idx);
   node.error = true;
   error_ = true;
 }
