@@ -117,6 +117,8 @@ std::string Parser::IdentifierToString(Identifier identifier)
     case Identifier::Param:
       return ("param");
   }
+  assert(false && "Invalid Identifier passed to IdentifierToString");
+  __builtin_unreachable();
 }
 
 //////////////////// PRIVATE ////////////////////
