@@ -159,3 +159,13 @@ const HTTP::Headers& HTTPRequest::Headers() const
 {
   return GetHeaders();
 }
+
+void HTTPRequest::Clear(void)
+{
+  method_ = HTTP::Method::UNSUPPORTED;
+  target_.clear();
+  uri_.clear();
+  query_.clear();
+  isComplete_ = false;
+  path_.clear();
+}

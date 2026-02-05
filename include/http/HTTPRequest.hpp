@@ -47,6 +47,7 @@ class HTTPRequest : public HTTPMessage
     bool IsComplete(void) const;
     void SetComplete(bool complete);
     const HTTP::Headers& Headers() const;
+	void  Clear(void);
 
   private:
     bool NormalizePath(std::string_view in, std::string& out);

@@ -469,7 +469,7 @@ void HTTPParser::ResetNextRequest(void)
   if (pos_ > 0)
     buffer_.erase(0, pos_);
   pos_ = 0;
-  req_ = HTTPRequest();
+  req_.HTTPRequest::Clear();
   state_ = ParserState::StartLine;
   contentLength_ = 0;
   bodyRead_ = 0;
