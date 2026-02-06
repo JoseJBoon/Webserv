@@ -276,33 +276,6 @@ TEST_CASE("string", "[validator]")
   REQUIRE(lexer.GetTokenError(1) == false);
 }
 
-// Test: correct config tree
-
-TEST_CASE("validator.Validate prints no errors for correct config tree", "[Validator]")
-{
-  std::string raw = "http {    client_max_body_size 10m;    error_page 404 /errors/404.html;    error_page 500 502 503 504 /errors/50x.html;        server {        listen 8080;        listen 8443;        server_name blog.example.com;        root /var/www/blog;        error_page 404 /404.html;        error_page 500 /500.html;        index index.html index.htm;        allowed_methods GET POST;        location /admin {            root /var/www/blog;        }    }    server {        listen 3000;        server_name static.example.com;        root /var/www/static;        client_max_body_size 50m;        location / {            allowed_methods GET;        }    }    }";
-  std::stringstream buffer;
-  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
-  Parser parser(lexer);
-  parser.Parse();
-  Validator validator(lexer, parser);
-  validator.ValidateAst();
-  lexer.PrintErrorMessages();
-  std::string output = buffer.str();
-  std::cerr.rdbuf(oldBuf);
-
-
-  REQUIRE(output.empty());
-  REQUIRE(validator.GetError() == false);
-  for (std::size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
-  {
-    CAPTURE(i);
-    REQUIRE(lexer.GetTokenError(i) == false);
-  }
-}
-
 TEST_CASE("missing LBrace", "[validator]")
 {
   std::string raw = "http index Wait, where's the left brace?};";
@@ -407,6 +380,69 @@ TEST_CASE("missing semicolon", "[validator]")
   }
 }
 
+TEST_CASE("all token kinds once", "[valid]")
+{
+  std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path autoindex\n";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == false);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == true);
+  
+  std::set<std::size_t> errorsIdx{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}
+
+// Test: correct config tree
+
+TEST_CASE("validator.Validate prints no errors for correct config tree", "[Validator]")
+{
+  std::string raw = "http {    client_max_body_size 10m;    error_page 404 /errors/404.html;    error_page 500 502 503 504 /errors/50x.html;        server {        listen 8080;        listen 8443;        server_name blog.example.com;        root /var/www/blog;        error_page 404 /404.html;        error_page 500 /500.html;        index index.html index.htm;        allowed_methods GET POST;        location /admin {            root /var/www/blog;        }    }    server {        listen 3000;        server_name static.example.com;        root /var/www/static;        client_max_body_size 50m;        location / {            allowed_methods GET;        }    }    }";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+
+  REQUIRE(output.empty());
+  REQUIRE(validator.GetError() == false);
+  for (std::size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    CAPTURE(i);
+    REQUIRE(lexer.GetTokenError(i) == false);
+  }
+}
+
 // Test: nesting
 
 TEST_CASE("errors incorrectly nested blocks", "[Validator]")
@@ -490,6 +526,7 @@ TEST_CASE("errors alias", "[Validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -500,6 +537,7 @@ TEST_CASE("errors alias", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{11,14,17,18,22};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -524,6 +562,7 @@ TEST_CASE("errors allowed_methods", "[Validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -534,6 +573,7 @@ TEST_CASE("errors allowed_methods", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{5,27,31,35,38,41,47,48,49,52,53,54,57,58,59,61,62,63,64,65,66};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -559,6 +599,7 @@ TEST_CASE("errors autoindex", "[Validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -569,6 +610,7 @@ TEST_CASE("errors autoindex", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{26,29,33,34,35,38,41};
 
@@ -595,6 +637,7 @@ TEST_CASE("errors client_body_temp_path", "[Validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -605,6 +648,7 @@ TEST_CASE("errors client_body_temp_path", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{6,8,12,16,19,20};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -629,6 +673,7 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -639,6 +684,7 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{29,31,34,37,40,43,46,49,52,56,60,64,68,71,74,77,80,83};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -666,6 +712,7 @@ TEST_CASE("errors error_page", "[Validator]")
 
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -676,6 +723,7 @@ TEST_CASE("errors error_page", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{5,30,33,37,42,45,46,49,50,61,62,74,86};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -700,6 +748,7 @@ TEST_CASE("errors index", "[Validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -710,6 +759,7 @@ TEST_CASE("errors index", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{8,12};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -734,6 +784,7 @@ TEST_CASE("errors listen", "[Validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -744,6 +795,7 @@ TEST_CASE("errors listen", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{14,17,20,23,26,29,32,41,43,46,49,52,55,58,61,64,67,70,73,76,79,82,85,88,91,94,97,100,103,106,109,112,115,118,121,124,127,130,133,136,139,142,145,149,150,153,156,241,242,245,247,250,253,256,259,262,265,268,271,274,277,280,283,286,289,292,295,298,301,304,307,310,313,316,319,322,325,328,331,334,337,340,343,346,349,352,355,358,361,364,367,370,373,376,379,382,385,388,391,394,397,400,403,406,409,412,415,418,421,424,427,430,433,436,439,442,445,448,451,454,457,460,463,466,469,472,475,478,481,484,487,490,493,496,499,502,505,508,511,514,517,520,523,526,529,532,535,538,541,544,550,553,559,562,565};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -768,6 +820,7 @@ TEST_CASE("errors return", "[Validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -778,6 +831,7 @@ TEST_CASE("errors return", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{25,27,30,34,37,43,44,45,49};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -803,6 +857,7 @@ TEST_CASE("errors root", "[Validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -813,6 +868,7 @@ TEST_CASE("errors root", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{8,10,14,17};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -838,6 +894,7 @@ TEST_CASE("errors server_name", "[Validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -848,6 +905,7 @@ TEST_CASE("errors server_name", "[Validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{22,24,27,30,33,36,39,42,45,48,51,54,57,60,63,66,69,72,76,77,80,81};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -875,6 +933,7 @@ TEST_CASE("multi_error05.conf", "[validator]")
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
   lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
@@ -885,6 +944,7 @@ TEST_CASE("multi_error05.conf", "[validator]")
 
 
   REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
   REQUIRE(validator.GetError() == true);
   std::set<std::size_t> errorsIdx{0,1,2,26,53,65,67,68,69,86,87,125,129,137,144,165,180,205,207,213,237,240,245,248};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)

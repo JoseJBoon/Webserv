@@ -384,7 +384,7 @@ std::string Lexer::TokenKindToString(TokenKind kind)
 
 void Lexer::ValidatePrintable(Token& token)
 {
-  for (const char c : token.lexeme)
+  for (const unsigned char c : token.lexeme)
   {
     if (c < 32 || c > 126)
     {

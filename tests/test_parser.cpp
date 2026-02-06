@@ -345,6 +345,39 @@ TEST_CASE("missing semicolon", "[parser]")
   }
 }
 
+TEST_CASE("all token kinds once", "[parser]")
+{
+  std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path autoindex\n";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == false);
+  Parser parser(lexer);
+  parser.Parse();
+  lexer.PrintErrorMessages();
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  
+  std::set<std::size_t> errorsIdx{0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}
+
 TEST_CASE("misplaced semicolons", "[parser]")
 {
   std::string raw = ";listen 1234param;events{listen param;} http{root param;\n;                    server {alias param;location param{index param 1234param;}}} alias param;;";
