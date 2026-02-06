@@ -61,12 +61,15 @@ int LoadConfigs(int argc, char* argv[])
   parser.Parse();
   validator.ValidateAst();
   lexer.PrintErrorMessages();
-  bool error = lexer.GetError() || parser.GetError() || validator.GetError();
 
   //lexer.PrintTokenList();
   //lexer.PrintErrorIdxs();
   //parser.PrintDetailedAST();
   //lexer.PrintConfigsDebug();
-  (void)error;
+
+  if (lexer.GetError() || parser.GetError() || validator.GetError())
+  {
+    return (EXIT_FAILURE);
+  }
   return (EXIT_SUCCESS);
 }
