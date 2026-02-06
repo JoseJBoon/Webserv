@@ -45,7 +45,7 @@ void Parser::Parse()
   }
 }
 
-void Parser::PrintDetailedAST()
+void Parser::PrintDetailedAST() const
 {
   std::size_t level = 0;
   std::cout << "\n###############\n##### AST #####\n###############\n\n";
@@ -54,11 +54,11 @@ void Parser::PrintDetailedAST()
     std::cout << kRed_ << "ERROR in main >>>\n" << kReset_;
   }
   std::cout << "CONFIGS:\n";
-  for (auto& dir : ast_.directives)
+  for (const Node& dir : ast_.directives)
   {
     PrintDirective(dir, level + 1);
   }
-  for (auto& blockDir : ast_.nestedBlocks)
+  for (const Node& blockDir : ast_.nestedBlocks)
   {
     PrintBlockDirective(blockDir, level + 1);
   }
@@ -79,7 +79,7 @@ bool Parser::GetError() const
   return (error_);
 }
 
-std::string Parser::IdentifierToString(Identifier identifier)
+std::string Parser::IdentifierToString(Identifier identifier) const
 {
   switch (identifier)
   {
@@ -124,48 +124,48 @@ std::string Parser::IdentifierToString(Identifier identifier)
 
 //////////////////// PRIVATE ////////////////////
 //////////////////// helper functions ////////////////////
-bool Parser::IsEof()
+bool Parser::IsEof() const
 {
   return (currentToken_.kind == TokenKind::Eof);
 }
 
-bool Parser::IsBlockDirective()
+bool Parser::IsBlockDirective() const
 {
   return (currentToken_.kind == TokenKind::Events || currentToken_.kind == TokenKind::Http ||
           currentToken_.kind == TokenKind::Server || currentToken_.kind == TokenKind::Location);
 }
 
-bool Parser::IsHttp()
+bool Parser::IsHttp() const
 {
   return (currentToken_.kind == TokenKind::Http);
 }
 
-bool Parser::IsEvents()
+bool Parser::IsEvents() const
 {
   return (currentToken_.kind == TokenKind::Events);
 }
 
-bool Parser::IsServer()
+bool Parser::IsServer() const
 {
   return (currentToken_.kind == TokenKind::Server);
 }
 
-bool Parser::IsLocation()
+bool Parser::IsLocation() const
 {
   return (currentToken_.kind == TokenKind::Location);
 }
 
-bool Parser::IsLBrace()
+bool Parser::IsLBrace() const
 {
   return (currentToken_.kind == TokenKind::LBrace);
 }
 
-bool Parser::IsRBrace()
+bool Parser::IsRBrace() const
 {
   return (currentToken_.kind == TokenKind::RBrace);
 }
 
-bool Parser::IsDirective()
+bool Parser::IsDirective() const
 {
   return (currentToken_.kind == TokenKind::Listen || currentToken_.kind == TokenKind::Server_name ||
           currentToken_.kind == TokenKind::Root || currentToken_.kind == TokenKind::Index ||
@@ -175,17 +175,17 @@ bool Parser::IsDirective()
           currentToken_.kind == TokenKind::Autoindex);
 }
 
-bool Parser::IsSemicolon()
+bool Parser::IsSemicolon() const
 {
   return (currentToken_.kind == TokenKind::Semicolon);
 }
 
-bool Parser::IsParam()
+bool Parser::IsParam() const
 {
   return (currentToken_.kind == TokenKind::String);
 }
 
-Identifier Parser::TokenKindToIdentifier(TokenKind kind)
+Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
 {
   switch (kind)
   {
@@ -399,7 +399,7 @@ Node Parser::ParseBlockDirective(Identifier context)
 }
 
 //////////////////// print detailed AST ////////////////////
-std::string Parser::MakeSpaces(std::size_t level)
+std::string Parser::MakeSpaces(std::size_t level) const
 {
   std::string spaces;
   for (std::size_t i = 0; i < level; ++i)
@@ -409,7 +409,7 @@ std::string Parser::MakeSpaces(std::size_t level)
   return (spaces);
 }
 
-void Parser::PrintParam(const Node& param, std::size_t level)
+void Parser::PrintParam(const Node& param, std::size_t level) const
 {
   std::string spaces = MakeSpaces(level);
   if (param.error == true)
@@ -423,7 +423,7 @@ void Parser::PrintParam(const Node& param, std::size_t level)
   }
 }
 
-void Parser::PrintDirective(const Node& directive, std::size_t level)
+void Parser::PrintDirective(const Node& directive, std::size_t level) const
 {
   std::string spaces = MakeSpaces(level);
   if (directive.error == true)
@@ -443,7 +443,7 @@ void Parser::PrintDirective(const Node& directive, std::size_t level)
   }
 }
 
-void Parser::PrintBlockDirective(const Node& blockDirective, std::size_t level)
+void Parser::PrintBlockDirective(const Node& blockDirective, std::size_t level) const
 {
   std::string spaces = MakeSpaces(level);
   if (blockDirective.error == true)

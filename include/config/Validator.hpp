@@ -36,7 +36,6 @@ public:
 
 private:
   // helper functions
-  std::string IdentifierToString(Identifier identifier);
   bool CheckParamsEmpty(Node& dir, std::string_view message);
   void ValidatePath(Node& node);
   bool IsValidURL(Node& param);

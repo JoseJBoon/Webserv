@@ -63,43 +63,46 @@ class Lexer
     ~Lexer() = default;
 
     void Lex(std::string buffer);
-    void PrintToken(const Token& token);
-    void PrintTokenList();
-    void PrintConfigsDebug();
+    // print methods
+    void PrintTokenList() const;
+    void PrintConfigsDebug() const;
     void PrintErrorIdxs() const;
     void PrintErrorMessages() const;
+    // consume token list
     Token Next();
     Token Current() const;
+    // setters
     void SetTokenErrorTrue(std::size_t idxTokenList);
+    void SetTokenErrorMessage(std::size_t idx, const std::string& errorMessage);
+    // getters
     bool GetTokenError(std::size_t idxTokenList) const;
     std::size_t GetLine(std::size_t idxTokenList) const;
     std::size_t GetCol(std::size_t idxTokenList) const;
-    std::string_view GetLexeme(std::size_t idxTokenList);
+    std::string_view GetLexeme(std::size_t idxTokenList) const;
     std::size_t GetSizeTokenList() const;
     bool GetError() const;
-    void SetTokenErrorMessage(std::size_t idx, const std::string& errorMessage);
     std::string_view GetTokenErrorMessage(std::size_t idx) const;
 
 
   private:
-    bool Is(const char c);
-    bool Is(const std::string& lexeme);
-    bool IsSeparator(const char c);
-    TokenKind DetermineKind();
+    bool Is(const char c) const;
+    bool Is(const std::string& lexeme) const;
+    bool IsSeparator(const char c) const;
+    TokenKind DetermineKind() const;
     std::string ExtractLexeme();
     std::string DetermineLexeme(TokenKind kind);
-    bool IsWhiteSpace(const std::size_t pos);
-    bool IsHash(const std::size_t pos);
-    bool IsEndComment(const std::size_t pos);
+    bool IsWhiteSpace(const std::size_t pos) const;
+    bool IsHash(const std::size_t pos) const;
+    bool IsEndComment(const std::size_t pos) const;
     std::string ExtractTrivia();
-    std::string TokenKindToString(TokenKind kind);
+    std::string TokenKindToString(TokenKind kind) const;
     void ValidatePrintable(Token& token);
     void MakeToken();
-    bool IsLineBreak();
+    bool IsLineBreak() const;
     void Advance(const std::size_t steps = 1);
     void Traverse(const std::string& lexeme);
-    
-    void PrintTriviaAndLexeme(const Token& token);
+    void PrintToken(const Token& token) const;
+    void PrintTriviaAndLexeme(const Token& token) const;
 
     std::string buffer_;
     std::vector<Token> tokenList_;

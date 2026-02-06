@@ -32,20 +32,20 @@ void Lexer::Lex(std::string buffer)
   idxCurrentToken_ = 0;
 }
 
-void Lexer::PrintTokenList()
+void Lexer::PrintTokenList() const
 {
   std::cout << "\n#####################\n##### TOKENLIST #####\n#####################\n\n";
-  for (Token& token : tokenList_)
+  for (const Token& token : tokenList_)
   {
     PrintToken(token);
   }
   std::cout << "#########################\n##### END TOKENLIST #####\n#########################\n\n";
 }
 
-void Lexer::PrintConfigsDebug()
+void Lexer::PrintConfigsDebug() const
 {
   std::cout << "\n##############################\n##### CONFIGS FILE DEBUG #####\n##############################\n\n";
-  for (Token& token : tokenList_)
+  for (const Token& token : tokenList_)
   {
     PrintTriviaAndLexeme(token);
   }
@@ -114,7 +114,7 @@ std::size_t Lexer::GetCol(std::size_t idxTokenList) const
   return (tokenList_[idxTokenList].col);
 }
 
-std::string_view Lexer::GetLexeme(std::size_t idxTokenList)
+std::string_view Lexer::GetLexeme(std::size_t idxTokenList) const
 {
   return (tokenList_[idxTokenList].lexeme);
 }
@@ -140,22 +140,22 @@ std::string_view Lexer::GetTokenErrorMessage(std::size_t idx) const
 }
 
 //////////////////// PRIVATE ////////////////////
-bool Lexer::Is(const char c)
+bool Lexer::Is(const char c) const
 {
   return (buffer_[posBuffer_] == c);
 }
 
-bool Lexer::Is(const std::string& lexeme)
+bool Lexer::Is(const std::string& lexeme) const
 {
   return (!buffer_.compare(posBuffer_, lexeme.length(), lexeme) && IsSeparator(buffer_[posBuffer_ + lexeme.length()]));
 }
 
-bool Lexer::IsSeparator(const char c)
+bool Lexer::IsSeparator(const char c) const
 {
   return (std::isspace(static_cast<unsigned char>(c)) || c == '{' || c == '}' || c == ';' || c == '#' || c == '\0');
 }
 
-TokenKind Lexer::DetermineKind()
+TokenKind Lexer::DetermineKind() const
 {
   if (Is('{'))
   {
@@ -296,17 +296,17 @@ std::string Lexer::DetermineLexeme(TokenKind kind)
   __builtin_unreachable();
 }
 
-bool Lexer::IsWhiteSpace(const std::size_t pos)
+bool Lexer::IsWhiteSpace(const std::size_t pos) const
 {
   return (std::isspace(static_cast<unsigned char>(buffer_[pos])));
 }
 
-bool Lexer::IsHash(const std::size_t pos)
+bool Lexer::IsHash(const std::size_t pos) const
 {
   return ('#' == buffer_[pos]);
 }
 
-bool Lexer::IsEndComment(const std::size_t pos)
+bool Lexer::IsEndComment(const std::size_t pos) const
 {
   return (buffer_[pos] == '\n' || buffer_[pos] == '\v' || buffer_[pos] == '\0');
 }
@@ -333,7 +333,7 @@ std::string Lexer::ExtractTrivia()
   return (buffer_.substr(start, end - start));
 }
 
-std::string Lexer::TokenKindToString(TokenKind kind)
+std::string Lexer::TokenKindToString(TokenKind kind) const
 {
   switch (kind)
   {
@@ -421,7 +421,7 @@ void Lexer::MakeToken()
   }
 }
 
-bool Lexer::IsLineBreak()
+bool Lexer::IsLineBreak() const
 {
   return (buffer_[posBuffer_] == '\n' || buffer_[posBuffer_] == '\v');
 }
@@ -451,7 +451,7 @@ void Lexer::Traverse(const std::string& str)
   }
 }
 
-void Lexer::PrintToken(const Token& token)
+void Lexer::PrintToken(const Token& token) const
 {
   std::cout << "Token:\n";
   if (token.error == true)
@@ -469,7 +469,7 @@ void Lexer::PrintToken(const Token& token)
             << "  error message: " << token.errorMessage << "\n\n";
 }
 
-void Lexer::PrintTriviaAndLexeme(const Token& token)
+void Lexer::PrintTriviaAndLexeme(const Token& token) const
 {
   if (token.error == true)
   {

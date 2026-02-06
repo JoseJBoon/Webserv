@@ -64,25 +64,25 @@ class Parser
     ~Parser() = default;
 
     void Parse();
-    void PrintDetailedAST();
+    void PrintDetailedAST() const;
     Node& GetAst();
     bool GetError() const;
-    std::string IdentifierToString(Identifier identifier);
+    std::string IdentifierToString(Identifier identifier) const;
 
   private:
     // helper functions
-    bool IsEof();
-    bool IsBlockDirective();
-    bool IsHttp();
-    bool IsEvents();
-    bool IsServer();
-    bool IsLocation();
-    bool IsLBrace();
-    bool IsRBrace();
-    bool IsDirective();
-    bool IsSemicolon();
-    bool IsParam();
-    Identifier TokenKindToIdentifier(TokenKind kind);
+    bool IsEof() const;
+    bool IsBlockDirective() const;
+    bool IsHttp() const;
+    bool IsEvents() const;
+    bool IsServer() const;
+    bool IsLocation() const;
+    bool IsLBrace() const;
+    bool IsRBrace() const;
+    bool IsDirective() const;
+    bool IsSemicolon() const;
+    bool IsParam() const;
+    Identifier TokenKindToIdentifier(TokenKind kind) const;
     void Next();
     std::string BuildErrorMessage(std::string_view errorType, std::string_view expectedMessage = "");
     void Error(std::string_view error_type, std::string_view message, bool skip, Node& node);
@@ -96,10 +96,10 @@ class Parser
     Node ParseBlockDirective(Identifier context);
 
     // printAST
-    std::string MakeSpaces(std::size_t level);
-    void PrintParam(const Node& param, std::size_t level);
-    void PrintDirective(const Node& directive, std::size_t level);
-    void PrintBlockDirective(const Node& blockDirective, std::size_t level);
+    std::string MakeSpaces(std::size_t level) const;
+    void PrintParam(const Node& param, std::size_t level) const;
+    void PrintDirective(const Node& directive, std::size_t level) const;
+    void PrintBlockDirective(const Node& blockDirective, std::size_t level) const;
 
     Node ast_;
     Lexer& lexer_;
