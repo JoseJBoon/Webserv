@@ -249,6 +249,102 @@ TEST_CASE("string", "[parser]")
   REQUIRE(lexer.GetTokenError(1) == false);
 }
 
+TEST_CASE("missing LBrace", "[parser]")
+{
+  std::string raw = "http index Wait, where's the left brace?};";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  lexer.PrintErrorMessages();
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+
+  std::set<std::size_t> errorsIdx{1,2,3,4,5,6,7,8,9};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}
+
+TEST_CASE("missing RBrace", "[parser]")
+{
+  std::string raw = "http { index Wait, where's the right brace?;";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  lexer.PrintErrorMessages();
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+
+  std::set<std::size_t> errorsIdx{9};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}
+
+TEST_CASE("missing semicolon", "[parser]")
+{
+  std::string raw = "http { index Wait, where's the semicolon?}";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  lexer.PrintErrorMessages();
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  
+  std::set<std::size_t> errorsIdx{7,8};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}
+
 TEST_CASE("misplaced semicolons", "[parser]")
 {
   std::string raw = ";listen 1234param;events{listen param;} http{root param;\n;                    server {alias param;location param{index param 1234param;}}} alias param;;";
