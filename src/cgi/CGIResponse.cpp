@@ -62,7 +62,35 @@ bool CGIResponse::ParseHeaders(RawResponse& raw_response) noexcept
   return false;
 }
 
-CGIResponse::HeaderFieldType CGIResponse::DetectHeaderField(std::string_view header) noexcept
+/*
+ * Status Rule:
+ * Status         = "Status:" status-code SP reason-phrase NL
+ * status-code    = "200" | "302" | "400" | "501" | extension-code
+ * extension-code = 3digit
+ * reason-phrase  = *TEXT
+ */
+
+std::optional<CGIResponse::Status> CGIResponse::ParseStatus(std::string_view status) const noexcept
+{
+  if (status.length() < 3)
+    return std::nullopt;
+  std::size_t status_code;
+  if (!String::ConvertToNumber(status.substr(0, 3), status_code))
+    return std::nullopt;
+
+  if (status.length() == 3)
+    return Status{static_cast<int>(status_code), ""};
+
+  if (status.length() == 4 || status[3] != ' ' || std::isspace(status[4]))
+    return std::nullopt;
+
+  std::string_view reason{status.substr(4)};
+  if (!cgi::IsText(reason))
+    return std::nullopt;
+  return Status{static_cast<int>(status_code), std::string(reason)};
+}
+
+CGIResponse::HeaderFieldType CGIResponse::DetectHeaderField(std::string_view header) const noexcept
 {
   using namespace std::string_view_literals;
 
@@ -95,47 +123,49 @@ bool CGIResponse::ParseDocumentResponse(RawResponse& raw_response, const HeaderF
     return false;
   headers_.emplace(std::string{content_type.header}, std::string{content_type.value});
 
-  if (!raw_response.NextLine())
-    return false;
-
   HeaderField field;
-  if (!SplitHeaderValue(raw_response.current_line, field))
-    return false;
-
-  field.type = DetectHeaderField(field.header);
-  if (field.type == HeaderFieldType::Status)
-  {
-    std::optional<cgi::Status> status = cgi::ParseStatus(field.value);
-    if (!status.has_value())
-      return false;
-    status_ = std::move(status.value());
-  }
-  else
-  {
-  }
-
-  HeaderFieldType mask = HeaderFieldType::ContentType | HeaderFieldType::Status;
+  HeaderFieldType mask = HeaderFieldType::ContentType;
+  bool has_empty_new_line = false;
   while (raw_response.NextLine())
   {
     if (raw_response.current_line.empty())
+    {
+      has_empty_new_line = true;
       break;
+    }
 
     if (!SplitHeaderValue(raw_response.current_line, field))
       return false;  // Improper formatted
 
     HeaderFieldType current_type = DetectHeaderField(field.header);
     if (current_type == HeaderFieldType::Invalid || ((current_type & mask) != HeaderFieldType::Invalid))
+    {
       return false;  // Invalid or duplicate header found
-    if (current_type == HeaderFieldType::Location)
+    }
+    else if (current_type == HeaderFieldType::Status)
+    {
+      std::optional<Status> status = ParseStatus(field.value);
+      if (!status.has_value())
+        return false;
+      status_ = std::move(status.value());
+    }
+    else if (current_type == HeaderFieldType::Location)
+    {
+      // Location might need more precise checking...
+      headers_.emplace(std::string{field.header}, std::string{field.value});
       mask |= current_type;
-
-    auto [it, inserted] = headers_.emplace(std::string{field.header}, std::string{field.value});
-    if (!inserted)
-      it->second.append(", ").append(field.value);
+    }
+    else
+    {
+      auto [it, inserted] = headers_.emplace(std::string{field.header}, std::string{field.value});
+      if (!inserted)
+        it->second.append(", ").append(field.value);
+    }
+    mask |= HeaderFieldType::Status;  // status can only follow after content_type
   }
 
   body_ = std::string{raw_response.SubstrRemaining()};
-  return true;
+  return has_empty_new_line;
 }
 
 /* ============================ FRIEND ===================================== */
@@ -150,13 +180,13 @@ CGIResponse::HeaderFieldType operator&(CGIResponse::HeaderFieldType lhs, CGIResp
   return static_cast<CGIResponse::HeaderFieldType>(static_cast<int>(lhs) & static_cast<int>(rhs));
 }
 
-CGIResponse::HeaderFieldType operator|=(CGIResponse::HeaderFieldType lhs, CGIResponse::HeaderFieldType rhs)
+CGIResponse::HeaderFieldType& operator|=(CGIResponse::HeaderFieldType& lhs, CGIResponse::HeaderFieldType rhs)
 {
   lhs = lhs | rhs;
   return lhs;
 }
 
-CGIResponse::HeaderFieldType operator&=(CGIResponse::HeaderFieldType lhs, CGIResponse::HeaderFieldType rhs)
+CGIResponse::HeaderFieldType& operator&=(CGIResponse::HeaderFieldType& lhs, CGIResponse::HeaderFieldType rhs)
 {
   lhs = lhs & rhs;
   return lhs;

@@ -15,6 +15,8 @@
 
 #include <unistd.h>
 
+#include <utility>
+
 #include "cgi/CGIRequest.hpp"
 #include "cgi/CGIResponse.hpp"
 #include "io/Socket.hpp"
@@ -30,6 +32,7 @@ class CGIProcess
     CGIProcess& operator=(const CGIProcess& rhs) = delete;
     CGIProcess& operator=(CGIProcess&& rhs) noexcept = delete;
 
+    static std::pair<SharedFD, SharedFD> RedirectStandardIO(const Socket& socket);
     static CGIProcess Fork(const CGIRequest& request) noexcept;
     static CGIProcess ScriptUnableToRun(void) noexcept;
     static CGIProcess ScriptNotFound(void) noexcept;
@@ -41,6 +44,7 @@ class CGIProcess
     void Update(void) noexcept;
     void WaitPid(void) noexcept;  // Use a non-blocking way for wait.
 
+    const Socket& GetSocket(void) const noexcept;
     const CGIRequest& GetRequest(void) const noexcept;
 
   private:

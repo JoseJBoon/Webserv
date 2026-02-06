@@ -15,9 +15,26 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <exception>
+#include <utility>
+
 #include "Logger.hpp"
 #include "cgi/CGIRequest.hpp"
-#include "cgi/CGIResponse.hpp"
+#include "io/SharedFD.hpp"
+#include "io/Socket.hpp"
+
+std::pair<SharedFD, SharedFD> CGIProcess::RedirectStandardIO(const Socket& socket)
+{
+  try
+  {
+    return {SharedFD::Dup2(socket, STDIN_FILENO), SharedFD::Dup2(socket, STDOUT_FILENO)};
+  }
+  catch (const std::exception& ex)
+  {
+    Logger::Log(LogLevel::ERROR, "Failed to redirect {} to stdin and stdout", socket);
+  }
+  return {};
+}
 
 CGIProcess CGIProcess::Fork(const CGIRequest& request) noexcept
 {
@@ -40,9 +57,12 @@ CGIProcess CGIProcess::Fork(const CGIRequest& request) noexcept
   }
 
   if (process.IsParent())
-    process.socket_ = std::move(child_socket);
-  else
     process.socket_ = std::move(parent_socket);
+  else
+  {
+    process.socket_ = std::move(child_socket);
+  }
+
   return process;
 }
 
@@ -68,7 +88,7 @@ void CGIProcess::CloseSocket(void) noexcept
   socket_.Reset();
 }
 
-void CGIProcess::Update(void)
+void CGIProcess::Update(void) noexcept
 {
   switch (state_)
   {

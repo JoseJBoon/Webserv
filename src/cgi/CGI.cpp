@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <string_view>
 #include <system_error>
+#include <unordered_map>
 
 #include "cgi/CGIProcess.hpp"
 #include "http/HTTPRequest.hpp"
@@ -53,13 +54,20 @@ CGIProcess CGI::ExecuteCGIScript(const HTTPRequest& http_request, std::string_vi
   if (process.IsParent())
     return process;
 
+  auto std_io = CGIProcess::RedirectStandardIO(process.GetSocket());
+  if (std_io.first.GetFD() < 0 || std_io.second.GetFD() < 0)
+    throw 1;
+
   std::vector<char*> argv{ConvertToCstrVector(process.GetRequest().GetArgv())};
   std::vector<char*> envp{ConvertToCstrVector(process.GetRequest().GetEnvp())};
 
   char* path{*argv.data()};
   execve(path, argv.data(), envp.data());
 
-  process.CloseSocket();  // closing socket to sent EOF
+  // Ensuring the sockets gets closed
+  process.CloseSocket();
+  std_io.first.Reset();
+  std_io.second.Reset();
   // TODO: instead of exit throw an exception that will return all the way to main and have it exit there (might be
   // confusing)
   // std::exit(EXIT_FAILURE);
@@ -118,4 +126,12 @@ bool CGI::ValidateScriptState(const Path& script)
   if (std::filesystem::exists(script_status) && (script_status.permissions() & perms::owner_exec) == perms::owner_exec)
     return true;
   return false;
+}
+
+struct cgi_configuration
+{
+    bool cgi_enabled = false;
+    std::filesystem::path cgi_root;
+    std::filesystem::path location_root;
+    std::unordered_map<std::string, std::filesystem::path> cgi_alias;
 }

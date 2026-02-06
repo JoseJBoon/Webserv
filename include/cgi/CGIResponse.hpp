@@ -13,6 +13,7 @@
 #ifndef CGIRESPONSE_H_
 #define CGIRESPONSE_H_
 
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -63,6 +64,12 @@ class CGIResponse
         }
     };
 
+    struct Status
+    {
+        int status_code;
+        std::string reason;
+    };
+
     struct RawResponse
     {
         std::string_view data;
@@ -94,7 +101,8 @@ class CGIResponse
     using CGIHeaders = std::unordered_map<std::string, std::string>;
 
     bool ParseHeaders(RawResponse& raw_response) noexcept;
-    HeaderFieldType DetectHeaderField(std::string_view header) noexcept;
+    std::optional<Status> ParseStatus(std::string_view status) const noexcept;
+    HeaderFieldType DetectHeaderField(std::string_view header) const noexcept;
     bool SplitHeaderValue(std::string_view line, HeaderField& field) noexcept;
 
     bool ParseDocumentResponse(RawResponse& raw_response, const HeaderField& content_type) noexcept;
