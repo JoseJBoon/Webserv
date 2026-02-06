@@ -303,6 +303,109 @@ TEST_CASE("validator.Validate prints no errors for correct config tree", "[Valid
   }
 }
 
+TEST_CASE("missing LBrace", "[validator]")
+{
+  std::string raw = "http index Wait, where's the left brace?};";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  lexer.PrintErrorMessages();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+
+  std::set<std::size_t> errorsIdx{1,2,3,4,5,6,7,8,9};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}
+
+TEST_CASE("missing RBrace", "[validator]")
+{
+  std::string raw = "http { index Wait, where's the right brace?;";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == false);
+
+  std::set<std::size_t> errorsIdx{9};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}
+
+TEST_CASE("missing semicolon", "[validator]")
+{
+  std::string raw = "http { client_max_body_size Wait, where's the semicolon? }";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::cerr.rdbuf(oldBuf);
+  std::string output = buffer.str();
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == true);
+  
+  std::set<std::size_t> errorsIdx{3,4,5,6,7,8};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+    }
+  }
+}
 
 // Test: nesting
 
