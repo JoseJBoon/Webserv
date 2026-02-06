@@ -13,6 +13,7 @@
 #include "http/HTTPStatus.hpp"
 
 #include <cassert>
+#include <string_view>
 
 #include "http/HTTPValidator.hpp"
 

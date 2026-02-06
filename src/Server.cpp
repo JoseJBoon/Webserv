@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/28 09:54:57 by bewong        ########   odam.nl         */
+/*   Updated: 2026/02/06 17:42:12 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,11 +17,16 @@
 #include <cassert>
 #include <cstring>
 #include <string>
+#include <string_view>
 
+#include "EpollManager.hpp"
 #include "Logger.hpp"
 #include "exception/ServerException.hpp"
 #include "http/HTTPParser.hpp"
+#include "http/HTTPRequest.hpp"
+#include "http/HTTPResponse.hpp"
 #include "http/HTTPStatus.hpp"
+#include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
 #include "io/Socket.hpp"

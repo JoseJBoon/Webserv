@@ -6,13 +6,14 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/14 10:48:28 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/05 17:35:02 by bewong        ########   odam.nl         */
+/*   Updated: 2026/02/06 17:18:12 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef HTTPRESPONSE_HPP
 #define HTTPRESPONSE_HPP
 
+#include <cstdint>
 #include <string>
 
 #include "HTTPMessage.hpp"
@@ -30,7 +31,6 @@ class HTTPResponse : public HTTPMessage
 
     std::uint16_t GetStatusCode(void) const;
     const std::string& GetReason(void) const;
-    const HTTP::Headers& Headers(void) const;
 
     void SetStatus(HTTP::Status status);
 

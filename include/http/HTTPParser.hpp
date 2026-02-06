@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/02 15:28:21 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/28 09:55:44 by bewong        ########   odam.nl         */
+/*   Updated: 2026/02/06 17:44:31 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -53,7 +53,7 @@ class HTTPParser
           Done
         };
         Phase phase = Phase::SizeLine;
-        size_t remaining = 0;
+        std::size_t remaining = 0;
     };
 
     HTTPParser(void) = default;
@@ -102,7 +102,7 @@ class HTTPParser
     std::string buffer_;
     std::size_t pos_{0};
 
-    size_t headerStart_{0};
+    std::size_t headerStart_{0};
     std::size_t contentLength_{0};
     std::size_t bodyRead_{0};
     ChunkState chunk_;

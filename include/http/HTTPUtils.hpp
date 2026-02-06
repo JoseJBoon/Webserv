@@ -16,7 +16,7 @@
 #include <string>
 #include <string_view>
 
-#include "http/HTTPTypes.hpp"
+#include "http/HTTPResponse.hpp"
 
 class HTTPResponse;
 

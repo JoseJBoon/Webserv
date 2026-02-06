@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/22 17:20:37 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/13 19:08:30 by bewong        ########   odam.nl         */
+/*   Updated: 2026/02/06 17:49:16 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,7 +21,7 @@
 #include <cstdarg>
 #include <vector>
 
-#include "Logger.hpp"
+// #include "Logger.hpp"
 #include "exception/FileDescriptorException.hpp"
 #include "webserv.hpp"
 
