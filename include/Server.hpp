@@ -68,8 +68,8 @@ class Server
     ReadResult ReadOnce(Connection& c, std::string& out);
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
     void HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd);
-    void EnableReadWrite(EpollManager& mgr, int fd);
-    void EnableReadOnly(EpollManager& mgr, int fd);
+    void EnableReadWrite(EpollManager& manager, int fd);
+    void EnableReadOnly(EpollManager& manager, int fd);
 
     void Accept(EpollManager& manager, const struct epoll_event&);
     void HandleRequest(EpollManager& manager, const struct epoll_event&);
@@ -79,8 +79,8 @@ class Server
     void FinishResponse(EpollManager& manager, ConnectionIterator it);
     bool CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const;
     HTTPResponse DispatchRequest(const HTTPRequest& req);
-    void QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
-    void QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResult result);
+    void QueueResponse(EpollManager& manager, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
+    void QueueError(EpollManager& manager, ConnectionIterator it, ValidationResult result);
     Socket socket_;
     std::unordered_map<int, Connection> connections_;
 };
