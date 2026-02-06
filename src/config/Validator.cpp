@@ -200,9 +200,9 @@ void Validator::ValidateNestedBlocks(Node& block)
 {
   for (Node& nestedBlock : block.nestedBlocks)
   {
-    if (nestedBlock.name == Identifier::Location)
+    if (nestedBlock.name == Identifier::Location && !nestedBlock.params.empty())
     {
-      ValidatePath(nestedBlock.params[0]);
+      ValidatePath(nestedBlock.params.front());
     }
     ValidateBlock(nestedBlock);
   }
@@ -239,11 +239,11 @@ void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
     Error("ipv4 address must have four octetts", "", param, false);
     return;
   }
-  for (std::string_view octett : octetts)
+  for (const std::string& octett : octetts)
   {
     for (char c : octett)
     {
-      if (!std::isdigit(c))
+      if (!std::isdigit(static_cast<unsigned char>(c)))
       {
         Error("illegal character", "", param, false);
         return;
@@ -254,7 +254,7 @@ void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
       Error("empty octett in ipv4 address", "", param, false);
       return;
     }
-    if (octett[0] == '0' && std::isdigit(octett[1]))
+    if (octett[0] == '0' && std::isdigit(static_cast<unsigned char>(octett[1])))
     {
       Error("leading zero", "", param, false);
       return;
@@ -419,7 +419,7 @@ void Validator::ValidateQuartets(Node& param, std::array<std::string, 8>& quarte
     }
     for (const char c : q)
     {
-      if (!std::isxdigit(c))
+      if (!std::isxdigit(static_cast<unsigned char>(c)))
       {
         Error("illegal character in ipv6 quartet", "", param, false);
         return;
@@ -455,7 +455,7 @@ void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
 {
   for (const char c : portNum)
   {
-    if (!std::isdigit(c))
+    if (!std::isdigit(static_cast<unsigned char>(c)))
     {
       Error("illegal character", "", param, false);
       return;
@@ -611,7 +611,7 @@ void Validator::ValidateName(Node& param)
   {
     for (char c : label)
     {
-      if (!islower(c) && !std::isdigit(c) && c != '-')
+      if (!islower(static_cast<unsigned char>(c)) && !std::isdigit(static_cast<unsigned char>(c)) && c != '-')
       {
         Error("name contains illegal character", "", param, false);
         return;
@@ -743,7 +743,7 @@ void Validator::ValidateNumPart(Node& param, const std::string& numPart, const s
     Error("missing number value", "", param, false);
     return;
   }
-  if (numPart[0] == '0' && std::isdigit(numPart[1]))
+  if (numPart[0] == '0' && std::isdigit(static_cast<unsigned char>(numPart[1])))
   {
   Error("leading zeros", "", param, false);
   return;

@@ -20,6 +20,7 @@ TEST_CASE("empty input", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -41,6 +42,8 @@ TEST_CASE("whitespace", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -63,6 +66,8 @@ TEST_CASE("comments", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -84,6 +89,7 @@ TEST_CASE("validator.Validate prints no errors for correct config tree", "[Valid
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -112,6 +118,7 @@ TEST_CASE("errors incorrectly nested blocks", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -146,6 +153,7 @@ TEST_CASE("errors incorrectly nested dirs", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -183,6 +191,7 @@ TEST_CASE("errors alias", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -216,6 +225,7 @@ TEST_CASE("errors allowed_methods", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -250,6 +260,7 @@ TEST_CASE("errors autoindex", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -285,6 +296,7 @@ TEST_CASE("errors client_body_temp_path", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -318,6 +330,7 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -354,6 +367,7 @@ TEST_CASE("errors error_page", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -387,6 +401,7 @@ TEST_CASE("errors index", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -420,6 +435,7 @@ TEST_CASE("errors listen", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -453,6 +469,7 @@ TEST_CASE("errors return", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -487,6 +504,7 @@ TEST_CASE("errors root", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -521,6 +539,7 @@ TEST_CASE("errors server_name", "[Validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -557,6 +576,7 @@ TEST_CASE("multi_error05.conf", "[validator]")
   Parser parser(lexer);
   parser.Parse();
   Validator validator(lexer, parser);
+  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
