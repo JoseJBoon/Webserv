@@ -198,7 +198,7 @@ void Server::QueueResponse(EpollManager& manager, ConnectionIterator it, HTTPRes
 
   // If we just queued the first item, reset send offset
   if (c.outputQueue.size() == 1)
-    c.sent = 0;
+    c.remaining = 0;
 
   // Always ensure EPOLLOUT is enabled while outputQueue is non-empty
   EnableReadWrite(manager, fd);
@@ -345,31 +345,19 @@ void Server::HandleResponse(EpollManager& manager, const epoll_event& event)
     return FinishResponse(manager, it);
 
   const std::string& out = connection.outputQueue.front();
+  if (connection.remaining == 0)
+    connection.remaining = out.length();
 
-  // If fully sent current front item, pop and continue finishing.
-  if (connection.sent >= out.size())
-  {
-    connection.outputQueue.pop_front();
-    connection.sent = 0;
-    return FinishResponse(manager, it);
-  }
-
-  std::string_view slice(out.data() + connection.sent, out.size() - connection.sent);
-  std::size_t leftover = 0;
-  const ssize_t ret = connection.socket.Send(slice, leftover);
-
+  const ssize_t ret = connection.socket.Send(out, connection.remaining);
   if (ret < 0)
     return CloseConnection(manager, it);
-
   if (ret == 0)
     return;
 
-  connection.sent += static_cast<std::size_t>(ret);
-
-  if (connection.sent >= out.size())
+  // If fully sent current front item, pop and continue finishing.
+  if (connection.remaining == 0)
   {
     connection.outputQueue.pop_front();
-    connection.sent = 0;
     return FinishResponse(manager, it);
   }
 }
@@ -377,7 +365,7 @@ void Server::HandleResponse(EpollManager& manager, const epoll_event& event)
 void Server::Connection::Clear(void)
 {
   outputQueue.clear();
-  sent = 0;
+  remaining = 0;
   closeAfterSend = false;
   peerClosed = false;
 

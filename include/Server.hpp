@@ -16,7 +16,6 @@
 #include <netdb.h>
 
 #include <deque>
-#include <optional>
 #include <unordered_map>
 
 #include "EpollManager.hpp"
@@ -48,7 +47,7 @@ class Server
         Socket socket;
         HTTPParser parser;
         std::deque<std::string> outputQueue;  // queued responses (pipeline)
-        std::size_t sent = 0;                 // number of bytes already sent
+        std::size_t remaining = 0;            // number of bytes already sent
         bool closeAfterSend = false;
         bool peerClosed = false;
     };  // Current size 72 bytes
