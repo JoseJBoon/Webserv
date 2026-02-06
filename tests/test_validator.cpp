@@ -77,6 +77,205 @@ TEST_CASE("comments", "[Validator]")
   REQUIRE(validator.GetError() == false);
 }
 
+TEST_CASE("events", "[validator]")
+{
+  std::string raw = "events";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(lexer.GetTokenError(0) == false);
+  REQUIRE(lexer.GetTokenError(1) == true);
+}
+
+TEST_CASE("http", "[validator]")
+{
+  std::string raw = "http";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(lexer.GetTokenError(0) == false);
+  REQUIRE(lexer.GetTokenError(1) == true);
+}
+
+TEST_CASE("location", "[validator]")
+{
+  std::string raw = "location";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == true);
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenError(1) == true);
+}
+
+TEST_CASE("server", "[validator]")
+{
+  std::string raw = "server";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == true);
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenError(1) == true);
+}
+
+TEST_CASE("LBrace", "[validator]")
+{
+  std::string raw = "{";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenError(1) == false);
+}
+
+TEST_CASE("RBrace", "[validator]")
+{
+  std::string raw = "}";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenError(1) == false);
+}
+
+TEST_CASE("semicolon", "[validator]")
+{
+  std::string raw = ";";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenError(1) == false);
+}
+
+TEST_CASE("non-printable character", "[validator]")
+{
+  std::string raw = "";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+  
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenError(1) == false);
+}
+
+TEST_CASE("string", "[validator]")
+{
+  std::string raw = "string";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == true);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenError(1) == false);
+}
+
 // Test: correct config tree
 
 TEST_CASE("validator.Validate prints no errors for correct config tree", "[Validator]")

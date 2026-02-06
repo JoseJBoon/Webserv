@@ -13,6 +13,8 @@ TEST_CASE("lexer.Current() returns current token", "[lexer]")
   Lexer lexer;
   lexer.Lex(raw);
 
+  REQUIRE(lexer.GetError() == false);
+
   Token current = lexer.Current();
 
   REQUIRE(current.kind == TokenKind::String);
@@ -30,6 +32,8 @@ TEST_CASE("lexer.Next() returns next token", "[lexer]")
 
   Lexer lexer;
   lexer.Lex(raw);
+
+  REQUIRE(lexer.GetError() == false);
 
   Token current = lexer.Current();
 
@@ -59,6 +63,8 @@ TEST_CASE("lexer handles empty input correctly", "[lexer]")
   Lexer lexer;
   lexer.Lex(raw);
 
+  REQUIRE(lexer.GetError() == false);
+
   Token current = lexer.Current();
 
   REQUIRE(current.kind == TokenKind::Eof);
@@ -76,6 +82,8 @@ TEST_CASE("lexer handles whitespace correctly", "[lexer]")
 
   Lexer lexer;
   lexer.Lex(raw);
+
+  REQUIRE(lexer.GetError() == false);
 
   Token current = lexer.Current();
 
@@ -95,6 +103,8 @@ TEST_CASE("lexer handles comments correctly", "[lexer]")
   Lexer lexer;
   lexer.Lex(raw);
 
+  REQUIRE(lexer.GetError() == false);
+
   Token current = lexer.Current();
 
   REQUIRE(current.kind == TokenKind::Eof);
@@ -112,6 +122,8 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
 
   Lexer lexer;
   lexer.Lex(raw);
+
+  REQUIRE(lexer.GetError() == false);
 
   Token current = lexer.Current();
 
@@ -327,10 +339,6 @@ TEST_CASE("GetSizeTokenList", "[lexer]")
 TEST_CASE("non-printable character", "[lexer]")
 {
   std::string raw = "non-printable:";
-
-
-
-  
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
