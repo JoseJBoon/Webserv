@@ -47,7 +47,7 @@ void Parser::Parse()
 
 void Parser::PrintDetailedAST()
 {
-  size_t level = 0;
+  std::size_t level = 0;
   std::cout << "\n###############\n##### AST #####\n###############\n\n";
   if (ast_.error == true)
   {
@@ -399,17 +399,17 @@ Node Parser::ParseBlockDirective(Identifier context)
 }
 
 //////////////////// print detailed AST ////////////////////
-std::string Parser::MakeSpaces(size_t level)
+std::string Parser::MakeSpaces(std::size_t level)
 {
   std::string spaces;
-  for (size_t i = 0; i < level; ++i)
+  for (std::size_t i = 0; i < level; ++i)
   {
     spaces.append("    ");
   }
   return (spaces);
 }
 
-void Parser::PrintParam(const Node& param, size_t level)
+void Parser::PrintParam(const Node& param, std::size_t level)
 {
   std::string spaces = MakeSpaces(level);
   if (param.error == true)
@@ -423,7 +423,7 @@ void Parser::PrintParam(const Node& param, size_t level)
   }
 }
 
-void Parser::PrintDirective(const Node& directive, size_t level)
+void Parser::PrintDirective(const Node& directive, std::size_t level)
 {
   std::string spaces = MakeSpaces(level);
   if (directive.error == true)
@@ -443,7 +443,7 @@ void Parser::PrintDirective(const Node& directive, size_t level)
   }
 }
 
-void Parser::PrintBlockDirective(const Node& blockDirective, size_t level)
+void Parser::PrintBlockDirective(const Node& blockDirective, std::size_t level)
 {
   std::string spaces = MakeSpaces(level);
   if (blockDirective.error == true)

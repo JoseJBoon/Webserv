@@ -49,7 +49,7 @@ struct Node
     std::vector<Node> params;
     std::vector<Node> directives;
     std::vector<Node> nestedBlocks;
-    ssize_t idxTokenList = -1;
+    std::size_t idxTokenList;
     bool error = false;
 };
 
@@ -96,10 +96,10 @@ class Parser
     Node ParseBlockDirective(Identifier context);
 
     // printAST
-    std::string MakeSpaces(size_t level);
-    void PrintParam(const Node& param, size_t level);
-    void PrintDirective(const Node& directive, size_t level);
-    void PrintBlockDirective(const Node& blockDirective, size_t level);
+    std::string MakeSpaces(std::size_t level);
+    void PrintParam(const Node& param, std::size_t level);
+    void PrintDirective(const Node& directive, std::size_t level);
+    void PrintBlockDirective(const Node& blockDirective, std::size_t level);
 
     Node ast_;
     Lexer& lexer_;

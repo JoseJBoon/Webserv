@@ -390,7 +390,7 @@ void Lexer::ValidatePrintable(Token& token)
       token.error = true;
       token.errorMessage.append(ss.str());
       error_ = true;
-      continue;
+      return;
     }
   }
 }
