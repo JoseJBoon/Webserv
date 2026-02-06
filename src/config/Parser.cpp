@@ -74,7 +74,7 @@ Node& Parser::GetAst()
   return (ast_);
 }
 
-bool Parser::GetError()
+bool Parser::GetError() const
 {
   return (error_);
 }

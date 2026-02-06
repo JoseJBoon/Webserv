@@ -93,43 +93,38 @@ Token& Lexer::Current()
   return (tokenList_[idxCurrentToken_]);
 }
 
-void Lexer::SetTokenErrorTrue(ssize_t idxTokenList)
+void Lexer::SetTokenErrorTrue(std::size_t idxTokenList)
 {
   tokenList_[idxTokenList].error = true;
   error_ = true;
 }
 
-bool Lexer::GetTokenError(ssize_t idxTokenList)
+bool Lexer::GetTokenError(std::size_t idxTokenList) const
 {
   return (tokenList_[idxTokenList].error);
 }
 
-std::size_t Lexer::GetLine(ssize_t idxTokenList)
+std::size_t Lexer::GetLine(std::size_t idxTokenList) const
 {
   return (tokenList_[idxTokenList].line);
 }
 
-std::size_t Lexer::GetCol(ssize_t idxTokenList)
+std::size_t Lexer::GetCol(std::size_t idxTokenList) const
 {
   return (tokenList_[idxTokenList].col);
 }
 
-std::string_view Lexer::GetLexeme(ssize_t idxTokenList)
+std::string_view Lexer::GetLexeme(std::size_t idxTokenList)
 {
   return (tokenList_[idxTokenList].lexeme);
 }
 
-std::size_t Lexer::GetSizeTokenList()
+std::size_t Lexer::GetSizeTokenList() const
 {
   return tokenList_.size();
 }
 
-const Token& Lexer::GetToken(ssize_t idxTokenList) const
-{
-  return (tokenList_[idxTokenList]);
-}
-
-bool Lexer::GetError()
+bool Lexer::GetError() const
 {
   return (error_);
 }
@@ -140,17 +135,17 @@ void Lexer::SetTokenErrorMessage(std::size_t idx, const std::string& errorMessag
 }
 
 //////////////////// PRIVATE ////////////////////
-bool Lexer::Is(char c)
+bool Lexer::Is(const char c)
 {
   return (buffer_[posBuffer_] == c);
 }
 
-bool Lexer::Is(std::string_view lexeme)
+bool Lexer::Is(const std::string& lexeme)
 {
   return (!buffer_.compare(posBuffer_, lexeme.length(), lexeme) && IsSeparator(buffer_[posBuffer_ + lexeme.length()]));
 }
 
-bool Lexer::IsSeparator(char c)
+bool Lexer::IsSeparator(const char c)
 {
   return (std::isspace(static_cast<unsigned char>(c)) || c == '{' || c == '}' || c == ';' || c == '#' || c == '\0');
 }
@@ -238,8 +233,8 @@ TokenKind Lexer::DetermineKind()
 
 std::string Lexer::ExtractLexeme()
 {
-  size_t start = posBuffer_;
-  size_t end = posBuffer_;
+  std::size_t start = posBuffer_;
+  std::size_t end = posBuffer_;
   while (!IsSeparator(buffer_[end]))
   {
     ++end;
@@ -296,25 +291,25 @@ std::string Lexer::DetermineLexeme(TokenKind kind)
   __builtin_unreachable();
 }
 
-bool Lexer::IsWhiteSpace(size_t pos)
+bool Lexer::IsWhiteSpace(const std::size_t pos)
 {
   return (std::isspace(static_cast<unsigned char>(buffer_[pos])));
 }
 
-bool Lexer::IsHash(size_t pos)
+bool Lexer::IsHash(const std::size_t pos)
 {
   return ('#' == buffer_[pos]);
 }
 
-bool Lexer::IsEndComment(size_t pos)
+bool Lexer::IsEndComment(const std::size_t pos)
 {
   return (buffer_[pos] == '\n' || buffer_[pos] == '\v' || buffer_[pos] == '\0');
 }
 
 std::string Lexer::ExtractTrivia()
 {
-  size_t start = posBuffer_;
-  size_t end = posBuffer_;
+  std::size_t start = posBuffer_;
+  std::size_t end = posBuffer_;
   while (IsWhiteSpace(end) || IsHash(end))
   {
     while (IsWhiteSpace(end))
@@ -426,9 +421,9 @@ bool Lexer::IsLineBreak()
   return (buffer_[posBuffer_] == '\n' || buffer_[posBuffer_] == '\v');
 }
 
-void Lexer::Advance(size_t steps)
+void Lexer::Advance(const std::size_t steps)
 {
-  for (size_t i = 0; i < steps; ++i)
+  for (std::size_t i = 0; i < steps; ++i)
   {
     if (IsLineBreak())
     {

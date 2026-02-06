@@ -47,7 +47,7 @@ struct Token
     std::string leadingTrivia;
     std::size_t line;
     std::size_t col;
-    ssize_t idxTokenList = -1;
+    std::size_t idxTokenList;
     bool error;
     std::string errorMessage;
 };
@@ -70,33 +70,32 @@ class Lexer
     void PrintErrorMessages();
     Token& Next();
     Token& Current();
-    void SetTokenErrorTrue(ssize_t idxTokenList);
-    bool GetTokenError(ssize_t idxTokenList);
-    std::size_t GetLine(ssize_t idxTokenList);
-    std::size_t GetCol(ssize_t idxTokenList);
-    std::string_view GetLexeme(ssize_t idxTokenList);
-    std::size_t GetSizeTokenList();
-    const Token& GetToken(ssize_t idxTokenList) const;
-    bool GetError();
+    void SetTokenErrorTrue(std::size_t idxTokenList);
+    bool GetTokenError(std::size_t idxTokenList) const;
+    std::size_t GetLine(std::size_t idxTokenList) const;
+    std::size_t GetCol(std::size_t idxTokenList) const;
+    std::string_view GetLexeme(std::size_t idxTokenList);
+    std::size_t GetSizeTokenList() const;
+    bool GetError() const;
     void SetTokenErrorMessage(std::size_t idx, const std::string& errorMessage);
 
 
   private:
-    bool Is(char c);
-    bool Is(std::string_view);
-    bool IsSeparator(char c);
+    bool Is(const char c);
+    bool Is(const std::string& lexeme);
+    bool IsSeparator(const char c);
     TokenKind DetermineKind();
     std::string ExtractLexeme();
     std::string DetermineLexeme(TokenKind kind);
-    bool IsWhiteSpace(std::size_t pos);
-    bool IsHash(std::size_t pos);
-    bool IsEndComment(std::size_t pos);
+    bool IsWhiteSpace(const std::size_t pos);
+    bool IsHash(const std::size_t pos);
+    bool IsEndComment(const std::size_t pos);
     std::string ExtractTrivia();
     std::string TokenKindToString(TokenKind kind);
     void ValidatePrintable(Token& token);
     void MakeToken();
     bool IsLineBreak();
-    void Advance(std::size_t steps = 1);
+    void Advance(const std::size_t steps = 1);
     void Traverse(const std::string& lexeme);
     
     void PrintTriviaAndLexeme(const Token& token);

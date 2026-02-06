@@ -55,7 +55,7 @@ void Validator::ValidateAst()
   ValidateBlock(parser_.GetAst());
 }
 
-bool Validator::GetError()
+bool Validator::GetError() const
 {
   return error_;
 }

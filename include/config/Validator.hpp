@@ -32,7 +32,7 @@ public:
   ~Validator() = default;
 
   void ValidateAst();
-  bool GetError();
+  bool GetError() const;
 
 private:
   // helper functions

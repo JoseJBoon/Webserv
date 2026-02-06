@@ -66,7 +66,7 @@ class Parser
     void Parse();
     void PrintDetailedAST();
     Node& GetAst();
-    bool GetError();
+    bool GetError() const;
     std::string IdentifierToString(Identifier identifier);
 
   private:
