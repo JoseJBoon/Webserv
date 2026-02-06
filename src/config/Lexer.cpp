@@ -53,11 +53,11 @@ void Lexer::PrintConfigsDebug()
                "#####\n##################################\n\n";
 }
 
-void Lexer::PrintErrorIdxs()
+void Lexer::PrintErrorIdxs() const
 {
   std::cout << "Indexes of tokens flagged as ERROR:\n";
   bool isFirst = true;
-  for (Token& token : tokenList_)
+  for (const Token& token : tokenList_)
   {
     if (token.error == true)
     {
@@ -75,20 +75,20 @@ void Lexer::PrintErrorIdxs()
   std::cout << "\n";
 }
 
-void Lexer::PrintErrorMessages()
+void Lexer::PrintErrorMessages() const
 {
-  for (Token& token : tokenList_)
+  for (const Token& token : tokenList_)
   {
     std::cerr << token.errorMessage;
   }
 }
 
-Token& Lexer::Next()
+Token Lexer::Next()
 {
   return (tokenList_[++idxCurrentToken_]);
 }
 
-Token& Lexer::Current()
+Token Lexer::Current() const
 {
   return (tokenList_[idxCurrentToken_]);
 }
@@ -132,6 +132,11 @@ bool Lexer::GetError() const
 void Lexer::SetTokenErrorMessage(std::size_t idx, const std::string& errorMessage)
 {
   tokenList_[idx].errorMessage.append(errorMessage);
+}
+
+std::string_view Lexer::GetTokenErrorMessage(std::size_t idx) const
+{
+  return (tokenList_[idx].errorMessage);
 }
 
 //////////////////// PRIVATE ////////////////////

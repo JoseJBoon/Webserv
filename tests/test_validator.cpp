@@ -27,6 +27,7 @@ TEST_CASE("empty input", "[Validator]")
 
   REQUIRE(output.empty());
   REQUIRE(lexer.GetTokenError(0) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(validator.GetError() == false);
 }
 
@@ -51,6 +52,7 @@ TEST_CASE("whitespace", "[Validator]")
 
   REQUIRE(output.empty());
   REQUIRE(lexer.GetTokenError(0) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(validator.GetError() == false);
 }
 
@@ -74,6 +76,7 @@ TEST_CASE("comments", "[Validator]")
 
   REQUIRE(output.empty());
   REQUIRE(lexer.GetTokenError(0) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(validator.GetError() == false);
 }
 
@@ -96,7 +99,9 @@ TEST_CASE("events", "[validator]")
   REQUIRE(parser.GetError() == true);
   REQUIRE(validator.GetError() == false);
   REQUIRE(lexer.GetTokenError(0) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
 }
 
 TEST_CASE("http", "[validator]")
@@ -118,7 +123,9 @@ TEST_CASE("http", "[validator]")
   REQUIRE(parser.GetError() == true);
   REQUIRE(validator.GetError() == false);
   REQUIRE(lexer.GetTokenError(0) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
 }
 
 TEST_CASE("location", "[validator]")
@@ -140,7 +147,9 @@ TEST_CASE("location", "[validator]")
   REQUIRE(parser.GetError() == true);
   REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
 }
 
 TEST_CASE("server", "[validator]")
@@ -162,7 +171,9 @@ TEST_CASE("server", "[validator]")
   REQUIRE(parser.GetError() == true);
   REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
 }
 
 TEST_CASE("LBrace", "[validator]")
@@ -184,7 +195,9 @@ TEST_CASE("LBrace", "[validator]")
   REQUIRE(parser.GetError() == true);
   REQUIRE(validator.GetError() == false);
   REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
 
 TEST_CASE("RBrace", "[validator]")
@@ -206,7 +219,9 @@ TEST_CASE("RBrace", "[validator]")
   REQUIRE(parser.GetError() == true);
   REQUIRE(validator.GetError() == false);
   REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
 
 TEST_CASE("semicolon", "[validator]")
@@ -228,7 +243,9 @@ TEST_CASE("semicolon", "[validator]")
   REQUIRE(parser.GetError() == true);
   REQUIRE(validator.GetError() == false);
   REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
 
 TEST_CASE("non-printable character", "[validator]")
@@ -251,7 +268,9 @@ TEST_CASE("non-printable character", "[validator]")
   REQUIRE(parser.GetError() == true);
   REQUIRE(validator.GetError() == false);
   REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
 
 TEST_CASE("string", "[validator]")
@@ -273,7 +292,9 @@ TEST_CASE("string", "[validator]")
   REQUIRE(parser.GetError() == true);
   REQUIRE(validator.GetError() == false);
   REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
 
 TEST_CASE("missing LBrace", "[validator]")
@@ -301,11 +322,13 @@ TEST_CASE("missing LBrace", "[validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -336,11 +359,13 @@ TEST_CASE("missing RBrace", "[validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -371,11 +396,13 @@ TEST_CASE("missing semicolon", "[validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -407,11 +434,13 @@ TEST_CASE("all token kinds once", "[valid]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -440,6 +469,7 @@ TEST_CASE("validator.Validate prints no errors for correct config tree", "[Valid
   {
     CAPTURE(i);
     REQUIRE(lexer.GetTokenError(i) == false);
+    REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   }
 }
 
@@ -471,11 +501,13 @@ TEST_CASE("errors incorrectly nested blocks", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -507,11 +539,13 @@ TEST_CASE("errors incorrectly nested dirs", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -546,11 +580,13 @@ TEST_CASE("errors alias", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -582,11 +618,13 @@ TEST_CASE("errors allowed_methods", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -620,11 +658,13 @@ TEST_CASE("errors autoindex", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -657,11 +697,13 @@ TEST_CASE("errors client_body_temp_path", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -693,11 +735,13 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -732,11 +776,13 @@ TEST_CASE("errors error_page", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -768,11 +814,13 @@ TEST_CASE("errors index", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -804,11 +852,13 @@ TEST_CASE("errors listen", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -840,11 +890,13 @@ TEST_CASE("errors return", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -877,11 +929,13 @@ TEST_CASE("errors root", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -914,11 +968,13 @@ TEST_CASE("errors server_name", "[Validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }
@@ -953,11 +1009,13 @@ TEST_CASE("multi_error05.conf", "[validator]")
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
     }
     else
     {
       CAPTURE(i);
       REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
     }
   }
 }

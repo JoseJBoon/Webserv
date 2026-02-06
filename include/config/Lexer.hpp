@@ -66,10 +66,10 @@ class Lexer
     void PrintToken(const Token& token);
     void PrintTokenList();
     void PrintConfigsDebug();
-    void PrintErrorIdxs();
-    void PrintErrorMessages();
-    Token& Next();
-    Token& Current();
+    void PrintErrorIdxs() const;
+    void PrintErrorMessages() const;
+    Token Next();
+    Token Current() const;
     void SetTokenErrorTrue(std::size_t idxTokenList);
     bool GetTokenError(std::size_t idxTokenList) const;
     std::size_t GetLine(std::size_t idxTokenList) const;
@@ -78,6 +78,7 @@ class Lexer
     std::size_t GetSizeTokenList() const;
     bool GetError() const;
     void SetTokenErrorMessage(std::size_t idx, const std::string& errorMessage);
+    std::string_view GetTokenErrorMessage(std::size_t idx) const;
 
 
   private:

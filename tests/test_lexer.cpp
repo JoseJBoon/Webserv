@@ -24,6 +24,7 @@ TEST_CASE("lexer.Current() returns current token", "[lexer]")
   REQUIRE(current.col == 1);
   REQUIRE(current.idxTokenList == 0);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
 }
 
 TEST_CASE("lexer.Next() returns next token", "[lexer]")
@@ -44,6 +45,7 @@ TEST_CASE("lexer.Next() returns next token", "[lexer]")
   REQUIRE(current.col == 1);
   REQUIRE(current.idxTokenList == 0);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
 
   current = lexer.Next();
 
@@ -54,6 +56,7 @@ TEST_CASE("lexer.Next() returns next token", "[lexer]")
   REQUIRE(current.col == 29);
   REQUIRE(current.idxTokenList == 1);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
 }
 
 TEST_CASE("lexer handles empty input correctly", "[lexer]")
@@ -74,6 +77,7 @@ TEST_CASE("lexer handles empty input correctly", "[lexer]")
   REQUIRE(current.col == 1);
   REQUIRE(current.idxTokenList == 0);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
 }
 
 TEST_CASE("lexer handles whitespace correctly", "[lexer]")
@@ -94,6 +98,7 @@ TEST_CASE("lexer handles whitespace correctly", "[lexer]")
   REQUIRE(current.col == 1);
   REQUIRE(current.idxTokenList == 0);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
 }
 
 TEST_CASE("lexer handles comments correctly", "[lexer]")
@@ -114,6 +119,7 @@ TEST_CASE("lexer handles comments correctly", "[lexer]")
   REQUIRE(current.col == 1);
   REQUIRE(current.idxTokenList == 0);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
 }
 
 TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of token", "[lexer]")
@@ -134,6 +140,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 1);
   REQUIRE(current.idxTokenList == 0);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::String);
   REQUIRE(current.lexeme == "1234");
@@ -142,6 +149,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 8);
   REQUIRE(current.idxTokenList == 1);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Semicolon);
   REQUIRE(current.lexeme == ";");
@@ -150,6 +158,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 12);
   REQUIRE(current.idxTokenList == 2);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::LBrace);
   REQUIRE(current.lexeme == "{");
@@ -158,6 +167,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 13);
   REQUIRE(current.idxTokenList == 3);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::RBrace);
   REQUIRE(current.lexeme == "}");
@@ -166,6 +176,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 14);
   REQUIRE(current.idxTokenList == 4);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Location);
   REQUIRE(current.lexeme == "location");
@@ -174,6 +185,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 2);
   REQUIRE(current.idxTokenList == 5);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Http);
   REQUIRE(current.lexeme == "http");
@@ -182,6 +194,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 11);
   REQUIRE(current.idxTokenList == 6);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Events);
   REQUIRE(current.lexeme == "events");
@@ -190,6 +203,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 16);
   REQUIRE(current.idxTokenList == 7);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Server);
   REQUIRE(current.lexeme == "server");
@@ -198,6 +212,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 23);
   REQUIRE(current.idxTokenList == 8);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Listen);
   REQUIRE(current.lexeme == "listen");
@@ -206,6 +221,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 30);
   REQUIRE(current.idxTokenList == 9);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Server_name);
   REQUIRE(current.lexeme == "server_name");
@@ -214,6 +230,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 37);
   REQUIRE(current.idxTokenList == 10);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Root);
   REQUIRE(current.lexeme == "root");
@@ -222,6 +239,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 50);
   REQUIRE(current.idxTokenList == 11);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Index);
   REQUIRE(current.lexeme == "index");
@@ -230,6 +248,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 57);
   REQUIRE(current.idxTokenList == 12);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Return);
   REQUIRE(current.lexeme == "return");
@@ -238,6 +257,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 66);
   REQUIRE(current.idxTokenList == 13);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Alias);
   REQUIRE(current.lexeme == "alias");
@@ -246,6 +266,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 6);
   REQUIRE(current.idxTokenList == 14);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Client_max_body_size);
   REQUIRE(current.lexeme == "client_max_body_size");
@@ -254,6 +275,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 12);
   REQUIRE(current.idxTokenList == 15);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Error_page);
   REQUIRE(current.lexeme == "error_page");
@@ -262,6 +284,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 1);
   REQUIRE(current.idxTokenList == 16);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Allowed_methods);
   REQUIRE(current.lexeme == "allowed_methods");
@@ -270,6 +293,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 1);
   REQUIRE(current.idxTokenList == 17);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Client_body_temp_path);
   REQUIRE(current.lexeme == "client_body_temp_path");
@@ -278,6 +302,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 17);
   REQUIRE(current.idxTokenList == 18);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Autoindex);
   REQUIRE(current.lexeme == "autoindex");
@@ -286,6 +311,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 39);
   REQUIRE(current.idxTokenList == 19);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
   current = lexer.Next();
   REQUIRE(current.kind == TokenKind::Eof);
   REQUIRE(current.lexeme == "");
@@ -294,6 +320,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(current.col == 1);
   REQUIRE(current.idxTokenList == 20);
   REQUIRE(current.error == false);
+  REQUIRE(current.errorMessage.empty() == true);
 }
 
 TEST_CASE("GetTokenError() and SetTokenErrorTrue()", "[lexer]")
@@ -354,4 +381,5 @@ TEST_CASE("non-printable character", "[lexer]")
   REQUIRE(lexer.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
