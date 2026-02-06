@@ -127,25 +127,25 @@ Server::ReadResult Server::ReadOnce(Connection& c, std::string& out)
 }
 /******************************************** Epoll Callbacks *********************************************************/
 
-void Server::EnableReadWrite(EpollManager& mgr, int fd)
+void Server::EnableReadWrite(EpollManager& manager, int fd)
 {
-  mgr.ModifyFd(fd, EPOLLIN | EPOLLOUT | EPOLLRDHUP | EPOLLERR | EPOLLHUP,
-               [this](EpollManager& m, const epoll_event& ev)
-               {
-                 if (ev.events & EPOLLIN)
-                   HandleRequest(m, ev);
-                 if (ev.events & EPOLLOUT)
-                   HandleResponse(m, ev);
-               });
+  manager.ModifyFd(fd, EPOLLIN | EPOLLOUT | EPOLLRDHUP | EPOLLERR | EPOLLHUP,
+                   [this](EpollManager& m, const epoll_event& ev)
+                   {
+                     if (ev.events & EPOLLIN)
+                       HandleRequest(m, ev);
+                     if (ev.events & EPOLLOUT)
+                       HandleResponse(m, ev);
+                   });
 }
 
-void Server::EnableReadOnly(EpollManager& mgr, int fd)
+void Server::EnableReadOnly(EpollManager& manager, int fd)
 {
-  mgr.ModifyFd(fd, EPOLLIN | EPOLLRDHUP | EPOLLERR | EPOLLHUP,
-               [this](EpollManager& m, const epoll_event& ev)
-               {
-                 HandleRequest(m, ev);
-               });
+  manager.ModifyFd(fd, EPOLLIN | EPOLLRDHUP | EPOLLERR | EPOLLHUP,
+                   [this](EpollManager& m, const epoll_event& ev)
+                   {
+                     HandleRequest(m, ev);
+                   });
 }
 
 /*************************************** Parsing / Validation / Body **************************************************/
@@ -189,7 +189,7 @@ bool Server::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse
 }
 
 /********************************************* Queue Response *********************************************************/
-void Server::QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPResponse resp, bool closeAfter)
+void Server::QueueResponse(EpollManager& manager, ConnectionIterator it, HTTPResponse resp, bool closeAfter)
 {
   auto& [fd, c] = *it;
 
@@ -201,17 +201,17 @@ void Server::QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPRespons
     c.sent = 0;
 
   // Always ensure EPOLLOUT is enabled while outputQueue is non-empty
-  EnableReadWrite(mgr, fd);
+  EnableReadWrite(manager, fd);
 }
 
-void Server::QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResult result)
+void Server::QueueError(EpollManager& manager, ConnectionIterator it, ValidationResult result)
 {
   HTTPResponse response;
   response.SetStatus(HTTP::ToHTTPStatus(result));
   response.SetHeader("Content-Type", "text/plain");
   response.SetBody(response.GetReason() + "\n");
   response.SetHeader("Connection", "close");
-  QueueResponse(mgr, it, std::move(response), true);
+  QueueResponse(manager, it, std::move(response), true);
 }
 
 /********************************************* Event Handlers *********************************************************/
@@ -243,7 +243,7 @@ HTTPResponse Server::DispatchRequest(const HTTPRequest& req)
       return r;
   }
   assert(false && "Invalid HTTP Method");
-  __builtin_unreachable	();
+  __builtin_unreachable();
 }
 
 void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
@@ -311,20 +311,20 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
   }
 }
 
-void Server::FinishResponse(EpollManager& mgr, ConnectionIterator it)
+void Server::FinishResponse(EpollManager& manager, ConnectionIterator it)
 {
   auto& [client_fd, connection] = *it;
 
   if (!connection.outputQueue.empty())
   {
-    EnableReadWrite(mgr, client_fd);
+    EnableReadWrite(manager, client_fd);
     return;
   }
 
   if (connection.closeAfterSend || connection.peerClosed)
-    return CloseConnection(mgr, it);
+    return CloseConnection(manager, it);
 
-  EnableReadOnly(mgr, client_fd);
+  EnableReadOnly(manager, client_fd);
 }
 
 void Server::HandleResponse(EpollManager& manager, const epoll_event& event)
