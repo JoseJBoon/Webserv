@@ -41,11 +41,6 @@ int LoadConfigs(int argc, char* argv[])
     std::cerr << "Please provide path to config file. Valid input: ./webserv <config_file>" << std::endl;
     return (EXIT_FAILURE);
   }
-  if (argc > 2)
-  {
-    std::cerr << "Please provide exactly one paramater. Valid input: ./webserv <config_file>" << std::endl;
-    return (EXIT_FAILURE);
-  }
   bool readFileError = false;
   std::string buffer = readFile(argv[1], &readFileError);
   if (readFileError)
