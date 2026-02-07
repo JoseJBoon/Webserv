@@ -407,7 +407,7 @@ TEST_CASE("missing semicolon", "[validator]")
   }
 }
 
-TEST_CASE("all token kinds once", "[valid]")
+TEST_CASE("all token kinds once", "[validator]")
 {
   std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path autoindex\n";
   std::stringstream buffer;

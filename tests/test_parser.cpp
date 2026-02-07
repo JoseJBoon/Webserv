@@ -7,8 +7,6 @@
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
 
-// Test: empty input
-
 TEST_CASE("syntactically correct tree", "[parser]")
 {
   std::string raw = "http {    client_max_body_size 10m;    error_page 404 /errors/404.html;    error_page 500 502 503 504 /errors/50x.html;    server {        listen 80;        listen 443;        server_name example.com www.example.com;        root /var/www/example;        error_page 404 /errors/404.html;        error_page 500 502 503 504 /errors/50x.html;                location /errors/404.html {        }                location /errors/50x.html {                    }        location /api {            allowed_methods GET POST DELETE;            root /var/www/example;        }        location /old-page {            return 100 /new-page;        }        location /downloads {            root /var/www/example;        }        location /private {            root /var/www/example;        }        location /docs {            root /var/www/example;            index index.html index.htm default.html;        }        location /upload {            allowed_methods POST;                        client_body_temp_path /var/www/uploads/temp;                        root /var/www/uploads;        }    }    server {        listen 8080;        listen 8443;        server_name blog.example.com;        root /var/www/blog;        error_page 404 /404.html;        error_page 500 /500.html;        index index.html index.htm;        allowed_methods GET POST;        location /admin {            root /var/www/blog;        }    }    server {        listen 3000;        server_name static.example.com;        root /var/www/static;        client_max_body_size 50m;        location / {            allowed_methods GET;        }    }    server {        listen 5000;        server_name api.example.com;        error_page 404 /api/errors/not_found.json;        error_page 500 /api/errors/server_error.json;        location /api/v1 {            root /var/www/api;            allowed_methods DELETE GET POST;        }        location /api/v0 {            return 100;        }    }}";
@@ -98,7 +96,8 @@ TEST_CASE("events", "[parser]")
   REQUIRE(lexer.GetTokenError(0) == false);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetTokenError(1) == true);
-  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1) ==  "1:7: [31merror:[0m unexpected token: [31mEOF[0m expected: `{`\n"
+                                            "1:7: [31merror:[0m unexpected token: [31mEOF[0m expected: `}`\n");
 }
 
 
@@ -121,6 +120,8 @@ TEST_CASE("http", "[parser]")
   REQUIRE(lexer.GetTokenError(0) == false);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1) ==  "1:5: [31merror:[0m unexpected token: [31mEOF[0m expected: `{`\n"
+                                            "1:5: [31merror:[0m unexpected token: [31mEOF[0m expected: `}`\n");
 }
 
 TEST_CASE("location", "[parser]")
@@ -141,6 +142,9 @@ TEST_CASE("location", "[parser]")
   REQUIRE(lexer.GetTokenError(0) == false);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1) ==  "1:9: [31merror:[0m unexpected token: [31mEOF[0m expected: PARAMETER\n"
+                                            "1:9: [31merror:[0m unexpected token: [31mEOF[0m expected: `{`\n"
+                                            "1:9: [31merror:[0m unexpected token: [31mEOF[0m expected: `}`\n");
 }
 
 TEST_CASE("server", "[parser]")
@@ -161,7 +165,9 @@ TEST_CASE("server", "[parser]")
   REQUIRE(lexer.GetTokenError(0) == false);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetTokenError(1) == true);
-  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1) ==  "1:7: [31merror:[0m unexpected token: [31mEOF[0m expected: `{`\n"
+                                            "1:7: [31merror:[0m unexpected token: [31mEOF[0m expected: `}`\n");
+
 }
 
 TEST_CASE("LBrace", "[parser]")
@@ -180,7 +186,7 @@ TEST_CASE("LBrace", "[parser]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
-  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0) ==  "1:1: [31merror:[0m unexpected token: `[31m{[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n");
   REQUIRE(lexer.GetTokenError(1) == false);
   REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
@@ -201,8 +207,9 @@ TEST_CASE("RBrace", "[parser]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
-  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0) ==  "1:1: [31merror:[0m unexpected token: `[31m}[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n");
   REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
 
 TEST_CASE("semicolon", "[parser]")
@@ -221,8 +228,9 @@ TEST_CASE("semicolon", "[parser]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
-  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0) ==  "1:1: [31merror:[0m unexpected token: `[31m;[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n");
   REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
 
 TEST_CASE("non-printable character", "[parser]")
@@ -242,8 +250,10 @@ TEST_CASE("non-printable character", "[parser]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
-  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0) ==  "1:1: [31merror:[0m non-printable character: `[31m[0m`\n"
+                                            "1:1: [31merror:[0m unexpected token: `[31m[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n");
   REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
 
 TEST_CASE("string", "[parser]")
@@ -262,8 +272,9 @@ TEST_CASE("string", "[parser]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
-  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0) ==  "1:1: [31merror:[0m unexpected token: `[31mstring[0m` expected: DIRECTIVE or BLOCKDIRECTIVE\n");
   REQUIRE(lexer.GetTokenError(1) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
 
 TEST_CASE("missing LBrace", "[parser]")

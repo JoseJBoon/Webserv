@@ -336,13 +336,22 @@ TEST_CASE("GetTokenError() and SetTokenErrorTrue()", "[lexer]")
   lexer.SetTokenErrorTrue(0);
   REQUIRE(lexer.GetTokenError(0) == true);
 
-  REQUIRE(lexer.GetError() == true);
-
   REQUIRE(lexer.GetTokenError(1) == false);
   lexer.SetTokenErrorTrue(1);
   REQUIRE(lexer.GetTokenError(1) == true);
+}
 
-  REQUIRE(lexer.GetError() == true);
+TEST_CASE("SetTokenErrorMessage() and GetTokenErrorMessage()", "[lexer]")
+{
+  std::string raw = "string";
+
+  Lexer lexer;
+  lexer.Lex(raw);
+
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
+  lexer.SetTokenErrorMessage(0, "this is a test");
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
+  REQUIRE(lexer.GetTokenErrorMessage(0) == "this is a test");
 }
 
 TEST_CASE("GetSizeTokenList", "[lexer]")
@@ -365,7 +374,7 @@ TEST_CASE("GetSizeTokenList", "[lexer]")
 
 TEST_CASE("non-printable character", "[lexer]")
 {
-  std::string raw = "non-printable:";
+  std::string raw = "";
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
@@ -376,10 +385,10 @@ TEST_CASE("non-printable character", "[lexer]")
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
   
-
   REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0) ==  "1:1: [31merror:[0m non-printable character: `[31m[0m`\n");
   REQUIRE(lexer.GetTokenError(1) == false);
   REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
 }
