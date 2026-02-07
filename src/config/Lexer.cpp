@@ -96,7 +96,6 @@ Token Lexer::Current() const
 void Lexer::SetTokenErrorTrue(std::size_t idxTokenList)
 {
   tokenList_[idxTokenList].error = true;
-  error_ = true;
 }
 
 bool Lexer::GetTokenError(std::size_t idxTokenList) const
