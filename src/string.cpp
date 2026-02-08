@@ -90,7 +90,19 @@ namespace String
 
   bool IsCloseToken(std::string_view v)
   {
-    return String::ToLower(String::Trim(v)) == "close";
+    constexpr std::string_view close = "close";
+
+    v = String::Trim(v);
+    if (v.size() != close.size())
+      return false;
+
+    for (std::size_t i = 0; i < close.size(); ++i)
+    {
+      const unsigned char c = static_cast<unsigned char>(v[i]);
+      if (close[i] != static_cast<char>(std::tolower(c)))
+        return false;
+    }
+    return true;
   }
 
   std::string CanonicalizeHeader(std::string_view key)

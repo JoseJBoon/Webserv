@@ -21,7 +21,6 @@
 #include <cstdarg>
 #include <vector>
 
-// #include "Logger.hpp"
 #include "exception/FileDescriptorException.hpp"
 #include "webserv.hpp"
 
