@@ -190,6 +190,10 @@ void Validator::ValidateNestedDirs(Node& block)
       break;
     case Identifier::Autoindex:
       ValidateAutoindex(dir);
+      break;
+    case Identifier::Cgi:
+      ValidateCgi(dir);
+      break;
     default:
       break;
     }
@@ -983,5 +987,30 @@ void Validator::ValidateAutoindex(Node& dir)
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: ';'", dir.params[i], false);
+  }
+}
+
+
+//////////////////// cgi //////////////////
+
+void Validator::ValidateCgi(Node& dir)
+{
+  /*
+  Syntax:   cgi on | off;
+  Default:  cgi off;
+  Context:  http, server
+  */
+
+  if (IsParamsEmpty(dir, " expected: `on` | `of`"))
+  {
+    return;
+  }
+  if (dir.params.front().lexeme != "on" && dir.params.front().lexeme != "off")
+  {
+    Error("unexpected token", " expected: `on` | `of`", dir.params.front(), false);
+  }
+  for (std::size_t i = 1; i < dir.params.size(); ++i)
+  {
+    Error("unexpected token", " expected: `;`", dir.params[i], false);
   }
 }

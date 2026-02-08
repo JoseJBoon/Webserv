@@ -212,6 +212,10 @@ TokenKind Lexer::DetermineKind() const
   {
     return (TokenKind::Autoindex);
   }
+  if (Is("cgi"))
+  {
+    return (TokenKind::Cgi);
+  }
   if (Is("events"))
   {
     return (TokenKind::Events);
@@ -278,6 +282,8 @@ std::string Lexer::DetermineLexeme(TokenKind kind)
       return ("allowed_methods");
     case TokenKind::Autoindex:
       return ("autoindex");
+    case TokenKind::Cgi:
+      return ("cgi");
     case TokenKind::Events:
       return ("events");
     case TokenKind::Http:
@@ -364,6 +370,8 @@ std::string Lexer::TokenKindToString(TokenKind kind) const
       return ("Allowed_methods");
     case TokenKind::Autoindex:
       return ("Autoindex");
+    case TokenKind::Cgi:
+      return ("Cgi");
     case TokenKind::Http:
       return ("Http");
     case TokenKind::Server:

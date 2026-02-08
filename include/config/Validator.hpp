@@ -81,6 +81,7 @@ private:
   bool IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>& counts);
   void ValidateAllowed_methods(Node& dir);
   void ValidateAutoindex(Node& dir);
+  void ValidateCgi(Node& dir);
 
   bool error_ = false;
   Lexer& lexer_;
@@ -127,7 +128,8 @@ private:
         Identifier::Client_max_body_size,
         Identifier::Client_body_temp_path,
         Identifier::Error_page,
-        Identifier::Autoindex
+        Identifier::Autoindex,
+        Identifier::Cgi
       }
     },
     {
@@ -142,7 +144,8 @@ private:
         Identifier::Error_page,
         Identifier::Return,
         Identifier::Allowed_methods,
-        Identifier::Autoindex
+        Identifier::Autoindex,
+        Identifier::Cgi
       }
     },
     {

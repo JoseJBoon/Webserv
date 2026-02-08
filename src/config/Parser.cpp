@@ -107,6 +107,8 @@ std::string Parser::IdentifierToString(Identifier identifier) const
       return ("allowed_methods");
     case Identifier::Autoindex:
       return ("autoindex");
+    case Identifier::Cgi:
+      return ("cgi");
     case Identifier::Events:
       return ("events");
     case Identifier::Http:
@@ -172,7 +174,7 @@ bool Parser::IsDirective() const
           currentToken_.kind == TokenKind::Alias || currentToken_.kind == TokenKind::Client_max_body_size ||
           currentToken_.kind == TokenKind::Client_body_temp_path || currentToken_.kind == TokenKind::Error_page ||
           currentToken_.kind == TokenKind::Return || currentToken_.kind == TokenKind::Allowed_methods ||
-          currentToken_.kind == TokenKind::Autoindex);
+          currentToken_.kind == TokenKind::Autoindex || currentToken_.kind == TokenKind::Cgi);
 }
 
 bool Parser::IsSemicolon() const
@@ -219,6 +221,8 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
       return (Identifier::Allowed_methods);
     case TokenKind::Autoindex:
       return (Identifier::Autoindex);
+    case TokenKind::Cgi:
+      return (Identifier::Cgi);
     default:
       assert(false && "Invalid TokenKind passed to kindToIdentifier");
       __builtin_unreachable();

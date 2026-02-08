@@ -669,6 +669,82 @@ TEST_CASE("errors autoindex", "[Validator]")
   }
 }
 
+TEST_CASE("errors cgi", "[Validator]")
+{
+  std::string raw = "http {"
+                    "# valid \n"
+                    "cgi on;\n"
+                    "\n"
+                    "  # invalid \n"
+                    "\n"
+                    "  cgi ; \n"
+                    "  cgi error; \n"
+                    " cgi on off; \n"
+                    "  cgi off on; \n"
+                    "\n"
+                    "  server { \n"
+                    "\n"
+                    "    # valid \n"
+                    "\n"
+                    "    cgi off; \n"
+                    "\n"
+                    "    # invalid \n"
+                    "\n"
+                    "    cgi ; \n"
+                    "   cgi error; \n"
+                    "    cgi on off; \n"
+                    "    cgi off on; \n"
+                    "\n"
+                    "    location /path { \n"
+                    "\n"
+                    "     # invalid \n \n"
+                    "\n"
+                    "      cgi ; \n"
+                    "      cgi off; \n"
+                    "      cgi on; \n"
+                    "      cgi error; \n"
+                    "      cgi on off; \n"
+                    "      cgi off on; \n"
+                    "   } \n"
+                    "  } \n"
+                    "}";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  REQUIRE(lexer.GetError() == false);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == true);
+  std::set<std::size_t> errorsIdx{6, 8, 12, 16, 24, 26, 30, 34, 39, 40, 41, 44, 47, 48, 50, 52, 54, 56};
+
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
+    }
+  }
+}
+
 TEST_CASE("errors client_body_temp_path", "[Validator]")
 {
   std::string raw = "http {  client_body_temp_path /path;  client_body_temp_path ;  client_body_temp_path path;  client_body_temp_path /path /path;  client_body_temp_path /path path;  client_body_temp_path path /path;}";

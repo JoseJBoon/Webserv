@@ -32,6 +32,7 @@ enum class TokenKind
   Return,
   Allowed_methods,
   Autoindex,
+  Cgi,
   Events,
   Http,
   Location,
