@@ -80,6 +80,7 @@ private:
   bool IsAllowedMethod(std::string_view lexeme);
   bool IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>& counts);
   void ValidateAllowed_methods(Node& dir);
+  void ValidateOnOffParam(Node& dir);
   void ValidateAutoindex(Node& dir);
   void ValidateCgi(Node& dir);
 

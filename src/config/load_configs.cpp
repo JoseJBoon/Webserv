@@ -62,9 +62,9 @@ int LoadConfigs(int argc, char* argv[])
   //parser.PrintDetailedAST();
   lexer.PrintConfigsDebug();
 
-  // if (lexer.GetError() || parser.GetError() || validator.GetError())
-  // {
-  //   return (EXIT_FAILURE);
-  // }
+  if (lexer.GetError() || parser.GetError() || validator.GetError())
+  {
+    return (EXIT_FAILURE);
+  }
   return (EXIT_SUCCESS);
 }

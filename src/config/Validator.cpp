@@ -612,7 +612,7 @@ void Validator::ValidateName(Node& param)
     end = param.lexeme.find('.', start);
   }
   labels.emplace_back(param.lexeme.substr(start));
-  for (const std::string_view label : labels)
+  for (const std::string& label : labels)
   {
     for (char c : label)
     {
@@ -915,7 +915,7 @@ void Validator::ValidateReturn(Node& dir)
 
 bool Validator::IsAllowedMethod(std::string_view lexeme)
 {
-  for (const std::string_view method : allowedMethods_)
+  for (std::string_view method : allowedMethods_)
   {
     if (method == lexeme)
     {
@@ -967,17 +967,11 @@ void Validator::ValidateAllowed_methods(Node& dir)
   }
 }
 
-//////////////////// autoindex //////////////////
+//////////////////// validate autoindex and cgi param //////////////////
 
-void Validator::ValidateAutoindex(Node& dir)
+void Validator::ValidateOnOffParam(Node& dir)
 {
-  /*
-  Syntax:   autoindex on | off;
-  Default:  autoindex off;
-  Context:  http, server, location
-  */
-
-  if (IsParamsEmpty(dir, " expected: `on` | `off`"))
+    if (IsParamsEmpty(dir, " expected: `on` | `off`"))
   {
     return;
   }
@@ -991,6 +985,19 @@ void Validator::ValidateAutoindex(Node& dir)
   }
 }
 
+//////////////////// autoindex //////////////////
+
+void Validator::ValidateAutoindex(Node& dir)
+{
+  /*
+  Syntax:   autoindex on | off;
+  Default:  autoindex off;
+  Context:  http, server, location
+  */
+
+  ValidateOnOffParam(dir);
+}
+
 //////////////////// cgi //////////////////
 
 void Validator::ValidateCgi(Node& dir)
@@ -1001,16 +1008,5 @@ void Validator::ValidateCgi(Node& dir)
   Context:  http, server
   */
 
-  if (IsParamsEmpty(dir, " expected: `on` | `of`"))
-  {
-    return;
-  }
-  if (dir.params.front().lexeme != "on" && dir.params.front().lexeme != "off")
-  {
-    Error("unexpected token", " expected: `on` | `of`", dir.params.front(), false);
-  }
-  for (std::size_t i = 1; i < dir.params.size(); ++i)
-  {
-    Error("unexpected token", " expected: `;`", dir.params[i], false);
-  }
+  ValidateOnOffParam(dir);
 }
