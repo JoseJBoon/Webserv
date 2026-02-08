@@ -741,35 +741,41 @@ bool Validator::ValidateUnitPrefix(Node& param, const std::string& unitPrefix)
   return true;
 }
 
-void Validator::ValidateNumPart(Node& param, const std::string& numPart, const std::string& unitPrefix)
+bool Validator::ValidateNumPart(Node& param, const std::string& numPart, std::size_t& number)
 {
   if (numPart.empty())
   {
     Error("missing number value", "", param, false);
-    return;
+    return false;
   }
   if (numPart[0] == '0' && std::isdigit(static_cast<unsigned char>(numPart[1])))
   {
   Error("leading zeros", "", param, false);
-  return;
+  return false;
   }
-  std::size_t number{};
   auto [ptr, ec] = std::from_chars(numPart.data(), numPart.data() + numPart.size(), number);
   if (ec == std::errc::result_out_of_range)
   {
-    Error("number too large", "", param, false);
+    Error("overflow", "", param, false);
+    return false;
   }
   if (ec == std::errc() && number == 0)
   {
     Error("size may not be zero", "", param, false);
+    return false;
   }
+  return true;
+}
+
+void Validator::ValidateNumTimesUnitPrefix(Node& param, const std::size_t& number, const std::string& unitPrefix)
+{
   if (!unitPrefix.empty())
   {
     if ((unitPrefix == "k" && number > SIZE_MAX / 1024) ||
         (unitPrefix == "m" && number > SIZE_MAX / 1048576) ||
         (unitPrefix == "g" && number > SIZE_MAX / 1073741824))
     {
-      Error("number too large", "", param, false);
+      Error("overflow", "", param, false);
     }
   }
 }
@@ -779,12 +785,17 @@ void Validator::ValidateSize(Node& param)
   std::size_t posFirstNonDigit = param.lexeme.find_first_not_of("0123456789");
   std::string numPart = param.lexeme.substr(0, posFirstNonDigit);
   std::string unitPrefix = posFirstNonDigit == std::string::npos ? "" : param.lexeme.substr(posFirstNonDigit, param.lexeme.size() - posFirstNonDigit);
+  std::size_t number{};
 
+  if (!ValidateNumPart(param, numPart, number))
+  {
+    return;
+  }
   if (!ValidateUnitPrefix(param, unitPrefix))
   {
     return;
   }
-  ValidateNumPart(param, numPart, unitPrefix);
+  ValidateNumTimesUnitPrefix(param, number, unitPrefix);
 }
 
 void Validator::ValidateClient_max_body_size(Node& dir)

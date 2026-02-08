@@ -70,7 +70,8 @@ private:
   void ValidateIndex(Node& dir);
   void ValidateAlias(Node& dir);
   bool ValidateUnitPrefix(Node& param, const std::string& unitPrefix);
-  void ValidateNumPart(Node& param, const std::string& numPart, const std::string& unitPrefix);
+  bool ValidateNumPart(Node& param, const std::string& numPart, std::size_t& number);
+  void ValidateNumTimesUnitPrefix(Node& param, const std::size_t& number, const std::string& unitPrefix);
   void ValidateSize(Node& param);
   void ValidateClient_max_body_size(Node& dir);
   void ValidateClient_body_temp_path(Node& dir);
