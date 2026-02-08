@@ -721,7 +721,7 @@ void Validator::ValidateAlias(Node& dir)
 
 //////////////////// client_max_body_size //////////////////
 
-bool Validator::ValidateUnitPrefix(Node& param, const std::string& unitPrefix)
+bool Validator::ValidateUnitPrefix(Node& param, std::string& unitPrefix)
 {
   if (unitPrefix.empty())
   {
@@ -732,8 +732,8 @@ bool Validator::ValidateUnitPrefix(Node& param, const std::string& unitPrefix)
     Error("invalid unit prefix", " valid unit prefixes: `k`, `m`, `g`, `K`, `M`, `G`", param, false);
     return false;
   }
-  char unitPrefixChar = std::tolower(unitPrefix[0]);
-  if (unitPrefixChar != 'k' && unitPrefixChar != 'm' && unitPrefixChar != 'g')
+  unitPrefix.front() = std::tolower(static_cast<unsigned char>(unitPrefix.front()));
+  if (unitPrefix != "k" && unitPrefix != "m" && unitPrefix != "g")
   {
     Error("invalid unit prefix", " valid unit prefixes: `k`, `m`, `g`, `K`, `M`, `G`", param, false);
     return false;
@@ -748,7 +748,7 @@ bool Validator::ValidateNumPart(Node& param, const std::string& numPart, std::si
     Error("missing number value", "", param, false);
     return false;
   }
-  if (numPart[0] == '0' && std::isdigit(static_cast<unsigned char>(numPart[1])))
+  if (numPart.front() == '0' && std::isdigit(static_cast<unsigned char>(numPart[1])))
   {
   Error("leading zeros", "", param, false);
   return false;

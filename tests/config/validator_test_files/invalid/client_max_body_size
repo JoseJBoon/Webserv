@@ -12,6 +12,9 @@ http {
     client_max_body_size 18014398509481983k;
     client_max_body_size 17592186044415m;
     client_max_body_size 17179869183g;
+    client_max_body_size 18014398509481983K;
+    client_max_body_size 17592186044415M;
+    client_max_body_size 17179869183G;
 
 
     # invalid
@@ -35,6 +38,9 @@ http {
     client_max_body_size 18014398509481984k;
     client_max_body_size 17592186044416m;
     client_max_body_size 17179869184g;
+    client_max_body_size 18014398509481984K;
+    client_max_body_size 17592186044416M;
+    client_max_body_size 17179869184G;
     
   }
 }

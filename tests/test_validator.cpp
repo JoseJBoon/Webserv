@@ -679,7 +679,7 @@ TEST_CASE("errors cgi", "[Validator]")
                     "\n"
                     "  cgi ; \n"
                     "  cgi error; \n"
-                    " cgi on off; \n"
+                    "  cgi on off; \n"
                     "  cgi off on; \n"
                     "\n"
                     "  server { \n"
@@ -786,7 +786,52 @@ TEST_CASE("errors client_body_temp_path", "[Validator]")
 
 TEST_CASE("errors client_max_body_size", "[Validator]")
 {
-  std::string raw = "http {  server {    client_max_body_size 1;    client_max_body_size        1k;    client_max_body_size                    1m;    client_max_body_size 1g;    client_max_body_size 18446744073709551615;    client_max_body_size 18014398509481983k;    client_max_body_size 17592186044415m;    client_max_body_size 17179869183g;    client_max_body_size ;    client_max_body_size 0;    client_max_body_size k;    client_max_body_size m;    client_max_body_size g;    client_max_body_size 1ka;    client_max_body_size 1ma;    client_max_body_size 1g9;    client_max_body_size 01;    client_max_body_size 1 k;    client_max_body_size 1 m;    client_max_body_size 1 g;    client_max_body_size 1 1;    client_max_body_size 000000000000000000000000000000000000000000001;    client_max_body_size 18446744073709551616;    client_max_body_size 18014398509481984k;    client_max_body_size 17592186044416m;    client_max_body_size 17179869184g;      }}";
+  std::string raw = "http {\n"
+                    "  server {\n"
+                    "    # valid\n"
+                    "    client_max_body_size 1;\n"
+                    "    client_max_body_size        1k;\n"
+                    "    client_max_body_size                    1m;\n"
+                    "    client_max_body_size 1g;\n"
+                    "    client_max_body_size        1K;\n"
+                    "    client_max_body_size                    1M;\n"
+                    "    client_max_body_size 1G;\n"
+                    "    client_max_body_size 18446744073709551615;\n"
+                    "    client_max_body_size 18014398509481983k;\n"
+                    "    client_max_body_size 17592186044415m;\n"
+                    "    client_max_body_size 17179869183g;\n"
+                    "    client_max_body_size 18014398509481983K;\n"
+                    "    client_max_body_size 17592186044415M;\n"
+                    "    client_max_body_size 17179869183G;\n"
+                    "\n"
+                    "\n"
+                    "    # invalid\n"
+                    "    client_max_body_size ;\n"
+                    "    client_max_body_size 0;\n"
+                    "    client_max_body_size k;\n"
+                    "    client_max_body_size m;\n"
+                    "    client_max_body_size g;\n"
+                    "    client_max_body_size error error;\n"
+                    "    client_max_body_size 1ka;\n"
+                    "    client_max_body_size 1ma;\n"
+                    "    client_max_body_size 1g9;\n"
+                    "    client_max_body_size 01;\n"
+                    "    client_max_body_size 1 k;\n"
+                    "    client_max_body_size 1 m;\n"
+                    "    client_max_body_size 1 g;\n"
+                    "    client_max_body_size 1 1;\n"
+                    "    client_max_body_size 1k 1m 1g;\n"
+                    "    client_max_body_size 000000000000000000000000000000000000000000001;\n"
+                    "    client_max_body_size 18446744073709551616;\n"
+                    "    client_max_body_size 18014398509481984k;\n"
+                    "    client_max_body_size 17592186044416m;\n"
+                    "    client_max_body_size 17179869184g;\n"
+                    "    client_max_body_size 18014398509481984K;\n"
+                    "    client_max_body_size 17592186044416M;\n"
+                    "    client_max_body_size 17179869184G;\n"
+                    "    \n"
+                    "  }\n"
+                    "}";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
@@ -804,7 +849,7 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{29,31,34,37,40,43,46,49,52,56,60,64,68,71,74,77,80,83};
+  std::set<std::size_t> errorsIdx{47, 49, 52, 55, 58, 61, 62, 65, 68, 71, 74, 78, 82, 86, 90, 94, 95, 98, 101, 104, 107, 110, 113, 116, 119};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
