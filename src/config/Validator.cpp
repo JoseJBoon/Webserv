@@ -195,7 +195,8 @@ void Validator::ValidateNestedDirs(Node& block)
       ValidateCgi(dir);
       break;
     default:
-      break;
+      assert(false && "Invalid node in block.directives in ValidateNestedDirs");
+      __builtin_unreachable();
     }
   }
 }
@@ -989,7 +990,6 @@ void Validator::ValidateAutoindex(Node& dir)
     Error("unexpected token", " expected: ';'", dir.params[i], false);
   }
 }
-
 
 //////////////////// cgi //////////////////
 
