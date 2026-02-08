@@ -374,7 +374,7 @@ TEST_CASE("GetSizeTokenList", "[lexer]")
 
 TEST_CASE("non-printable character", "[lexer]")
 {
-  std::string raw = "";
+  std::string raw = " http autoindex \nlisten";
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
@@ -389,6 +389,12 @@ TEST_CASE("non-printable character", "[lexer]")
   REQUIRE(lexer.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenErrorMessage(0) ==  "1:1: [31merror:[0m non-printable character: `[31m[0m`\n");
-  REQUIRE(lexer.GetTokenError(1) == false);
-  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
+  REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1) ==  "1:3: [31merror:[0m non-printable character: `[31mhttp[0m`\n");
+  REQUIRE(lexer.GetTokenError(2) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(2) ==  "1:9: [31merror:[0m non-printable character: `[31mautoindex[0m`\n");
+  REQUIRE(lexer.GetTokenError(3) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(3) ==  "2:1: [31merror:[0m non-printable character: `[31mlisten[0m`\n");
+  REQUIRE(lexer.GetTokenError(4) == false);
+  REQUIRE(lexer.GetTokenErrorMessage(4).empty() == true);
 }

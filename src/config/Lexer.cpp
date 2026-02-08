@@ -412,7 +412,10 @@ void Lexer::MakeToken()
   token.col = col_;
   Traverse(token.lexeme);
   token.error = false;
-  ValidatePrintable(token);
+  if (token.kind == TokenKind::String)
+  {
+    ValidatePrintable(token);
+  }
   tokenList_.emplace_back(token);
   if (token.kind == TokenKind::Eof)
   {
