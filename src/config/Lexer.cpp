@@ -55,7 +55,7 @@ void Lexer::PrintConfigsDebug() const
 
 void Lexer::PrintErrorIdxs() const
 {
-  std::cout << "Indexes of tokens flagged as ERROR:\n";
+  std::cout << "\nIndexes of tokens flagged as ERROR:\n";
   bool isFirst = true;
   for (const Token& token : tokenList_)
   {
