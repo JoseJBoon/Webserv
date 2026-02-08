@@ -224,7 +224,7 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
     case TokenKind::Cgi:
       return (Identifier::Cgi);
     default:
-      assert(false && "Invalid TokenKind passed to kindToIdentifier");
+      assert(false && "Invalid TokenKind passed to TokenKindToIdentifier");
       __builtin_unreachable();
   }
 }
