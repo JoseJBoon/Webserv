@@ -225,30 +225,26 @@ HTTPResponse Server::DispatchRequest(const HTTPRequest& req)
 {
   HTTPResponse r;
 
-  auto NotImplemented = [&]
-  {
-    r.SetStatus(HTTP::Status::NOT_IMPLEMENTED);
-    r.SetHeader("Content-Type", "text/plain");
-    r.SetBody("Method Not Implemented\n");
-  };
-
   switch (req.GetMethod())
   {
-    case HTTP::Method::POST:
-      r.SetStatus(HTTP::Status::NO_CONTENT);
-      return r;
     case HTTP::Method::GET:
       r.SetStatus(HTTP::Status::OK);
       r.SetHeader("Content-Type", "text/plain");
       r.SetBody("Success\n");
       return r;
+
+    case HTTP::Method::POST:
+      r.SetStatus(HTTP::Status::NO_CONTENT);
+      return r;
+
     case HTTP::Method::DELETE:
     case HTTP::Method::UNSUPPORTED:
-      NotImplemented();
-      return r;
+      break;
   }
-  assert(false && "Invalid HTTP Method");
-  __builtin_unreachable();
+  r.SetStatus(HTTP::Status::NOT_IMPLEMENTED);
+  r.SetHeader("Content-Type", "text/plain");
+  r.SetBody("Method Not Implemented\n");
+  return r;
 }
 
 void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
