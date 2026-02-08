@@ -238,6 +238,7 @@ HTTPResponse Server::DispatchRequest(const HTTPRequest& req)
       return r;
 
     case HTTP::Method::DELETE:
+    case HTTP::Method::UNSUPPORTED:
       break;
   }
   r.SetStatus(HTTP::Status::NOT_IMPLEMENTED);
