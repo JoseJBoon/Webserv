@@ -36,7 +36,7 @@ public:
 
 private:
   // helper functions
-  bool CheckParamsEmpty(Node& dir, std::string_view message);
+  bool IsParamsEmpty(Node& dir, std::string_view message);
   void ValidatePath(Node& node);
   bool IsValidURL(Node& param);
   std::string BuildErrorMessage(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken);

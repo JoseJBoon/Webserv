@@ -42,10 +42,10 @@ enum class Identifier
 struct Node
 {
     Identifier name;
-    Identifier context = Identifier::Main;
+    Identifier context;
     std::string lexeme;
-    std::size_t line = 0;
-    std::size_t col = 0;
+    std::size_t line;
+    std::size_t col;
     std::vector<Node> params;
     std::vector<Node> directives;
     std::vector<Node> nestedBlocks;

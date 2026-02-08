@@ -63,14 +63,14 @@ bool Validator::GetError() const
 //////////////////// PRIVATE ////////////////////
 //////////////////// helper functions ////////////////////
 
-bool Validator::CheckParamsEmpty(Node& dir, std::string_view message)
+bool Validator::IsParamsEmpty(Node& dir, std::string_view message)
 {
   if (dir.params.empty())
   {
     Error("unexpected token", message, dir, true);
-    return false;
+    return true;
   }
-  return true;
+  return false;
 }
 
 void Validator::ValidatePath(Node& node)
@@ -563,7 +563,7 @@ void Validator::ValidateListen(Node& dir)
             listen [::1];
   */
 
-  if (!CheckParamsEmpty(dir, " expected <ADDRESS> | <ADDRESS:PORT> | <PORT>"))
+  if (IsParamsEmpty(dir, " expected <ADDRESS> | <ADDRESS:PORT> | <PORT>"))
   {
     return;
   }
@@ -649,7 +649,7 @@ void Validator::ValidateServer_name(Node& dir)
 
   https://man7.org/linux/man-pages/man7/hostname.7.html
   */
-  if (!CheckParamsEmpty(dir, " expected: NAME ..."))
+  if (IsParamsEmpty(dir, " expected: NAME ..."))
   {
     return;
   }
@@ -668,7 +668,7 @@ void Validator::ValidateRoot(Node& dir)
   Default:  root html;
   Context:  http, server, location, if in location
   */
-  if (!CheckParamsEmpty(dir, " expected: PATH"))
+  if (IsParamsEmpty(dir, " expected: PATH"))
   {
     return;
   }
@@ -688,7 +688,7 @@ void Validator::ValidateIndex(Node& dir)
   Default:  index index.html;
   Context:  http, server, location
   */
-  if (!CheckParamsEmpty(dir, " expected: FILE"))
+  if (IsParamsEmpty(dir, " expected: FILE"))
   {
     return;
   }
@@ -703,7 +703,7 @@ void Validator::ValidateAlias(Node& dir)
   Default:  —
   Context:  location
   */
-  if (!CheckParamsEmpty(dir, " expected: PATH"))
+  if (IsParamsEmpty(dir, " expected: PATH"))
   {
     return;
   }
@@ -790,7 +790,7 @@ void Validator::ValidateClient_max_body_size(Node& dir)
   Context:  http, server, location
   */
 
-  if (!CheckParamsEmpty(dir, " expected: SIZE"))
+  if (IsParamsEmpty(dir, " expected: SIZE"))
   {
     return;
   }
@@ -810,7 +810,7 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
   Default:  client_body_temp_path client_body_temp;
   Context:  http, server, location
   */
-  if (!CheckParamsEmpty(dir, " expected: /PATH"))
+  if (IsParamsEmpty(dir, " expected: /PATH"))
   {
     return;
   }
@@ -830,7 +830,7 @@ void Validator::ValidateError_page(Node& dir)
   Default:  —
   Context:  http, server, location
   */
-  if (!CheckParamsEmpty(dir, " expected: CODE ... URI"))
+  if (IsParamsEmpty(dir, " expected: CODE ... URI"))
   {
     return;
   }
@@ -872,7 +872,7 @@ void Validator::ValidateReturn(Node& dir)
   Default:  —
   Context:  server, location
   */
-  if (!CheckParamsEmpty(dir, " expected: CODE"))
+  if (IsParamsEmpty(dir, " expected: CODE"))
   {
     return;
   }
@@ -944,7 +944,7 @@ void Validator::ValidateAllowed_methods(Node& dir)
   Context: location
   Note:    each method must be unique
   */
-  if (!CheckParamsEmpty(dir, " expected: `GET` | `POST` | `DELETE`"))
+  if (IsParamsEmpty(dir, " expected: `GET` | `POST` | `DELETE`"))
   {
     return;
   }
@@ -972,7 +972,7 @@ void Validator::ValidateAutoindex(Node& dir)
   Context:  http, server, location
   */
 
-  if (!CheckParamsEmpty(dir, " expected: `on` | `off`"))
+  if (IsParamsEmpty(dir, " expected: `on` | `off`"))
   {
     return;
   }
