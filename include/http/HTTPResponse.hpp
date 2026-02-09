@@ -27,7 +27,7 @@ class HTTPResponse : public HTTPMessage
     HTTPResponse(HTTPResponse&& other) noexcept = default;
     HTTPResponse& operator=(const HTTPResponse& other) = default;
     HTTPResponse& operator=(HTTPResponse&& other) noexcept = default;
-    ~HTTPResponse(void) = default;
+    ~HTTPResponse(void) override = default;
 
     std::uint16_t GetStatusCode(void) const;
     const std::string& GetReason(void) const;
