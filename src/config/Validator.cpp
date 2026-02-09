@@ -745,7 +745,7 @@ bool Validator::ValidateNumPart(Node& param, const std::string& numPart, std::si
 {
   if (numPart.empty())
   {
-    Error("missing number value", "", param, false);
+    Error("invalid size parameter", "", param, false);
     return false;
   }
   if (numPart.front() == '0' && std::isdigit(static_cast<unsigned char>(numPart[1])))
@@ -761,7 +761,7 @@ bool Validator::ValidateNumPart(Node& param, const std::string& numPart, std::si
   }
   if (ec == std::errc() && number == 0)
   {
-    Error("size may not be zero", "", param, false);
+    Error("size must not be zero", "", param, false);
     return false;
   }
   return true;
@@ -846,7 +846,7 @@ void Validator::ValidateError_page(Node& dir)
   Default:  —
   Context:  http, server, location
   */
-  if (IsParamsEmpty(dir, " expected: CODE ... URI"))
+  if (IsParamsEmpty(dir, " expected: CODE ... URL"))
   {
     return;
   }
@@ -978,7 +978,7 @@ void Validator::ValidateAllowed_methods(Node& dir)
   }
 }
 
-//////////////////// validate autoindex and cgi param //////////////////
+//////////////////// validate autoindex and cgi param: on | off //////////////////
 
 void Validator::ValidateOnOffParam(Node& dir)
 {
