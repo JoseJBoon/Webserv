@@ -251,14 +251,6 @@ void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
       Error("empty octett in ipv4 address", "", param, false);
       return;
     }
-    // for (char c : octett)
-    // {
-    //   if (!std::isdigit(static_cast<unsigned char>(c)))
-    //   {
-    //     Error("illegal character", "", param, false);
-    //     return;
-    //   }
-    // }
     if (octett[0] == '0' && std::isdigit(static_cast<unsigned char>(octett[1])))
     {
       Error("leading zero", "", param, false);
@@ -463,14 +455,6 @@ void Validator::ValidateIpv6(Node& param, const std::string& ipv6)
 
 void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
 {
-  for (const char c : portNum)
-  {
-    if (!std::isdigit(static_cast<unsigned char>(c)))
-    {
-      Error("illegal character", "", param, false);
-      return;
-    }
-  }
   if (portNum.size() > 1 && portNum[0] == '0')
   {
     Error("leading zero", "", param, false);
@@ -478,16 +462,19 @@ void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
   }
   std::size_t num{};
   auto [ptr, ec] = std::from_chars(portNum.data(), portNum.data() + portNum.size(), num);
-  if (ec == std::errc())
+  if (ptr != portNum.data() + portNum.size())
   {
-    if (num > 65535)
-    {
-      Error("port number out of range", "", param, false);
-    }
+    Error("illegal character", "", param, false);
+    return;
   }
-  else if (ec == std::errc::result_out_of_range)
+  if (ec == std::errc::result_out_of_range)
   {
     Error("overflow", "", param, false);
+    return;
+  }
+  if (num > 65535)
+  {
+    Error("port number out of range", "", param, false);
   }
 }
 
