@@ -34,7 +34,8 @@ namespace
 
 void Router::SetRoutes(std::vector<RouteView> routes, RouteView defaultRoute)
 {
-  
+  routes_ = std::move(routes);
+  defaultRoute_ = std::move(defaultRoute);
 }
 
 HTTPResponse Router::Dispatch(const HTTPRequest& req)
@@ -44,6 +45,9 @@ HTTPResponse Router::Dispatch(const HTTPRequest& req)
   return handler_.HandleMethods(req);
 }
 
-const RouteView& Router::MatchRoute(std::string_view path) const {}
+const RouteView& Router::MatchRoute(std::string_view path) const
+{
+
+}
 
 bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const {}

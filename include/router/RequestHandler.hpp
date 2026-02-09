@@ -28,10 +28,9 @@
     - build correct HTTPResponse
 */
 
-namespace fs = std::filesystem;
-
 class RequestHandler
 {
+
   public:
     RequestHandler(void) = default;
     RequestHandler(const RequestHandler& other) = default;
@@ -48,7 +47,7 @@ class RequestHandler
     HTTPResponse HandlePost(const HTTPRequest& req, const RouteView& route);
     HTTPResponse HandleDelete(const HTTPRequest& req, const RouteView& route);
 
-    std::optional<fs::path> ResolvePath(const RouteView& route, const std::string_view path);
+    std::optional<std::filesystem::path> ResolvePath(const RouteView& route, const std::string_view path);
 };
 
 #endif

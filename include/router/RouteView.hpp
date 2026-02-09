@@ -13,36 +13,50 @@
 #ifndef ROUTEVIEW_HPP
 #define ROUTEVIEW_HPP
 
-#include <string>
-#include <optional>
+#include <cstddef>
 #include <filesystem>
+#include <optional>
+#include <string>
+#include <unordered_map>
 
-namespace fs = std::filesystem;
 
 struct RouteView
 {
     enum MethodMask : unsigned
     {
-      M_GET = 1 << 0,
-      M_POST = 1 << 1,
-      M_DELETE = 1 << 2
+      M_GET = 1u << 0,
+      M_POST = 1u << 1,
+      M_DELETE = 1u << 2
     };
 
-    enum class RouteKindHandler
+    enum class HandlerKind
     {
       Static,
       Cgi
     };
 
+    struct ReturnRule
+    {
+        bool enabled = false;
+        int code = 0;
+        std::string target;
+        std::string contentType = "text/plain; charset=utf-8";
+    };
+
     std::string locationPrefix = "/";
-    fs::path root = "./www";
-    std::optional<fs::path> alias;
+
+    std::filesystem::path root = "./www";
+    std::optional<std::filesystem::path> alias;
     std::string index = "index.html";
+
     bool autoindex = false;
-    size_t clientMaxBody = 1 << 20;
+    std::size_t clientMaxBody = 1u << 20;
     unsigned allowedMask = M_GET;
 
-    RouteKindHandler kind_ = RouteKindHandler::Static;
+    HandlerKind handler = HandlerKind::Static;
+
+    ReturnRule ret;
+    std::unordered_map<int, std::filesystem::path> errorPages;
 };
 
 #endif
