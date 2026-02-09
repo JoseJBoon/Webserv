@@ -28,7 +28,7 @@ struct RouteView
       M_DELETE = 1 << 2
     };
 
-    enum class KindHandler
+    enum class RouteKindHandler
     {
       Static,
       Cgi
@@ -42,7 +42,7 @@ struct RouteView
     size_t clientMaxBody = 1 << 20;
     unsigned allowedMask = M_GET;
 
-    KindHandler kind_ = KindHandler::Static;
+    RouteKindHandler kind_ = RouteKindHandler::Static;
 };
 
 #endif

@@ -14,7 +14,7 @@ SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp ServerExcepti
 SRCS_IO		:= $(addprefix io/, SharedFD.cpp Socket.cpp)
 SRCS_HTTP	:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp\
 				HTTPValidator.cpp HTTPStatus.cpp HTTPResponse.cpp ResponseFactory.cpp)
-SRCS_ROUTER	:= $(addprefix router/, Router.cpp RequestHandler.cpp)
+SRCS_ROUTER	:= $(addprefix router/, Router.cpp RequestHandler.cpp RouteView.cpp)
 SRCS		:= $(SRCS) $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_IO) $(SRCS_HTTP) $(SRCS_ROUTER)
 
 OBJS		:= $(SRCS:%.cpp=$(BIN)%.o)

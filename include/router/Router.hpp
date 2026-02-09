@@ -16,7 +16,7 @@
 #include "RequestHandler.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-
+#include "RouteView.hpp"
 
 class Router
 {

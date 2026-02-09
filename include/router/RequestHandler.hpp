@@ -40,7 +40,6 @@ class RequestHandler
     RequestHandler& operator=(RequestHandler&& other) noexcept = default;
     ~RequestHandler(void) = default;
 
-    explicit RequestHandler(RouteView router);  // fake one
     HTTPResponse HandleMethods(const HTTPRequest& request, const RouteView& route);
     HTTPResponse HandleCgi(const HTTPRequest& req, const RouteView& route);
 

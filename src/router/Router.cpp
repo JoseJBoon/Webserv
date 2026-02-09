@@ -12,7 +12,11 @@
 
 #include "router/Router.hpp"
 
+#include <string_view>
+#include <vector>
+
 #include "router/RequestHandler.hpp"
+#include "router/RouteView.hpp"
 
 namespace
 {
@@ -28,7 +32,10 @@ namespace
   }
 }  // namespace
 
-Router::Router(RequestHandler::RouteView route) : handler_(std::move(route)) {}
+void Router::SetRoutes(std::vector<RouteView> routes, RouteView defaultRoute)
+{
+  
+}
 
 HTTPResponse Router::Dispatch(const HTTPRequest& req)
 {
@@ -36,3 +43,7 @@ HTTPResponse Router::Dispatch(const HTTPRequest& req)
     return handler_.HandleCgi(req);
   return handler_.HandleMethods(req);
 }
+
+const RouteView& Router::MatchRoute(std::string_view path) const {}
+
+bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const {}

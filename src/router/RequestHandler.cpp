@@ -229,17 +229,17 @@ namespace
 }  // namespace
 /************************************************** Dispatch **********************************************************/
 
-HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request)
+HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const RouteView& route)
 {
   const unsigned method = MethodToMask(request.GetMethodString());
 
   if (method == 0)
     return HTTP::response::MakeError(Status::NOT_IMPLEMENTED);  // 501
 
-  if ((route_.allowedMask & method) == 0)
+  if ((route.allowedMask & method) == 0)
   {
     HTTPResponse res = HTTP::response::MakeError(Status::METHOD_NOT_ALLOWED);  // 405
-    res.SetHeader("Allow", BuildAllowHeader(route_.allowedMask));
+    res.SetHeader("Allow", BuildAllowHeader(route.allowedMask));
     return res;
   }
 
@@ -262,12 +262,12 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request)
     2. route_.root = "/srv/www"
     3. result (1+2): /srv/www/images/logo.png
 */
-std::string RequestHandler::ResolvePath(const std::string_view path)
+std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, const std::string_view path)
 {
   std::string_view realPath(path);
   while (!realPath.empty() && realPath[0] == '/')
     realPath.remove_prefix(1);  // make it relative
-  fs::path root = fs::absolute(route_.root).lexically_normal();
+  fs::path root = fs::absolute(route.root).lexically_normal();
   fs::path joined = (root / realPath).lexically_normal();
 
   const std::string rootStr = root.string();
