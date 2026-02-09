@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 13:31:19 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/28 10:42:43 by bewong        ########   odam.nl         */
+/*   Updated: 2026/02/06 17:46:39 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,7 +14,6 @@
 
 #include <sys/stat.h>
 
-#include <algorithm>
 #include <cctype>
 #include <ctime>
 #include <string>
@@ -84,15 +83,11 @@ namespace HTTP::wire
         {"txt", "text/plain"},        {"xml", "application/xml"}};
 
     constexpr std::string_view DEFAULT_MIME = "application/octet-stream";
-    size_t dot = path.find_last_of('.');
+    std::size_t dot = path.find_last_of('.');
     if (dot == std::string::npos)
       return DEFAULT_MIME;
     std::string ext(path.substr(dot + 1));
-    std::transform(ext.begin(), ext.end(), ext.begin(),
-                   [](unsigned char c)
-                   {
-                     return static_cast<char>(std::tolower(c));
-                   });
+    String::ToLowerInPlace(ext);
     auto it = mimeTypes.find(ext);
     if (it == mimeTypes.end())
       return DEFAULT_MIME;
@@ -113,7 +108,7 @@ namespace HTTP::wire
     out += HTTP::kCRLF;
 
     // Write headers except content-length (we compute it)
-    for (const auto& [key, values] : response.Headers())
+    for (const auto& [key, values] : response.GetHeaders())
     {
       if (key == "content-length" || key == "transfer-encoding")
         continue;

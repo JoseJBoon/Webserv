@@ -13,25 +13,30 @@
 #ifndef ROUTER_HPP
 #define ROUTER_HPP
 
-
+#include "RequestHandler.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "RequestHandler.hpp"
+
 
 class Router
 {
   public:
-    Router(void) = delete;
+    Router(void) = default;
     Router(const Router& other) = delete;
     Router(Router&& other) noexcept = delete;
     Router& operator=(const Router& other) = delete;
     Router& operator=(Router&& other) noexcept = delete;
     ~Router(void) = default;
 
-    explicit Router(RequestHandler::RouteView route);
+    void SetRoutes(std::vector<RouteView> routes, RouteView defaultRoute);
     HTTPResponse Dispatch(const HTTPRequest& req);
 
   private:
+    const RouteView& MatchRoute(std::string_view path) const;
+    bool ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const;
+
+    std::vector<RouteView> routes_;
+    RouteView defaultRoute_;
     RequestHandler handler_;
 };
 

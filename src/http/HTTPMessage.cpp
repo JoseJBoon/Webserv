@@ -6,14 +6,19 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/12/09 17:28:14 by bewong            #+#    #+#             */
-/*   Updated: 2026/01/30 11:32:36 by bewong           ###   ########.fr       */
+/*   Updated: 2026/02/09 09:52:33 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPMessage.hpp"
 
 #include <cassert>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 
+#include "http/HTTPTypes.hpp"
 #include "http/HTTPValidator.hpp"
 #include "string.hpp"
 

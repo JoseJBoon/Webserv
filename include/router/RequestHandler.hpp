@@ -13,14 +13,12 @@
 #ifndef REQUESTHANDLER_HPP
 #define REQUESTHANDLER_HPP
 
-#include <cstddef>
-
-#include <string>
-#include <vector>
+#include <filesystem>
+#include <optional>
 
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-
+#include "router/RouteView.hpp"
 
 /*
     - method dispatch (GET/POST/DELETE)
@@ -30,25 +28,11 @@
     - build correct HTTPResponse
 */
 
+namespace fs = std::filesystem;
+
 class RequestHandler
 {
   public:
-    struct RouteView
-    {
-        enum MethodMask : unsigned
-        {
-          M_GET = 1 << 0,
-          M_POST = 1 << 1,
-          M_DELETE = 1 << 2
-        };
-
-        std::string root = "./www";
-        std::string index = "index.html";
-        bool autoindex = false;
-        size_t clientMaxBody = 1 << 20;
-        unsigned allowedMask = M_GET;
-    };
-
     RequestHandler(void) = default;
     RequestHandler(const RequestHandler& other) = default;
     RequestHandler& operator=(const RequestHandler& other) = default;
@@ -57,16 +41,15 @@ class RequestHandler
     ~RequestHandler(void) = default;
 
     explicit RequestHandler(RouteView router);  // fake one
-    HTTPResponse HandleMethods(const HTTPRequest& request);
-    HTTPResponse HandleCgi(const HTTPRequest& req);
+    HTTPResponse HandleMethods(const HTTPRequest& request, const RouteView& route);
+    HTTPResponse HandleCgi(const HTTPRequest& req, const RouteView& route);
 
   private:
-    HTTPResponse HandleGet(const HTTPRequest& req);
-    HTTPResponse HandlePost(const HTTPRequest& req);
-    HTTPResponse HandleDelete(const HTTPRequest& req);
+    HTTPResponse HandleGet(const HTTPRequest& req, const RouteView& route);
+    HTTPResponse HandlePost(const HTTPRequest& req, const RouteView& route);
+    HTTPResponse HandleDelete(const HTTPRequest& req, const RouteView& route);
 
-    std::string ResolvePath(const std::string_view path);
-    RouteView route_;
+    std::optional<fs::path> ResolvePath(const RouteView& route, const std::string_view path);
 };
 
 #endif

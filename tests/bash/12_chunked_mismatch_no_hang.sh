@@ -8,14 +8,16 @@ source "$(dirname "$0")/_lib.sh"
 out="$(
   timeout 3 bash -c '
     (
-      printf "POST / HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n"
-      printf "100000\r\n"
-      head -c 65536 < /dev/zero
-      printf "\r\n"
-      # no terminating 0-chunk; client ends
+      {
+        printf "POST / HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n"
+        printf "100000\r\n"
+        head -c 65536 < /dev/zero
+        printf "\r\n"
+      } 2>/dev/null
     ) | nc -q 1 "'"$HOST"'" "'"$PORT"'" || true
   ' || true
 )"
+
 
 # Pass criteria: command returns within timeout.
 # Optional: if it responded, it should be 400/501.

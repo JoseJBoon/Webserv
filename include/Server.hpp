@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/01/06 14:04:06 by bewong            #+#    #+#             */
-/*   Updated: 2026/02/02 14:43:58 by bewong           ###   ########.fr       */
+/*   Updated: 2026/02/09 09:49:37 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,7 +16,6 @@
 #include <netdb.h>
 
 #include <deque>
-#include <optional>
 #include <unordered_map>
 
 #include "EpollManager.hpp"
@@ -48,10 +47,8 @@ class Server
 
         Socket socket;
         HTTPParser parser;
-        std::optional<HTTPRequest> request;
-        std::optional<HTTPResponse> response;
-        std::deque<std::string> outq;  // queued responses (pipeline)
-        std::size_t sent = 0;          // number of bytes already sent
+        std::deque<std::string> outputQueue;  // queued responses (pipeline)
+        std::size_t remaining = 0;            // number of bytes already sent
         bool closeAfterSend = false;
         bool peerClosed = false;
     };  // Current size 72 bytes
@@ -68,11 +65,11 @@ class Server
     using sockaddr_storage_t = struct sockaddr_storage;
     using ConnectionIterator = std::unordered_map<int, Connection>::iterator;
 
-    ReadResult ReadOnce(Connection& c, std::string& out, int fd);
+    ReadResult ReadOnce(Connection& c, std::string& out);
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
     void HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd);
-    void EnableReadWrite(EpollManager& mgr, int fd);
-    void EnableReadOnly(EpollManager& mgr, int fd);
+    void EnableReadWrite(EpollManager& manager, int fd);
+    void EnableReadOnly(EpollManager& manager, int fd);
 
     void Accept(EpollManager& manager, const struct epoll_event&);
     void HandleRequest(EpollManager& manager, const struct epoll_event&);
@@ -82,9 +79,8 @@ class Server
     void FinishResponse(EpollManager& manager, ConnectionIterator it);
     bool CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const;
     HTTPResponse DispatchRequest(const HTTPRequest& req);
-    void QueueResponse(EpollManager& mgr, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
-    void QueueError(EpollManager& mgr, ConnectionIterator it, ValidationResult result);
-
+    void QueueResponse(EpollManager& manager, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
+    void QueueError(EpollManager& manager, ConnectionIterator it, ValidationResult result);
     Socket socket_;
     std::unordered_map<int, Connection> connections_;
     RequestHandler::RouteView route_;

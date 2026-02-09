@@ -6,29 +6,29 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/14 10:48:15 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/23 11:38:00 by bewong        ########   odam.nl         */
+/*   Updated: 2026/02/06 17:31:03 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPResponse.hpp"
 
-size_t HTTPResponse::GetStatusCode(void) const
+#include <cstdint>
+#include <string>
+
+#include "http/HTTPStatus.hpp"
+
+std::uint16_t HTTPResponse::GetStatusCode(void) const
 {
-    return static_cast<size_t>(status_);
+  return static_cast<std::uint16_t>(status_);
 }
 
-std::string_view HTTPResponse::GetReason(void) const
+const std::string& HTTPResponse::GetReason(void) const
 {
-    return reason_;
+  return reason_;
 }
 
 void HTTPResponse::SetStatus(HTTP::Status status)
 {
-    status_ = status;
-    reason_ = ToReasonPhrase(status);
-}
-
-const HTTP::Headers& HTTPResponse::Headers(void) const
-{
-    return GetHeaders();
+  status_ = status;
+  reason_ = ToReasonPhrase(status);
 }
