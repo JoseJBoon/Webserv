@@ -88,6 +88,8 @@ class Validator
     void ValidateOnOffParam(Node& dir);
     void ValidateAutoindex(Node& dir);
     void ValidateCgi(Node& dir);
+    void ValidateCgiRoot(Node& dir);
+    void ValidateCgiAlias(Node& dir);
 
     bool error_ = false;
     Lexer& lexer_;
@@ -137,7 +139,8 @@ class Validator
           Identifier::Client_body_temp_path,
           Identifier::Error_page,
           Identifier::Autoindex,
-          Identifier::Cgi
+          Identifier::Cgi,
+          Identifier::Cgi_root
         }
       },
       {
@@ -153,7 +156,8 @@ class Validator
           Identifier::Return,
           Identifier::Allowed_methods,
           Identifier::Autoindex,
-          Identifier::Cgi
+          Identifier::Cgi,
+          Identifier::Cgi_root
         }
       },
       {

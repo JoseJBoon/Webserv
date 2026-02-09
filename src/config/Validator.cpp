@@ -71,17 +71,9 @@ bool Validator::IsParamsEmpty(Node& dir, std::string_view message)
   return false;
 }
 
-void Validator::ValidatePath(Node& node)
-{
-  if (node.lexeme.front() != '/')
-  {
-    Error("invalid path", " path must begin with `/`", node, false);
-  }
-}
-
 bool Validator::IsValidURL(Node& param)
 {
-  if (param.lexeme.front() == '/' || !param.lexeme.compare(0, 7, "http://"))
+  if (param.lexeme.front() == '/' || !param.lexeme.compare(0, 7, "http://") || !param.lexeme.compare(0, 8, "https://"))
   {
     return true;
   }
@@ -203,10 +195,6 @@ void Validator::ValidateNestedBlocks(Node& block)
 {
   for (Node& nestedBlock : block.nestedBlocks)
   {
-    if (nestedBlock.name == Identifier::Location && !nestedBlock.params.empty())
-    {
-      ValidatePath(nestedBlock.params.front());
-    }
     ValidateBlock(nestedBlock);
   }
 }
@@ -668,7 +656,6 @@ void Validator::ValidateRoot(Node& dir)
   {
     return;
   }
-  ValidatePath(dir.params[0]);
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
@@ -703,7 +690,6 @@ void Validator::ValidateAlias(Node& dir)
   {
     return;
   }
-  ValidatePath(dir.params[0]);
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
@@ -822,7 +808,6 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
   {
     return;
   }
-  ValidatePath(dir.params.front());
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
@@ -1012,4 +997,42 @@ void Validator::ValidateCgi(Node& dir)
   */
 
   ValidateOnOffParam(dir);
+}
+
+//////////////////// cgi_root //////////////////
+
+void Validator::ValidateCgiRoot(Node& dir)
+{
+  /*
+  Syntax:   cgi_root path;
+  Default:  cgi_root html;
+  Context:  server, location
+  */
+  if (IsParamsEmpty(dir, " expected: PATH"))
+  {
+    return;
+  }
+  for (std::size_t i = 1; i < dir.params.size(); ++i)
+  {
+    Error("unexpected token", " expected: `;`", dir.params[i], false);
+  }
+}
+
+//////////////////// cgi_alias //////////////////
+
+void Validator::ValidateCgiAlias(Node& dir)
+{
+  /*
+  Syntax:   cgi_alias path;
+  Default:  —
+  Context:  location
+  */
+  if (IsParamsEmpty(dir, " expected: PATH"))
+  {
+    return;
+  }
+  for (std::size_t i = 1; i < dir.params.size(); ++i)
+  {
+    Error("unexpected token", " expected: `;`", dir.params[i], false);
+  }
 }

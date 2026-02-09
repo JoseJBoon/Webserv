@@ -215,6 +215,10 @@ TokenKind Lexer::DetermineKind() const
   {
     return (TokenKind::Cgi);
   }
+  if (Is("cgi_root"))
+  {
+    return (TokenKind::Cgi_root);
+  }
   if (Is("events"))
   {
     return (TokenKind::Events);
@@ -283,6 +287,8 @@ std::string Lexer::DetermineLexeme(TokenKind kind)
       return ("autoindex");
     case TokenKind::Cgi:
       return ("cgi");
+    case TokenKind::Cgi_root:
+      return ("cgi_root");
     case TokenKind::Events:
       return ("events");
     case TokenKind::Http:
@@ -371,6 +377,8 @@ std::string Lexer::TokenKindToString(TokenKind kind) const
       return ("Autoindex");
     case TokenKind::Cgi:
       return ("Cgi");
+    case TokenKind::Cgi_root:
+      return ("cgi_root");
     case TokenKind::Http:
       return ("Http");
     case TokenKind::Server:

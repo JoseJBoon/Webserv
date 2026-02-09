@@ -37,6 +37,7 @@ enum class Identifier
   Allowed_methods,
   Autoindex,
   Cgi,
+  Cgi_root,
   Param
 };
 
