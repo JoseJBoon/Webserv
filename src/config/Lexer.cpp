@@ -15,7 +15,6 @@
 #include <cassert>
 #include <iostream>
 #include <string>
-#include <vector>
 #include <sstream>
 
 Lexer::Lexer() {}
@@ -23,7 +22,7 @@ Lexer::Lexer() {}
 //////////////////// PUBLIC ////////////////////
 void Lexer::Lex(std::string buffer)
 {
-  buffer_ = buffer;
+  buffer_ = std::move(buffer);
   while (!madeEofToken_)
   {
     MakeToken();
@@ -393,7 +392,7 @@ void Lexer::ValidatePrintable(Token& token)
 {
   for (const unsigned char c : token.lexeme)
   {
-    if (c < 32 || c > 126)
+    if (!std::isprint(c))
     {
       std::stringstream ss;
 

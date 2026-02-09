@@ -37,7 +37,6 @@ void Parser::Parse()
     {
       ast_.nestedBlocks.emplace_back(ParseBlockDirective(Identifier::Main));
     }
-
     else
     {
       Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true, ast_);

@@ -246,19 +246,19 @@ void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
   }
   for (const std::string& octett : octetts)
   {
-    for (char c : octett)
-    {
-      if (!std::isdigit(static_cast<unsigned char>(c)))
-      {
-        Error("illegal character", "", param, false);
-        return;
-      }
-    }
     if (octett.empty())
     {
       Error("empty octett in ipv4 address", "", param, false);
       return;
     }
+    // for (char c : octett)
+    // {
+    //   if (!std::isdigit(static_cast<unsigned char>(c)))
+    //   {
+    //     Error("illegal character", "", param, false);
+    //     return;
+    //   }
+    // }
     if (octett[0] == '0' && std::isdigit(static_cast<unsigned char>(octett[1])))
     {
       Error("leading zero", "", param, false);
@@ -266,6 +266,11 @@ void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
     }
     std::size_t octettNum{};
     auto [ptr, ec] = std::from_chars(octett.data(), octett.data() + octett.size(), octettNum);
+    if (ptr != octett.data() + octett.size())
+    {
+      Error("illegal character", "", param, false);
+      return;
+    }
     if (ec == std::errc::result_out_of_range)
     {
       Error("overflow", "", param, false);

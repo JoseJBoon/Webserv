@@ -64,18 +64,14 @@ class Lexer
     ~Lexer() = default;
 
     void Lex(std::string buffer);
-    // print methods
     void PrintTokenList() const;
     void PrintConfigsDebug() const;
     void PrintErrorIdxs() const;
     void PrintErrorMessages() const;
-    // consume token list
     Token Next();
     Token Current() const;
-    // setters
     void SetTokenErrorTrue(std::size_t idxTokenList);
     void SetTokenErrorMessage(std::size_t idx, const std::string& errorMessage);
-    // getters
     bool GetTokenError(std::size_t idxTokenList) const;
     std::size_t GetLine(std::size_t idxTokenList) const;
     std::size_t GetCol(std::size_t idxTokenList) const;

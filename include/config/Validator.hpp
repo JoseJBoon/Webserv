@@ -10,13 +10,11 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-
 #ifndef VALIDATOR_HPP
 #define VALIDATOR_HPP
 
 #include "Lexer.hpp"
 #include "Parser.hpp"
-#include <vector>
 #include <array>
 #include <set>
 #include <map>
