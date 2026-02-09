@@ -95,38 +95,110 @@ class Validator
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
 
-    const std::array<std::string_view, 3> allowedMethods_{"GET", "POST", "DELETE"};
+    const std::array<std::string_view, 3> allowedMethods_{
+    "GET",
+    "POST",
+    "DELETE"
+    };
 
-    const std::set<std::string_view> supportedErrorPageCodesSet_{"301", "400", "401", "402", "404",
-                                                                 "500", "502", "503", "504"};
+    const std::set<std::string_view> supportedErrorPageCodesSet_{
+      "301",
+      "400",
+      "401",
+      "402",
+      "404",
+      "500",
+      "502",
+      "503",
+      "504"
+    };
 
     std::string supportedErrorPageCodesStr_;
-
-    const std::set<std::string_view> supportedReturnCodesSet_{"100", "301"};
+  
+    const std::set<std::string_view> supportedReturnCodesSet_{
+      "100",
+      "301"
+    };
 
     std::string supportedReturnCodesStr_;
 
     const std::map<Identifier, std::set<Identifier>> valid_dirs_{
-        {Identifier::Main, {}},
-        {Identifier::Events, {}},
-        {Identifier::Http,
-         {Identifier::Index, Identifier::Client_max_body_size, Identifier::Client_body_temp_path,
-          Identifier::Error_page, Identifier::Autoindex, Identifier::Cgi}},
-        {Identifier::Server,
-         {Identifier::Listen, Identifier::Server_name, Identifier::Root, Identifier::Index,
-          Identifier::Client_max_body_size, Identifier::Client_body_temp_path, Identifier::Error_page,
-          Identifier::Return, Identifier::Allowed_methods, Identifier::Autoindex, Identifier::Cgi}},
-        {Identifier::Location,
-         {Identifier::Root, Identifier::Index, Identifier::Alias, Identifier::Client_max_body_size,
-          Identifier::Client_body_temp_path, Identifier::Error_page, Identifier::Return, Identifier::Allowed_methods,
-          Identifier::Autoindex}}};
-
+      {
+        Identifier::Main, {}
+      },
+      {
+        Identifier::Events, {}
+      },
+      {
+        Identifier::Http,
+        {
+          Identifier::Index,
+          Identifier::Client_max_body_size,
+          Identifier::Client_body_temp_path,
+          Identifier::Error_page,
+          Identifier::Autoindex,
+          Identifier::Cgi
+        }
+      },
+      {
+        Identifier::Server,
+        {
+          Identifier::Listen,
+          Identifier::Server_name,
+          Identifier::Root,
+          Identifier::Index,
+          Identifier::Client_max_body_size,
+          Identifier::Client_body_temp_path,
+          Identifier::Error_page,
+          Identifier::Return,
+          Identifier::Allowed_methods,
+          Identifier::Autoindex,
+          Identifier::Cgi
+        }
+      },
+      {
+        Identifier::Location,
+        {
+          Identifier::Root,
+          Identifier::Index,
+          Identifier::Alias,
+          Identifier::Client_max_body_size,
+          Identifier::Client_body_temp_path,
+          Identifier::Error_page,
+          Identifier::Return,
+          Identifier::Allowed_methods,
+          Identifier::Autoindex
+        }
+      }
+    };
+  
     const std::map<Identifier, std::set<Identifier>> valid_blocks_{
-        {Identifier::Main, {Identifier::Events, Identifier::Http}},
-        {Identifier::Events, {}},
-        {Identifier::Http, {Identifier::Server}},
-        {Identifier::Server, {Identifier::Location}},
-        {Identifier::Location, {}}};
+      {
+        Identifier::Main,
+        {
+          Identifier::Events,
+          Identifier::Http
+        }
+      },
+      {
+        Identifier::Events, {}
+      },
+      {
+        Identifier::Http,
+        {
+          Identifier::Server
+        }
+      },
+      {
+        Identifier::Server,
+        {
+          Identifier::Location
+        }
+      },
+      {
+        Identifier::Location, {}
+      }
+    };
 };
 
 #endif
