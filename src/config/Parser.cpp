@@ -14,9 +14,9 @@
 
 #include <cassert>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
-#include <sstream>
 
 #include "config/Lexer.hpp"
 
@@ -236,8 +236,8 @@ void Parser::Next()
 std::string Parser::BuildErrorMessage(std::string_view errorType, std::string_view expectedMessage)
 {
   std::stringstream ss;
-  ss << currentToken_.line << ":" << currentToken_.col << ": " << kRed_ << "error:" << kReset_ << " "
-            << errorType << ": ";
+  ss << currentToken_.line << ":" << currentToken_.col << ": " << kRed_ << "error:" << kReset_ << " " << errorType
+     << ": ";
   if (currentToken_.kind == TokenKind::Eof)
   {
     ss << kRed_ << "EOF" << kReset_;
@@ -435,7 +435,8 @@ void Parser::PrintDirective(const Node& directive, std::size_t level) const
   }
   std::cout << "\n"
             << spaces << "DIRECTIVE:"
-            << "   Name: " << IdentifierToString(directive.name) << "   Context: " << IdentifierToString(directive.context) << "\n";
+            << "   Name: " << IdentifierToString(directive.name)
+            << "   Context: " << IdentifierToString(directive.context) << "\n";
   for (const Node& param : directive.params)
   {
     PrintParam(param, level + 1);

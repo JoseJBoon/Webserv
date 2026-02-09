@@ -14,8 +14,8 @@
 
 #include <cassert>
 #include <iostream>
-#include <string>
 #include <sstream>
+#include <string>
 
 Lexer::Lexer() {}
 
@@ -397,7 +397,7 @@ void Lexer::ValidatePrintable(Token& token)
       std::stringstream ss;
 
       ss << token.line << ":" << token.col << ": " << kRed_ << "error:" << kReset_ << " "
-            << "non-printable character: " << "`" << kRed_ << token.lexeme << kReset_ << "`\n";
+         << "non-printable character: " << "`" << kRed_ << token.lexeme << kReset_ << "`\n";
       token.error = true;
       token.errorMessage.append(ss.str());
       error_ = true;

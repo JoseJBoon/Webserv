@@ -57,9 +57,9 @@ int LoadConfigs(int argc, char* argv[])
   validator.ValidateAst();
   lexer.PrintErrorMessages();
 
-  //lexer.PrintTokenList();
-  //lexer.PrintErrorIdxs();
-  //parser.PrintDetailedAST();
+  // lexer.PrintTokenList();
+  // lexer.PrintErrorIdxs();
+  // parser.PrintDetailedAST();
   lexer.PrintConfigsDebug();
 
   if (lexer.GetError() || parser.GetError() || validator.GetError())

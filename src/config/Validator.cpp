@@ -10,30 +10,28 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include "config/Validator.hpp"
+
+#include <array>
+#include <cassert>
+#include <charconv>
+#include <cstdint>
+#include <iostream>
+#include <map>
+#include <set>
+#include <sstream>
+#include <vector>
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
-#include "config/Validator.hpp"
 
-#include <cassert>
-#include <iostream>
-#include <vector>
-#include <array>
-#include <set>
-#include <map>
-#include <cstdint>
-#include <charconv>
-#include <sstream>
-
-Validator::Validator(Lexer& lexer, Parser& parser)
-  : lexer_(lexer)
-  , parser_(parser)
+Validator::Validator(Lexer& lexer, Parser& parser) : lexer_(lexer), parser_(parser)
 {
   std::string::size_type size = 25 + (supportedErrorPageCodesSet_.size() * 4);
   supportedErrorPageCodesStr_.reserve(size);
   supportedErrorPageCodesStr_.append(" supported status codes:");
   for (std::string_view s : supportedErrorPageCodesSet_)
-  {  
+  {
     supportedErrorPageCodesStr_.append(" ");
     supportedErrorPageCodesStr_.append(s);
   }
@@ -90,7 +88,8 @@ bool Validator::IsValidURL(Node& param)
   return false;
 }
 
-std::string Validator::BuildErrorMessage(std::string_view errorType, std::string_view message, Node& node, bool displayNextToken)
+std::string Validator::BuildErrorMessage(std::string_view errorType, std::string_view message, Node& node,
+                                         bool displayNextToken)
 {
   std::stringstream ss;
 
@@ -99,8 +98,7 @@ std::string Validator::BuildErrorMessage(std::string_view errorType, std::string
   std::string_view lexeme = displayNextToken ? lexer_.GetLexeme(node.idxTokenList + 1) : node.lexeme;
   Identifier context = displayNextToken ? node.name : node.context;
 
-  ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " "
-            << errorType  << ": ";
+  ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " " << errorType << ": ";
   if (!lexeme.empty())
   {
     ss << "`" << kRed_ << lexeme << kReset_ << "`";
@@ -158,45 +156,45 @@ void Validator::ValidateNestedDirs(Node& block)
   {
     switch (dir.name)
     {
-    case Identifier::Listen:
-      ValidateListen(dir);
-      break;
-    case Identifier::Server_name:
-      ValidateServer_name(dir);
-      break;
-    case Identifier::Root:
-      ValidateRoot(dir);
-      break;
-    case Identifier::Index:
-      ValidateIndex(dir);
-      break;
-    case Identifier::Alias:
-      ValidateAlias(dir);
-      break;
-    case Identifier::Client_max_body_size:
-      ValidateClient_max_body_size(dir);
-      break;
-    case Identifier::Client_body_temp_path:
-      ValidateClient_body_temp_path(dir);
-      break;
-    case Identifier::Error_page:
-      ValidateError_page(dir);
-      break;
-    case Identifier::Return:
-      ValidateReturn(dir);
-      break;
-    case Identifier::Allowed_methods:
-      ValidateAllowed_methods(dir);
-      break;
-    case Identifier::Autoindex:
-      ValidateAutoindex(dir);
-      break;
-    case Identifier::Cgi:
-      ValidateCgi(dir);
-      break;
-    default:
-      assert(false && "Invalid node in block.directives in ValidateNestedDirs");
-      __builtin_unreachable();
+      case Identifier::Listen:
+        ValidateListen(dir);
+        break;
+      case Identifier::Server_name:
+        ValidateServer_name(dir);
+        break;
+      case Identifier::Root:
+        ValidateRoot(dir);
+        break;
+      case Identifier::Index:
+        ValidateIndex(dir);
+        break;
+      case Identifier::Alias:
+        ValidateAlias(dir);
+        break;
+      case Identifier::Client_max_body_size:
+        ValidateClient_max_body_size(dir);
+        break;
+      case Identifier::Client_body_temp_path:
+        ValidateClient_body_temp_path(dir);
+        break;
+      case Identifier::Error_page:
+        ValidateError_page(dir);
+        break;
+      case Identifier::Return:
+        ValidateReturn(dir);
+        break;
+      case Identifier::Allowed_methods:
+        ValidateAllowed_methods(dir);
+        break;
+      case Identifier::Autoindex:
+        ValidateAutoindex(dir);
+        break;
+      case Identifier::Cgi:
+        ValidateCgi(dir);
+        break;
+      default:
+        assert(false && "Invalid node in block.directives in ValidateNestedDirs");
+        __builtin_unreachable();
     }
   }
 }
@@ -291,7 +289,8 @@ bool Validator::ValidateDoubleColon(Node& param, const std::string& ipv6)
   return false;
 }
 
-bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>&  quartets, std::size_t& numQuartets)
+bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
+                               std::size_t& numQuartets)
 {
   std::string::size_type start = 0;
   std::string::size_type end = ipv6.find("::");
@@ -328,7 +327,7 @@ bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<
       return false;
     }
     quartets[i] = ipv6Left.substr(start, end - start);
-    
+
     ++i;
     if (end == ipv6Left.size())
     {
@@ -340,7 +339,8 @@ bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<
   return true;
 }
 
-bool Validator::ExpandIpv6Right(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets, std::size_t& numQuartets)
+bool Validator::ExpandIpv6Right(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
+                                std::size_t& numQuartets)
 {
   if (ipv6.find("::") == std::string::npos)
   {
@@ -452,7 +452,7 @@ void Validator::ValidateIpv6(Node& param, const std::string& ipv6)
   ValidateQuartets(param, quartets);
 }
 
-void  Validator::ValidatePortNum(Node& param, const std::string& portNum)
+void Validator::ValidatePortNum(Node& param, const std::string& portNum)
 {
   if (portNum.size() > 1 && portNum[0] == '0')
   {
@@ -563,7 +563,7 @@ void Validator::ValidateListen(Node& dir)
   {
     return;
   }
-  std::string ipv4; 
+  std::string ipv4;
   std::string ipv6;
   std::string portNum;
   if (ExtractIpv4(dir.params[0], ipv4))
@@ -574,7 +574,7 @@ void Validator::ValidateListen(Node& dir)
   {
     ValidateIpv6(dir.params[0], ipv6);
   }
-  if(ExtractPortNum(dir.params[0], portNum))
+  if (ExtractPortNum(dir.params[0], portNum))
   {
     ValidatePortNum(dir.params[0], portNum);
   }
@@ -741,8 +741,8 @@ bool Validator::ValidateNumPart(Node& param, const std::string& numPart, std::si
   }
   if (numPart.front() == '0' && std::isdigit(static_cast<unsigned char>(numPart[1])))
   {
-  Error("leading zeros", "", param, false);
-  return false;
+    Error("leading zeros", "", param, false);
+    return false;
   }
   auto [ptr, ec] = std::from_chars(numPart.data(), numPart.data() + numPart.size(), number);
   if (ec == std::errc::result_out_of_range)
@@ -762,8 +762,7 @@ void Validator::ValidateNumTimesUnitPrefix(Node& param, const std::size_t& numbe
 {
   if (!unitPrefix.empty())
   {
-    if ((unitPrefix == "k" && number > SIZE_MAX / 1024) ||
-        (unitPrefix == "m" && number > SIZE_MAX / 1048576) ||
+    if ((unitPrefix == "k" && number > SIZE_MAX / 1024) || (unitPrefix == "m" && number > SIZE_MAX / 1048576) ||
         (unitPrefix == "g" && number > SIZE_MAX / 1073741824))
     {
       Error("overflow", "", param, false);
@@ -775,7 +774,9 @@ void Validator::ValidateSize(Node& param)
 {
   std::size_t posFirstNonDigit = param.lexeme.find_first_not_of("0123456789");
   std::string numPart = param.lexeme.substr(0, posFirstNonDigit);
-  std::string unitPrefix = posFirstNonDigit == std::string::npos ? "" : param.lexeme.substr(posFirstNonDigit, param.lexeme.size() - posFirstNonDigit);
+  std::string unitPrefix = posFirstNonDigit == std::string::npos
+                               ? ""
+                               : param.lexeme.substr(posFirstNonDigit, param.lexeme.size() - posFirstNonDigit);
   std::size_t number{};
 
   if (!ValidateNumPart(param, numPart, number))
@@ -973,7 +974,7 @@ void Validator::ValidateAllowed_methods(Node& dir)
 
 void Validator::ValidateOnOffParam(Node& dir)
 {
-    if (IsParamsEmpty(dir, " expected: `on` | `off`"))
+  if (IsParamsEmpty(dir, " expected: `on` | `off`"))
   {
     return;
   }

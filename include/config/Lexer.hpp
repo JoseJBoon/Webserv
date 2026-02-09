@@ -80,7 +80,6 @@ class Lexer
     bool GetError() const;
     std::string_view GetTokenErrorMessage(std::size_t idx) const;
 
-
   private:
     bool Is(const char c) const;
     bool Is(const std::string& lexeme) const;
