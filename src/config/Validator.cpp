@@ -223,7 +223,6 @@ void Validator::ValidateBlock(Node& block)
   ValidateNestedBlocks(block);
 }
 
-
 //////////////////// validation individual directive //////////////////
 //////////////////// listen //////////////////
 
