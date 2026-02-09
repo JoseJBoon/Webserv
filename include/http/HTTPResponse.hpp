@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPResponse.hpp                                   :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/14 10:48:28 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/06 17:18:12 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPResponse.hpp                                   :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/14 10:48:28 by bewong            #+#    #+#             */
+/*   Updated: 2026/02/09 11:50:48 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,7 +27,7 @@ class HTTPResponse : public HTTPMessage
     HTTPResponse(HTTPResponse&& other) noexcept = default;
     HTTPResponse& operator=(const HTTPResponse& other) = default;
     HTTPResponse& operator=(HTTPResponse&& other) noexcept = default;
-    ~HTTPResponse(void) = default;
+    ~HTTPResponse(void) override = default;
 
     std::uint16_t GetStatusCode(void) const;
     const std::string& GetReason(void) const;

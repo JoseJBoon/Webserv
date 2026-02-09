@@ -6,8 +6,6 @@ start_server
 
 payload=$'GET /a HTTP/1.1\r\nHost: localhost\r\n\r\nGET /b HTTP/1.1\r\nHost: localhost\r\n\r\n'
 wire="$(send_payload "$payload")"
-# printf "A\n" > ./www/a
-# printf "B\n" > ./www/b
 
 ASSERT_N_RESP 2 "$wire"
 # You can also check both are 200:
