@@ -83,7 +83,7 @@ void Validator::ValidatePath(Node& node)
 
 bool Validator::IsValidURL(Node& param)
 {
-  if (param.lexeme.front() == '/' || param.lexeme.substr(0, 7) == "http://")
+  if (param.lexeme.front() == '/' || !param.lexeme.compare(0, 7, "http://"))
   {
     return true;
   }
