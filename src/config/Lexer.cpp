@@ -242,7 +242,7 @@ TokenKind Lexer::DetermineKind() const
   return (TokenKind::String);
 }
 
-std::string Lexer::ExtractLexeme()
+std::string Lexer::ExtractLexeme() const
 {
   std::size_t start = posBuffer_;
   std::size_t end = posBuffer_;
@@ -253,7 +253,7 @@ std::string Lexer::ExtractLexeme()
   return (buffer_.substr(start, end - start));
 }
 
-std::string Lexer::DetermineLexeme(TokenKind kind)
+std::string Lexer::DetermineLexeme(TokenKind kind) const
 {
   switch (kind)
   {
@@ -321,7 +321,7 @@ bool Lexer::IsEndComment(const std::size_t pos) const
   return (buffer_[pos] == '\n' || buffer_[pos] == '\v' || buffer_[pos] == '\0');
 }
 
-std::string Lexer::ExtractTrivia()
+std::string Lexer::ExtractTrivia() const
 {
   std::size_t start = posBuffer_;
   std::size_t end = posBuffer_;

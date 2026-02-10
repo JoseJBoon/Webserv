@@ -86,12 +86,12 @@ class Lexer
     bool Is(const std::string& lexeme) const;
     bool IsSeparator(const char c) const;
     TokenKind DetermineKind() const;
-    std::string ExtractLexeme();
-    std::string DetermineLexeme(TokenKind kind);
+    std::string ExtractLexeme() const;
+    std::string DetermineLexeme(TokenKind kind) const;
     bool IsWhiteSpace(const std::size_t pos) const;
     bool IsHash(const std::size_t pos) const;
     bool IsEndComment(const std::size_t pos) const;
-    std::string ExtractTrivia();
+    std::string ExtractTrivia() const;
     std::string TokenKindToString(TokenKind kind) const;
     void ValidatePrintable(Token& token);
     void MakeToken();
