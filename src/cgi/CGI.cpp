@@ -17,7 +17,6 @@
 #include <filesystem>
 #include <string_view>
 #include <system_error>
-#include <unordered_map>
 
 #include "cgi/CGIProcess.hpp"
 #include "http/HTTPRequest.hpp"
@@ -30,6 +29,16 @@
 */
 
 /* =============================== PUBLIC =================================== */
+
+CGI::CGI(void)
+{
+  has_error_ = CacheCGIScriptPaths(dir_name_);
+};
+
+CGI::CGI(std::string_view cgi_bin) : dir_name_(cgi_bin)
+{
+  has_error_ = CacheCGIScriptPaths(cgi_bin);
+}
 
 bool CGI::IsHandledByCGI(std::string_view url) const noexcept
 {
@@ -68,16 +77,14 @@ CGIProcess CGI::ExecuteCGIScript(const HTTPRequest& http_request, std::string_vi
   process.CloseSocket();
   std_io.first.Reset();
   std_io.second.Reset();
-  // TODO: instead of exit throw an exception that will return all the way to main and have it exit there (might be
-  // confusing)
-  // std::exit(EXIT_FAILURE);
+
   throw 127;
   return CGIProcess::ScriptUnableToRun();
 }
 
 /* =============================== PRIVATE ================================== */
 
-bool CGI::CacheCGIScriptPaths(std::string_view directory)
+bool CGI::CacheCGIScriptPaths(std::string_view directory) noexcept
 {
   std::error_code error_code;
   Path cgi_bin{std::filesystem::canonical(directory, error_code)};
@@ -96,7 +103,7 @@ bool CGI::CacheCGIScriptPaths(std::string_view directory)
   return true;
 }
 
-CGI::Path CGI::FindScript(const Path& url)
+CGI::Path CGI::FindScript(const Path& url) noexcept
 {
   Path script{url};
   while (!script.empty())
@@ -111,7 +118,7 @@ CGI::Path CGI::FindScript(const Path& url)
 }
 
 ///@brief Validate the script by checking if it still exists and has the proper execute permissions
-bool CGI::ValidateScriptState(const Path& script)
+bool CGI::ValidateScriptState(const Path& script) noexcept
 {
   using perms = std::filesystem::perms;
 
@@ -126,12 +133,4 @@ bool CGI::ValidateScriptState(const Path& script)
   if (std::filesystem::exists(script_status) && (script_status.permissions() & perms::owner_exec) == perms::owner_exec)
     return true;
   return false;
-}
-
-struct cgi_configuration
-{
-    bool cgi_enabled = false;
-    std::filesystem::path cgi_root;
-    std::filesystem::path location_root;
-    std::unordered_map<std::string, std::filesystem::path> cgi_alias;
 }

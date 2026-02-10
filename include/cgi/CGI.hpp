@@ -26,7 +26,8 @@ class CGI
   public:
     // TODO: allow dir_name_ init (or set it when caching the script paths)
     // TODO: dir_name_ is only checked at the url part (alias it?)
-    CGI(void) = default;
+    CGI(void);
+    CGI(std::string_view cgi_bin);
     CGI(const CGI& other) = delete;
     CGI(CGI&& other) noexcept = delete;
     ~CGI(void) = default;
@@ -37,6 +38,7 @@ class CGI
     bool IsHandledByCGI(std::string_view url) const noexcept;
     CGIProcess ExecuteCGIScript(const HTTPRequest& http_request, std::string_view server_info,
                                 std::string_view client_info);
+    bool IsEnabled(void) const noexcept;
 
   private:
     struct PathHash
@@ -50,13 +52,22 @@ class CGI
     using Path = std::filesystem::path;
     using CGIScriptPaths = std::unordered_set<Path, PathHash>;
 
-    bool CacheCGIScriptPaths(std::string_view directory);
-    Path FindScript(const Path& url);
-    bool ValidateScriptState(const Path& script);
+    bool CacheCGIScriptPaths(std::string_view directory) noexcept;
+    Path FindScript(const Path& url) noexcept;
+    bool ValidateScriptState(const Path& script) noexcept;
 
-    std::string dir_name_{"cgi-bin"};
+    std::string dir_name_{"./cgi-bin"};
     Path base_path_;
     CGIScriptPaths cgi_script_paths_;
+    bool has_error_;
+
+#ifdef UNIT_TEST
+  public:
+    CGIScriptPaths& GetCgiScriptPaths(void)
+    {
+      return (cgi_script_paths_);
+    }
+#endif
 };
 
 #endif  // CGI_H_
