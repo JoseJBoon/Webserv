@@ -184,6 +184,12 @@ void Validator::ValidateNestedDirs(Node& block)
       case Identifier::Cgi:
         ValidateCgi(dir);
         break;
+      case Identifier::Cgi_root:
+        ValidateCgi_root(dir);
+        break;
+      case Identifier::Cgi_alias:
+        ValidateCgi_alias(dir);
+        break;
       default:
         assert(false && "Invalid node in block.directives in ValidateNestedDirs");
         __builtin_unreachable();
@@ -1001,7 +1007,7 @@ void Validator::ValidateCgi(Node& dir)
 
 //////////////////// cgi_root //////////////////
 
-void Validator::ValidateCgiRoot(Node& dir)
+void Validator::ValidateCgi_root(Node& dir)
 {
   /*
   Syntax:   cgi_root path;
@@ -1020,7 +1026,7 @@ void Validator::ValidateCgiRoot(Node& dir)
 
 //////////////////// cgi_alias //////////////////
 
-void Validator::ValidateCgiAlias(Node& dir)
+void Validator::ValidateCgi_alias(Node& dir)
 {
   /*
   Syntax:   cgi_alias path;

@@ -88,8 +88,8 @@ class Validator
     void ValidateOnOffParam(Node& dir);
     void ValidateAutoindex(Node& dir);
     void ValidateCgi(Node& dir);
-    void ValidateCgiRoot(Node& dir);
-    void ValidateCgiAlias(Node& dir);
+    void ValidateCgi_root(Node& dir);
+    void ValidateCgi_alias(Node& dir);
 
     bool error_ = false;
     Lexer& lexer_;

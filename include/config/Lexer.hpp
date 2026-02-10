@@ -34,6 +34,7 @@ enum class TokenKind
   Autoindex,
   Cgi,
   Cgi_root,
+  Cgi_alias,
   Events,
   Http,
   Location,

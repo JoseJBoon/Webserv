@@ -38,6 +38,7 @@ enum class Identifier
   Autoindex,
   Cgi,
   Cgi_root,
+  Cgi_alias,
   Param
 };
 
