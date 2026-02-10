@@ -19,11 +19,12 @@
 #include <string>
 
 #include "http/ResponseFactory.hpp"
+#include "router/RouteView.hpp"
 
 namespace fs = std::filesystem;
 using Status = HTTP::Status;
 
-RequestHandler::RequestHandler(RouteView router) : route_(std::move(router)) {}
+// RequestHandler::RequestHandler(RouteView router) : route_(std::move(router)) {}
 
 /*************************************************** Helpers **********************************************************/
 namespace
@@ -60,11 +61,11 @@ namespace
   unsigned MethodToMask(std::string_view m)
   {
     if (m == "GET")
-      return RequestHandler::RouteView::M_GET;
+      return RouteView::M_GET;
     if (m == "POST")
-      return RequestHandler::RouteView::M_POST;
+      return RouteView::M_POST;
     if (m == "DELETE")
-      return RequestHandler::RouteView::M_DELETE;
+      return RouteView::M_DELETE;
     return 0;  // unsupported by server
   }
 
@@ -150,11 +151,11 @@ namespace
       out += s;
     };
 
-    if (mask & RequestHandler::RouteView::M_GET)
+    if (mask & RouteView::M_GET)
       add("GET");
-    if (mask & RequestHandler::RouteView::M_POST)
+    if (mask & RouteView::M_POST)
       add("POST");
-    if (mask & RequestHandler::RouteView::M_DELETE)
+    if (mask & RouteView::M_DELETE)
       add("DELETE");
 
     return out;
@@ -162,7 +163,7 @@ namespace
 
   // Directory request -> check index; index missing + autoindex enabled -> listing; index missing + autoindex disabled
   // -> 403
-  std::optional<HTTPResponse> TryServeIndex(const RequestHandler::RouteView& route, const fs::path& dirFsPath)
+  std::optional<HTTPResponse> TryServeIndex(const RouteView& route, const fs::path& dirFsPath)
   {
     fs::path idx = dirFsPath / route.index;
     PathInfo idxInfo = InspectPath(idx);
@@ -183,7 +184,7 @@ namespace
   }
 
   // iterate over directory and make a listing
-  HTTPResponse MakeAutoIndex(const RequestHandler::RouteView& route, const fs::path& dirFsPath,
+  HTTPResponse MakeAutoIndex(const RouteView& route, const fs::path& dirFsPath,
                              std::string_view urlPath)
   {
     if (!route.autoindex)
@@ -218,7 +219,7 @@ namespace
     return HTTP::response::MakeHTML(Status::OK, html.str());
   }
 
-  HTTPResponse HandleDirectoryGet(const RequestHandler::RouteView& route, const fs::path& dirFsPath,
+  HTTPResponse HandleDirectoryGet(const RouteView& route, const fs::path& dirFsPath,
                                   std::string_view urlPath)
   {
     if (std::optional<HTTPResponse> idx = TryServeIndex(route, dirFsPath))
@@ -244,11 +245,11 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const Rou
   }
 
   if (method == RouteView::M_GET)
-    return HandleGet(request);
+    return HandleGet(request, route);
   if (method == RouteView::M_POST)
-    return HandlePost(request);
+    return HandlePost(request, route);
   if (method == RouteView::M_DELETE)
-    return HandleDelete(request);
+    return HandleDelete(request, route);
 
   return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
 }
@@ -262,41 +263,43 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const Rou
     2. route_.root = "/srv/www"
     3. result (1+2): /srv/www/images/logo.png
 */
-std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, const std::string_view path)
+
+std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, std::string_view path)
 {
   std::string_view realPath(path);
-  while (!realPath.empty() && realPath[0] == '/')
-    realPath.remove_prefix(1);  // make it relative
+  while (!realPath.empty() && realPath.front() == '/')
+    realPath.remove_prefix(1);
+
   fs::path root = fs::absolute(route.root).lexically_normal();
-  fs::path joined = (root / realPath).lexically_normal();
+  fs::path joined = (root / fs::path(realPath)).lexically_normal();
 
   const std::string rootStr = root.string();
   const std::string joinedStr = joined.string();
-
   // prefix check: joined must be inside root
   if (joinedStr.size() < rootStr.size() || joinedStr.compare(0, rootStr.size(), rootStr) != 0)
-    return {};
+    return std::nullopt;
   // If root is "/x/y" and joined is "/x/yzzz" that prefix check is wrong — guard it:
   if (joinedStr.size() > rootStr.size())
   {
     const char sep = fs::path::preferred_separator;
     if (rootStr.back() != sep && joinedStr[rootStr.size()] != sep)
-      return {};
+      return std::nullopt;
   }
-  return joinedStr;
+
+  return joined;
 }
 
 /**************************************************** GET *************************************************************/
 
-HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
+HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& route)
 {
   const std::string_view urlPath = req.GetPath();
 
-  const std::string resolved = ResolvePath(urlPath);
-  if (resolved.empty())
+  std::optional<fs::path> resolved = ResolvePath(route, urlPath);
+  if (!resolved)
     return HTTP::response::MakeError(Status::FORBIDDEN);
 
-  fs::path p(resolved);
+  const fs::path& p = *resolved;
   PathInfo info = InspectPath(p);
   if (!info.exists)
     return HTTP::response::MakeError(Status::NOT_FOUND);
@@ -306,7 +309,7 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
   {
     if (!urlPath.empty() && urlPath.back() != '/')
       return HTTP::response::MakeRedirect(Status::MOVED_PERMANENTLY, std::string(urlPath) + "/");
-    return HandleDirectoryGet(route_, p, urlPath);
+    return HandleDirectoryGet(route, p, urlPath);
   }
 
   // ---- file ----
@@ -329,24 +332,24 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req)
 /**************************************************** POST ************************************************************/
 
 // accept the body bytes and write them to a file under the root without decoding the payload
-HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req)
+HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView& route)
 {
   const std::string_view urlPath = req.GetPath();
   if (urlPath.size() > 1 && urlPath.back() == '/')
     return HTTP::response::MakeError(Status::BAD_REQUEST);
 
   const std::string& body = req.GetBody();
-  if (body.size() > route_.clientMaxBody)
+  if (body.size() > route.clientMaxBody)
     return HTTP::response::MakeError(Status::PAYLOAD_TOO_LARGE);
 
   if (urlPath == "/")
     return HTTP::response::MakeEmpty(Status::NO_CONTENT);  // or return HTTP::response::MakeError(Status::BAD_REQUEST);
 
-  const std::string resolved = ResolvePath(urlPath);
-  if (resolved.empty())
+  std::optional<fs::path> resolved = ResolvePath(route, urlPath);
+  if (!resolved)
     return HTTP::response::MakeError(Status::FORBIDDEN);
 
-  fs::path p(resolved);
+  const fs::path& p = *resolved;
   PathInfo info = InspectPath(p);
 
   if (info.exists && info.isDir)
@@ -373,13 +376,13 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req)
 
 /*************************************************** DELETE ***********************************************************/
 
-HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req)
+HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteView& route)
 {
-  const std::string resolved = ResolvePath(req.GetPath());
-  if (resolved.empty())
+  std::optional<fs::path> resolved = ResolvePath(route, req.GetPath());
+  if (!resolved)
     return HTTP::response::MakeError(Status::FORBIDDEN);
 
-  fs::path p(resolved);
+  const fs::path& p = *resolved;
   PathInfo info = InspectPath(p);
 
   if (!info.exists)
@@ -408,9 +411,9 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req)
 
 /*************************************************** CGI ***********************************************************/
 
-HTTPResponse RequestHandler::HandleCgi(const HTTPRequest& req)
+HTTPResponse RequestHandler::HandleCgi(const HTTPRequest& req, const RouteView& route)
 {
-  if (req.GetBody().size() > route_.clientMaxBody)
+  if (req.GetBody().size() > route.clientMaxBody)
     return HTTP::response::MakeError(HTTP::Status::PAYLOAD_TOO_LARGE);
 
   return HTTP::response::MakeError(HTTP::Status::NOT_IMPLEMENTED);  // until CGI finished

@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Server.hpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/01/06 14:04:06 by bewong            #+#    #+#             */
-/*   Updated: 2026/02/09 11:50:31 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Server.hpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/01/06 14:04:06 by bewong        #+#    #+#                 */
+/*   Updated: 2026/02/10 10:28:44 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,7 +23,7 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "io/Socket.hpp"
-#include "router/RequestHandler.hpp"
+#include "router/Router.hpp"
 
 class Server
 {
@@ -81,9 +81,10 @@ class Server
     HTTPResponse DispatchRequest(const HTTPRequest& req);
     void QueueResponse(EpollManager& manager, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
     void QueueError(EpollManager& manager, ConnectionIterator it, ValidationResult result);
-    Socket socket_;
+    
+	Socket socket_;
     std::unordered_map<int, Connection> connections_;
-    RequestHandler::RouteView route_;
+    Router router_;
 };
 
 #endif  // SERVER_H_

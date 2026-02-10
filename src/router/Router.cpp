@@ -18,19 +18,19 @@
 #include "router/RequestHandler.hpp"
 #include "router/RouteView.hpp"
 
-namespace
-{
-  bool StartsWith(std::string_view s, std::string_view prefix)
-  {
-    return s.size() >= prefix.size() && s.compare(0, prefix.size(), prefix) == 0;
-  }
+// namespace
+// {
+//   bool StartsWith(std::string_view s, std::string_view prefix)
+//   {
+//     return s.size() >= prefix.size() && s.compare(0, prefix.size(), prefix) == 0;
+//   }
 
-  bool IsCgiRequest(const HTTPRequest& req)
-  {
-    std::string_view path = req.GetPath();  // normalized path
-    return StartsWith(path, "/cgi-bin/");
-  }
-}  // namespace
+//   bool IsCgiRequest(const HTTPRequest& req)
+//   {
+//     std::string_view path = req.GetPath();  // normalized path
+//     return StartsWith(path, "/cgi-bin/");
+//   }
+// }  // namespace
 
 void Router::SetRoutes(std::vector<RouteView> routes, RouteView defaultRoute)
 {
@@ -40,14 +40,14 @@ void Router::SetRoutes(std::vector<RouteView> routes, RouteView defaultRoute)
 
 HTTPResponse Router::Dispatch(const HTTPRequest& req)
 {
-  if (IsCgiRequest(req))
-    return handler_.HandleCgi(req);
-  return handler_.HandleMethods(req);
+  const RouteView& route = MatchRoute(req.GetPath());
+
+  if (ShouldUseCgi(req, route))
+    return handler_.HandleCgi(req, route);
+
+  return handler_.HandleMethods(req, route);
 }
 
-const RouteView& Router::MatchRoute(std::string_view path) const
-{
+// const RouteView& Router::MatchRoute(std::string_view path) const {}
 
-}
-
-bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const {}
+// bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const {}

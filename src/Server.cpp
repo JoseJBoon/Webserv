@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Server.cpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/01/13 19:08:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/02/09 11:51:20 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Server.cpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
+/*   Updated: 2026/02/10 10:29:24 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,7 +26,6 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPStatus.hpp"
-#include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
 #include "io/Socket.hpp"
@@ -224,8 +223,7 @@ void Server::QueueError(EpollManager& manager, ConnectionIterator it, Validation
 
 HTTPResponse Server::DispatchRequest(const HTTPRequest& req)
 {
-  Router router(route_);
-  return router.Dispatch(req);
+  return router_.Dispatch(req);
 }
 
 void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
