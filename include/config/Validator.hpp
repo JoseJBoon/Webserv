@@ -57,9 +57,9 @@ class Validator
     void ValidateIpv4(Node& param, const std::string& ipv4);
     bool ValidateDoubleColon(Node& param, const std::string& ipv6);
     bool ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
-                        std::size_t& numQuartets);
+                        std::size_t& numQuartets, bool hasZeroCompression);
     bool ExpandIpv6Right(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
-                         std::size_t& numQuartets);
+                         std::size_t& numQuartets, bool hasZeroCompression);
     bool ExpandIpv6(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets);
     void ValidateQuartets(Node& param, std::array<std::string, 8>& quartets);
     void ValidateIpv6(Node& param, const std::string& ipv6);

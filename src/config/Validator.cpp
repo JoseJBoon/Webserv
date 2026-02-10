@@ -284,17 +284,13 @@ bool Validator::ValidateDoubleColon(Node& param, const std::string& ipv6)
 }
 
 bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
-                               std::size_t& numQuartets)
+                               std::size_t& numQuartets, bool hasZeroCompression)
 {
   std::string::size_type start = 0;
   std::string::size_type end = ipv6.find("::");
   if (end == std::string::npos)
   {
     end = ipv6.size();
-  }
-  else
-  {
-    ++numQuartets;
   }
   std::string ipv6Left = ipv6.substr(start, end - start);
   if (ipv6Left.empty())
@@ -315,13 +311,12 @@ bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<
       end = ipv6Left.size();
     }
     ++numQuartets;
-    if (numQuartets > 8)
+    if (numQuartets > 8 || (hasZeroCompression && numQuartets > 6))
     {
-      Error("number of quartets too large", "", param, false);
+      Error("too many quartet in ipv6 address", "", param, false);
       return false;
     }
     quartets[i] = ipv6Left.substr(start, end - start);
-
     ++i;
     if (end == ipv6Left.size())
     {
@@ -334,7 +329,7 @@ bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<
 }
 
 bool Validator::ExpandIpv6Right(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
-                                std::size_t& numQuartets)
+                                std::size_t& numQuartets, bool hasZeroCompression)
 {
   if (ipv6.find("::") == std::string::npos)
   {
@@ -363,9 +358,9 @@ bool Validator::ExpandIpv6Right(Node& param, const std::string& ipv6, std::array
       start = 0;
     }
     ++numQuartets;
-    if (numQuartets > 8)
+    if (numQuartets > 8 || (hasZeroCompression && numQuartets > 6))
     {
-      Error("number of quartets too large", "", param, false);
+      Error("too many quartet in ipv6 address", "", param, false);
       return false;
     }
     quartets[i] = ipv6Right.substr(start, end - start);
@@ -391,7 +386,8 @@ bool Validator::ExpandIpv6(Node& param, const std::string& ipv6, std::array<std:
   }
   std::size_t numQuartets = 0;
   bool hasZeroCompression = ipv6.find("::") == std::string::npos ? false : true;
-  if (!ExpandIpv6Left(param, ipv6, quartets, numQuartets) || !ExpandIpv6Right(param, ipv6, quartets, numQuartets))
+  if (!ExpandIpv6Left(param, ipv6, quartets, numQuartets, hasZeroCompression) ||
+      !ExpandIpv6Right(param, ipv6, quartets, numQuartets, hasZeroCompression))
   {
     return false;
   }

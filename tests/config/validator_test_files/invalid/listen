@@ -79,6 +79,8 @@ http {
     # valid
     listen [1:1:1:1:1:1:1:1];
     listen [0001:0001:0001:0001:0001:0001:0001:0001];
+    listen [0000:0000:0000:0000:0000:0000:0000:0000];
+    listen [0:0:0:0:0:0:0:0];
     listen [0123:4567:89ab:cdef:fedc:ba98:7654:3210];
     listen [ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff];
 
@@ -89,21 +91,21 @@ http {
     listen [::ffff:ffff:ffff:ffff];
     listen [::ffff:ffff:ffff:ffff:ffff];
     listen [::ffff:ffff:ffff:ffff:ffff:ffff];
-    listen [::ffff:ffff:ffff:ffff:ffff:ffff:ffff];
+    
     listen [ffff::];
     listen [ffff:ffff::];
     listen [ffff:ffff:ffff::];
     listen [ffff:ffff:ffff:ffff::];
     listen [ffff:ffff:ffff:ffff:ffff::];
     listen [ffff:ffff:ffff:ffff:ffff:ffff::];
-    listen [ffff:ffff:ffff:ffff:ffff:ffff:ffff::];
+    
     listen [abcd::6789];
     listen [0001::0001];
     listen [0001:0001::0001];
     listen [0001:0001:0001::0001];
     listen [0001:0001:0001:0001::0001];
     listen [0001:0001:0001:0001:0001::0001];
-    listen [0001:0001:0001:0001:0001:0001::0001];
+    
 
     listen [a:0b:00d:000d:0000:001:02:3];
 
@@ -180,6 +182,16 @@ http {
 
     listen [a:0b:00d:000d:0000:001:02:3:];
 
+    listen [0001:0001:0001:0001:0001:0001::0001];
+    listen [::ffff:ffff:ffff:ffff:ffff:ffff:ffff];
+    listen [ffff::ffff:ffff:ffff:ffff:ffff:ffff];
+    listen [ffff:ffff::ffff:ffff:ffff:ffff:ffff];
+    listen [ffff:ffff:ffff::ffff:ffff:ffff:ffff];
+    listen [ffff:ffff:ffff:ffff::ffff:ffff:ffff];
+    listen [ffff:ffff:ffff:ffff:ffff::ffff:ffff];
+    listen [ffff:ffff:ffff:ffff:ffff:ffff::ffff];
+    listen [ffff:ffff:ffff:ffff:ffff:ffff:ffff::];
+    
     listen [1:1:1:1:1:1:1:1::];
     listen [0001:0001:0001:0001:0001:0001:0001:0001::];
     listen [0123:4567:89ab:cdef:fedc:ba98:7654:3210::];
