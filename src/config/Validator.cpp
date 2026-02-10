@@ -655,8 +655,8 @@ void Validator::ValidateRoot(Node& dir)
 {
   /*
   Syntax:   root path;
-  Default:  root html;
-  Context:  http, server, location, if in location
+  Default:  root -
+  Context:  http, server, location
   */
   if (IsParamsEmpty(dir, " expected: PATH"))
   {
