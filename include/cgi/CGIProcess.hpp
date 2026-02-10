@@ -55,9 +55,12 @@ class CGIProcess
       kAwaitResponse,
       kWaitPid,
       kComplete,
-      kError
+      kNoScriptFound,
+      kScriptUnableToRun,
+      kError,
     };
 
+    CGIProcess(CGIState error_state);
     CGIProcess(pid_t child_pid, const CGIRequest& request);
 
     void SendRequest(void) noexcept;

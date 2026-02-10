@@ -71,7 +71,8 @@ CGIRequest::CGIRequest(const HTTPRequest& http_request, const Path& script, std:
   if (!body_.empty())
   {
     envp_.emplace_back("CONTENT_LENGTH=" + std::to_string(body_.length()));
-    std::string_view content_type{http_request.GetHeader("content-type")};
+    std::string_view content_type{http_request.GetFirstHeaderValueOf("content-type")};
+
     if (!content_type.empty())
       envp_.emplace_back("CONTENT_TYPE=" + std::string(content_type));
     else
@@ -97,17 +98,20 @@ CGIRequest::CGIRequest(const HTTPRequest& http_request, const Path& script, std:
 
   // HTTP specific meta variables
   std::string env_var;
-  const HTTP::Headers& http_headers = http_request.Headers();
-  for (auto& [header, value] : http_headers)
+  const HTTP::Headers& http_headers = http_request.GetHeaders();
+  for (auto& [header, values] : http_headers)
   {
     if (std::find(filter_.begin(), filter_.end(), header) != filter_.end())
       continue;
 
-    env_var.reserve(header.length() + value.length() + 1);
+    env_var.reserve(header.length() + values.size() * 8);
     env_var.append("HTTP_").append(header);
     String::ToUpper(String::ReplaceOccurrence(env_var, '-', '_'));
-    // TODO: Loop through the values and append them together separated by ','
-    env_var.append("=").append(value);
+    env_var.append("=");
+
+    for (const auto& value : values)
+      env_var.append(value).append(", ");
+    env_var.resize(env_var.size() - 2);
     envp_.emplace_back(std::move(env_var));
   }
 }

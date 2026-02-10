@@ -66,6 +66,11 @@ CGIProcess CGIProcess::Fork(const CGIRequest& request) noexcept
   return process;
 }
 
+CGIProcess CGIProcess::ScriptUnableToRun(void) noexcept
+{
+  return {-1, {}};
+}
+
 /* ================================ PUBLIC ========================================== */
 
 bool CGIProcess::IsParent(void) const noexcept
@@ -104,9 +109,21 @@ void CGIProcess::Update(void) noexcept
   }
 }
 
+const Socket& CGIProcess::GetSocket(void) const noexcept
+{
+  return socket_;
+}
+
+const CGIRequest& CGIProcess::GetRequest(void) const noexcept
+{
+  return request_;
+}
+
 /* ================================ PRIVATE ========================================= */
 
 CGIProcess::CGIProcess(pid_t child_pid, const CGIRequest& request) : child_pid_(child_pid), request_(request) {}
+
+CGIProcess::CGIProcess(CGIProcess::CGIState error_state) : state_(error_state) {}
 
 void CGIProcess::SendRequest(void) noexcept
 {
