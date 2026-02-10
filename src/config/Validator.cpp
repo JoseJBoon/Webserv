@@ -38,7 +38,7 @@ Validator::Validator(Lexer& lexer, Parser& parser) : lexer_(lexer), parser_(pars
 
   size = 25 + (supportedReturnCodesSet_.size() * 4);
   supportedReturnCodesStr_.reserve(size);
-  supportedReturnCodesStr_.append(" supported status code:");
+  supportedReturnCodesStr_.append(" supported status codes:");
   for (std::string_view s : supportedReturnCodesSet_)
   {
     supportedReturnCodesStr_.append(" ");
@@ -554,17 +554,17 @@ void Validator::ValidateListen(Node& dir)
   std::string ipv4;
   std::string ipv6;
   std::string portNum;
-  if (ExtractIpv4(dir.params[0], ipv4))
+  if (ExtractIpv4(dir.params.front(), ipv4))
   {
-    ValidateIpv4(dir.params[0], ipv4);
+    ValidateIpv4(dir.params.front(), ipv4);
   }
-  else if (ExtractIpv6(dir.params[0], ipv6))
+  else if (ExtractIpv6(dir.params.front(), ipv6))
   {
-    ValidateIpv6(dir.params[0], ipv6);
+    ValidateIpv6(dir.params.front(), ipv6);
   }
-  if (ExtractPortNum(dir.params[0], portNum))
+  if (ExtractPortNum(dir.params.front(), portNum))
   {
-    ValidatePortNum(dir.params[0], portNum);
+    ValidatePortNum(dir.params.front(), portNum);
   }
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
