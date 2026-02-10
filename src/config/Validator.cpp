@@ -841,7 +841,7 @@ void Validator::ValidateError_page(Node& dir)
   }
   if (!IsValidURL(dir.params[i]))
   {
-    Error("invalid URL prefix", " URL may begin with `/` or `http://`", dir.params[i], false);
+    Error("invalid URL prefix", " URL may begin with `/` or `http://` or `https://`", dir.params[i], false);
   }
 }
 
@@ -880,7 +880,7 @@ void Validator::ValidateReturn(Node& dir)
     ++i;
     if (dir.params.size() >= 2 && !IsValidURL(dir.params[i]))
     {
-      Error("invalid URL prefix", " URL may begin with `/` or `http://`", dir.params[i], false);
+      Error("invalid URL prefix", " URL may begin with `/` or `http://` or `https://`", dir.params[i], false);
     }
     ++i;
     for (; i < dir.params.size(); ++i)

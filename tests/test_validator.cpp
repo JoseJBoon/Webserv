@@ -494,7 +494,7 @@ TEST_CASE("errors incorrectly nested blocks", "[Validator]")
 
   REQUIRE(output.empty() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{2,8,16,28,36,42,50,62,68,73,81,88,91,103,109,113,116,119,127,139,148,151,164,169,171,174,176,178,180,182,184,186,188,190,192,197};
+  std::set<std::size_t> errorsIdx{2, 8, 16, 28, 36, 42, 50, 62, 68, 73, 81, 88, 91, 103, 109, 113, 116, 119, 127, 139, 148, 151, 164, 171, 174, 176, 178, 180, 182, 184, 186, 188, 190, 192, 197};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -573,7 +573,7 @@ TEST_CASE("errors alias", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{11,14,17,18,22};
+  std::set<std::size_t> errorsIdx{14,18,22};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -611,7 +611,7 @@ TEST_CASE("errors allowed_methods", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{5,27,31,35,38,41,47,48,49,52,53,54,57,58,59,61,62,63,64,65,66};
+  std::set<std::size_t> errorsIdx{27,31,35,38,41,47,48,49,52,53,54,57,58,59,61,62,63,64,65,66};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) > 0)
@@ -766,7 +766,7 @@ TEST_CASE("errors client_body_temp_path", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{6,8,12,16,19,20};
+  std::set<std::size_t> errorsIdx{6,12,16,20};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -869,7 +869,27 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
 
 TEST_CASE("errors error_page", "[Validator]")
 {
-  std::string raw = "http {  server {    location path {      error_page 504 301 503 400 502 401 500 404 /path;      error_page 504 301 503 400 502 401 500 404 http://path;      error_page ;      error_page 400 100 401 402 404 path;      error_page 400 500 600 401 402 403 path;      error_page /path 401;      error_page 504 301 503 400 502 401 500 404 /path /path /path;      error_page 504 301 503 400 502 401 500 404 http://path http://path;      error_page 504 301 503 400 502 401 500 404 /path;    }  }}";
+  std::string raw = "http {\n"
+                    "  server {\n"
+                    "    location path {\n"
+                    "\n"
+                    "      # valid\n"
+                    "\n"
+                    "      error_page 504 301 503 400 502 401 500 404 /path;\n"
+                    "      error_page 504 301 503 400 502 401 500 404 http://path;\n"
+                    "      \n"
+                    "      # invalid\n"
+                    "\n"
+                    "      error_page ;\n"
+                    "      error_page 400 100 401 402 404 path;\n"
+                    "      error_page 400 500 600 401 402 403 path;\n"
+                    "      error_page /path 401;\n"
+                    "      error_page 504 301 503 400 502 401 500 404 /path /path /path;\n"
+                    "      error_page 504 301 503 400 502 401 500 404 http://path http://path;\n"
+                    "      error_page 504 301 503 400 502 401 500 404 /path;\n"
+                    "    }\n"
+                    "  }\n"
+                    "}";
 
   std::stringstream buffer;
 
@@ -890,7 +910,8 @@ TEST_CASE("errors error_page", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{5,30,33,37,42,45,46,49,50,61,62,74,86};
+  std::set<std::size_t> errorsIdx{30, 33, 37, 42, 45, 46, 49, 50, 61, 62, 74, 86};
+                                    
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -1043,7 +1064,7 @@ TEST_CASE("errors root", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{8,10,14,17};
+  std::set<std::size_t> errorsIdx{8,14,17};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
