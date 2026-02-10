@@ -14,9 +14,9 @@
 #define ROUTER_HPP
 
 #include "RequestHandler.hpp"
+#include "RouteView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "RouteView.hpp"
 
 class Router
 {
@@ -28,7 +28,7 @@ class Router
     Router& operator=(Router&& other) noexcept = delete;
     ~Router(void) = default;
 
-    void SetRoutes(std::vector<RouteView> routes, RouteView defaultRoute);
+    void SetRoutes(std::vector<RouteView> routes, RouteView sererRoute);
     HTTPResponse Dispatch(const HTTPRequest& req);
 
   private:
@@ -36,7 +36,7 @@ class Router
     bool ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const;
 
     std::vector<RouteView> routes_;
-    RouteView defaultRoute_;
+    RouteView serverRoute_;
     RequestHandler handler_;
 };
 

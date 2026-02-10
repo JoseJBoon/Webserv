@@ -22,6 +22,7 @@
 #include "router/RouteView.hpp"
 
 namespace fs = std::filesystem;
+// using fs = std::filesystem;
 using Status = HTTP::Status;
 
 // RequestHandler::RequestHandler(RouteView router) : route_(std::move(router)) {}
@@ -29,6 +30,8 @@ using Status = HTTP::Status;
 /*************************************************** Helpers **********************************************************/
 namespace
 {
+//   using namespace fs = std::filesystem;
+
   enum class FsResult
   {
     Ok,

@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/12 12:14:12 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/06 17:30:26 by bewong        ########   odam.nl         */
+/*   Updated: 2026/02/10 17:32:30 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,7 +31,7 @@
 bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
 {
   out.clear();
-  if (in.empty() || in[0] != '/')
+  if (in.empty() || in[0] != '/')    
     return false;
   std::vector<std::string_view> segments;
   segments.reserve(8);
