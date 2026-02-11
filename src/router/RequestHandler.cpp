@@ -22,7 +22,6 @@
 #include "router/RouteView.hpp"
 
 namespace fs = std::filesystem;
-// using fs = std::filesystem;
 using Status = HTTP::Status;
 
 // RequestHandler::RequestHandler(RouteView router) : route_(std::move(router)) {}
@@ -30,7 +29,6 @@ using Status = HTTP::Status;
 /*************************************************** Helpers **********************************************************/
 namespace
 {
-//   using namespace fs = std::filesystem;
 
   enum class FsResult
   {
@@ -187,8 +185,7 @@ namespace
   }
 
   // iterate over directory and make a listing
-  HTTPResponse MakeAutoIndex(const RouteView& route, const fs::path& dirFsPath,
-                             std::string_view urlPath)
+  HTTPResponse MakeAutoIndex(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
   {
     if (!route.autoindex)
       return HTTP::response::MakeError(Status::FORBIDDEN);
@@ -222,8 +219,7 @@ namespace
     return HTTP::response::MakeHTML(Status::OK, html.str());
   }
 
-  HTTPResponse HandleDirectoryGet(const RouteView& route, const fs::path& dirFsPath,
-                                  std::string_view urlPath)
+  HTTPResponse HandleDirectoryGet(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
   {
     if (std::optional<HTTPResponse> idx = TryServeIndex(route, dirFsPath))
       return std::move(*idx);
@@ -233,7 +229,8 @@ namespace
 }  // namespace
 /************************************************** Dispatch **********************************************************/
 
-HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const RouteView& route)
+HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const RouteView& route,
+                                           std::string_view remainder)
 {
   const unsigned method = MethodToMask(request.GetMethodString());
 
@@ -248,11 +245,11 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const Rou
   }
 
   if (method == RouteView::M_GET)
-    return HandleGet(request, route);
+    return HandleGet(request, route, remainder);
   if (method == RouteView::M_POST)
-    return HandlePost(request, route);
+    return HandlePost(request, route, remainder);
   if (method == RouteView::M_DELETE)
-    return HandleDelete(request, route);
+    return HandleDelete(request, route, remainder);
 
   return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
 }
@@ -267,14 +264,15 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const Rou
     3. result (1+2): /srv/www/images/logo.png
 */
 
-std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, std::string_view path)
+std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, std::string_view path, std::string_view remainder)
 {
-  std::string_view realPath(path);
-  while (!realPath.empty() && realPath.front() == '/')
-    realPath.remove_prefix(1);
+  std::string_view tail = route.alias ? remainder : path;
+  while (!tail.empty() && tail.front() == '/')
+    tail.remove_prefix(1);
 
-  fs::path root = fs::absolute(route.root).lexically_normal();
-  fs::path joined = (root / fs::path(realPath)).lexically_normal();
+  const fs::path base = route.alias ? fs::path(*route.alias) : fs::path(route.root);
+  fs::path root = fs::absolute(base).lexically_normal();
+  fs::path joined = (root / fs::path(tail)).lexically_normal();
 
   const std::string rootStr = root.string();
   const std::string joinedStr = joined.string();
@@ -294,11 +292,11 @@ std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, std:
 
 /**************************************************** GET *************************************************************/
 
-HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& route)
+HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
 {
   const std::string_view urlPath = req.GetPath();
 
-  std::optional<fs::path> resolved = ResolvePath(route, urlPath);
+  std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
   if (!resolved)
     return HTTP::response::MakeError(Status::FORBIDDEN);
 
@@ -335,7 +333,7 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& 
 /**************************************************** POST ************************************************************/
 
 // accept the body bytes and write them to a file under the root without decoding the payload
-HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView& route)
+HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
 {
   const std::string_view urlPath = req.GetPath();
   if (urlPath.size() > 1 && urlPath.back() == '/')
@@ -348,7 +346,7 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView&
   if (urlPath == "/")
     return HTTP::response::MakeEmpty(Status::NO_CONTENT);  // or return HTTP::response::MakeError(Status::BAD_REQUEST);
 
-  std::optional<fs::path> resolved = ResolvePath(route, urlPath);
+  std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
   if (!resolved)
     return HTTP::response::MakeError(Status::FORBIDDEN);
 
@@ -379,9 +377,9 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView&
 
 /*************************************************** DELETE ***********************************************************/
 
-HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteView& route)
+HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
 {
-  std::optional<fs::path> resolved = ResolvePath(route, req.GetPath());
+  std::optional<fs::path> resolved = ResolvePath(route, req.GetPath(), remainder);
   if (!resolved)
     return HTTP::response::MakeError(Status::FORBIDDEN);
 
@@ -414,7 +412,7 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteVie
 
 /*************************************************** CGI ***********************************************************/
 
-HTTPResponse RequestHandler::HandleCgi(const HTTPRequest& req, const RouteView& route)
+HTTPResponse RequestHandler::HandleCgi(const HTTPRequest& req, const RouteView& route, std::string_view /*remainder*/)
 {
   if (req.GetBody().size() > route.clientMaxBody)
     return HTTP::response::MakeError(HTTP::Status::PAYLOAD_TOO_LARGE);

@@ -29,16 +29,9 @@ struct RouteView
       M_DELETE = 1u << 2
     };
 
-    enum class HandlerKind
-    {
-      Static,
-      Cgi
-    };
-
     struct ReturnRule
     {
-        bool enabled = false;
-        int code = 0;
+        std::uint16_t code;
         std::string target;
         std::string contentType = "text/plain; charset=utf-8";
     };
@@ -53,10 +46,8 @@ struct RouteView
     std::size_t clientMaxBody = 1u << 20;
     unsigned allowedMask = M_GET;
 
-    HandlerKind handler = HandlerKind::Static;
-
-    ReturnRule ret;
-    std::unordered_map<int, std::filesystem::path> errorPages;
+    std::optional<ReturnRule> ret;
+    std::unordered_map<std::uint16_t, std::string> errorPages;
 };
 
-#endif
+#endif // ROUTEVIEW_HPP

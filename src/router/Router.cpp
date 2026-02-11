@@ -20,16 +20,20 @@
 
 namespace
 {
-  bool StartsWith(std::string_view s, std::string_view prefix)
+  bool MatchLocationPrefix(std::string_view path, std::string_view prefix)
   {
-    return s.size() >= prefix.size() && s.compare(0, prefix.size(), prefix) == 0;
+    if (prefix == "/")
+      return true;
+    if (path.size() < prefix.size() || path.compare(0, prefix.size(), prefix) != 0)
+      return false;
+    return (path.size() == prefix.size() || path[prefix.size()] == '/');
   }
 
-  bool IsCgiRequest(const HTTPRequest& req)
-  {
-    std::string_view path = req.GetPath();  // normalized path
-    return StartsWith(path, "/cgi-bin/");
-  }
+//   bool IsCgiRequest(const HTTPRequest& req)
+//   {
+//     std::string_view path = req.GetPath();  // normalized path
+//     return MatchLocationPrefix(path, "/cgi-bin/");
+//   }
 }  // namespace
 
 void Router::SetRoutes(std::vector<RouteView> routes, RouteView sererRoute)
@@ -41,11 +45,18 @@ void Router::SetRoutes(std::vector<RouteView> routes, RouteView sererRoute)
 HTTPResponse Router::Dispatch(const HTTPRequest& req)
 {
   const RouteView& route = MatchRoute(req.GetPath());
+  std::string_view path = req.GetPath();
+  std::string_view remainder = path.substr(route.locationPrefix.size());
 
+  if (remainder.empty())
+    remainder = "/";
+
+  HTTPResponse res;
   if (ShouldUseCgi(req, route))
-    return handler_.HandleCgi(req, route);
-
-  return handler_.HandleMethods(req, route);
+    res = handler_.HandleCgi(req, route, remainder);
+  else
+    res = handler_.HandleMethods(req, route, remainder);
+  return ApplyErrorPage(route, req, res);
 }
 
 const RouteView& Router::MatchRoute(std::string_view path) const
@@ -55,7 +66,7 @@ const RouteView& Router::MatchRoute(std::string_view path) const
 
   for (const RouteView& route : routes_)
   {
-	if (!StartsWith(path, route.locationPrefix))
+	if (!MatchLocationPrefix(path, route.locationPrefix))
 		continue;
 	if (route.locationPrefix.size() > longestLen)
 	{
@@ -66,13 +77,12 @@ const RouteView& Router::MatchRoute(std::string_view path) const
   return *best;
 }
 
-bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const {}
-
-
-
-
-
-
+bool Router::ShouldUseCgi(const HTTPRequest& /*req*/, const RouteView& route) const
+{
+  if (route.handler == RouteView::HandlerKind::Cgi)
+    return true;
+  return false;
+}
 
 // server
 // {
@@ -98,4 +108,3 @@ bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const 
 // -> no location match
 // -> use server root
 // -> final path: /var/www/foo/bar.txt
-

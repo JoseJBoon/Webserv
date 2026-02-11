@@ -30,7 +30,6 @@
 
 class RequestHandler
 {
-
   public:
     RequestHandler(void) = default;
     // RequestHandler(const RequestHandler& other) = default;
@@ -39,15 +38,15 @@ class RequestHandler
     RequestHandler& operator=(RequestHandler&& other) noexcept = default;
     ~RequestHandler(void) = default;
 
-    HTTPResponse HandleMethods(const HTTPRequest& request, const RouteView& route);
-    HTTPResponse HandleCgi(const HTTPRequest& req, const RouteView& route);
+    HTTPResponse HandleMethods(const HTTPRequest& request, const RouteView& route, std::string_view remainder);
+    HTTPResponse HandleCgi(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
 
   private:
-    HTTPResponse HandleGet(const HTTPRequest& req, const RouteView& route);
-    HTTPResponse HandlePost(const HTTPRequest& req, const RouteView& route);
-    HTTPResponse HandleDelete(const HTTPRequest& req, const RouteView& route);
+    HTTPResponse HandleGet(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
+    HTTPResponse HandlePost(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
+    HTTPResponse HandleDelete(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
 
-    std::optional<std::filesystem::path> ResolvePath(const RouteView& route, const std::string_view path);
+    std::optional<std::filesystem::path> ResolvePath(const RouteView& route, const std::string_view path, std::string_view remainder);
 };
 
 #endif

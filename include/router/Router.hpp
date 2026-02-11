@@ -34,6 +34,7 @@ class Router
   private:
     const RouteView& MatchRoute(std::string_view path) const;
     bool ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const;
+    HTTPResponse ApplyErrorPage(const RouteView& route, const HTTPRequest& req, HTTPResponse res);
 
     std::vector<RouteView> routes_;
     RouteView serverRoute_;
