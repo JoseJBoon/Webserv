@@ -15,8 +15,10 @@
 #include <string_view>
 #include <vector>
 
+#include "http/ResponseFactory.hpp"
 #include "router/RequestHandler.hpp"
 #include "router/RouteView.hpp"
+
 
 namespace
 {
@@ -29,11 +31,27 @@ namespace
     return (path.size() == prefix.size() || path[prefix.size()] == '/');
   }
 
-//   bool IsCgiRequest(const HTTPRequest& req)
-//   {
-//     std::string_view path = req.GetPath();  // normalized path
-//     return MatchLocationPrefix(path, "/cgi-bin/");
-//   }
+  std::string_view ComputeRemainder(std::string_view path, std::string_view locationPref)
+  {
+    std::string_view rem = path.substr(locationPref.size());
+    return rem.empty() ? std::string_view("/") : rem;
+  }
+
+  bool IsExternalURL(const std::string& s)
+  {
+    return s.rfind("http://", 0) == 0 || s.rfind("https://", 0) == 0;
+  }
+
+  std::optional<HTTPRequest> MakeInternalGet(std::string_view uri)
+  {
+    HTTPRequest res;
+
+    res.SetMethod(HTTP::Method::GET);
+    if (!res.SetTarget(uri))
+      return std::nullopt;
+    res.SetComplete(true);
+    return res;
+  }
 }  // namespace
 
 void Router::SetRoutes(std::vector<RouteView> routes, RouteView sererRoute)
@@ -42,21 +60,28 @@ void Router::SetRoutes(std::vector<RouteView> routes, RouteView sererRoute)
   serverRoute_ = std::move(sererRoute);
 }
 
+HTTPResponse Router::DispatchHandler(const HTTPRequest& req)
+{
+  const RouteView& route = MatchRoute(req.GetPath());
+
+  const std::string_view remainder = ComputeRemainder(req.GetPath(), route.locationPrefix);
+
+  if (ShouldUseCgi(req, route))
+    return handler_.HandleCgi(req, route, remainder);
+
+  return handler_.HandleMethods(req, route, remainder);
+}
+
 HTTPResponse Router::Dispatch(const HTTPRequest& req)
 {
   const RouteView& route = MatchRoute(req.GetPath());
-  std::string_view path = req.GetPath();
-  std::string_view remainder = path.substr(route.locationPrefix.size());
 
-  if (remainder.empty())
-    remainder = "/";
+  if (route.ret)
+    return MakeReturnResponse(*route.ret);
 
-  HTTPResponse res;
-  if (ShouldUseCgi(req, route))
-    res = handler_.HandleCgi(req, route, remainder);
-  else
-    res = handler_.HandleMethods(req, route, remainder);
-  return ApplyErrorPage(route, req, res);
+  HTTPResponse res = DispatchHandler(req);
+
+  return ApplyErrorPage(route, req, std::move(res));
 }
 
 const RouteView& Router::MatchRoute(std::string_view path) const
@@ -66,24 +91,60 @@ const RouteView& Router::MatchRoute(std::string_view path) const
 
   for (const RouteView& route : routes_)
   {
-	if (!MatchLocationPrefix(path, route.locationPrefix))
-		continue;
-	if (route.locationPrefix.size() > longestLen)
-	{
-		best = &route;
-		longestLen = route.locationPrefix.size();
-	}
+    if (!MatchLocationPrefix(path, route.locationPrefix))
+      continue;
+    if (route.locationPrefix.size() > longestLen)
+    {
+      best = &route;
+      longestLen = route.locationPrefix.size();
+    }
   }
   return *best;
 }
 
-bool Router::ShouldUseCgi(const HTTPRequest& /*req*/, const RouteView& route) const
+bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) const
 {
-  if (route.handler == RouteView::HandlerKind::Cgi)
+  if (MatchLocationPrefix(req.GetPath(), "/cgi-bin"))
     return true;
   return false;
 }
 
+// if response error code doesnt match error page, return response error code
+HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& req, HTTPResponse res)
+{
+  std::uint16_t code = static_cast<std::uint16_t>(res.GetStatusCode());
+  auto it = route.errorPages.find(code);
+  if (it == route.errorPages.end())
+    return res;
+  const std::string& target = it->second;
+
+  // External redirect target
+  if (IsExternalURL(target))
+    return HTTP::response::MakeRedirect(static_cast<HTTP::Status>(code), target);
+
+  // Build normalized internal GET request (SetTarget normalizes)
+  std::optional<HTTPRequest> internalOpt = MakeInternalGet(target);
+  if (!internalOpt)
+    return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
+
+  const HTTPRequest& internal = *internalOpt;
+
+  if (internal.GetPath() == req.GetPath())
+    return res;
+
+  // Serve error page as STATIC
+  const RouteView& secondRoute = MatchRoute(internal.GetPath());
+  const std::string_view remainder = ComputeRemainder(internal.GetPath(), secondRoute.locationPrefix);
+
+  // Force static handling: we want the error page file, not CGI side effects
+  return handler_.HandleMethods(internal, secondRoute, remainder);
+}
+HTTPResponse Router::MakeReturnResponse(const RouteView::ReturnRule& rule)
+{
+  if (rule.code >= 300 && rule.code < 400)
+    return HTTP::response::MakeRedirect(static_cast<HTTP::Status>(rule.code), rule.target);
+  return HTTP::response::MakeEmpty(static_cast<HTTP::Status>(rule.code));
+}
 // server
 // {
 //   root / var / www;

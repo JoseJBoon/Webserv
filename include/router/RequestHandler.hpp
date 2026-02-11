@@ -15,6 +15,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <string_view>
 
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"

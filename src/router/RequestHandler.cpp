@@ -17,6 +17,8 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <system_error>
 
 #include "http/ResponseFactory.hpp"
 #include "router/RouteView.hpp"
@@ -264,7 +266,8 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const Rou
     3. result (1+2): /srv/www/images/logo.png
 */
 
-std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, std::string_view path, std::string_view remainder)
+std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, std::string_view path,
+                                                    std::string_view remainder)
 {
   std::string_view tail = route.alias ? remainder : path;
   while (!tail.empty() && tail.front() == '/')

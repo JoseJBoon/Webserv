@@ -14,6 +14,7 @@
 #define ROUTEVIEW_HPP
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -50,4 +51,4 @@ struct RouteView
     std::unordered_map<std::uint16_t, std::string> errorPages;
 };
 
-#endif // ROUTEVIEW_HPP
+#endif  // ROUTEVIEW_HPP

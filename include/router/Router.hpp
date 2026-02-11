@@ -13,6 +13,9 @@
 #ifndef ROUTER_HPP
 #define ROUTER_HPP
 
+#include <string_view>
+#include <vector>
+
 #include "RequestHandler.hpp"
 #include "RouteView.hpp"
 #include "http/HTTPRequest.hpp"
@@ -33,8 +36,10 @@ class Router
 
   private:
     const RouteView& MatchRoute(std::string_view path) const;
-    bool ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const;
+    bool ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) const;
     HTTPResponse ApplyErrorPage(const RouteView& route, const HTTPRequest& req, HTTPResponse res);
+    HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule);
+    HTTPResponse DispatchHandler(const HTTPRequest& req);
 
     std::vector<RouteView> routes_;
     RouteView serverRoute_;
