@@ -313,7 +313,7 @@ bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<
     ++numQuartets;
     if (numQuartets > 8 || (hasZeroCompression && numQuartets > 7))
     {
-      Error("too many quartet in ipv6 address", "", param, false);
+      Error("too many quartets in ipv6 address", "", param, false);
       return false;
     }
     quartets[i] = ipv6Left.substr(start, end - start);
@@ -360,7 +360,7 @@ bool Validator::ExpandIpv6Right(Node& param, const std::string& ipv6, std::array
     ++numQuartets;
     if (numQuartets > 8 || (hasZeroCompression && numQuartets > 7))
     {
-      Error("too many quartet in ipv6 address", "", param, false);
+      Error("too many quartets in ipv6 address", "", param, false);
       return false;
     }
     quartets[i] = ipv6Right.substr(start, end - start);
