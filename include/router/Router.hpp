@@ -39,7 +39,7 @@ class Router
     bool ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) const;
     HTTPResponse ApplyErrorPage(const RouteView& route, const HTTPRequest& req, HTTPResponse res);
     HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule);
-    HTTPResponse DispatchHandler(const HTTPRequest& req);
+    HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
 
     std::vector<RouteView> routes_;
     RouteView serverRoute_;

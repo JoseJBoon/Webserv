@@ -199,7 +199,6 @@ namespace
          << "<h1>Index of " << urlPath << "</h1><ul>";
     if (urlPath != "/")
       html << "<li><a href='../'>../</a></li>";
-    // passing ec to directory_iterator and is_directory to avoid exception
     for (fs::directory_iterator it(dirFsPath, ec); !ec && it != fs::directory_iterator(); ++it)
     {
       const std::string name = it->path().filename().string();
@@ -264,6 +263,12 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const Rou
     1. client req: GET /images/logo.png
     2. route_.root = "/srv/www"
     3. result (1+2): /srv/www/images/logo.png
+
+    The join result is normalized and then checked to ensure it stays inside the chosen base
+    directory (root/alias). If the request would escape the base (e.g. via ".."), the function
+    returns std::nullopt (caller should treat as 403).
+  - weakly_canonical protects against symlink escapes by resolving the existing parts of the path before the boundary
+  check.
 */
 
 std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, std::string_view path,
@@ -274,21 +279,17 @@ std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, std:
     tail.remove_prefix(1);
 
   const fs::path base = route.alias ? fs::path(*route.alias) : fs::path(route.root);
-  fs::path root = fs::absolute(base).lexically_normal();
-  fs::path joined = (root / fs::path(tail)).lexically_normal();
-
-  const std::string rootStr = root.string();
-  const std::string joinedStr = joined.string();
-  // prefix check: joined must be inside root
-  if (joinedStr.size() < rootStr.size() || joinedStr.compare(0, rootStr.size(), rootStr) != 0)
+  std::error_code ec;
+  fs::path root = fs::weakly_canonical(base, ec);
+  if (ec)
     return std::nullopt;
-  // If root is "/x/y" and joined is "/x/yzzz" that prefix check is wrong — guard it:
-  if (joinedStr.size() > rootStr.size())
-  {
-    const char sep = fs::path::preferred_separator;
-    if (rootStr.back() != sep && joinedStr[rootStr.size()] != sep)
-      return std::nullopt;
-  }
+
+  fs::path joined = fs::weakly_canonical(root / fs::path(tail), ec);
+  if (ec)
+    return std::nullopt;
+
+  if (!std::equal(root.begin(), root.end(), joined.begin()))
+    return std::nullopt;
 
   return joined;
 }
