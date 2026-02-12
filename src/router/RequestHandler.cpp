@@ -26,7 +26,6 @@
 namespace fs = std::filesystem;
 using Status = HTTP::Status;
 
-// RequestHandler::RequestHandler(RouteView router) : route_(std::move(router)) {}
 
 /*************************************************** Helpers **********************************************************/
 namespace

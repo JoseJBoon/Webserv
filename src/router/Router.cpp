@@ -130,11 +130,8 @@ HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& r
   if (internal.GetPath() == req.GetPath())
     return res;
 
-  // Serve error page as STATIC
   const RouteView& secondRoute = MatchRoute(internal.GetPath());
   const std::string_view remainder = ComputeRemainder(internal.GetPath(), secondRoute.locationPrefix);
-
-  // Force static handling: we want the error page file, not CGI side effects
   return handler_.HandleMethods(internal, secondRoute, remainder);
 }
 

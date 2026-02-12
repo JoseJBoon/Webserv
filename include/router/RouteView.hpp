@@ -45,7 +45,7 @@ struct RouteView
 
     bool autoindex = false;
     std::size_t clientMaxBody = 1u << 20;
-    unsigned allowedMask = M_GET;
+    unsigned allowedMask = M_GET | M_POST | M_DELETE; // temporary until config parser is implemented
 
     std::optional<ReturnRule> ret;
     std::unordered_map<std::uint16_t, std::string> errorPages;

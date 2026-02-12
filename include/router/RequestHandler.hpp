@@ -33,7 +33,7 @@ class RequestHandler
 {
   public:
     RequestHandler(void) = default;
-    // RequestHandler(const RequestHandler& other) = default;
+    RequestHandler(const RequestHandler& other) = default;
     RequestHandler& operator=(const RequestHandler& other) = default;
     RequestHandler(RequestHandler&& other) noexcept = default;
     RequestHandler& operator=(RequestHandler&& other) noexcept = default;

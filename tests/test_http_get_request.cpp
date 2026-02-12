@@ -17,7 +17,7 @@ static void EnsureAutoindexFixture()
   std::ofstream("./tests/test_files/dir/a.txt") << "hello";
   // IMPORTANT: do not create ./tests/test_files/dir/index.html
 }
-static void SetupRoute(RequestHandler::RouteView& route)
+static void SetupRoute(RouteView& route)
 {
   route.root = "./tests/test_files";
   route.index = "index.html";
@@ -42,17 +42,16 @@ static void CreatePermissionDeniedFile(const fs::path& p)
   fs::permissions(p, fs::perms::owner_read | fs::perms::group_read | fs::perms::others_read, fs::perm_options::remove);
 }
 
-TEST_CASE("RequestHandler - GET / uses index", "[HandleGet]")
+TEST_CASE("RequestHandler - GET / uses index without remainder", "[HandleGet]")
 {
   HTTPRequest req;
   SetupRequest(req, "/");
 
-  RequestHandler::RouteView route;
+  RouteView route;
   SetupRoute(route);
 
-  RequestHandler handler(route);
-  HTTPResponse res = handler.HandleMethods(req);
-
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
   REQUIRE(res.GetStatusCode() == 200);
 }
 
@@ -61,11 +60,11 @@ TEST_CASE("RequestHandler - GET non-existent file", "[InspectPath]")
   HTTPRequest req;
   SetupRequest(req, "/non_existent_file");
 
-  RequestHandler::RouteView route;
+  RouteView route;
   SetupRoute(route);
 
-  RequestHandler handler(route);
-  HTTPResponse res = handler.HandleMethods(req);
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 404);
 }
@@ -80,11 +79,11 @@ TEST_CASE("RequestHandler - GET permission denied file", "[ReadFile]")
   HTTPRequest req;
   SetupRequest(req, "/permission_denied");
 
-  RequestHandler::RouteView route;
+  RouteView route;
   SetupRoute(route);
 
-  RequestHandler handler(route);
-  HTTPResponse res = handler.HandleMethods(req);
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
   REQUIRE(res.GetStatusCode() == 403);
 
   fs::permissions(file, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::add);
@@ -96,11 +95,11 @@ TEST_CASE("RequestHandler - GET directory without trailing slash redirects to sl
   HTTPRequest req;
   SetupRequest(req, "/dir");
 
-  RequestHandler::RouteView route;
+  RouteView route;
   SetupRoute(route);
 
-  RequestHandler handler(route);
-  HTTPResponse res = handler.HandleMethods(req);
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 301);
   REQUIRE(res.GetFirstHeaderValueOf("Location") == "/dir/");
@@ -111,11 +110,11 @@ TEST_CASE("RequestHandler - GET directory with trailing slash", "[HandleDirector
   HTTPRequest req;
   SetupRequest(req, "/dir/");
 
-  RequestHandler::RouteView route;
+  RouteView route;
   SetupRoute(route);
 
-  RequestHandler handler(route);
-  HTTPResponse res = handler.HandleMethods(req);
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 403);
 }
@@ -125,12 +124,12 @@ TEST_CASE("RequestHandler - GET autoindex", "[HandleDirectoryGet]")
   HTTPRequest req;
   SetupRequest(req, "/dir/");
 
-  RequestHandler::RouteView route;
+  RouteView route;
   SetupRoute(route);
   route.autoindex = true;
 
-  RequestHandler handler(route);
-  HTTPResponse res = handler.HandleMethods(req);
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 200);
 }
@@ -142,12 +141,12 @@ TEST_CASE("RequestHandler - GET autoindex lists files and dirs", "[HandleDirecto
   HTTPRequest req;
   SetupRequest(req, "/dir/");
 
-  RequestHandler::RouteView route;
+  RouteView route;
   SetupRoute(route);
   route.autoindex = true;
 
-  RequestHandler handler(route);
-  HTTPResponse res = handler.HandleMethods(req);
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 200);
 
@@ -173,13 +172,13 @@ TEST_CASE("RequestHandler - Default route allows GET only - POST returns 405", "
   SetupRequest(req, "/a.txt");
   req.SetMethod("POST");
 
-  RequestHandler::RouteView route;
+  RouteView route;
   SetupRoute(route);  // sets root/index/autoindex
   route.root = "./tests/test_files";
-  route.allowedMask = RequestHandler::RouteView::M_GET;  // explicit default
+  route.allowedMask = RouteView::M_GET;  // explicit default
 
-  RequestHandler handler(route);
-  HTTPResponse res = handler.HandleMethods(req);
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 405);
   REQUIRE(res.GetFirstHeaderValueOf("Allow") == "GET");
@@ -194,13 +193,13 @@ TEST_CASE("RequestHandler - allowed_methods enables POST - POST succeeds", "[Han
   SetupRequest(req, "/a.txt");
   req.SetMethod("POST");
 
-  RequestHandler::RouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = "./tests/test_files";
-  route.allowedMask = RequestHandler::RouteView::M_GET | RequestHandler::RouteView::M_POST;
+  route.allowedMask = RouteView::M_GET | RouteView::M_POST;
 
-  RequestHandler handler(route);
-  HTTPResponse res = handler.HandleMethods(req);
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
 
   REQUIRE(res.GetStatusCode() != 405);  // or assert exact expected POST status
 }
@@ -211,11 +210,11 @@ TEST_CASE("RequestHandler - Unsupported method returns 501", "[HandleMethods]")
   SetupRequest(req, "/a.txt");
   req.SetMethod("PUT");
 
-  RequestHandler::RouteView route;
+  RouteView route;
   SetupRoute(route);
 
-  RequestHandler handler(route);
-  HTTPResponse res = handler.HandleMethods(req);
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 501);
 }

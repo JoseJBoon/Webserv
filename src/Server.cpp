@@ -29,7 +29,6 @@
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
 #include "io/Socket.hpp"
-#include "router/Router.hpp"
 #include "string.hpp"
 
 /******************************************** Server Lifecycle ********************************************************/
