@@ -491,7 +491,7 @@ void Lexer::PrintToken(const Token& token) const
             << "  line:          " << token.line << "\n"
             << "  col:           " << token.col << "\n"
             << "  idx:           " << token.idxTokenList << "\n"
-            << "  error message: " << token.errorMessage << "\n\n";
+            << "  error message: '" << token.errorMessage << "'\n\n";
 }
 
 void Lexer::PrintTriviaAndLexeme(const Token& token) const

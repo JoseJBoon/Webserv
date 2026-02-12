@@ -90,12 +90,8 @@ std::string Validator::BuildErrorMessage(std::string_view errorType, std::string
   std::string_view lexeme = displayNextToken ? lexer_.GetLexeme(node.idxTokenList + 1) : node.lexeme;
   Identifier context = displayNextToken ? node.name : node.context;
 
-  ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " " << errorType << ": ";
-  if (!lexeme.empty())
-  {
-    ss << "`" << kRed_ << lexeme << kReset_ << "`";
-  }
-  ss << message << " context: " << parser_.IdentifierToString(context) << "\n";
+  ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " " << errorType << ": " << "`" << kRed_ << lexeme
+    << kReset_ << "`" << message << " context: " << parser_.IdentifierToString(context) << "\n";
   return ss.str();
 }
 
