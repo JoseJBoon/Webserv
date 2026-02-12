@@ -34,6 +34,14 @@ class Router
     void SetRoutes(std::vector<RouteView> routes, RouteView sererRoute);
     HTTPResponse Dispatch(const HTTPRequest& req);
 
+#ifdef UNIT_TEST
+    void SetRoutesForTest(std::vector<RouteView> routes, RouteView serverRoute)
+    {
+      routes_ = std::move(routes);
+      serverRoute_ = std::move(serverRoute);
+    }
+#endif
+
   private:
     const RouteView& MatchRoute(std::string_view path) const;
     bool ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) const;

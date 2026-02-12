@@ -7,6 +7,15 @@
 #include "router/RequestHandler.hpp"
 #include "router/Router.hpp"
 
+/*
+GET:
+    - file exists + readable → 200
+    - file missing → 404
+    - path is directory and url missing trailing / → 301
+    - directory + index exists → 200
+    - directory + no index + autoindex on → 200 with listing
+    - directory + no index + autoindex off → 403
+*/
 
 namespace fs = std::filesystem;
 
@@ -22,6 +31,15 @@ static void SetupRoute(RouteView& route)
   route.root = "./tests/test_files";
   route.index = "index.html";
   route.autoindex = false;
+  route.allowedMask = RouteView::M_GET;
+}
+
+static void SetupServer(RouteView& server)
+{
+  server.root = "./tests/test_files";
+  server.index = "index.html";
+  server.autoindex = false;
+  server.allowedMask = RouteView::M_GET;
 }
 
 static void SetupRequest(HTTPRequest& req, const std::string& target)
@@ -30,6 +48,22 @@ static void SetupRequest(HTTPRequest& req, const std::string& target)
   req.SetTarget(target);
   req.SetVersion("HTTP/1.1");
   req.AddHeader("Host", "localhost");
+}
+
+static fs::path MakeAliasSandbox(const char* name)
+{
+  const fs::path base = fs::path("./tests/test_files/alias_root") / name;
+  std::error_code ec;
+  fs::remove_all(base, ec);          // safe cleanup of sandbox only
+  fs::create_directories(base, ec);  // ensure it exists
+  return base;
+}
+
+static void WriteTextFile(const fs::path& p, const std::string& text)
+{
+  fs::create_directories(p.parent_path());
+  std::ofstream ofs(p, std::ios::binary | std::ios::trunc);
+  ofs << text;
 }
 
 static void CreatePermissionDeniedFile(const fs::path& p)
@@ -41,8 +75,9 @@ static void CreatePermissionDeniedFile(const fs::path& p)
   }
   fs::permissions(p, fs::perms::owner_read | fs::perms::group_read | fs::perms::others_read, fs::perm_options::remove);
 }
+//************************************************** without alias ****************************************************/
 
-TEST_CASE("RequestHandler - GET / uses index without remainder", "[HandleGet]")
+TEST_CASE("RequestHandler - GET / uses index", "[HandleGet]")
 {
   HTTPRequest req;
   SetupRequest(req, "/");
@@ -54,6 +89,7 @@ TEST_CASE("RequestHandler - GET / uses index without remainder", "[HandleGet]")
   HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
   REQUIRE(res.GetStatusCode() == 200);
 }
+
 
 TEST_CASE("RequestHandler - GET non-existent file", "[InspectPath]")
 {
@@ -217,4 +253,144 @@ TEST_CASE("RequestHandler - Unsupported method returns 501", "[HandleMethods]")
   HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 501);
+}
+
+// These tests hard-code remainder, so they validate handler + ResolvePath(alias) behavior.
+
+TEST_CASE("RequestHandler - alias maps remainder to alias file", "[alias][handler]")
+{
+  const fs::path aliasBase = MakeAliasSandbox("_ut_handler_map_file");
+  WriteTextFile(aliasBase / "hello.txt", "hi");
+
+  HTTPRequest req;
+  SetupRequest(req, "/static/hello.txt");
+
+  RouteView route;
+  SetupRoute(route);
+  route.alias = aliasBase;
+  route.allowedMask = RouteView::M_GET;
+
+  RequestHandler handler;
+
+  // For alias routes, ResolvePath uses remainder (not full path).
+  HTTPResponse res = handler.HandleMethods(req, route, "/hello.txt");
+
+  REQUIRE(res.GetStatusCode() == 200);
+  REQUIRE(res.GetBody().find("hi") != std::string::npos);
+}
+
+TEST_CASE("RequestHandler - alias directory without trailing slash redirects", "[alias][handler]")
+{
+  const fs::path aliasBase = MakeAliasSandbox("_ut_handler_dir_redirect");
+  fs::create_directories(aliasBase / "dir");
+
+  HTTPRequest req;
+  SetupRequest(req, "/static/dir");  // no trailing slash
+
+  RouteView route;
+  SetupRoute(route);
+  route.alias = aliasBase;
+  route.allowedMask = RouteView::M_GET;
+
+  RequestHandler handler;
+
+  HTTPResponse res = handler.HandleMethods(req, route, "/dir");
+
+  REQUIRE(res.GetStatusCode() == 301);
+  REQUIRE(res.GetFirstHeaderValueOf("Location") == "/static/dir/");
+}
+
+TEST_CASE("RequestHandler - alias blocks .. escape (ResolvePath containment)", "[alias][handler][security]")
+{
+  const fs::path aliasBase = MakeAliasSandbox("_ut_handler_escape");
+
+  HTTPRequest req;
+  SetupRequest(req, "/static/anything");
+
+  RouteView route;
+  SetupRoute(route);
+  route.alias = aliasBase;
+  route.allowedMask = RouteView::M_GET;
+
+  RequestHandler handler;
+
+  // Remainder tries to escape alias root
+  HTTPResponse res = handler.HandleMethods(req, route, "/../secret.txt");
+
+  REQUIRE(res.GetStatusCode() == 403);
+}
+
+/*************************************************** with alias *******************************************************/
+
+TEST_CASE("Router::Dispatch - alias serves file (end-to-end)", "[alias][router]")
+{
+  const fs::path aliasBase = MakeAliasSandbox("_ut_router_serves_file");
+  WriteTextFile(aliasBase / "hello.txt", "hi");
+
+  RouteView server;
+  SetupServer(server);
+
+  RouteView route;
+  SetupRoute(route);
+  route.locationPrefix = "/static";
+  route.alias = aliasBase;
+
+  Router router;
+  router.SetRoutesForTest({route}, server);
+
+  HTTPRequest req;
+  SetupRequest(req, "/static/hello.txt");
+
+  HTTPResponse res = router.Dispatch(req);
+
+  REQUIRE(res.GetStatusCode() == 200);
+  REQUIRE(res.GetBody().find("hi") != std::string::npos);
+}
+
+TEST_CASE("Router::Dispatch - alias dir without slash redirects (end-to-end)", "[alias][router][remainder]")
+{
+  const fs::path aliasBase = MakeAliasSandbox("_ut_router_dir_redirect");
+  fs::create_directories(aliasBase / "dir");
+
+  RouteView server;
+  SetupServer(server);
+
+  RouteView route;
+  SetupRoute(route);
+  route.locationPrefix = "/static";
+  route.alias = aliasBase;
+
+  Router router;
+  router.SetRoutesForTest({route}, server);
+
+  HTTPRequest req;
+  SetupRequest(req, "/static/dir");  // no trailing slash
+
+  HTTPResponse res = router.Dispatch(req);
+
+  REQUIRE(res.GetStatusCode() == 301);
+  REQUIRE(res.GetFirstHeaderValueOf("Location") == "/static/dir/");
+}
+
+TEST_CASE("Router::Dispatch - alias blocks traversal escape (end-to-end)", "[alias][router][security]")
+{
+  const fs::path aliasBase = MakeAliasSandbox("_ut_router_escape");
+
+  RouteView server;
+  SetupServer(server);
+
+  RouteView route;
+  SetupRoute(route);
+  route.locationPrefix = "/static";
+  route.alias = aliasBase;
+
+  Router router;
+  router.SetRoutesForTest({route}, server);
+
+  HTTPRequest req;
+  SetupRequest(req, "/static/../secret.txt");
+
+  HTTPResponse res = router.Dispatch(req);
+
+  REQUIRE(res.GetStatusCode() == 404);
 }
