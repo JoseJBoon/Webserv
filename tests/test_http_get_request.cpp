@@ -90,6 +90,23 @@ TEST_CASE("RequestHandler - GET / uses index", "[HandleGet]")
   REQUIRE(res.GetStatusCode() == 200);
 }
 
+TEST_CASE("RequestHandler - GET / serves index when present", "[HandleGet]")
+{
+  fs::create_directories("./tests/test_files");
+  std::ofstream("./tests/test_files/index.html") << "home";
+
+  HTTPRequest req;
+  SetupRequest(req, "/");
+
+  RouteView route;
+  SetupRoute(route);
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 200);
+  REQUIRE(res.GetBody().find("home") != std::string::npos);
+}
 
 TEST_CASE("RequestHandler - GET non-existent file", "[InspectPath]")
 {
@@ -155,6 +172,7 @@ TEST_CASE("RequestHandler - GET directory with trailing slash", "[HandleDirector
   REQUIRE(res.GetStatusCode() == 403);
 }
 
+
 TEST_CASE("RequestHandler - GET autoindex", "[HandleDirectoryGet]")
 {
   HTTPRequest req;
@@ -198,6 +216,24 @@ TEST_CASE("RequestHandler - GET autoindex lists files and dirs", "[HandleDirecto
   REQUIRE(body.find("sub/") != std::string::npos);
   REQUIRE(body.find("href='/dir/sub/'") != std::string::npos);
 }
+TEST_CASE("RequestHandler - GET directory with index serves index", "[HandleDirectoryGet]")
+{
+  EnsureAutoindexFixture();
+  std::ofstream("./tests/test_files/dir/index.html") << "IDX";
+
+  HTTPRequest req;
+  SetupRequest(req, "/dir/");
+
+  RouteView route;
+  SetupRoute(route);
+  route.autoindex = true;  // doesn’t matter; index should win
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 200);
+  REQUIRE(res.GetBody().find("IDX") != std::string::npos);
+}
 
 TEST_CASE("RequestHandler - Default route allows GET only - POST returns 405", "[HandleMethods]")
 {
@@ -218,6 +254,34 @@ TEST_CASE("RequestHandler - Default route allows GET only - POST returns 405", "
 
   REQUIRE(res.GetStatusCode() == 405);
   REQUIRE(res.GetFirstHeaderValueOf("Allow") == "GET");
+}
+
+TEST_CASE("RequestHandler - blocks symlink escape outside root", "[security][symlink]")
+{
+  namespace fs = std::filesystem;
+  std::error_code ec;
+
+  fs::create_directories("./tests/test_files/root");
+  fs::create_directories("./tests/test_files/outside");
+  std::ofstream("./tests/test_files/outside/secret.txt") << "nope";
+
+  // symlink root/link -> ../outside/secret.txt
+  fs::remove("./tests/test_files/root/link", ec);
+  fs::create_symlink("../outside/secret.txt", "./tests/test_files/root/link", ec);
+  if (ec)
+    SKIP("symlink not supported on this system/CI");
+
+  HTTPRequest req;
+  SetupRequest(req, "/link");
+
+  RouteView route;
+  SetupRoute(route);
+  route.root = "./tests/test_files/root";
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 403);
 }
 
 TEST_CASE("RequestHandler - allowed_methods enables POST - POST succeeds", "[HandleMethods]")
@@ -322,6 +386,7 @@ TEST_CASE("RequestHandler - alias blocks .. escape (ResolvePath containment)", "
 
 /*************************************************** with alias *******************************************************/
 
+// Internally Dispatch calls, MatchRoute, ComputerRemainder, DispatchHandler
 TEST_CASE("Router::Dispatch - alias serves file (end-to-end)", "[alias][router]")
 {
   const fs::path aliasBase = MakeAliasSandbox("_ut_router_serves_file");
@@ -393,4 +458,44 @@ TEST_CASE("Router::Dispatch - alias blocks traversal escape (end-to-end)", "[ali
   HTTPResponse res = router.Dispatch(req);
 
   REQUIRE(res.GetStatusCode() == 404);
+}
+
+TEST_CASE("Router::Dispatch - normalized .. escapes alias match", "[alias][router][security]")
+{
+  const fs::path aliasBase = MakeAliasSandbox("_ut_router_escape_norm");
+
+  RouteView server;
+  SetupServer(server);
+
+  RouteView route;
+  SetupRoute(route);
+  route.locationPrefix = "/static";
+  route.alias = aliasBase;
+
+  Router router;
+  router.SetRoutesForTest({route}, server);
+
+  HTTPRequest req;
+  SetupRequest(req, "/static/../secret.txt");
+
+  HTTPResponse res = router.Dispatch(req);
+
+  REQUIRE(res.GetStatusCode() == 404);
+}
+
+TEST_CASE("RequestHandler - alias containment blocks .. escape even if remainder contains ..",
+          "[alias][handler][security]")
+{
+  const fs::path aliasBase = MakeAliasSandbox("_ut_handler_escape");
+  RouteView route;
+  SetupRoute(route);
+  route.alias = aliasBase;
+  route.allowedMask = RouteView::M_GET;
+
+  HTTPRequest req;
+  SetupRequest(req, "/static/anything");
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, "/../secret.txt");
+  REQUIRE(res.GetStatusCode() == 403);
 }
