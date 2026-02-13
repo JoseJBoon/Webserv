@@ -24,7 +24,6 @@ static void EnsureAutoindexFixture()
   fs::remove_all("./tests/test_files/dir");
   fs::create_directories("./tests/test_files/dir/sub");
   std::ofstream("./tests/test_files/dir/a.txt") << "hello";
-  // IMPORTANT: do not create ./tests/test_files/dir/index.html
 }
 static void SetupRoute(RouteView& route)
 {
@@ -42,7 +41,7 @@ static void SetupServer(RouteView& server)
   server.allowedMask = RouteView::M_GET;
 }
 
-static void SetupRequest(HTTPRequest& req, const std::string& target)
+static void SetupGetRequest(HTTPRequest& req, const std::string& target)
 {
   req.SetMethod("GET");
   req.SetTarget(target);
@@ -80,7 +79,7 @@ static void CreatePermissionDeniedFile(const fs::path& p)
 TEST_CASE("RequestHandler - GET / uses index", "[HandleGet]")
 {
   HTTPRequest req;
-  SetupRequest(req, "/");
+  SetupGetRequest(req, "/");
 
   RouteView route;
   SetupRoute(route);
@@ -96,7 +95,7 @@ TEST_CASE("RequestHandler - GET / serves index when present", "[HandleGet]")
   std::ofstream("./tests/test_files/index.html") << "home";
 
   HTTPRequest req;
-  SetupRequest(req, "/");
+  SetupGetRequest(req, "/");
 
   RouteView route;
   SetupRoute(route);
@@ -111,7 +110,7 @@ TEST_CASE("RequestHandler - GET / serves index when present", "[HandleGet]")
 TEST_CASE("RequestHandler - GET non-existent file", "[InspectPath]")
 {
   HTTPRequest req;
-  SetupRequest(req, "/non_existent_file");
+  SetupGetRequest(req, "/non_existent_file");
 
   RouteView route;
   SetupRoute(route);
@@ -124,13 +123,11 @@ TEST_CASE("RequestHandler - GET non-existent file", "[InspectPath]")
 
 TEST_CASE("RequestHandler - GET permission denied file", "[ReadFile]")
 {
-  namespace fs = std::filesystem;
-
   const fs::path file = "./tests/test_files/permission_denied";
   CreatePermissionDeniedFile(file);
 
   HTTPRequest req;
-  SetupRequest(req, "/permission_denied");
+  SetupGetRequest(req, "/permission_denied");
 
   RouteView route;
   SetupRoute(route);
@@ -146,7 +143,7 @@ TEST_CASE("RequestHandler - GET permission denied file", "[ReadFile]")
 TEST_CASE("RequestHandler - GET directory without trailing slash redirects to slash", "[HandleGet]")
 {
   HTTPRequest req;
-  SetupRequest(req, "/dir");
+  SetupGetRequest(req, "/dir");
 
   RouteView route;
   SetupRoute(route);
@@ -158,25 +155,27 @@ TEST_CASE("RequestHandler - GET directory without trailing slash redirects to sl
   REQUIRE(res.GetFirstHeaderValueOf("Location") == "/dir/");
 }
 
-TEST_CASE("RequestHandler - GET directory with trailing slash", "[HandleDirectoryGet]")
+TEST_CASE("RequestHandler - GET directory with trailing slash (no index, autoindex off) returns 403",
+          "[HandleDirectoryGet]")
 {
+  EnsureAutoindexFixture();
+
   HTTPRequest req;
-  SetupRequest(req, "/dir/");
+  SetupGetRequest(req, "/dir/");
 
   RouteView route;
   SetupRoute(route);
 
   RequestHandler handler;
-  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
+  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 403);
 }
 
-
 TEST_CASE("RequestHandler - GET autoindex", "[HandleDirectoryGet]")
 {
   HTTPRequest req;
-  SetupRequest(req, "/dir/");
+  SetupGetRequest(req, "/dir/");
 
   RouteView route;
   SetupRoute(route);
@@ -193,7 +192,7 @@ TEST_CASE("RequestHandler - GET autoindex lists files and dirs", "[HandleDirecto
   EnsureAutoindexFixture();
 
   HTTPRequest req;
-  SetupRequest(req, "/dir/");
+  SetupGetRequest(req, "/dir/");
 
   RouteView route;
   SetupRoute(route);
@@ -222,7 +221,7 @@ TEST_CASE("RequestHandler - GET directory with index serves index", "[HandleDire
   std::ofstream("./tests/test_files/dir/index.html") << "IDX";
 
   HTTPRequest req;
-  SetupRequest(req, "/dir/");
+  SetupGetRequest(req, "/dir/");
 
   RouteView route;
   SetupRoute(route);
@@ -241,7 +240,7 @@ TEST_CASE("RequestHandler - Default route allows GET only - POST returns 405", "
   std::ofstream("./tests/test_files/a.txt") << "hi";
 
   HTTPRequest req;
-  SetupRequest(req, "/a.txt");
+  SetupGetRequest(req, "/a.txt");
   req.SetMethod("POST");
 
   RouteView route;
@@ -258,21 +257,28 @@ TEST_CASE("RequestHandler - Default route allows GET only - POST returns 405", "
 
 TEST_CASE("RequestHandler - blocks symlink escape outside root", "[security][symlink]")
 {
-  namespace fs = std::filesystem;
   std::error_code ec;
 
   fs::create_directories("./tests/test_files/root");
   fs::create_directories("./tests/test_files/outside");
   std::ofstream("./tests/test_files/outside/secret.txt") << "nope";
 
-  // symlink root/link -> ../outside/secret.txt
   fs::remove("./tests/test_files/root/link", ec);
-  fs::create_symlink("../outside/secret.txt", "./tests/test_files/root/link", ec);
+  fs::create_symlink("../outside/secret.txt",
+                     "./tests/test_files/root/link", ec);
+
   if (ec)
     SKIP("symlink not supported on this system/CI");
 
+  // Verify symlink actually escapes root
+  const fs::path root = fs::weakly_canonical("./tests/test_files/root");
+  const fs::path resolved = fs::weakly_canonical("./tests/test_files/root/link");
+
+  bool inside = std::equal(root.begin(), root.end(), resolved.begin());
+  REQUIRE_FALSE(inside);
+
   HTTPRequest req;
-  SetupRequest(req, "/link");
+  SetupGetRequest(req, "/link");
 
   RouteView route;
   SetupRoute(route);
@@ -286,11 +292,11 @@ TEST_CASE("RequestHandler - blocks symlink escape outside root", "[security][sym
 
 TEST_CASE("RequestHandler - allowed_methods enables POST - POST succeeds", "[HandleMethods]")
 {
-  std::filesystem::create_directories("./tests/test_files");
+  fs::create_directories("./tests/test_files");
   std::ofstream("./tests/test_files/a.txt") << "hi";
 
   HTTPRequest req;
-  SetupRequest(req, "/a.txt");
+  SetupGetRequest(req, "/a.txt");
   req.SetMethod("POST");
 
   RouteView route;
@@ -301,13 +307,13 @@ TEST_CASE("RequestHandler - allowed_methods enables POST - POST succeeds", "[Han
   RequestHandler handler;
   HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
 
-  REQUIRE(res.GetStatusCode() != 405);  // or assert exact expected POST status
+  REQUIRE(res.GetStatusCode() == 204);  // or assert exact expected POST status
 }
 
 TEST_CASE("RequestHandler - Unsupported method returns 501", "[HandleMethods]")
 {
   HTTPRequest req;
-  SetupRequest(req, "/a.txt");
+  SetupGetRequest(req, "/a.txt");
   req.SetMethod("PUT");
 
   RouteView route;
@@ -327,7 +333,7 @@ TEST_CASE("RequestHandler - alias maps remainder to alias file", "[alias][handle
   WriteTextFile(aliasBase / "hello.txt", "hi");
 
   HTTPRequest req;
-  SetupRequest(req, "/static/hello.txt");
+  SetupGetRequest(req, "/static/hello.txt");
 
   RouteView route;
   SetupRoute(route);
@@ -349,7 +355,7 @@ TEST_CASE("RequestHandler - alias directory without trailing slash redirects", "
   fs::create_directories(aliasBase / "dir");
 
   HTTPRequest req;
-  SetupRequest(req, "/static/dir");  // no trailing slash
+  SetupGetRequest(req, "/static/dir");  // no trailing slash
 
   RouteView route;
   SetupRoute(route);
@@ -369,7 +375,7 @@ TEST_CASE("RequestHandler - alias blocks .. escape (ResolvePath containment)", "
   const fs::path aliasBase = MakeAliasSandbox("_ut_handler_escape");
 
   HTTPRequest req;
-  SetupRequest(req, "/static/anything");
+  SetupGetRequest(req, "/static/anything");
 
   RouteView route;
   SetupRoute(route);
@@ -404,7 +410,7 @@ TEST_CASE("Router::Dispatch - alias serves file (end-to-end)", "[alias][router]"
   router.SetRoutesForTest({route}, server);
 
   HTTPRequest req;
-  SetupRequest(req, "/static/hello.txt");
+  SetupGetRequest(req, "/static/hello.txt");
 
   HTTPResponse res = router.Dispatch(req);
 
@@ -429,7 +435,7 @@ TEST_CASE("Router::Dispatch - alias dir without slash redirects (end-to-end)", "
   router.SetRoutesForTest({route}, server);
 
   HTTPRequest req;
-  SetupRequest(req, "/static/dir");  // no trailing slash
+  SetupGetRequest(req, "/static/dir");  // no trailing slash
 
   HTTPResponse res = router.Dispatch(req);
 
@@ -453,7 +459,7 @@ TEST_CASE("Router::Dispatch - alias blocks traversal escape (end-to-end)", "[ali
   router.SetRoutesForTest({route}, server);
 
   HTTPRequest req;
-  SetupRequest(req, "/static/../secret.txt");
+  SetupGetRequest(req, "/static/../secret.txt");
 
   HTTPResponse res = router.Dispatch(req);
 
@@ -476,7 +482,7 @@ TEST_CASE("Router::Dispatch - normalized .. escapes alias match", "[alias][route
   router.SetRoutesForTest({route}, server);
 
   HTTPRequest req;
-  SetupRequest(req, "/static/../secret.txt");
+  SetupGetRequest(req, "/static/../secret.txt");
 
   HTTPResponse res = router.Dispatch(req);
 
@@ -493,7 +499,7 @@ TEST_CASE("RequestHandler - alias containment blocks .. escape even if remainder
   route.allowedMask = RouteView::M_GET;
 
   HTTPRequest req;
-  SetupRequest(req, "/static/anything");
+  SetupGetRequest(req, "/static/anything");
 
   RequestHandler handler;
   HTTPResponse res = handler.HandleMethods(req, route, "/../secret.txt");

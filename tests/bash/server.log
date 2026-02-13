@@ -1,0 +1,33 @@
+7:10: [31merror:[0m invalid path: `[31m./www[0m` path must begin with `/` context: root
+
+##############################
+##### CONFIGS FILE DEBUG #####
+##############################
+
+events {
+}
+
+http {
+  server {
+    listen 8080;
+    root [31m./www[0m;
+    index index.html;
+  }
+
+}
+
+
+##################################
+##### END CONFIGS FILE DEBUG #####
+##################################
+
+[2026-02-13 10:03:22] [38;5;114m[1mINFO    [0m: Server succesfully created and is bound to the socket <4, :::8080>
+[2026-02-13 10:03:22] [38;5;114m[1mINFO    [0m: Server is now listening on socket <4, :::8080>
+[2026-02-13 10:03:22] [38;5;114m[1mINFO    [0m: (⌒ω⌒)ﾉ Webserv running!
+[2026-02-13 10:03:22] [38;5;114m[1mINFO    [0m: Server <4, :::8080> accepted client connection <5, ::ffff:127.0.0.1:48536>
+[2026-02-13 10:03:22] [38;5;114m[1mINFO    [0m: Server <4, :::8080> closing <5> connection
+[2026-02-13 10:03:22] [38;5;114m[1mINFO    [0m: Server <4, :::8080> accepted client connection <5, ::ffff:127.0.0.1:48552>
+[2026-02-13 10:03:22] [38;5;139m[1mDEBUG   [0m: [38;5;139m./include/Logger.tpp (38): [0mServer 4, :::8080: Received 84 bytes from client 5
+[2026-02-13 10:03:22] [38;5;114m[1mINFO    [0m: Server <4, :::8080> closing <5> connection
+[2026-02-13 10:03:23] [38;5;114m[1mINFO    [0m: Server <4, :::8080> shutting down with 0 active connections
+[2026-02-13 10:03:23] [38;5;114m[1mINFO    [0m: (´ ▽ ` )ﾉ Goodbye!

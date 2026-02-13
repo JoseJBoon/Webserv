@@ -20,7 +20,6 @@
 #include <string>
 #include <unordered_map>
 
-
 struct RouteView
 {
     enum MethodMask : unsigned
