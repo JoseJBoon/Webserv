@@ -10,6 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <exception>
 #include <filesystem>
 #include <iostream>
 #include <iterator>
@@ -23,32 +24,33 @@ using namespace cgi;
 
 std::optional<FileSystem::path> ChangeCurrentDirectory(FileSystem::path relative_directory)
 {
-  FileSystem::path current_path;
+  FileSystem::path old_path{FileSystem::current_path()};
   FileSystem::path next_current_path;
 
   try
   {
-    current_path = FileSystem::current_path();
-    // next_current_path = current_path / relative_directory;
-    FileSystem::current_path(relative_directory);
+    // old_path = FileSystem::current_path();
+    next_current_path = old_path / relative_directory;
+    FileSystem::current_path(next_current_path);
 
-    std::cout << "A " << current_path << "\nA " << next_current_path << std::endl;
+    std::cout << "A " << old_path << "\nA " << next_current_path << std::endl;
   }
-  catch (...)
+  catch (const std::exception& ex)
   {
-    CAPTURE(current_path, relative_directory);
-    FileSystem::current_path(current_path);
+    std::cout << "B " << old_path << "\nB " << next_current_path << std::endl;
+    CAPTURE(old_path, next_current_path, ex);
+    FileSystem::current_path(old_path);
     FAIL("Failed to change the current directory!");
     return std::nullopt;
   }
-  return {current_path};
+  return {old_path};
 }
 
 TEST_CASE("Initialize cgi", "[cgi]")
 {
   // FileSystem::current_path("/home/jboon/projects/Webserv/");
   // FAIL("STOP");
-  auto previous_current = ChangeCurrentDirectory("./tests/cgi-bin");
+  auto previous_current = ChangeCurrentDirectory("tests/cgi-bin");
   REQUIRE(previous_current.has_value());
 
   CGI cgi{};
@@ -59,6 +61,6 @@ TEST_CASE("Initialize cgi", "[cgi]")
   }
 
   INFO(previous_current.value());
-  previous_current = ChangeCurrentDirectory("../../");
+  previous_current = ChangeCurrentDirectory(previous_current.value());
   REQUIRE(previous_current.has_value());
 }
