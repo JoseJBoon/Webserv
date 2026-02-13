@@ -10,13 +10,55 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <filesystem>
+#include <iostream>
+#include <iterator>
+#include <optional>
+
 #include "catch_amalgamated.hpp"
 #include "cgi/CGI.hpp"
 
+namespace FileSystem = std::filesystem;
+using namespace cgi;
+
+std::optional<FileSystem::path> ChangeCurrentDirectory(FileSystem::path relative_directory)
+{
+  FileSystem::path current_path;
+  FileSystem::path next_current_path;
+
+  try
+  {
+    current_path = FileSystem::current_path();
+    // next_current_path = current_path / relative_directory;
+    FileSystem::current_path(relative_directory);
+
+    std::cout << "A " << current_path << "\nA " << next_current_path << std::endl;
+  }
+  catch (...)
+  {
+    CAPTURE(current_path, relative_directory);
+    FileSystem::current_path(current_path);
+    FAIL("Failed to change the current directory!");
+    return std::nullopt;
+  }
+  return {current_path};
+}
+
 TEST_CASE("Initialize cgi", "[cgi]")
 {
-  CGI cgi{};
+  // FileSystem::current_path("/home/jboon/projects/Webserv/");
+  // FAIL("STOP");
+  auto previous_current = ChangeCurrentDirectory("./tests/cgi-bin");
+  REQUIRE(previous_current.has_value());
 
+  CGI cgi{};
   auto scripts = cgi.GetCgiScriptPaths();
-  REQUIRE(scripts.count("cgi-bin") == 2);
+  SECTION("HAHA")
+  {
+    REQUIRE(scripts.count("./cgi-bin/dummy.sh") == 2);
+  }
+
+  INFO(previous_current.value());
+  previous_current = ChangeCurrentDirectory("../../");
+  REQUIRE(previous_current.has_value());
 }
