@@ -205,7 +205,7 @@ TEST_CASE("RequestHandler - GET autoindex lists files and dirs", "[HandleDirecto
 
   const std::string& body = res.GetBody();
 
-//   std::cout << body << std::endl;
+  //   std::cout << body << std::endl;
   REQUIRE(body.find("<title>Index of /dir/</title>") != std::string::npos);
   REQUIRE(body.find("<h1>Index of /dir/</h1>") != std::string::npos);
 
@@ -264,8 +264,7 @@ TEST_CASE("RequestHandler - blocks symlink escape outside root", "[security][sym
   std::ofstream("./tests/test_files/outside/secret.txt") << "nope";
 
   fs::remove("./tests/test_files/root/link", ec);
-  fs::create_symlink("../outside/secret.txt",
-                     "./tests/test_files/root/link", ec);
+  fs::create_symlink("../outside/secret.txt", "./tests/test_files/root/link", ec);
 
   if (ec)
     SKIP("symlink not supported on this system/CI");
