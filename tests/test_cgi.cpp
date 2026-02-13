@@ -25,20 +25,20 @@ using namespace cgi;
 std::optional<FileSystem::path> ChangeCurrentDirectory(FileSystem::path relative_directory)
 {
   FileSystem::path old_path{FileSystem::current_path()};
-  FileSystem::path next_current_path;
+  FileSystem::path next_path;
 
   try
   {
     // old_path = FileSystem::current_path();
-    next_current_path = old_path / relative_directory;
-    FileSystem::current_path(next_current_path);
+    next_path = old_path / relative_directory;
+    FileSystem::current_path(next_path);
 
-    std::cout << "A " << old_path << "\nA " << next_current_path << std::endl;
+    std::cout << "A " << old_path << "\nA " << next_path << std::endl;
   }
   catch (const std::exception& ex)
   {
-    std::cout << "B " << old_path << "\nB " << next_current_path << std::endl;
-    CAPTURE(old_path, next_current_path, ex);
+    std::cout << "B " << old_path << "\nB " << next_path << std::endl;
+    CAPTURE(old_path, next_path, ex);
     FileSystem::current_path(old_path);
     FAIL("Failed to change the current directory!");
     return std::nullopt;
@@ -50,8 +50,10 @@ TEST_CASE("Initialize cgi", "[cgi]")
 {
   // FileSystem::current_path("/home/jboon/projects/Webserv/");
   // FAIL("STOP");
-  auto previous_current = ChangeCurrentDirectory("tests/cgi-bin");
-  REQUIRE(previous_current.has_value());
+  auto previous_of_what_was_the_current = ChangeCurrentDirectory("tests/cgi-bin");
+  REQUIRE(previous_of_what_was_the_current.has_value());
+
+  std::cout << "T " << previous_of_what_was_the_current.value() << std::endl;
 
   CGI cgi{};
   auto scripts = cgi.GetCgiScriptPaths();
@@ -60,7 +62,8 @@ TEST_CASE("Initialize cgi", "[cgi]")
     REQUIRE(scripts.count("./cgi-bin/dummy.sh") == 2);
   }
 
-  INFO(previous_current.value());
-  previous_current = ChangeCurrentDirectory(previous_current.value());
-  REQUIRE(previous_current.has_value());
+  std::cout << "E " << previous_of_what_was_the_current.value() << std::endl;
+  INFO(previous_of_what_was_the_current.value());
+  FileSystem::current_path(previous_of_what_was_the_current.value());
+  REQUIRE(previous_of_what_was_the_current.has_value());
 }
