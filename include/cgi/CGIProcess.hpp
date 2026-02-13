@@ -13,65 +13,66 @@
 #ifndef CGIPROCESS_H_
 #define CGIPROCESS_H_
 
+#include <bits/types/error_t.h>
 #include <unistd.h>
 
 #include <utility>
 
+#include "Expected.hpp"
+#include "cgi/CGIError.hpp"
 #include "cgi/CGIRequest.hpp"
 #include "cgi/CGIResponse.hpp"
 #include "io/Socket.hpp"
 
-class CGIProcess
+namespace cgi
 {
-  public:
-    CGIProcess(void) = delete;
-    CGIProcess(const CGIProcess& other) = default;
-    CGIProcess(CGIProcess&& other) noexcept = default;
-    ~CGIProcess(void) = default;
+  class CGIProcess
+  {
+    public:
+      CGIProcess(void) = delete;
+      CGIProcess(const CGIProcess& other) = default;
+      CGIProcess(CGIProcess&& other) noexcept = default;
+      ~CGIProcess(void) = default;
 
-    CGIProcess& operator=(const CGIProcess& rhs) = delete;
-    CGIProcess& operator=(CGIProcess&& rhs) noexcept = delete;
+      CGIProcess& operator=(const CGIProcess& rhs) = default;
+      CGIProcess& operator=(CGIProcess&& rhs) noexcept = default;
 
-    static std::pair<SharedFD, SharedFD> RedirectStandardIO(const Socket& socket);
-    static CGIProcess Fork(const CGIRequest& request) noexcept;
-    static CGIProcess ScriptUnableToRun(void) noexcept;
-    static CGIProcess ScriptNotFound(void) noexcept;
+      static std::pair<SharedFD, SharedFD> RedirectStandardIO(const Socket& socket);
+      static Expected<CGIProcess, CGIErrorCode> Fork(CGIRequest&& request) noexcept;
 
-    bool IsParent(void) const noexcept;
-    bool IsError(void) const noexcept;
-    bool IsCompleted(void) const noexcept;
-    void CloseSocket(void) noexcept;
-    void Update(void) noexcept;
-    void WaitPid(void) noexcept;  // Use a non-blocking way for wait.
+      bool IsParent(void) const noexcept;
+      bool IsError(void) const noexcept;
+      bool IsCompleted(void) const noexcept;
+      void CloseSocket(void) noexcept;
+      void Update(void) noexcept;
+      void WaitPid(void) noexcept;  // Use a non-blocking way for wait.
 
-    const Socket& GetSocket(void) const noexcept;
-    const CGIRequest& GetRequest(void) const noexcept;
+      const Socket& GetSocket(void) const noexcept;
+      const CGIRequest& GetRequest(void) const noexcept;
 
-  private:
-    enum class CGIState
-    {
-      kNone,
-      kSendRequest,
-      kAwaitResponse,
-      kWaitPid,
-      kComplete,
-      kNoScriptFound,
-      kScriptUnableToRun,
-      kError,
-    };
+    private:
+      enum class CGIState
+      {
+        kNone,
+        kSendRequest,
+        kAwaitResponse,
+        kWaitPid,
+        kComplete,
+        kError,
+      };
 
-    CGIProcess(CGIState error_state);
-    CGIProcess(pid_t child_pid, const CGIRequest& request);
+      CGIProcess(pid_t child_pid, const CGIRequest& request);
 
-    void SendRequest(void) noexcept;
-    void AwaitResponse(void) noexcept;
+      void SendRequest(void) noexcept;
+      void AwaitResponse(void) noexcept;
 
-    CGIState state_{CGIState::kNone};
-    pid_t child_pid_{-1};
-    Socket socket_;
-    CGIRequest request_;
-    std::string raw_response_;
-    CGIResponse response_;
-};
+      CGIState state_{CGIState::kNone};
+      pid_t child_pid_{-1};
+      Socket socket_;
+      CGIRequest request_;
+      std::string raw_response_;
+      CGIResponse response_;
+  };
+}  // namespace cgi
 
 #endif  // CGIPROCESS_H_
