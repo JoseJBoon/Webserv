@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/08 19:15:05 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/12 00:33:22 by jboon         ########   odam.nl         */
+/*   Updated: 2026/02/15 14:28:58 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,12 +37,12 @@ namespace cgi
 {
   CGI::CGI(void)
   {
-    has_error_ = CacheCGIScriptPaths(dir_name_);
+    is_valid = CacheCGIScriptPaths(dir_name_);
   };
 
   CGI::CGI(std::string_view cgi_bin) : dir_name_(cgi_bin)
   {
-    has_error_ = CacheCGIScriptPaths(cgi_bin);
+    is_valid = CacheCGIScriptPaths(cgi_bin);
   }
 
   bool CGI::IsHandledByCGI(std::string_view url) const noexcept
@@ -85,6 +85,16 @@ namespace cgi
     std_io.second.Reset();
 
     throw 127;
+  }
+
+  bool CGI::IsEnabled(void) const noexcept
+  {
+    return true;  // TODO: State must be set!
+  }
+
+  bool CGI::HasError(void) const noexcept
+  {
+    return !is_valid;
   }
 
   /* =============================== PRIVATE ================================== */

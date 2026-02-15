@@ -6,64 +6,195 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/10 14:55:36 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/10 14:55:38 by jboon         ########   odam.nl         */
+/*   Updated: 2026/02/15 21:27:36 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include <exception>
 #include <filesystem>
 #include <iostream>
-#include <iterator>
-#include <optional>
+#include <string>
+#include <string_view>
 
 #include "catch_amalgamated.hpp"
 #include "cgi/CGI.hpp"
+#include "cgi/CGIRequest.hpp"
+#include "http/HTTPParser.hpp"
+#include "http/HTTPRequest.hpp"
+#include "http/HTTPValidator.hpp"
 
 namespace FileSystem = std::filesystem;
 using namespace cgi;
 
-std::optional<FileSystem::path> ChangeCurrentDirectory(FileSystem::path relative_directory)
+CGI SetupCGI(void)
 {
-  FileSystem::path old_path{FileSystem::current_path()};
-  FileSystem::path next_path;
+  FileSystem::path cgi_bin{FileSystem::current_path() / "tests/cgi-bin"};
 
-  try
-  {
-    // old_path = FileSystem::current_path();
-    next_path = old_path / relative_directory;
-    FileSystem::current_path(next_path);
+  CGI cgi{cgi_bin.c_str()};
+  REQUIRE_FALSE(cgi.HasError());
 
-    std::cout << "A " << old_path << "\nA " << next_path << std::endl;
-  }
-  catch (const std::exception& ex)
+  return cgi;
+}
+
+std::string CGIRequestEnvpToString(const CGIRequest& request)
+{
+  std::string buffer;
+  buffer.reserve(1024);
+
+  const auto& envp = request.GetEnvp();
+  for (const auto& item : envp)
+    buffer.append(item).append("\n");
+  return buffer;
+}
+
+HTTPRequest CreateHTTPRequest(std::string_view message)
+{
+  HTTPParser parser;
+
+  parser.Parse(message);
+  const HTTPRequest& request = parser.GetRequest();
+  if (parser.NeedsBodyDecision())
   {
-    std::cout << "B " << old_path << "\nB " << next_path << std::endl;
-    CAPTURE(old_path, next_path, ex);
-    FileSystem::current_path(old_path);
-    FAIL("Failed to change the current directory!");
-    return std::nullopt;
+    if (request.HasHeader("transfer-encoding"))
+      parser.SetChunked();
+    else if (request.GetContentLength())
+      parser.SetContentLength(request.GetContentLength().value());
+    else
+      parser.SetNoBody();
+    parser.Parse("");
   }
-  return {old_path};
+
+  REQUIRE(parser.ExitResult() == HTTPParser::ParseResult::Done);
+  return request;
 }
 
 TEST_CASE("Initialize cgi", "[cgi]")
 {
-  // FileSystem::current_path("/home/jboon/projects/Webserv/");
-  // FAIL("STOP");
-  auto previous_of_what_was_the_current = ChangeCurrentDirectory("tests/cgi-bin");
-  REQUIRE(previous_of_what_was_the_current.has_value());
-
-  std::cout << "T " << previous_of_what_was_the_current.value() << std::endl;
-
-  CGI cgi{};
-  auto scripts = cgi.GetCgiScriptPaths();
-  SECTION("HAHA")
+  CGI cgi{SetupCGI()};
+  auto& scripts = cgi.GetCgiScriptPaths();
+  SECTION("Scripts are cached")
   {
-    REQUIRE(scripts.count("./cgi-bin/dummy.sh") == 2);
+    REQUIRE(scripts.size() == 3);
+    REQUIRE(scripts.count("cgi-bin/hello_world.sh") == 1);
+    REQUIRE(scripts.count("cgi-bin/say_goodbye.sh") == 1);
+    REQUIRE(scripts.count("cgi-bin/level_1/cgi_script.sh") == 1);
+  }
+}
+
+TEST_CASE("cgi request", "[cgi]")
+{
+  const FileSystem::path script{"cgi-bin/hello_world.sh"};
+  constexpr std::string_view server_info{"127.0.0.1:8080"};
+  constexpr std::string_view client_info{"127.0.0.2:9000"};
+
+  SECTION("GET CGI request")
+  {
+    constexpr std::string_view client_message{
+        "GET /cgi-bin/hello_world.sh HTTP/1.1\r\n"
+        "Host: localhost\r\n"
+        "User-Agent: webserv/Catch2\r\n"
+        "Connection: keep-alive\r\n"
+        "Multi-Value-Header: value_a\r\n"
+        "Multi-Value-Header: value_b\r\n"
+        "Multi-Value-Header: value_c\r\n"
+        "\r\n"};
+
+    constexpr std::string_view cgi_request_sv{
+        "GATEWAY_INTERFACE=CGI/1.1\n"
+        "SCRIPT_NAME=hello_world.sh\n"
+        "QUERY_STRING=\n"
+        "REMOTE_ADDR=127.0.0.2\n"
+        "REMOTE_HOST=127.0.0.2\n"
+        "REQUEST_METHOD=GET\n"
+        "SERVER_NAME=[127.0.0.1]\n"
+        "SERVER_PORT=8080\n"
+        "SERVER_PROTOCOL=HTTP/1.1\n"
+        "SERVER_SOFTWARE=webserv/0.1\n"
+        "HTTP_MULTI_VALUE_HEADER=value_a, value_b, value_c\n"
+        "HTTP_USER_AGENT=webserv/Catch2\n"
+        "HTTP_CONNECTION=keep-alive\n"};
+
+    const HTTPRequest& http_request{CreateHTTPRequest(client_message)};
+    CGIRequest cgi_request{http_request, script, server_info, client_info};
+
+    REQUIRE(cgi_request.GetLeftover() == 0);
+    REQUIRE(cgi_request.GetArgv().size() == 1);
+    REQUIRE(cgi_request.GetArgv().at(0) == script.string());  // TODO: Argv[0] should be full path to script...
+
+    REQUIRE(cgi_request.GetEnvp().size() == 13);
+    REQUIRE(CGIRequestEnvpToString(cgi_request) == cgi_request_sv);
+
+    REQUIRE(cgi_request.GetBody().empty());
   }
 
-  std::cout << "E " << previous_of_what_was_the_current.value() << std::endl;
-  INFO(previous_of_what_was_the_current.value());
-  FileSystem::current_path(previous_of_what_was_the_current.value());
-  REQUIRE(previous_of_what_was_the_current.has_value());
+  SECTION("POST CGI request")
+  {
+    constexpr std::string_view client_message{
+        "POST /cgi-bin/hello_world.sh HTTP/1.1\r\n"
+        "Host: localhost\r\n"
+        "User-Agent: webserv/Catch2\r\n"
+        "Connection: keep-alive\r\n"
+        "Multi-Value-Header: value_a\r\n"
+        "Multi-Value-Header: value_b\r\n"
+        "Multi-Value-Header: value_c\r\n"
+        "Content-Type: text/plain; charset=utf-8\r\n"
+        "Transfer-Encoding: chunked\r\n"
+        "\r\n"
+        "d\r\n"
+        "Hello, World!\r\n"
+        "80\r\n"
+        "Sed sit amet tortor ac augue ultrices mollis id quis nulla. Aliquam sit amet libero pellentesque, congue urna "
+        "in, dapibus morbi.\r\n"
+        "0\r\n"
+        "\r\n"};
+
+    constexpr std::string_view cgi_request_sv{
+        "GATEWAY_INTERFACE=CGI/1.1\n"
+        "SCRIPT_NAME=hello_world.sh\n"
+        "QUERY_STRING=\n"
+        "CONTENT_LENGTH=141\n"
+        "CONTENT_TYPE=text/plain; charset=utf-8\n"
+        "REMOTE_ADDR=127.0.0.2\n"
+        "REMOTE_HOST=127.0.0.2\n"
+        "REQUEST_METHOD=POST\n"
+        "SERVER_NAME=[127.0.0.1]\n"
+        "SERVER_PORT=8080\n"
+        "SERVER_PROTOCOL=HTTP/1.1\n"
+        "SERVER_SOFTWARE=webserv/0.1\n"
+        "HTTP_TRANSFER_ENCODING=chunked\n"  // TODO: should this be filtered out?
+        "HTTP_MULTI_VALUE_HEADER=value_a, value_b, value_c\n"
+        "HTTP_USER_AGENT=webserv/Catch2\n"
+        "HTTP_CONNECTION=keep-alive\n"};
+
+    constexpr std::string_view cgi_body{
+        "Hello, World!Sed sit amet tortor ac augue ultrices mollis id quis nulla. Aliquam sit amet libero "
+        "pellentesque, congue urna "
+        "in, dapibus morbi."};
+
+    const HTTPRequest& http_request{CreateHTTPRequest(client_message)};
+    CGIRequest cgi_request{http_request, script, server_info, client_info};
+
+    REQUIRE(cgi_request.GetArgv().size() == 1);
+    REQUIRE(cgi_request.GetArgv().at(0) == script.string());  // TODO: Argv[0] should be full path to script...
+
+    REQUIRE(cgi_request.GetEnvp().size() == 16);
+    REQUIRE(CGIRequestEnvpToString(cgi_request) == cgi_request_sv);
+
+    REQUIRE(cgi_request.GetLeftover() == 141);
+    REQUIRE(cgi_request.GetBody().length() == 141);
+    REQUIRE(cgi_request.GetBody() == cgi_body);
+  }
+
+  FAIL("CGI request with query string");
+  FAIL("CGI request with all components");
+}
+
+TEST_CASE("cgi resposnse", "[cgi]")
+{
+  FAIL("Failed to create a proper response");
+}
+
+TEST_CASE("cgi process", "[cgi]")
+{
+  FAIL("Run a process!");
 }

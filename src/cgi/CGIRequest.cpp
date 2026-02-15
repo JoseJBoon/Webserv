@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:10 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/20 15:28:49 by jboon         ########   odam.nl         */
+/*   Updated: 2026/02/15 20:54:37 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,7 +38,7 @@ namespace cgi
       std::size_t port_delimiter{socket_info.find_last_of(':')};
       if (port_delimiter == std::string_view::npos)
         return {"UNKNOWN"};
-      return socket_info.substr(port_delimiter, socket_info.length() - port_delimiter);
+      return socket_info.substr(port_delimiter + 1);
     }
   }  // namespace
 
@@ -51,17 +51,18 @@ namespace cgi
                          std::string_view client_info)
       : body_(http_request.GetBody()), leftover_(body_.length())
   {
-    argv_.emplace_back(script.u8string());
+    argv_.emplace_back(script.string());
 
     envp_.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
-    envp_.emplace_back("SCRIPT_NAME=" + script.filename().u8string());
+    envp_.emplace_back("SCRIPT_NAME=" + script.filename().string());
 
-    Path path_info{std::filesystem::relative(http_request.GetPath(), script)};
-    if (!path_info.empty())
+    // skip over the '/'
+    Path path_info{std::filesystem::relative(http_request.GetPath().substr(1), script)};
+    if (!path_info.empty() && path_info != ".")
     {
-      envp_.emplace_back("PATH_INFO=" + path_info.u8string());
+      envp_.emplace_back("PATH_INFO=" + path_info.string());
       // TODO: Should be DocumentRoot and not base_path_
-      envp_.emplace_back("PATH_TRANSLATED=" + (/*this->base_path_ / */ path_info).u8string());
+      envp_.emplace_back("PATH_TRANSLATED=" + (/*this->base_path_ / */ path_info).string());
     }
 
     const std::string_view query_string{http_request.GetQuery()};
@@ -78,7 +79,7 @@ namespace cgi
       if (!content_type.empty())
         envp_.emplace_back("CONTENT_TYPE=" + std::string(content_type));
       else
-        envp_.emplace_back("CONTENT_TYPE=application/octet-stream;");
+        envp_.emplace_back("CONTENT_TYPE=application/octet-stream");
     }
 
     // Client

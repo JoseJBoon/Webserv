@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/06 14:56:14 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/12 00:30:41 by jboon         ########   odam.nl         */
+/*   Updated: 2026/02/15 14:52:02 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,8 +32,8 @@ namespace cgi
       // TODO: dir_name_ is only checked at the url part (alias it?)
       CGI(void);
       CGI(std::string_view cgi_bin);
-      CGI(const CGI& other) = delete;
-      CGI(CGI&& other) noexcept = delete;
+      CGI(const CGI& other) = default;
+      CGI(CGI&& other) noexcept = default;
       ~CGI(void) = default;
 
       CGI& operator=(const CGI& other) = delete;
@@ -43,6 +43,7 @@ namespace cgi
       Expected<CGIProcess, CGIErrorCode> ExecuteCGIScript(const HTTPRequest& http_request, std::string_view server_info,
                                                           std::string_view client_info);
       bool IsEnabled(void) const noexcept;
+      bool HasError(void) const noexcept;
 
     private:
       struct PathHash
@@ -63,7 +64,7 @@ namespace cgi
       std::string dir_name_{"./cgi-bin"};
       Path base_path_;
       CGIScriptPaths cgi_script_paths_;
-      bool has_error_;
+      bool is_valid;
 
 #ifdef UNIT_TEST
     public:

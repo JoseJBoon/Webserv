@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:34 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/20 15:28:36 by jboon         ########   odam.nl         */
+/*   Updated: 2026/02/15 21:22:13 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,7 +47,7 @@ namespace cgi
       std::vector<std::string> argv_;
       std::vector<std::string> envp_;
       std::string body_;  // TODO: Can cgi request take ownership of the http request body?
-      std::size_t leftover_;
+      std::size_t leftover_{0};
   };
 }  // namespace cgi
 

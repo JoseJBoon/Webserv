@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:01 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/20 15:28:45 by jboon         ########   odam.nl         */
+/*   Updated: 2026/02/13 22:36:13 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -47,7 +47,7 @@ namespace cgi
     {
       std::tie(parent_socket, child_socket) = Socket::SocketPair(AF_UNIX, SOCK_STREAM, 0);
     }
-    catch (const std::exception ex)
+    catch (const std::exception& ex)
     {
       return CGIErrorCode::kSocketPairError;
     }
