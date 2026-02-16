@@ -53,7 +53,6 @@ class Server
         std::size_t remaining = 0;            // number of bytes already sent
         bool closeAfterSend = false;
         bool peerClosed = false;
-        const RouteView* matchedRoute = nullptr;
 
     };  // Current size 72 bytes
 
@@ -72,12 +71,13 @@ class Server
     ReadResult ReadOnce(Connection& c, std::string& out);
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
     void HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd);
-    void EnableReadWrite(EpollManager& manager, int fd);
-    void EnableReadOnly(EpollManager& manager, int fd);
+    void EnableEvents(EpollManager& manager, int fd, bool wantWrite);
 
     void Accept(EpollManager& manager, const struct epoll_event&);
     void HandleRequest(EpollManager& manager, const struct epoll_event&);
     void HandleResponse(EpollManager& manager, const struct epoll_event&);
+
+    void ProcessInput(EpollManager& manager, ConnectionIterator it, int client_fd, std::string_view in);
     void CloseConnection(EpollManager& manager, ConnectionIterator it);
     void ParseRequest(std::string_view data);
     void FinishResponse(EpollManager& manager, ConnectionIterator it);

@@ -34,7 +34,6 @@ class Router
     void SetRoutes(std::vector<RouteView> routes, RouteView sererRoute);
     HTTPResponse Dispatch(const HTTPRequest& req);
     const RouteView& MatchRoute(std::string_view path) const;
-    HTTPResponse DispatchWithRoute(const HTTPRequest& req, const RouteView& route);
 
 #ifdef UNIT_TEST
     void SetRoutesForTest(std::vector<RouteView> routes, RouteView serverRoute)
