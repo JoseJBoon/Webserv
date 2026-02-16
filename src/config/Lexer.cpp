@@ -82,19 +82,14 @@ void Lexer::PrintErrorMessages() const
   }
 }
 
-Token Lexer::Next()
-{
-  return (tokenList_[++idxCurrentToken_]);
-}
-
-Token Lexer::Current() const
-{
-  return (tokenList_[idxCurrentToken_]);
-}
-
 void Lexer::SetTokenErrorTrue(std::size_t idxTokenList)
 {
   tokenList_[idxTokenList].error = true;
+}
+
+TokenKind Lexer::GetTokenKind(std::size_t idxTokenList) const
+{
+  return (tokenList_[idxTokenList].kind);
 }
 
 bool Lexer::GetTokenError(std::size_t idxTokenList) const

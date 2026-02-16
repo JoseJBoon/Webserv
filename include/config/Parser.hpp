@@ -106,7 +106,7 @@ class Parser
 
     Node ast_;
     Lexer& lexer_;
-    Token currentToken_;
+    std::size_t currentTokenIdx_{};
     bool error_ = false;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";

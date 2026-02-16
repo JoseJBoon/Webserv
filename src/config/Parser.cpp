@@ -25,7 +25,6 @@ Parser::Parser(Lexer& lexer) : lexer_(lexer) {}
 //////////////////// PUBLIC ////////////////////
 void Parser::Parse()
 {
-  currentToken_ = lexer_.Current();
   ast_.name = Identifier::Main;
   while (!IsEof())
   {
@@ -131,64 +130,64 @@ std::string Parser::IdentifierToString(Identifier identifier) const
 //////////////////// helper functions ////////////////////
 bool Parser::IsEof() const
 {
-  return (currentToken_.kind == TokenKind::Eof);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Eof);
 }
 
 bool Parser::IsBlockDirective() const
 {
-  return (currentToken_.kind == TokenKind::Events || currentToken_.kind == TokenKind::Http ||
-          currentToken_.kind == TokenKind::Server || currentToken_.kind == TokenKind::Location);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Events || lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Http ||
+          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Server || lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Location);
 }
 
 bool Parser::IsHttp() const
 {
-  return (currentToken_.kind == TokenKind::Http);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Http);
 }
 
 bool Parser::IsEvents() const
 {
-  return (currentToken_.kind == TokenKind::Events);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Events);
 }
 
 bool Parser::IsServer() const
 {
-  return (currentToken_.kind == TokenKind::Server);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Server);
 }
 
 bool Parser::IsLocation() const
 {
-  return (currentToken_.kind == TokenKind::Location);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Location);
 }
 
 bool Parser::IsLBrace() const
 {
-  return (currentToken_.kind == TokenKind::LBrace);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::LBrace);
 }
 
 bool Parser::IsRBrace() const
 {
-  return (currentToken_.kind == TokenKind::RBrace);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::RBrace);
 }
 
 bool Parser::IsDirective() const
 {
-  return (currentToken_.kind == TokenKind::Listen || currentToken_.kind == TokenKind::Server_name ||
-          currentToken_.kind == TokenKind::Root || currentToken_.kind == TokenKind::Index ||
-          currentToken_.kind == TokenKind::Alias || currentToken_.kind == TokenKind::Client_max_body_size ||
-          currentToken_.kind == TokenKind::Client_body_temp_path || currentToken_.kind == TokenKind::Error_page ||
-          currentToken_.kind == TokenKind::Return || currentToken_.kind == TokenKind::Allowed_methods ||
-          currentToken_.kind == TokenKind::Autoindex || currentToken_.kind == TokenKind::Cgi ||
-          currentToken_.kind == TokenKind::Cgi_root || currentToken_.kind == TokenKind::Cgi_alias);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Listen || lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Server_name ||
+          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Root || lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Index ||
+          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Alias || lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Client_max_body_size ||
+          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Client_body_temp_path || lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Error_page ||
+          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Return || lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Allowed_methods ||
+          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Autoindex || lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi ||
+          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi_root || lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi_alias);
 }
 
 bool Parser::IsSemicolon() const
 {
-  return (currentToken_.kind == TokenKind::Semicolon);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Semicolon);
 }
 
 bool Parser::IsParam() const
 {
-  return (currentToken_.kind == TokenKind::String);
+  return (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::String);
 }
 
 Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
@@ -239,21 +238,21 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
 
 void Parser::Next()
 {
-  currentToken_ = lexer_.Next();
+  ++currentTokenIdx_;
 }
 
 std::string Parser::BuildErrorMessage(std::string_view errorType, std::string_view expectedMessage)
 {
   std::stringstream ss;
-  ss << currentToken_.line << ":" << currentToken_.col << ": " << kRed_ << "error:" << kReset_ << " " << errorType
+  ss << lexer_.GetLine(currentTokenIdx_) << ":" << lexer_.GetCol(currentTokenIdx_) << ": " << kRed_ << "error:" << kReset_ << " " << errorType
      << ": ";
-  if (currentToken_.kind == TokenKind::Eof)
+  if (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Eof)
   {
     ss << kRed_ << "EOF" << kReset_;
   }
   else
   {
-    ss << "`" << kRed_ << currentToken_.lexeme << kReset_ << "`";
+    ss << "`" << kRed_ << lexer_.GetLexeme(currentTokenIdx_) << kReset_ << "`";
   }
   ss << expectedMessage << "\n";
   return (ss.str());
@@ -261,8 +260,8 @@ std::string Parser::BuildErrorMessage(std::string_view errorType, std::string_vi
 
 void Parser::Error(std::string_view error_type, std::string_view message, bool skip, Node& node)
 {
-  lexer_.SetTokenErrorMessage(currentToken_.idxTokenList, BuildErrorMessage(error_type, message));
-  lexer_.SetTokenErrorTrue(currentToken_.idxTokenList);
+  lexer_.SetTokenErrorMessage(currentTokenIdx_, BuildErrorMessage(error_type, message));
+  lexer_.SetTokenErrorTrue(currentTokenIdx_);
   node.error = true;
   error_ = true;
   if (skip && !IsEof())
@@ -276,12 +275,12 @@ Node Parser::ParseDirective(Identifier context)
 {
   Node directive;
 
-  directive.name = TokenKindToIdentifier(currentToken_.kind);
+  directive.name = TokenKindToIdentifier(lexer_.GetTokenKind(currentTokenIdx_));
   directive.context = context;
-  directive.idxTokenList = currentToken_.idxTokenList;
-  directive.lexeme = currentToken_.lexeme;
-  directive.line = currentToken_.line;
-  directive.col = currentToken_.col;
+  directive.idxTokenList = currentTokenIdx_;
+  directive.lexeme = lexer_.GetLexeme(currentTokenIdx_);
+  directive.line = lexer_.GetLine(currentTokenIdx_);
+  directive.col = lexer_.GetCol(currentTokenIdx_);
   Next();
   while (!IsSemicolon() && !IsEof())
   {
@@ -294,10 +293,10 @@ Node Parser::ParseDirective(Identifier context)
       Node param;
       param.name = Identifier::Param;
       param.context = directive.name;
-      param.idxTokenList = currentToken_.idxTokenList;
-      param.lexeme = currentToken_.lexeme;
-      param.line = currentToken_.line;
-      param.col = currentToken_.col;
+      param.idxTokenList = currentTokenIdx_;
+      param.lexeme = lexer_.GetLexeme(currentTokenIdx_);
+      param.line = lexer_.GetLine(currentTokenIdx_);
+      param.col = lexer_.GetCol(currentTokenIdx_);
       directive.params.emplace_back(param);
       Next();
     }
@@ -385,10 +384,10 @@ void Parser::ParseLocationParam(Node& blockDirective)
     Node param;
     param.name = Identifier::Param;
     param.context = Identifier::Location;
-    param.idxTokenList = currentToken_.idxTokenList;
-    param.lexeme = currentToken_.lexeme;
-    param.line = currentToken_.line;
-    param.col = currentToken_.col;
+    param.idxTokenList = currentTokenIdx_;
+    param.lexeme = lexer_.GetLexeme(currentTokenIdx_);
+    param.line = lexer_.GetLine(currentTokenIdx_);
+    param.col = lexer_.GetCol(currentTokenIdx_);
     blockDirective.params.emplace_back(param);
     Next();
   }
@@ -398,12 +397,12 @@ Node Parser::ParseBlockDirective(Identifier context)
 {
   Node blockDirective;
 
-  blockDirective.name = TokenKindToIdentifier(currentToken_.kind);
+  blockDirective.name = TokenKindToIdentifier(lexer_.GetTokenKind(currentTokenIdx_));
   blockDirective.context = context;
-  blockDirective.idxTokenList = currentToken_.idxTokenList;
-  blockDirective.lexeme = currentToken_.lexeme;
-  blockDirective.line = currentToken_.line;
-  blockDirective.col = currentToken_.col;
+  blockDirective.idxTokenList = currentTokenIdx_;
+  blockDirective.lexeme = lexer_.GetLexeme(currentTokenIdx_);
+  blockDirective.line = lexer_.GetLine(currentTokenIdx_);
+  blockDirective.col = lexer_.GetCol(currentTokenIdx_);
   Next();
   ParseLocationParam(blockDirective);
   ParseBlock(blockDirective);
