@@ -235,15 +235,18 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const Rou
   const unsigned method = MethodToMask(request.GetMethodString());
 
   if (method == 0)
-    return HTTP::response::MakeError(Status::NOT_IMPLEMENTED);  // 501
-
+    return HTTP::response::MakeError(Status::NOT_IMPLEMENTED);
   if ((route.allowedMask & method) == 0)
   {
-    HTTPResponse res = HTTP::response::MakeError(Status::METHOD_NOT_ALLOWED);  // 405
+    HTTPResponse res = HTTP::response::MakeError(Status::METHOD_NOT_ALLOWED);
     res.SetHeader("Allow", BuildAllowHeader(route.allowedMask));
     return res;
   }
 
+  const std::string_view urlPath = request.GetPath();
+  if ((method == RouteView::M_POST || method == RouteView::M_DELETE) &&
+      urlPath.size() > 1 && urlPath.back() == '/')
+    return HTTP::response::MakeError(Status::BAD_REQUEST);
   if (method == RouteView::M_GET)
     return HandleGet(request, route, remainder);
   if (method == RouteView::M_POST)
@@ -295,6 +298,7 @@ std::optional<fs::path> RequestHandler::ResolvePath(const RouteView& route, std:
 
 /**************************************************** GET *************************************************************/
 
+// trailing slash is valid for directories, missing slash for directory gets 301
 HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
 {
   const std::string_view urlPath = req.GetPath();
@@ -339,8 +343,6 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& 
 HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
 {
   const std::string_view urlPath = req.GetPath();
-  if (urlPath.size() > 1 && urlPath.back() == '/')
-    return HTTP::response::MakeError(Status::BAD_REQUEST);
 
   const std::string& body = req.GetBody();
   if (body.size() > route.clientMaxBody)
