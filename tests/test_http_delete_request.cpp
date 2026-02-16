@@ -1,0 +1,89 @@
+#include <filesystem>
+#include <fstream>
+
+#include "catch_amalgamated.hpp"
+#include "http/HTTPRequest.hpp"
+#include "http/HTTPResponse.hpp"
+#include "router/RequestHandler.hpp"
+#include "router/RouteView.hpp"
+
+namespace fs = std::filesystem;
+
+static void SetupRoute(RouteView& route)
+{
+  route.root = "./tests/test_files";
+  route.index = "index.html";
+  route.autoindex = false;
+  route.allowedMask = RouteView::M_GET;
+}
+
+static void SetupDeleteRequest(HTTPRequest& req, const std::string& target)
+{
+  req.SetMethod("DELETE");
+  req.SetTarget(target);
+  req.SetVersion("HTTP/1.1");
+  req.AddHeader("Host", "localhost");
+}
+
+static fs::path MakeDeleteSandbox(const char* name)
+{
+  const fs::path base = fs::path("./tests/test_files/delete_sandbox") / name;
+  std::error_code ec;
+  fs::remove_all(base, ec);
+  fs::create_directories(base, ec);
+  return base;
+}
+
+TEST_CASE("RequestHandler - DELETE not allowed returns 405", "[delete][methods]")
+{
+  HTTPRequest req;
+  SetupDeleteRequest(req, "/dir/a.txt");
+
+  RouteView route;
+  SetupRoute(route);
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 405);
+  REQUIRE(res.GetFirstHeaderValueOf("Allow") == "GET");
+}
+
+TEST_CASE("RequestHandler - DELETE allowed returns 204", "[delete][methods]")
+{
+  fs::path base = MakeDeleteSandbox("delete");
+  RouteView route;
+  SetupRoute(route);
+  route.root = base.string();
+  route.allowedMask = RouteView::M_GET | RouteView::M_DELETE;
+  std::ofstream(base / "delete.txt") << "delete";
+  REQUIRE(fs::exists(base / "delete.txt"));
+
+  HTTPRequest req;
+  SetupDeleteRequest(req, "/delete.txt");
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 204);
+  REQUIRE(!fs::exists(base / "delete.txt"));
+}
+
+TEST_CASE("RequestHandler - DELETE with trailing slash returns 400", "[delete][methods]")
+{
+  fs::path base = MakeDeleteSandbox("trailing slash");
+  RouteView route;
+  SetupRoute(route);
+  route.root = base.string();
+  route.allowedMask = RouteView::M_GET | RouteView::M_DELETE;
+  std::ofstream(base / "slash.txt") << "delete";
+
+  HTTPRequest req;
+  SetupDeleteRequest(req, "/slash.txt/");
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 400);
+  REQUIRE(!fs::exists(base / "delete.txt"));
+}
