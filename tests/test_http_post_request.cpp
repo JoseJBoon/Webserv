@@ -73,7 +73,7 @@ TEST_CASE("RequestHandler - POST creates new file => 201", "[post][fs]")
   REQUIRE(content == "hello");
 }
 
-TEST_CASE("RequestHandler - POST / => 204", "[post]")
+TEST_CASE("RequestHandler - POST / => 204", "[post][root]")
 {
   const fs::path base = MakePostSandbox("post_root");
 

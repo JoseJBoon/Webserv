@@ -234,7 +234,7 @@ TEST_CASE("RequestHandler - GET directory with index serves index", "[HandleDire
   REQUIRE(res.GetBody().find("IDX") != std::string::npos);
 }
 
-TEST_CASE("RequestHandler - Default route allows GET only - POST returns 405", "[HandleMethods]")
+TEST_CASE("RequestHandler - Default route allows GET only - POST => 405", "[HandleMethods]")
 {
   std::filesystem::create_directories("./tests/test_files");
   std::ofstream("./tests/test_files/a.txt") << "hi";
@@ -309,7 +309,7 @@ TEST_CASE("RequestHandler - allowed_methods enables POST - POST succeeds", "[Han
   REQUIRE(res.GetStatusCode() == 204);  // or assert exact expected POST status
 }
 
-TEST_CASE("RequestHandler - Unsupported method returns 501", "[HandleMethods]")
+TEST_CASE("RequestHandler - Unsupported method => 501", "[HandleMethods]")
 {
   HTTPRequest req;
   SetupGetRequest(req, "/a.txt");

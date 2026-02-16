@@ -120,7 +120,7 @@ HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& r
   if (IsExternalURL(target))
     return HTTP::response::MakeRedirect(static_cast<HTTP::Status>(code), target);
 
-  // Build normalized internal GET request (SetTarget normalizes)
+  // Build normalized internal GET request
   std::optional<HTTPRequest> internalOpt = MakeInternalGet(target);
   if (!internalOpt)
     return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);

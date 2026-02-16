@@ -34,7 +34,7 @@ static fs::path MakeDeleteSandbox(const char* name)
   return base;
 }
 
-TEST_CASE("RequestHandler - DELETE not allowed returns 405", "[delete][methods]")
+TEST_CASE("RequestHandler - DELETE not allowed => 405", "[delete][methods]")
 {
   HTTPRequest req;
   SetupDeleteRequest(req, "/dir/a.txt");
@@ -49,7 +49,7 @@ TEST_CASE("RequestHandler - DELETE not allowed returns 405", "[delete][methods]"
   REQUIRE(res.GetFirstHeaderValueOf("Allow") == "GET");
 }
 
-TEST_CASE("RequestHandler - DELETE allowed returns 204", "[delete][methods]")
+TEST_CASE("RequestHandler - DELETE allowed => 204", "[delete][methods]")
 {
   fs::path base = MakeDeleteSandbox("delete");
   RouteView route;
@@ -69,7 +69,22 @@ TEST_CASE("RequestHandler - DELETE allowed returns 204", "[delete][methods]")
   REQUIRE(!fs::exists(base / "delete.txt"));
 }
 
-TEST_CASE("RequestHandler - DELETE with trailing slash returns 400", "[delete][methods]")
+TEST_CASE("RequestHandler - DELETE non-existent file", "[delete][non-existent]")
+{
+  HTTPRequest req;
+  SetupDeleteRequest(req, "/non_existent_file");
+
+  RouteView route;
+  SetupRoute(route);
+  route.allowedMask = RouteView::M_DELETE;
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 404);
+}
+
+TEST_CASE("RequestHandler - DELETE with trailing slash => 400", "[delete][methods]")
 {
   fs::path base = MakeDeleteSandbox("trailing slash");
   RouteView route;
@@ -86,4 +101,60 @@ TEST_CASE("RequestHandler - DELETE with trailing slash returns 400", "[delete][m
 
   REQUIRE(res.GetStatusCode() == 400);
   REQUIRE(!fs::exists(base / "delete.txt"));
+}
+
+TEST_CASE("RequestHandler - DELETE / => 403", "[delete][root]")
+{
+  const fs::path base = MakeDeleteSandbox("delete_root");
+
+  RouteView route;
+  SetupRoute(route);
+  route.root = base.string();
+  route.allowedMask = RouteView::M_GET | RouteView::M_DELETE;
+
+  HTTPRequest req;
+  SetupDeleteRequest(req, "/");
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 403);
+}
+
+TEST_CASE("RequestHandler - DELETE directory => 403", "[delete][dir]")
+{
+  const fs::path base = MakeDeleteSandbox("delete_dir");
+  fs::create_directories(base / "dir");
+
+  RouteView route;
+  SetupRoute(route);
+  route.root = base.string();
+  route.allowedMask = RouteView::M_GET | RouteView::M_DELETE;
+
+  HTTPRequest req;
+  SetupDeleteRequest(req, "/dir");
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 403);
+}
+
+TEST_CASE("RequestHandler - DELETE path traversal => 403", "[delete][path-traversal]")
+{
+  const fs::path base = MakeDeleteSandbox("delete_dir");
+  fs::create_directories(base / "dir");
+
+  RouteView route;
+  SetupRoute(route);
+  route.root = base.string();
+  route.allowedMask = RouteView::M_GET | RouteView::M_DELETE;
+
+  HTTPRequest req;
+  SetupDeleteRequest(req, "../../dir");
+
+  RequestHandler handler;
+  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 403);
 }

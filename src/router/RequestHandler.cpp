@@ -51,14 +51,14 @@ namespace
     return ((p & owner) != fs::perms::none) || ((p & group) != fs::perms::none) || ((p & others) != fs::perms::none);
   }
 
-  bool HasWriteExecPerm(const fs::file_status& st)
-  {
-    const fs::perms p = st.permissions();
+//   bool HasWriteExecPerm(const fs::file_status& st)
+//   {
+//     const fs::perms p = st.permissions();
 
-    return (((p & fs::perms::owner_write) != fs::perms::none) && ((p & fs::perms::owner_exec) != fs::perms::none)) ||
-           (((p & fs::perms::group_write) != fs::perms::none) && ((p & fs::perms::group_exec) != fs::perms::none)) ||
-           (((p & fs::perms::others_write) != fs::perms::none) && ((p & fs::perms::others_exec) != fs::perms::none));
-  }
+//     return (((p & fs::perms::owner_write) != fs::perms::none) && ((p & fs::perms::owner_exec) != fs::perms::none)) ||
+//            (((p & fs::perms::group_write) != fs::perms::none) && ((p & fs::perms::group_exec) != fs::perms::none)) ||
+//            (((p & fs::perms::others_write) != fs::perms::none) && ((p & fs::perms::others_exec) != fs::perms::none));
+//   }
 
   unsigned MethodToMask(std::string_view m)
   {
@@ -394,23 +394,19 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteVie
   if (!info.exists)
     return HTTP::response::MakeError(Status::NOT_FOUND);
   if (info.isDir)
-    return HTTP::response::MakeError(Status::FORBIDDEN);  // or 403 CONFLICT
-
-  const fs::path parent = p.parent_path();
-  if (!parent.empty())
-  {
-    std::error_code ec;
-    fs::file_status pst = fs::status(parent, ec);
-    if (ec)
-      return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
-    if (!HasWriteExecPerm(pst))
-      return HTTP::response::MakeError(Status::FORBIDDEN);
-  }
+    return HTTP::response::MakeError(Status::FORBIDDEN);
 
   std::error_code ec;
   const bool removed = fs::remove(p, ec);
-  if (ec || !removed)
+
+  if (ec)
+  {
+    if (ec == std::errc::permission_denied || ec == std::errc::operation_not_permitted)
+      return HTTP::response::MakeError(Status::FORBIDDEN);
     return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+  }
+  if (!removed)
+    return HTTP::response::MakeError(Status::NOT_FOUND);
 
   return HTTP::response::MakeEmpty(Status::NO_CONTENT);
 }
