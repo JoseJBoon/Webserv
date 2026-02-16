@@ -31,9 +31,6 @@ namespace cgi
       CGIResponse& operator=(const CGIResponse&) = default;
       CGIResponse& operator=(CGIResponse&&) = default;
 
-      bool IsValid(void) const noexcept;
-
-    private:
       enum class CGIResponseType
       {
         kDocumentResponse,                // Content-Type [status] *other-field NL [response-body]
@@ -43,6 +40,10 @@ namespace cgi
         kInvalidResponse
       };
 
+      bool IsValid(void) const noexcept;
+      CGIResponseType GetType(void) const noexcept;
+
+    private:
       enum class HeaderFieldType
       {
         Invalid = 0x00,      // None
@@ -102,12 +103,12 @@ namespace cgi
 
       using CGIHeaders = std::unordered_map<std::string, std::string>;
 
-      bool ParseHeaders(RawResponse& raw_response) noexcept;
+      CGIResponseType ParseResponse(RawResponse& raw_response) noexcept;
       std::optional<Status> ParseStatus(std::string_view status) const noexcept;
       HeaderFieldType DetectHeaderField(std::string_view header) const noexcept;
       bool SplitHeaderValue(std::string_view line, HeaderField& field) noexcept;
 
-      bool ParseDocumentResponse(RawResponse& raw_response, const HeaderField& content_type) noexcept;
+      CGIResponseType ParseDocumentResponse(RawResponse& raw_response, const HeaderField& content_type) noexcept;
 
       // TODO: unneeded :question_mark:?
       bool ValidateBody(void) noexcept;
@@ -122,6 +123,22 @@ namespace cgi
       // TODO: use string_view and point to the part where body starts within the raw_response. (transfer ownership)
       std::string body_;  // Depends on the type; Can be Null/Empty and body is complete on recv of EOF
       Status status_{200, "OK"};
+
+#ifdef UNIT_TEST
+    public:
+      const Status& GetStatus(void) const noexcept
+      {
+        return status_;
+      }
+      const std::string& GetBody(void) const noexcept
+      {
+        return body_;
+      }
+      const CGIHeaders& GetHeaders(void) const noexcept
+      {
+        return headers_;
+      }
+#endif
   };
 }  // namespace cgi
 #endif  // CGIRESPONSE_H_

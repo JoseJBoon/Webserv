@@ -19,6 +19,7 @@ namespace String
   bool IsDigitOnly(std::string_view sv);
   bool IsEmptyOrNull(const char* s);
   std::string_view Trim(std::string_view str);
+  std::string_view RightTrim(std::string_view sv, std::size_t last, std::size_t to = 0, std::string_view space = " \t");
   std::string ToLower(std::string_view str);
   void ToLowerInPlace(std::string& s);
   std::string& ToUpper(std::string& str);

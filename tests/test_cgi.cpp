@@ -11,13 +11,13 @@
 /* ************************************************************************** */
 
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <string_view>
 
 #include "catch_amalgamated.hpp"
 #include "cgi/CGI.hpp"
 #include "cgi/CGIRequest.hpp"
+#include "cgi/CGIResponse.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 
@@ -286,8 +286,35 @@ TEST_CASE("cgi request", "[cgi]")
   }
 }
 
-TEST_CASE("cgi resposnse", "[cgi]")
+TEST_CASE("cgi response", "[cgi]")
 {
+  SECTION("document response (no status)")
+  {
+    constexpr std::string_view raw_response{
+        "Content-Type: text/plain; charset=utf-8\n"
+        "Server: webserve/cgi\n"
+        "Connection: Keep-Alive\n"
+        "X-CGI-Type: Some custom data here\n"
+        "\n"
+        "hello, world! What a beautiful day it is for some unit tests!"};
+
+    constexpr std::string_view raw_body{raw_response.substr(119)};
+
+    CGIResponse cgi_response{raw_response};
+
+    REQUIRE(cgi_response.IsValid());
+    REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
+    REQUIRE(cgi_response.GetStatus().status_code == 200);
+    REQUIRE(cgi_response.GetStatus().reason == "OK");
+    REQUIRE(cgi_response.GetBody() == raw_body);
+
+    const auto& headers = cgi_response.GetHeaders();
+    REQUIRE(headers.count("Content-Type") == 1);
+    REQUIRE(headers.at("Content-Type") == "text/plain; charset=utf-8");
+  }
+
+  FAIL("document response with status");
+
   FAIL("Failed to create a proper response");
 }
 

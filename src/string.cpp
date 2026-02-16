@@ -55,6 +55,17 @@ namespace String
     return str.substr(start, end - start + 1);
   }
 
+  std::string_view RightTrim(std::string_view sv, std::size_t last, std::size_t to = 0, std::string_view space = " \t")
+  {
+    if (last > sv.length())
+      last = sv.length();
+    if (to > last)
+      to = last;
+    while (last > to && space.find(sv[last - 1]) != sv.npos)
+      --last;
+    return sv.substr(to, last - to);
+  }
+
   std::string ToLower(std::string_view str)
   {
     std::string out;
@@ -142,7 +153,6 @@ namespace String
     }
     return out;
   }
-
 
   std::string& ReplaceOccurrence(std::string& str, char occurrence, char replacement)
   {

@@ -40,6 +40,7 @@ namespace cgi
 
   bool IsParameter(std::string_view parameter)
   {
+    parameter = String::Trim(parameter);
     std::size_t equal_sign = parameter.find_first_of('=');
     if (equal_sign == parameter.npos)
       return false;
@@ -63,7 +64,7 @@ namespace cgi
       semicolon = media_type.length();
 
     std::string_view type{media_type.substr(0, slash)};
-    std::string_view subtype{media_type.substr(slash + 1, semicolon - slash - 1)};
+    std::string_view subtype{String::RightTrim(media_type, semicolon, slash + 1)};
     if (!IsToken(type) || !IsToken(subtype))
       return false;
 

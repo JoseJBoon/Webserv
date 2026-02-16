@@ -15,6 +15,7 @@
 #include <optional>
 #include <string_view>
 
+#include "Logger.hpp"
 #include "cgi/CGIParsingRules.hpp"
 #include "string.hpp"
 
@@ -25,12 +26,17 @@ namespace cgi
   CGIResponse::CGIResponse(std::string_view raw_response) noexcept
   {
     RawResponse raw_data{raw_response, {}, 0};
-    (void)ParseHeaders(raw_data);
+    type_ = ParseResponse(raw_data);
   }
 
   bool CGIResponse::IsValid(void) const noexcept
   {
     return type_ != CGIResponseType::kInvalidResponse;
+  }
+
+  CGIResponse::CGIResponseType CGIResponse::GetType(void) const noexcept
+  {
+    return type_;
   }
 
   /* ============================ PRIVATE ===================================== */
@@ -47,26 +53,26 @@ namespace cgi
    field-content   = *( token | separator | quoted-string )
    */
 
-  bool CGIResponse::ParseHeaders(RawResponse& raw_response) noexcept
+  CGIResponse::CGIResponseType CGIResponse::ParseResponse(RawResponse& raw_response) noexcept
   {
     using namespace std::string_view_literals;
 
     if (raw_response.IsEndOfString() || !raw_response.NextLine())
-      return false;
+      return CGIResponseType::kInvalidResponse;
 
     HeaderField cgi_field;
     if (!SplitHeaderValue(raw_response.current_line, cgi_field))
-      return false;
+      return CGIResponseType::kInvalidResponse;
 
     cgi_field.type = DetectHeaderField(cgi_field.header);
     if (!cgi_field.IsValid())
-      return false;
+      return CGIResponseType::kInvalidResponse;
 
     if (cgi_field.type == HeaderFieldType::ContentType)
       return ParseDocumentResponse(raw_response, cgi_field);
-    else if (cgi_field.type == HeaderFieldType::Location)
-      return false;  // Unsupported
-    return false;
+    // else if (cgi_field.type == HeaderFieldType::Location)
+    //   return CGIResponseType::kInvalidResponse;  // Unsupported
+    return CGIResponseType::kInvalidResponse;
   }
 
   /*
@@ -120,14 +126,15 @@ namespace cgi
     if (delimiter == std::string_view::npos)
       return false;
     field.header = line.substr(0, delimiter);
-    field.value = line.substr(delimiter + 1);
+    field.value = String::Trim(line.substr(delimiter + 1));
     return true;
   }
 
-  bool CGIResponse::ParseDocumentResponse(RawResponse& raw_response, const HeaderField& content_type) noexcept
+  CGIResponse::CGIResponseType CGIResponse::ParseDocumentResponse(RawResponse& raw_response,
+                                                                  const HeaderField& content_type) noexcept
   {
     if (!cgi::IsMediaType(content_type.value))
-      return false;
+      return CGIResponseType::kInvalidResponse;
     headers_.emplace(std::string{content_type.header}, std::string{content_type.value});
 
     HeaderField field;
@@ -142,18 +149,18 @@ namespace cgi
       }
 
       if (!SplitHeaderValue(raw_response.current_line, field))
-        return false;  // Improper formatted
+        return CGIResponseType::kInvalidResponse;  // Improper formatted
 
       HeaderFieldType current_type = DetectHeaderField(field.header);
       if (current_type == HeaderFieldType::Invalid || ((current_type & mask) != HeaderFieldType::Invalid))
       {
-        return false;  // Invalid or duplicate header found
+        return CGIResponseType::kInvalidResponse;  // Invalid or duplicate header found
       }
       else if (current_type == HeaderFieldType::Status)
       {
         std::optional<Status> status = ParseStatus(field.value);
         if (!status.has_value())
-          return false;
+          return CGIResponseType::kInvalidResponse;
         status_ = std::move(status.value());
       }
       else if (current_type == HeaderFieldType::Location)
@@ -172,7 +179,9 @@ namespace cgi
     }
 
     body_ = std::string{raw_response.SubstrRemaining()};
-    return has_empty_new_line;
+    if (!has_empty_new_line)
+      return CGIResponseType::kInvalidResponse;
+    return CGIResponseType::kDocumentResponse;
   }
 
   /* ============================ FRIEND ===================================== */
