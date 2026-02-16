@@ -349,7 +349,8 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView&
     return HTTP::response::MakeError(Status::PAYLOAD_TOO_LARGE);
 
   if (urlPath == "/")
-    return HTTP::response::MakeEmpty(Status::NO_CONTENT);  // or return HTTP::response::MakeError(Status::BAD_REQUEST);
+    return HTTP::response::MakeEmpty(Status::NO_CONTENT);
+  // or return HTTP::response::MakeError(Status::BAD_REQUEST);
 
   std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
   if (!resolved)

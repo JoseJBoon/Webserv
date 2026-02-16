@@ -33,6 +33,8 @@ class Router
 
     void SetRoutes(std::vector<RouteView> routes, RouteView sererRoute);
     HTTPResponse Dispatch(const HTTPRequest& req);
+    const RouteView& MatchRoute(std::string_view path) const;
+    HTTPResponse DispatchWithRoute(const HTTPRequest& req, const RouteView& route);
 
 #ifdef UNIT_TEST
     void SetRoutesForTest(std::vector<RouteView> routes, RouteView serverRoute)
@@ -43,10 +45,9 @@ class Router
 #endif
 
   private:
-    const RouteView& MatchRoute(std::string_view path) const;
-    bool ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) const;
-    HTTPResponse ApplyErrorPage(const RouteView& route, const HTTPRequest& req, HTTPResponse res);
     HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule);
+    bool ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/);
+    HTTPResponse ApplyErrorPage(const RouteView& route, const HTTPRequest& req, HTTPResponse res);
     HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
 
     std::vector<RouteView> routes_;

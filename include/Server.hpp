@@ -16,6 +16,8 @@
 #include <netdb.h>
 
 #include <deque>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 
 #include "EpollManager.hpp"
@@ -51,6 +53,8 @@ class Server
         std::size_t remaining = 0;            // number of bytes already sent
         bool closeAfterSend = false;
         bool peerClosed = false;
+        const RouteView* matchedRoute = nullptr;
+
     };  // Current size 72 bytes
 
     enum class ReadResult
@@ -81,8 +85,8 @@ class Server
     HTTPResponse DispatchRequest(const HTTPRequest& req);
     void QueueResponse(EpollManager& manager, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
     void QueueError(EpollManager& manager, ConnectionIterator it, ValidationResult result);
-    
-	Socket socket_;
+
+    Socket socket_;
     std::unordered_map<int, Connection> connections_;
     Router router_;
 };

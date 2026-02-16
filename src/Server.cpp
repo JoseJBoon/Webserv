@@ -183,6 +183,12 @@ void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Con
     connection.parser.ResetNextRequest();
     return;
   }
+
+  const RouteView& route = router_.MatchRoute(partial.GetPath());
+  connection.matchedRoute = &route;
+  connection.parser.SetMaxBody(route.clientMaxBody);
+  connection.parser.SetBodySink(std::make_unique<MemorySink>(connection.parser.GetRequestMutable()));
+
   InitBodyParser(connection.parser, partial);
 }
 
@@ -279,9 +285,14 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
 
     HTTPRequest req = connection.parser.TakeRequest();
     connection.parser.ResetNextRequest();
-    HTTPResponse resp = DispatchRequest(req);
-    const bool closeAfter = CheckConnectionClose(&req, resp);
+    HTTPResponse resp;
+    if (connection.matchedRoute)
+      resp = router_.DispatchWithRoute(req, *connection.matchedRoute);
+    else
+      resp = router_.Dispatch(req);
+    connection.matchedRoute = nullptr;
 
+    const bool closeAfter = CheckConnectionClose(&req, resp);
     if (closeAfter)
       resp.SetHeader("Connection", "close");
     QueueResponse(manager, it, std::move(resp), closeAfter);

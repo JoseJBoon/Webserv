@@ -18,6 +18,7 @@
 #include <string_view>
 
 #include "Logger.hpp"
+#include "http/BodySink.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPTypes.hpp"
 #include "string.hpp"
@@ -80,6 +81,11 @@ const HTTPRequest& HTTPParser::GetRequest(void) const
   return req_;
 }
 
+HTTPRequest& HTTPParser::GetRequestMutable(void)
+{
+  return req_;
+}
+
 void HTTPParser::Reset(void)
 {
   req_ = HTTPRequest();
@@ -91,13 +97,16 @@ void HTTPParser::Reset(void)
   chunk_ = ChunkState{};
   error_ = ValidationResult::OK;
   headerStart_ = 0;
+
+  bodySink_.reset();
+  maxBody_ = 0;
+  bodyBytes_ = 0;
 }
 
 HTTPRequest HTTPParser::TakeRequest(void)
 {
   HTTPRequest req = std::move(req_);
   state_ = ParserState::Done;
-  // clear parser only after request destroyed
   return req;
 }
 
@@ -112,7 +121,7 @@ void HTTPParser::SetNoBody(void)
 {
   // only valid after headers end
   if (state_ != ParserState::AwaitBodyDecision)
-    return (Fail(), void());
+    return (Fail(ValidationResult::BadRequest), void());
 
   state_ = ParserState::Done;
 }
@@ -120,7 +129,10 @@ void HTTPParser::SetNoBody(void)
 void HTTPParser::SetContentLength(std::size_t n)
 {
   if (state_ != ParserState::AwaitBodyDecision)
-    return (Fail(), void());
+    return (Fail(ValidationResult::BadRequest), void());
+
+  if (maxBody_ > 0 && n > maxBody_)
+    return (Fail(ValidationResult::PayloadTooLarge), void());
 
   contentLength_ = n;
   bodyRead_ = 0;
@@ -130,10 +142,20 @@ void HTTPParser::SetContentLength(std::size_t n)
 void HTTPParser::SetChunked(void)
 {
   if (state_ != ParserState::AwaitBodyDecision)
-    return (Fail(), void());
+    return (Fail(ValidationResult::BadRequest), void());
 
   chunk_ = ChunkState{};
   state_ = ParserState::Chunked;
+}
+
+void HTTPParser::SetMaxBody(std::size_t n)
+{
+  maxBody_ = n;
+}
+
+void HTTPParser::SetBodySink(std::unique_ptr<IBodySink> sink)
+{
+  bodySink_ = std::move(sink);
 }
 
 /************************************************ Parse lines *********************************************************/
@@ -241,7 +263,10 @@ bool HTTPParser::ParseChunkData(void)
 {
   if (buffer_.size() - pos_ < chunk_.remaining)
     return false;
-  req_.AppendBody(std::string_view(buffer_.data() + pos_, chunk_.remaining));
+
+  if (!WriteBodyChunk(std::string_view(buffer_.data() + pos_, chunk_.remaining)))
+    return false;
+
   pos_ += chunk_.remaining;
   chunk_.remaining = 0;
   chunk_.phase = ChunkState::Phase::DataCRLF;
@@ -253,7 +278,7 @@ bool HTTPParser::ParseChunkCRLF(void)
   if (buffer_.size() - pos_ < 2)
     return false;
   if (buffer_[pos_] != '\r' || buffer_[pos_ + 1] != '\n')
-    return (Fail(), false);
+    return (Fail(ValidationResult::BadRequest), false);
 
   pos_ += 2;
   return true;
@@ -280,8 +305,7 @@ bool HTTPParser::ParseChunkTrailer(void)
       return true;
     }
 
-    // Non-empty trailer line present: reject (not supported yet)
-    return (Fail(), false);
+    return (Fail(ValidationResult::BadRequest), false);
   }
 }
 
@@ -359,6 +383,27 @@ bool HTTPParser::ParseHeaders(void)
   }
 }
 
+bool HTTPParser::WriteBodyChunk(std::string_view chunk)
+{
+  if (maxBody_ > 0 && bodyBytes_ + chunk.size() > maxBody_)
+    return (Fail(ValidationResult::PayloadTooLarge), false);
+
+  if (bodySink_)
+  {
+    if (!bodySink_->Write(chunk))
+    {
+      Logger::Log(LogLevel::LDEBUG, "BodySink write failed");
+      state_ = ParserState::Error;
+      return false;
+    }
+  }
+  else
+    req_.AppendBody(chunk);
+
+  bodyBytes_ += chunk.size();
+  return true;
+}
+
 // read exactly contentLength bytes from the stream
 // TODO(VALIDATE): max body size -> 413
 // TODO(VALIDATE): reject Content-Length for GET/HEAD?
@@ -373,13 +418,16 @@ bool HTTPParser::ParseBody(void)
     state_ = ParserState::Done;
     return true;
   }
-
   if (available == 0)
     return false;
-  std::size_t take = std::min(available, remaining);
-  req_.AppendBody(std::string_view(buffer_.data() + pos_, take));
+
+  const std::size_t take = std::min(available, remaining);
+  if (!WriteBodyChunk(std::string_view(buffer_.data() + pos_, take)))
+    return false;
+
   pos_ += take;
   bodyRead_ += take;
+
   if (bodyRead_ == contentLength_)
     state_ = ParserState::Done;
 
@@ -470,11 +518,17 @@ void HTTPParser::ResetNextRequest(void)
   if (pos_ > 0)
     buffer_.erase(0, pos_);
   pos_ = 0;
+
   req_.HTTPRequest::Clear();
+
   state_ = ParserState::StartLine;
   contentLength_ = 0;
   bodyRead_ = 0;
   chunk_ = ChunkState{};
   error_ = ValidationResult::OK;
   headerStart_ = 0;
+
+  bodySink_.reset();
+  maxBody_ = 0;
+  bodyBytes_ = 0;
 }

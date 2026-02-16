@@ -14,9 +14,11 @@
 #define HTTPPARSER_HPP
 
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <string_view>
 
+#include "http/BodySink.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPValidator.hpp"
 
@@ -57,8 +59,8 @@ class HTTPParser
     };
 
     HTTPParser(void) = default;
-    HTTPParser(const HTTPParser&) = default;
-    HTTPParser& operator=(const HTTPParser&) = default;
+    HTTPParser(const HTTPParser&) = delete;
+    HTTPParser& operator=(const HTTPParser&) = delete;
     HTTPParser(HTTPParser&&) noexcept = default;
     HTTPParser& operator=(HTTPParser&&) noexcept = default;
     ~HTTPParser(void) = default;
@@ -71,10 +73,13 @@ class HTTPParser
     void SetNoBody();
     void SetContentLength(std::size_t n);
     void SetChunked();
+    void SetMaxBody(std::size_t n);
+    void SetBodySink(std::unique_ptr<IBodySink> sink);
     bool NeedsBodyDecision() const;
 
     const HTTPRequest& GetRequest(void) const;
     ValidationResult GetError(void) const;
+    HTTPRequest& GetRequestMutable(void);
     HTTPRequest TakeRequest(void);
     void ResetNextRequest(void);
     void Reset(void);
@@ -94,11 +99,16 @@ class HTTPParser
     bool ConsumeLine(const std::string& buf, size_t& pos, size_t& lineEnd);
     bool ParseRequestLine(const size_t lineStart, size_t lineEnd);
     bool ParseHeaderLine(const size_t lineStart, size_t lineEnd);
+    bool WriteBodyChunk(std::string_view chunk);
     void Fail(ValidationResult vr = ValidationResult::BadRequest);
 
     HTTPRequest req_;
     ParserState state_{ParserState::StartLine};
     ValidationResult error_ = ValidationResult::OK;
+    std::unique_ptr<IBodySink> bodySink_;
+    std::size_t maxBody_{0};
+    std::size_t bodyBytes_{0};
+
     std::string buffer_;
     std::size_t pos_{0};
 

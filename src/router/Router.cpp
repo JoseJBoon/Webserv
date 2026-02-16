@@ -98,9 +98,20 @@ HTTPResponse Router::Dispatch(const HTTPRequest& req)
   return ApplyErrorPage(route, req, std::move(res));
 }
 
-bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) const
+bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) 
 {
   return MatchLocationPrefix(req.GetPath(), "/cgi-bin");
+}
+
+HTTPResponse Router::DispatchWithRoute(const HTTPRequest& req, const RouteView& route)
+{
+  if (route.ret)
+    return MakeReturnResponse(*route.ret);
+
+  const std::string_view remainder = ComputeRemainder(req.GetPath(), route.locationPrefix);
+
+  HTTPResponse res = DispatchHandler(req, route, remainder);
+  return ApplyErrorPage(route, req, std::move(res));
 }
 
 // If there's no matching error_page mapping for this status code, return original response.
