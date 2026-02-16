@@ -77,6 +77,7 @@ class Lexer
     std::size_t GetLine(std::size_t idxTokenList) const;
     std::size_t GetCol(std::size_t idxTokenList) const;
     std::string_view GetLexeme(std::size_t idxTokenList) const;
+    std::string_view GetTrivia(std::size_t idxTokenList) const;
     std::size_t GetSizeTokenList() const;
     bool GetError() const;
     std::string_view GetTokenErrorMessage(std::size_t idx) const;

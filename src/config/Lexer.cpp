@@ -112,6 +112,11 @@ std::string_view Lexer::GetLexeme(std::size_t idxTokenList) const
   return (tokenList_[idxTokenList].lexeme);
 }
 
+std::string_view Lexer::GetTrivia(std::size_t idxTokenList) const
+{
+  return (tokenList_[idxTokenList].leadingTrivia);
+}
+
 std::size_t Lexer::GetSizeTokenList() const
 {
   return tokenList_.size();
