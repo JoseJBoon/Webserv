@@ -66,8 +66,8 @@ struct Node
     {}
 
     Node()
-      : line(0)
-      , col(0)
+      : line(-1)
+      , col(-1)
       , idxTokenList(-1)
       , error(false)
     {}
@@ -122,8 +122,8 @@ class Parser
     void PrintBlockDirective(const Node& blockDirective, std::size_t level) const;
 
     Lexer& lexer_;
-    std::size_t currentTokenIdx_{};
-    bool error_ = false;
+    std::size_t currentTokenIdx_;
+    bool error_;
     Node ast_;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";

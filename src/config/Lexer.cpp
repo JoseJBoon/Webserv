@@ -17,7 +17,14 @@
 #include <sstream>
 #include <string>
 
-Lexer::Lexer() {}
+Lexer::Lexer()
+  : line_(1)
+  , col_(1)
+  , posBuffer_(0)
+  , idxCurrentToken_(0)
+  , madeEofToken_(false)
+  , error_(false)
+{}
 
 //////////////////// PUBLIC ////////////////////
 void Lexer::Lex(std::string buffer)

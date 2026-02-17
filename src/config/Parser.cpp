@@ -22,6 +22,8 @@
 
 Parser::Parser(Lexer& lexer)
   : lexer_(lexer)
+  , currentTokenIdx_{}
+  , error_(false)
 {}
 
 //////////////////// PUBLIC ////////////////////

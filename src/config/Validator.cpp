@@ -25,7 +25,10 @@
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
 
-Validator::Validator(Lexer& lexer, Parser& parser) : lexer_(lexer), parser_(parser)
+Validator::Validator(Lexer& lexer, Parser& parser)
+  : lexer_(lexer)
+  , parser_(parser)
+  , error_(false)
 {
   std::string::size_type size = 25 + (supportedErrorPageCodesSet_.size() * 4);
   supportedErrorPageCodesStr_.reserve(size);

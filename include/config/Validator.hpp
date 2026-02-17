@@ -91,9 +91,9 @@ class Validator
     void ValidateCgi_root(Node& dir);
     void ValidateCgi_alias(Node& dir);
 
-    bool error_ = false;
     Lexer& lexer_;
     Parser& parser_;
+    bool error_;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
 

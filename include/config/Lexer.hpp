@@ -103,12 +103,12 @@ class Lexer
 
     std::string buffer_;
     std::vector<Token> tokenList_;
-    std::size_t line_ = 1;
-    std::size_t col_ = 1;
-    std::size_t posBuffer_ = 0;
-    std::size_t idxCurrentToken_ = 0;
-    bool madeEofToken_ = false;
-    bool error_ = false;
+    std::size_t line_;
+    std::size_t col_;
+    std::size_t posBuffer_;
+    std::size_t idxCurrentToken_;
+    bool madeEofToken_;
+    bool error_;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
 };
