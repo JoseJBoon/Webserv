@@ -53,10 +53,10 @@ namespace
   }
 }  // namespace
 
-void Router::SetRoutes(std::vector<RouteView> routes, RouteView sererRoute)
+void Router::SetRoutes(std::vector<RouteView> routes, RouteView serverRoute)
 {
   routes_ = std::move(routes);
-  serverRoute_ = std::move(sererRoute);
+  serverRoute_ = std::move(serverRoute);
 }
 
 const RouteView& Router::MatchRoute(std::string_view path) const
@@ -136,8 +136,7 @@ HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& r
   HTTPResponse page = handler_.HandleMethods(internal, secondRoute, remainder);
 
   // If the error page itself fails, keep original error response
-  const std::uint16_t pageCode = static_cast<std::uint16_t>(page.GetStatusCode());
-  if (pageCode >= 400)
+  if (static_cast<std::uint16_t>(page.GetStatusCode()) >= 400)
     return res;
   page.SetStatus(static_cast<HTTP::Status>(res.GetStatusCode()));
   return page;
