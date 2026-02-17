@@ -26,116 +26,110 @@ TEST_CASE("cgi document response", "[cgi]")
     return headers.count(key) == 1 && headers.at(key) == value;
   };
 
+  std::string_view content_type = "text/plain; charset=utf-8";
+  std::string_view raw_response;
+  std::string_view raw_body;
+  int status_code = -1;
+  std::string_view reason;
+
   SECTION("Without Status")
   {
-    constexpr std::string_view raw_response{
+    raw_response =
         "Content-Type: text/plain; charset=utf-8\n"
         "Server: webserve/cgi\n"
         "Connection: Keep-Alive\n"
         "X-CGI-Type: Some custom data here\n"
         "\n"
-        "hello, world! What a beautiful day it is for some unit tests!"};
+        "hello, world! What a beautiful day it is for some unit tests!";
 
-    constexpr std::string_view raw_body{raw_response.substr(119)};
-
-    CGIResponse cgi_response{raw_response};
-
-    REQUIRE(cgi_response.IsValid());
-    REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
-    REQUIRE(cgi_response.GetStatus().status_code == 200);
-    REQUIRE(cgi_response.GetStatus().reason == "OK");
-    REQUIRE(cgi_response.GetBody() == raw_body);
-
-    const auto& headers = cgi_response.GetHeaders();
-    REQUIRE(has_header_entry(headers, "Content-Type", "text/plain; charset=utf-8"));
-    REQUIRE(has_header_entry(headers, "Server", "webserve/cgi"));
-    REQUIRE(has_header_entry(headers, "Connection", "Keep-Alive"));
-    REQUIRE(has_header_entry(headers, "X-CGI-Type", "Some custom data here"));
+    raw_body = "hello, world! What a beautiful day it is for some unit tests!";
+    reason = "OK";
+    status_code = 200;
   }
 
   SECTION("With status")
   {
-    constexpr std::string_view raw_response{
+    raw_response =
         "Content-Type: text/plain; charset=utf-8\n"
         "Status: 404 Page not found\n"
         "Server: webserve/cgi\n"
         "Connection: Keep-Alive\n"
         "X-CGI-Type: Some custom data here\n"
         "\n"
-        "hello, world! What a beautiful day it is for some unit tests!"};
-
-    constexpr std::string_view raw_body{raw_response.substr(146)};
-
-    CGIResponse cgi_response{raw_response};
-
-    REQUIRE(cgi_response.IsValid());
-    REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
-    REQUIRE(cgi_response.GetStatus().status_code == 404);
-    REQUIRE(cgi_response.GetStatus().reason == "Page not found");
-    REQUIRE(cgi_response.GetBody() == raw_body);
-
-    const auto& headers = cgi_response.GetHeaders();
-    REQUIRE(has_header_entry(headers, "Content-Type", "text/plain; charset=utf-8"));
-    REQUIRE_FALSE(has_header_entry(headers, "Status", "404 Page not found"));
-    REQUIRE(has_header_entry(headers, "Server", "webserve/cgi"));
-    REQUIRE(has_header_entry(headers, "Connection", "Keep-Alive"));
-    REQUIRE(has_header_entry(headers, "X-CGI-Type", "Some custom data here"));
+        "hello, world! What a beautiful day it is for some unit tests!";
+    raw_body = "hello, world! What a beautiful day it is for some unit tests!";
+    status_code = 404;
+    reason = "Page not found";
   }
 
   SECTION("Status without reason")
   {
-    constexpr std::string_view raw_response{
+    raw_response =
         "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 404\n"
+        "Status: 403\n"
         "Server: webserve/cgi\n"
         "Connection: Keep-Alive\n"
         "X-CGI-Type: Some custom data here\n"
         "\n"
-        "hello, world! What a beautiful day it is for some unit tests!"};
+        "hello, world! What a beautiful day it is for some unit tests!";
 
-    constexpr std::string_view raw_body{raw_response.substr(131)};
-
-    CGIResponse cgi_response{raw_response};
-
-    REQUIRE(cgi_response.IsValid());
-    REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
-    REQUIRE(cgi_response.GetStatus().status_code == 404);
-    REQUIRE(cgi_response.GetStatus().reason.empty());
-    REQUIRE(cgi_response.GetBody() == raw_body);
-
-    const auto& headers = cgi_response.GetHeaders();
-    REQUIRE(has_header_entry(headers, "Content-Type", "text/plain; charset=utf-8"));
-    REQUIRE_FALSE(has_header_entry(headers, "Status", "404 Page not found"));
-    REQUIRE(has_header_entry(headers, "Server", "webserve/cgi"));
-    REQUIRE(has_header_entry(headers, "Connection", "Keep-Alive"));
-    REQUIRE(has_header_entry(headers, "X-CGI-Type", "Some custom data here"));
+    raw_body = "hello, world! What a beautiful day it is for some unit tests!";
+    status_code = 403;
   }
 
   SECTION("Valid but weirdly formatted")
   {
-    constexpr std::string_view raw_response{
+    raw_response =
         "Content-Type:\ttext/plain;     \t   charset=utf-8\t\t\n"
         "Status:  302 Redirect Me                 \n"
-        "server: \t   webserve/cgi\n"
+        "Server: \t   webserve/cgi\n"
         "Connection: Keep-Alive  \n"
-        "X-CGI-type:   Some custom data here \t\t\t\t\n"
-        "\n"};
-
-    CGIResponse cgi_response{raw_response};
-
-    REQUIRE(cgi_response.IsValid());
-    REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
-    REQUIRE(cgi_response.GetStatus().status_code == 302);
-    REQUIRE(cgi_response.GetStatus().reason == "Redirect Me");
-    REQUIRE(cgi_response.GetBody().empty());
-
-    const auto& headers = cgi_response.GetHeaders();
-    REQUIRE(has_header_entry(headers, "Content-Type", "text/plain;     \t   charset=utf-8"));
-    REQUIRE_FALSE(has_header_entry(headers, "Status", "302 Redirect Me"));
-    REQUIRE(has_header_entry(headers, "server", "webserve/cgi"));
-    REQUIRE(has_header_entry(headers, "Connection", "Keep-Alive"));
-    REQUIRE(has_header_entry(headers, "X-CGI-type", "Some custom data here"));
+        "X-CGI-Type:   Some custom data here \t\t\t\t\n"
+        "\n";
+    raw_body = "";
+    status_code = 302;
+    reason = "Redirect Me";
+    content_type = "text/plain;     \t   charset=utf-8";
   }
+
+  CGIResponse cgi_response{raw_response};
+
+  REQUIRE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
+  REQUIRE(cgi_response.GetStatus().status_code == status_code);
+  REQUIRE(cgi_response.GetStatus().reason == reason);
+  REQUIRE(cgi_response.GetBody() == raw_body);
+
+  const auto& headers = cgi_response.GetHeaders();
+  REQUIRE(has_header_entry(headers, "Content-Type", content_type.data()));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(has_header_entry(headers, "Server", "webserve/cgi"));
+  REQUIRE(has_header_entry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(has_header_entry(headers, "X-CGI-Type", "Some custom data here"));
+}
+
+TEST_CASE("cgi response with multi value")
+{
+  auto has_header_entry = [](const CGIHeaders& headers, const char* key, const char* value) -> bool
+  {
+    return headers.count(key) == 1 && headers.at(key) == value;
+  };
+
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Server: webserve/cgi\n"
+      "Connection: Keep-Alive\n"
+      "Server: webserve/cgi\n"
+      "X-CGI-Type: Some custom data here\n"
+      "\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
+
+  CGIResponse cgi_response{raw_response};
+  REQUIRE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
+
+  const auto& headers = cgi_response.GetHeaders();
+  REQUIRE(has_header_entry(headers, "Server", "webserve/cgi, webserve/cgi"));
 }
 
 TEST_CASE("cgi empty raw response", "[cgi]")
