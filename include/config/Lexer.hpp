@@ -97,7 +97,6 @@ class Lexer
     void ValidatePrintable(Token& token);
     void MakeToken();
     bool IsLineBreak() const;
-    void Advance(const std::size_t steps = 1);
     void Traverse(const std::string& lexeme);
     void PrintToken(const Token& token) const;
     void PrintTriviaAndLexeme(const Token& token) const;

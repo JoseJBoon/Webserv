@@ -451,28 +451,23 @@ bool Lexer::IsLineBreak() const
   return (buffer_[posBuffer_] == '\n' || buffer_[posBuffer_] == '\v');
 }
 
-void Lexer::Advance(const std::size_t steps)
-{
-  for (std::size_t i = 0; i < steps; ++i)
-  {
-    if (IsLineBreak())
-    {
-      ++line_;
-      col_ = 1;
-    }
-    else
-    {
-      ++col_;
-    }
-    ++posBuffer_;
-  }
-}
-
 void Lexer::Traverse(const std::string& str)
 {
   if (!Is('\0'))
   {
-    Advance(str.length());
+    for (std::size_t i = 0; i < str.length(); ++i)
+    {
+      if (IsLineBreak())
+      {
+        ++line_;
+        col_ = 1;
+      }
+      else
+      {
+        ++col_;
+      }
+      ++posBuffer_;
+    }
   }
 }
 
