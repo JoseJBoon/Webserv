@@ -21,14 +21,15 @@ OBJS		:= $(SRCS:%.cpp=$(BIN)%.o)
 DEPS		:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 
 # UNIT TEST VARIABLES
-TEST_DIR	:= tests/
-TEST_NAME	:= $(BIN)$(TEST_DIR)run_tests
-TEST_SRCS	:= catch_amalgamated.cpp test_sharedfd.cpp test_socket.cpp Client.cpp test_server.cpp test_epollmanager.cpp test_logger.cpp \
-				test_lexer.cpp test_parser.cpp test_http_paths.cpp test_http_parser.cpp test_http_validator.cpp \
-				test_integrate_parser_validator.cpp test_http_response.cpp test_validator.cpp\
-				test_cgi.cpp
-TEST_OBJS	:= $(TEST_SRCS:%.cpp=$(BIN)$(TEST_DIR)%.o)
-TEST_DIRS	:= $(BIN)$(TEST_DIR)
+TEST_DIR		:= tests/
+TEST_DIRS		:= $(BIN)$(TEST_DIR) $(BIN)$(TEST_DIR)cgi/
+TEST_NAME		:= $(BIN)$(TEST_DIR)run_tests
+TEST_SRCS		:= catch_amalgamated.cpp test_sharedfd.cpp test_socket.cpp Client.cpp test_server.cpp test_epollmanager.cpp test_logger.cpp\
+					test_lexer.cpp test_parser.cpp test_http_paths.cpp test_http_parser.cpp test_http_validator.cpp\
+					test_integrate_parser_validator.cpp test_http_response.cpp test_validator.cpp
+TEST_SRCS_CGI	:= $(addprefix cgi/, test_CGI.cpp test_CGIRequest.cpp test_CGIResponse.cpp test_CGIProcess.cpp)
+TEST_SRCS		:= $(TEST_SRCS) $(TEST_SRCS_CGI)
+TEST_OBJS		:= $(TEST_SRCS:%.cpp=$(BIN)$(TEST_DIR)%.o)
 
 all: $(NAME)
 
@@ -61,7 +62,7 @@ $(BIN)%.o: $(SRC_DIR)%.cpp | $(BIN_DIRS)
 $(BIN)$(TEST_DIR)%.o: $(TEST_DIR)%.cpp | $(TEST_DIRS)
 	$(CC) $(CXXFLAGS) $(CXXEXTRA) $(CXXINC) $(D_FLAGS) -o $@ -c $<
 
-test: CXXEXTRA	+= -DUNIT_TEST
+test: CXXEXTRA	+= -DUNIT_TEST -g3
 test: CXXINC	+= -I./tests
 test: $(TEST_NAME)
 	./$<

@@ -1,38 +1,22 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
-/*   test_cgi.cpp                                       :+:    :+:            */
+/*   test_CGIRequest.cpp                                :+:    :+:            */
 /*                                                     +:+                    */
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
-/*   Created: 2026/02/10 14:55:36 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/15 21:27:36 by jboon         ########   odam.nl         */
+/*   Created: 2026/02/17 15:05:10 by jboon         #+#    #+#                 */
+/*   Updated: 2026/02/17 15:05:11 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <filesystem>
-#include <string>
-#include <string_view>
-
 #include "catch_amalgamated.hpp"
-#include "cgi/CGI.hpp"
 #include "cgi/CGIRequest.hpp"
-#include "cgi/CGIResponse.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 
 namespace FileSystem = std::filesystem;
 using namespace cgi;
-
-CGI SetupCGI(void)
-{
-  FileSystem::path cgi_bin{FileSystem::current_path() / "tests/cgi-bin"};
-
-  CGI cgi{cgi_bin.c_str()};
-  REQUIRE_FALSE(cgi.HasError());
-
-  return cgi;
-}
 
 std::string CGIRequestEnvpToString(const CGIRequest& request)
 {
@@ -64,19 +48,6 @@ HTTPRequest CreateHTTPRequest(std::string_view message)
 
   REQUIRE(parser.ExitResult() == HTTPParser::ParseResult::Done);
   return request;
-}
-
-TEST_CASE("Initialize cgi", "[cgi]")
-{
-  CGI cgi{SetupCGI()};
-  auto& scripts = cgi.GetCgiScriptPaths();
-  SECTION("Scripts are cached")
-  {
-    REQUIRE(scripts.size() == 3);
-    REQUIRE(scripts.count("cgi-bin/hello_world.sh") == 1);
-    REQUIRE(scripts.count("cgi-bin/say_goodbye.sh") == 1);
-    REQUIRE(scripts.count("cgi-bin/level_1/cgi_script.sh") == 1);
-  }
 }
 
 TEST_CASE("cgi request", "[cgi]")
@@ -284,41 +255,4 @@ TEST_CASE("cgi request", "[cgi]")
     REQUIRE(cgi_request.GetLeftover() == 256);
     REQUIRE(cgi_request.GetBody() == cgi_body);
   }
-}
-
-TEST_CASE("cgi response", "[cgi]")
-{
-  SECTION("document response (no status)")
-  {
-    constexpr std::string_view raw_response{
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Server: webserve/cgi\n"
-        "Connection: Keep-Alive\n"
-        "X-CGI-Type: Some custom data here\n"
-        "\n"
-        "hello, world! What a beautiful day it is for some unit tests!"};
-
-    constexpr std::string_view raw_body{raw_response.substr(119)};
-
-    CGIResponse cgi_response{raw_response};
-
-    REQUIRE(cgi_response.IsValid());
-    REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
-    REQUIRE(cgi_response.GetStatus().status_code == 200);
-    REQUIRE(cgi_response.GetStatus().reason == "OK");
-    REQUIRE(cgi_response.GetBody() == raw_body);
-
-    const auto& headers = cgi_response.GetHeaders();
-    REQUIRE(headers.count("Content-Type") == 1);
-    REQUIRE(headers.at("Content-Type") == "text/plain; charset=utf-8");
-  }
-
-  FAIL("document response with status");
-
-  FAIL("Failed to create a proper response");
-}
-
-TEST_CASE("cgi process", "[cgi]")
-{
-  FAIL("Run a process!");
 }

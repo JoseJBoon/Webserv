@@ -15,7 +15,6 @@
 #include <optional>
 #include <string_view>
 
-#include "Logger.hpp"
 #include "cgi/CGIParsingRules.hpp"
 #include "string.hpp"
 
@@ -111,7 +110,7 @@ namespace cgi
       return HeaderFieldType::ContentType;
     if (header == "Location")
       return HeaderFieldType::Location;
-    if (header.length() == 3 && String::IsDigitOnly(header))
+    if (header == "Status")
       return HeaderFieldType::Status;
     if (header.compare(0, "X-CGI-"sv.length(), "X-CGI-") == 0 && cgi::IsToken(header))
       return HeaderFieldType::Extension;
