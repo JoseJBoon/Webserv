@@ -13,8 +13,12 @@
 #include "cgi/CGIProcess.hpp"
 
 #include <sys/socket.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
+#include <cerrno>
+#include <csignal>
 #include <exception>
 #include <utility>
 
@@ -57,13 +61,28 @@ namespace cgi
       return CGIErrorCode::kForkError;
 
     if (process.IsParent())
+    {
+      process.state_ = CGIState::kSendRequest;
       process.socket_ = std::move(parent_socket);
+    }
     else
+    {
+      process.state_ = CGIState::kAwaitResponse;
       process.socket_ = std::move(child_socket);
+    }
     return process;
   }
 
   /* ================================ PUBLIC ========================================== */
+
+  CGIProcess::~CGIProcess(void)
+  {
+    if (child_pid_ != -1)
+    {
+      KillChild();
+      WaitPid(true);  // TODO: log something?
+    }
+  }
 
   bool CGIProcess::IsParent(void) const noexcept
   {
@@ -72,7 +91,7 @@ namespace cgi
 
   bool CGIProcess::IsError(void) const noexcept
   {
-    return child_pid_ == -1;
+    return state_ == CGIState::kError;
   }
 
   bool CGIProcess::IsCompleted(void) const noexcept
@@ -90,16 +109,38 @@ namespace cgi
     switch (state_)
     {
       case CGIState::kSendRequest:
-        SendRequest();
+        state_ = SendRequest();
         break;
       case CGIState::kAwaitResponse:
-        AwaitResponse();
+        state_ = AwaitResponse();
         break;
       case CGIState::kWaitPid:
+        state_ = WaitPid();
         break;
       default:
-        break;  // <- Error
+        break;
     }
+  }
+
+  CGIProcess::CGIState CGIProcess::WaitPid(bool wait_for_child) noexcept
+  {
+    if (child_pid_ == -1)
+      return state_;
+
+    errno = 0;
+    int options = wait_for_child ? 0 : WNOHANG;
+    pid_t waited_on = waitpid(child_pid_, NULL, options);
+    if (waited_on == child_pid_ || (waited_on == -1 && errno != EINTR))
+    {
+      child_pid_ = -1;
+      return CGIState::kComplete;
+    }
+    return CGIState::kWaitPid;
+  }
+
+  bool CGIProcess::KillChild(void) noexcept
+  {
+    return kill(child_pid_, SIGKILL) == 0;
   }
 
   const Socket& CGIProcess::GetSocket(void) const noexcept
@@ -116,32 +157,30 @@ namespace cgi
 
   CGIProcess::CGIProcess(pid_t child_pid, const CGIRequest& request) : child_pid_(child_pid), request_(request) {}
 
-  void CGIProcess::SendRequest(void) noexcept
+  CGIProcess::CGIState CGIProcess::SendRequest(void) noexcept
   {
     std::size_t& leftover = request_.GetLeftover();
     ssize_t bytes = socket_.Send(request_.GetBody(), leftover, MSG_DONTWAIT);
 
     if (bytes < 1)
-      state_ = CGIState::kError;
+      return CGIState::kError;
     else if (leftover == 0)
-      state_ = CGIState::kAwaitResponse;
+      return CGIState::kAwaitResponse;
+    return state_;
   }
 
-  void CGIProcess::AwaitResponse(void) noexcept
+  CGIProcess::CGIState CGIProcess::AwaitResponse(void) noexcept
   {
     ssize_t bytes = socket_.Recv(raw_response_, MSG_DONTWAIT);
-    if (bytes == -1)
-    {
-      state_ = CGIState::kError;
-      return;
-    }
     if (bytes > 0)
-      return;
+      return state_;
+
+    if (bytes == -1)
+      return CGIState::kError;
 
     response_ = CGIResponse{raw_response_};
     if (response_.IsValid())
-      state_ = CGIState::kWaitPid;
-    else
-      state_ = CGIState::kError;
+      return CGIState::kWaitPid;
+    return CGIState::kError;  // Still need to await on child
   }
 }  // namespace cgi

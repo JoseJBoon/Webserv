@@ -32,7 +32,7 @@ namespace cgi
       CGIProcess(void) = delete;
       CGIProcess(const CGIProcess& other) = default;
       CGIProcess(CGIProcess&& other) noexcept = default;
-      ~CGIProcess(void) = default;
+      ~CGIProcess(void);
 
       CGIProcess& operator=(const CGIProcess& rhs) = default;
       CGIProcess& operator=(CGIProcess&& rhs) noexcept = default;
@@ -40,17 +40,6 @@ namespace cgi
       static std::pair<SharedFD, SharedFD> RedirectStandardIO(const Socket& socket);
       static Expected<CGIProcess, CGIErrorCode> Fork(CGIRequest&& request) noexcept;
 
-      bool IsParent(void) const noexcept;
-      bool IsError(void) const noexcept;
-      bool IsCompleted(void) const noexcept;
-      void CloseSocket(void) noexcept;
-      void Update(void) noexcept;
-      void WaitPid(void) noexcept;  // Use a non-blocking way for wait.
-
-      const Socket& GetSocket(void) const noexcept;
-      const CGIRequest& GetRequest(void) const noexcept;
-
-    private:
       enum class CGIState
       {
         kNone,
@@ -61,10 +50,22 @@ namespace cgi
         kError,
       };
 
+      bool IsParent(void) const noexcept;
+      bool IsError(void) const noexcept;
+      bool IsCompleted(void) const noexcept;
+      void CloseSocket(void) noexcept;
+      void Update(void) noexcept;
+      CGIState WaitPid(bool wait_for_child = false) noexcept;  // Use a non-blocking way for wait
+      bool KillChild(void) noexcept;
+
+      const Socket& GetSocket(void) const noexcept;
+      const CGIRequest& GetRequest(void) const noexcept;
+
+    private:
       CGIProcess(pid_t child_pid, const CGIRequest& request);
 
-      void SendRequest(void) noexcept;
-      void AwaitResponse(void) noexcept;
+      CGIState SendRequest(void) noexcept;
+      CGIState AwaitResponse(void) noexcept;
 
       CGIState state_{CGIState::kNone};
       pid_t child_pid_{-1};
@@ -72,6 +73,8 @@ namespace cgi
       CGIRequest request_;
       std::string raw_response_;
       CGIResponse response_;
+
+      // TODO: Timeout..
   };
 }  // namespace cgi
 

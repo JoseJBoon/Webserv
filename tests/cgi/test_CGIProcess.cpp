@@ -11,6 +11,8 @@
 /* ************************************************************************** */
 
 #include "catch_amalgamated.hpp"
+#include "cgi/CGI.hpp"
+#include "cgi/CGIProcess.hpp"
 
 TEST_CASE("cgi process", "[cgi][!mayfail]")
 {

@@ -108,7 +108,7 @@ TEST_CASE("cgi document response", "[cgi]")
   REQUIRE(has_header_entry(headers, "X-CGI-Type", "Some custom data here"));
 }
 
-TEST_CASE("cgi response with multi value")
+TEST_CASE("cgi response with multi value", "[cgi")
 {
   auto has_header_entry = [](const CGIHeaders& headers, const char* key, const char* value) -> bool
   {
