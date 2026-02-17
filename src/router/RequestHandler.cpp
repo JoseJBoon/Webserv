@@ -26,7 +26,6 @@
 namespace fs = std::filesystem;
 using Status = HTTP::Status;
 
-
 /*************************************************** Helpers **********************************************************/
 namespace
 {
@@ -43,6 +42,8 @@ namespace
       bool exists = false;
       bool isDir = false;
       bool isFile = false;
+      bool statError = false;
+      std::error_code ec{};
   };
 
   bool HasAnyPerm(const fs::file_status& st, fs::perms owner, fs::perms group, fs::perms others)
@@ -51,14 +52,15 @@ namespace
     return ((p & owner) != fs::perms::none) || ((p & group) != fs::perms::none) || ((p & others) != fs::perms::none);
   }
 
-//   bool HasWriteExecPerm(const fs::file_status& st)
-//   {
-//     const fs::perms p = st.permissions();
+  bool IsPermDenied(const std::error_code& ec)
+  {
+    return ec == std::errc::permission_denied || ec == std::errc::operation_not_permitted;
+  }
 
-//     return (((p & fs::perms::owner_write) != fs::perms::none) && ((p & fs::perms::owner_exec) != fs::perms::none)) ||
-//            (((p & fs::perms::group_write) != fs::perms::none) && ((p & fs::perms::group_exec) != fs::perms::none)) ||
-//            (((p & fs::perms::others_write) != fs::perms::none) && ((p & fs::perms::others_exec) != fs::perms::none));
-//   }
+  HTTP::Status MapStatError(const std::error_code& ec)
+  {
+    return IsPermDenied(ec) ? HTTP::Status::FORBIDDEN : HTTP::Status::INTERNAL_SERVER_ERROR;
+  }
 
   unsigned MethodToMask(std::string_view m)
   {
@@ -75,9 +77,10 @@ namespace
   {
     out.clear();
     std::error_code ec;
+
     fs::file_status st = fs::status(path, ec);
     if (ec)
-      return FsResult::IOError;
+      return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
 
     if (!HasAnyPerm(st, fs::perms::owner_read, fs::perms::group_read, fs::perms::others_read))
       return FsResult::PermissionDenied;
@@ -109,15 +112,35 @@ namespace
   {
     std::error_code ec;
 
+    // Parent directory checks: need write+exec on parent to create a file.
     fs::path parent = path.parent_path();
     if (!parent.empty())
     {
-      auto st = fs::status(parent, ec);
+      fs::file_status pst = fs::status(parent, ec);
       if (ec)
-        return FsResult::IOError;
-      if (!HasAnyPerm(st, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write))
+        return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+
+      const bool canWriteDir =
+          HasAnyPerm(pst, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write) &&
+          HasAnyPerm(pst, fs::perms::owner_exec, fs::perms::group_exec, fs::perms::others_exec);
+
+      if (!canWriteDir)
         return FsResult::PermissionDenied;
     }
+
+    if (fs::exists(path, ec))
+    {
+      if (ec)
+        return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+
+      fs::file_status fst = fs::status(path, ec);
+      if (ec)
+        return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+      if (!HasAnyPerm(fst, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write))
+        return FsResult::PermissionDenied;
+    }
+    else
+      ec.clear();
 
     std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
     if (!ofs)
@@ -132,14 +155,30 @@ namespace
 
   PathInfo InspectPath(const fs::path& path)
   {
-    std::error_code ec;
     PathInfo info;
-
-    info.exists = fs::exists(path, ec);
-    if (ec || !info.exists)
+    info.exists = fs::exists(path, info.ec);
+    if (info.ec)
+    {
+      info.statError = true;
       return info;
-    info.isDir = fs::is_directory(path, ec);
-    info.isFile = fs::is_regular_file(path, ec);
+    }
+    if (!info.exists)
+      return info;
+
+    info.isDir = fs::is_directory(path, info.ec);
+    if (info.ec)
+    {
+      info.statError = true;
+      return info;
+    }
+
+    info.isFile = fs::is_regular_file(path, info.ec);
+    if (info.ec)
+    {
+      info.statError = true;
+      return info;
+    }
+
     return info;
   }
 
@@ -170,6 +209,8 @@ namespace
     fs::path idx = dirFsPath / route.index;
     PathInfo idxInfo = InspectPath(idx);
 
+    if (idxInfo.statError)
+      return HTTP::response::MakeError(MapStatError(idxInfo.ec));
     if (!idxInfo.exists || !idxInfo.isFile)
       return std::nullopt;
 
@@ -189,17 +230,27 @@ namespace
   HTTPResponse MakeAutoIndex(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
   {
     if (!route.autoindex)
-      return HTTP::response::MakeError(Status::FORBIDDEN);
+      return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+
     std::error_code ec;
     std::ostringstream html;
 
     html << "<!doctype html><html><head><meta charset='utf-8'>"
          << "<title>Index of " << urlPath << "</title></head><body>"
          << "<h1>Index of " << urlPath << "</h1><ul>";
+
     if (urlPath != "/")
       html << "<li><a href='../'>../</a></li>";
-    for (fs::directory_iterator it(dirFsPath, ec); !ec && it != fs::directory_iterator(); ++it)
+
+    fs::directory_iterator it(dirFsPath, ec);
+    if (ec)
+      return HTTP::response::MakeError(IsPermDenied(ec) ? HTTP::Status::FORBIDDEN
+                                                        : HTTP::Status::INTERNAL_SERVER_ERROR);
+
+    for (; it != fs::directory_iterator(); it.increment(ec))
     {
+      if (ec)
+        break;
       const std::string name = it->path().filename().string();
       bool isDir = it->is_directory(ec);
       if (ec)
@@ -215,8 +266,11 @@ namespace
         href.push_back('/');
       html << "<li><a href='" << href << "'>" << name << (isDir ? "/" : "") << "</a></li>";
     }
+    if (ec)
+      return HTTP::response::MakeError(IsPermDenied(ec) ? HTTP::Status::FORBIDDEN
+                                                        : HTTP::Status::INTERNAL_SERVER_ERROR);
     html << "</ul></body></html>";
-    return HTTP::response::MakeHTML(Status::OK, html.str());
+    return HTTP::response::MakeHTML(HTTP::Status::OK, html.str());
   }
 
   HTTPResponse HandleDirectoryGet(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
@@ -226,6 +280,7 @@ namespace
 
     return MakeAutoIndex(route, dirFsPath, urlPath);
   }
+
 }  // namespace
 /************************************************** Dispatch **********************************************************/
 
@@ -244,8 +299,7 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const Rou
   }
 
   const std::string_view urlPath = request.GetPath();
-  if ((method == RouteView::M_POST || method == RouteView::M_DELETE) &&
-      urlPath.size() > 1 && urlPath.back() == '/')
+  if ((method == RouteView::M_POST || method == RouteView::M_DELETE) && urlPath.size() > 1 && urlPath.back() == '/')
     return HTTP::response::MakeError(Status::BAD_REQUEST);
   if (method == RouteView::M_GET)
     return HandleGet(request, route, remainder);
@@ -309,6 +363,8 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& 
 
   const fs::path& p = *resolved;
   PathInfo info = InspectPath(p);
+  if (info.statError)
+    return HTTP::response::MakeError(MapStatError(info.ec));
   if (!info.exists)
     return HTTP::response::MakeError(Status::NOT_FOUND);
 
@@ -346,39 +402,43 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView&
 
   const std::string& body = req.GetBody();
   if (body.size() > route.clientMaxBody)
-    return HTTP::response::MakeError(Status::PAYLOAD_TOO_LARGE);
-
+    return HTTP::response::MakeError(HTTP::Status::PAYLOAD_TOO_LARGE);
   if (urlPath == "/")
-    return HTTP::response::MakeEmpty(Status::NO_CONTENT);
-  // or return HTTP::response::MakeError(Status::BAD_REQUEST);
+    return HTTP::response::MakeError(HTTP::Status::BAD_REQUEST);
 
   std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
   if (!resolved)
-    return HTTP::response::MakeError(Status::FORBIDDEN);
+    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
 
   const fs::path& p = *resolved;
   PathInfo info = InspectPath(p);
-
+  if (info.statError)
+    return HTTP::response::MakeError(MapStatError(info.ec));
   if (info.exists && info.isDir)
-    return HTTP::response::MakeError(Status::BAD_REQUEST);
+    return HTTP::response::MakeError(HTTP::Status::BAD_REQUEST);
+  if (info.exists && !info.isFile && !info.isDir)
+    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
 
+  // Parent must exist and be a directory (no auto-mkdir)
   const fs::path parent = p.parent_path();
   if (!parent.empty())
   {
     const PathInfo parentInfo = InspectPath(parent);
+    if (parentInfo.statError)
+      return HTTP::response::MakeError(MapStatError(parentInfo.ec));
     if (!parentInfo.exists || !parentInfo.isDir)
-      return HTTP::response::MakeError(Status::NOT_FOUND);
+      return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
   }
 
   const bool existed = info.exists;
 
   const FsResult wr = WriteFile(p, body);
   if (wr == FsResult::PermissionDenied)
-    return HTTP::response::MakeError(Status::FORBIDDEN);
+    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
   if (wr != FsResult::Ok)
-    return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+    return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
 
-  return HTTP::response::MakeEmpty(existed ? Status::NO_CONTENT : Status::CREATED);
+  return HTTP::response::MakeEmpty(existed ? HTTP::Status::NO_CONTENT : HTTP::Status::CREATED);
 }
 
 /*************************************************** DELETE ***********************************************************/
@@ -387,29 +447,31 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteVie
 {
   std::optional<fs::path> resolved = ResolvePath(route, req.GetPath(), remainder);
   if (!resolved)
-    return HTTP::response::MakeError(Status::FORBIDDEN);
+    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
 
   const fs::path& p = *resolved;
   PathInfo info = InspectPath(p);
 
+  if (info.statError)
+    return HTTP::response::MakeError(MapStatError(info.ec));
   if (!info.exists)
-    return HTTP::response::MakeError(Status::NOT_FOUND);
-  if (info.isDir)
-    return HTTP::response::MakeError(Status::FORBIDDEN);
+    return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+  if (info.isDir || !info.isFile)
+    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
 
   std::error_code ec;
   const bool removed = fs::remove(p, ec);
 
   if (ec)
   {
-    if (ec == std::errc::permission_denied || ec == std::errc::operation_not_permitted)
-      return HTTP::response::MakeError(Status::FORBIDDEN);
-    return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+    if (IsPermDenied(ec))
+      return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+    return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
   }
-  if (!removed)
-    return HTTP::response::MakeError(Status::NOT_FOUND);
 
-  return HTTP::response::MakeEmpty(Status::NO_CONTENT);
+  if (!removed)
+    return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+  return HTTP::response::MakeEmpty(HTTP::Status::NO_CONTENT);
 }
 
 /*************************************************** CGI ***********************************************************/

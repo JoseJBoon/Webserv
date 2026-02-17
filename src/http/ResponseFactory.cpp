@@ -15,12 +15,11 @@
 
 namespace HTTP::response
 {
-  HTTPResponse MakeText(HTTP::Status st, std::string body,
-                               std::string_view ct)
+  HTTPResponse MakeText(HTTP::Status st, std::string body, std::string_view ct)
   {
     HTTPResponse r;
     r.SetStatus(st);
-    r.SetHeader(kDefaultCTHeader,ct);
+    r.SetHeader(kDefaultCTHeader, ct.empty() ? kDefaultCT : ct);
     r.SetBody(std::move(body));
     return r;
   }
@@ -56,7 +55,7 @@ namespace HTTP::response
     HTTPResponse r;
     r.SetStatus(st);
     r.SetHeader(kDefaultCTHeader, kDefaultCT);
-    r.SetBody(std::string(r.GetReason()) + "\n");
+    r.SetBody(std::to_string(static_cast<int>(st)) + " " + std::string(r.GetReason()) + "\n");
     return r;
   }
 
@@ -64,8 +63,9 @@ namespace HTTP::response
   {
     HTTPResponse r;
     r.SetStatus(st);
-    r.SetHeader("Location", location);
-    r.SetBody("");
+    r.SetHeader("Location", std::move(location));
+    r.SetHeader(kDefaultCTHeader, kDefaultCT);
+    r.SetBody(std::string(r.GetReason()) + "\n");  // optional but helpful
     return r;
   }
 
@@ -73,7 +73,4 @@ namespace HTTP::response
   {
     return MakeRedirect(HTTP::Status::MOVED_PERMANENTLY, std::move(location));
   }
-
-//   HTTPResponse FromCGI(const CGIResponse& cgi){}; // TODO
-
 }  // namespace HTTP::response

@@ -73,7 +73,7 @@ TEST_CASE("RequestHandler - POST creates new file => 201", "[post][fs]")
   REQUIRE(content == "hello");
 }
 
-TEST_CASE("RequestHandler - POST / => 204", "[post][root]")
+TEST_CASE("RequestHandler - POST / => 400", "[post][root]")
 {
   const fs::path base = MakePostSandbox("post_root");
 
@@ -88,8 +88,7 @@ TEST_CASE("RequestHandler - POST / => 204", "[post][root]")
   RequestHandler handler;
   HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
 
-  REQUIRE(res.GetStatusCode() == 204);
-  REQUIRE(res.GetBody().empty());
+  REQUIRE(res.GetStatusCode() == 400);
 }
 
 TEST_CASE("RequestHandler - POST overwrites existing file => 204", "[post][fs]")
