@@ -89,6 +89,7 @@ class Parser
     void Next();
     std::string BuildErrorMessage(std::string_view errorType, std::string_view expectedMessage = "");
     void Error(std::string_view error_type, std::string_view message, bool skip, Node& node);
+    Node MakeNode(Identifier name, Identifier context);
 
     // parsing logic
     Node ParseDirective(Identifier context);
