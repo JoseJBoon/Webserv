@@ -10,6 +10,8 @@ mkdir -p "$WEBROOT/t_fs/dir"
 mkdir -p "$WEBROOT/t_fs/nowrite"
 chmod 555 "$WEBROOT/t_fs/nowrite" || true
 
+rm -f "$WEBROOT/t_fs/upload.txt" 
+
 echo "[20] POST create new file => 201"
 wire="$(
 python3 - <<'PY' | send_raw

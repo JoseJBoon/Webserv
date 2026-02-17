@@ -88,12 +88,14 @@ HTTPResponse Router::Dispatch(const HTTPRequest& req)
 {
   const RouteView& route = MatchRoute(req.GetPath());
 
+  HTTPResponse res;
   if (route.ret)
-    return MakeReturnResponse(*route.ret);
-
-  const std::string_view remainder = ComputeRemainder(req.GetPath(), route.locationPrefix);
-
-  HTTPResponse res = DispatchHandler(req, route, remainder);
+    res = MakeReturnResponse(*route.ret);
+  else
+  {
+    const std::string_view remainder = ComputeRemainder(req.GetPath(), route.locationPrefix);
+    res = DispatchHandler(req, route, remainder);
+  }
 
   return ApplyErrorPage(route, req, std::move(res));
 }
@@ -106,19 +108,18 @@ bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/)
 // If there's no matching error_page mapping for this status code, return original response.
 HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& req, HTTPResponse res)
 {
-  std::uint16_t code = static_cast<std::uint16_t>(res.GetStatusCode());
-
-  if (code < 400)
+  const std::uint16_t origCode = static_cast<std::uint16_t>(res.GetStatusCode());
+  if (origCode < 400)
     return res;
 
-  auto it = route.errorPages.find(code);
+  auto it = route.errorPages.find(origCode);
   if (it == route.errorPages.end())
     return res;
+
   const std::string& target = it->second;
 
-  // External redirect target
   if (IsExternalURL(target))
-    return HTTP::response::MakeRedirect(static_cast<HTTP::Status>(code), target);
+    return HTTP::response::MakeRedirect(HTTP::Status::FOUND, target);
 
   // Build normalized internal GET request
   std::optional<HTTPRequest> internalOpt = MakeInternalGet(target);
@@ -126,21 +127,39 @@ HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& r
     return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
 
   HTTPRequest internal = std::move(*internalOpt);
-
   if (internal.GetPath() == req.GetPath())
     return res;
 
   const RouteView& secondRoute = MatchRoute(internal.GetPath());
   const std::string_view remainder = ComputeRemainder(internal.GetPath(), secondRoute.locationPrefix);
-  return handler_.HandleMethods(internal, secondRoute, remainder);
+
+  HTTPResponse page = handler_.HandleMethods(internal, secondRoute, remainder);
+
+  // If the error page itself fails, keep original error response
+  const std::uint16_t pageCode = static_cast<std::uint16_t>(page.GetStatusCode());
+  if (pageCode >= 400)
+    return res;
+  page.SetStatus(static_cast<HTTP::Status>(res.GetStatusCode()));
+  return page;
 }
 
 HTTPResponse Router::MakeReturnResponse(const RouteView::ReturnRule& rule)
 {
+  const auto st = static_cast<HTTP::Status>(rule.code);
+
   if (rule.code >= 300 && rule.code < 400)
-    return HTTP::response::MakeRedirect(static_cast<HTTP::Status>(rule.code), rule.target);
-  return HTTP::response::MakeEmpty(static_cast<HTTP::Status>(rule.code));
+  {
+    if (rule.target.empty())
+      return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
+    return HTTP::response::MakeRedirect(st, rule.target);
+  }
+
+  if (rule.code >= 400)
+    return HTTP::response::MakeError(st);
+  // For 2xx/other non-error codes, empty is fine
+  return HTTP::response::MakeEmpty(st);
 }
+
 // server
 // {
 //   root / var / www;

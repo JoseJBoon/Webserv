@@ -7,8 +7,10 @@ start_server
 WEBROOT="${WEBROOT:-$ROOT_DIR/www}"
 mkdir -p "$WEBROOT/t_fs"
 
+rm -f "$WEBROOT/t_fs/notafile"
 # Not-a-regular-file case: FIFO
 mkfifo "$WEBROOT/t_fs/notafile"
+
 
 # Permission denied file (read)
 printf "secret\n" > "$WEBROOT/t_fs/secret.txt"
