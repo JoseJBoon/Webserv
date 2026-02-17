@@ -53,7 +53,24 @@ struct Node
     std::vector<Node> directives;
     std::vector<Node> nestedBlocks;
     std::size_t idxTokenList;
-    bool error = false;
+    bool error;
+
+    Node(Identifier name, Identifier context, const Lexer& lexer, std::size_t currentTokenIdx)
+      : name(name)
+      , context(context)
+      , lexeme(lexer.GetLexeme(currentTokenIdx))
+      , line(lexer.GetLine(currentTokenIdx))
+      , col(lexer.GetCol(currentTokenIdx))
+      , idxTokenList(currentTokenIdx)
+      , error(false)
+    {}
+
+    Node()
+      : line(0)
+      , col(0)
+      , idxTokenList(-1)
+      , error(false)
+    {}
 };
 
 class Parser
@@ -89,7 +106,6 @@ class Parser
     void Next();
     std::string BuildErrorMessage(std::string_view errorType, std::string_view expectedMessage = "");
     void Error(std::string_view error_type, std::string_view message, bool skip, Node& node);
-    Node MakeNode(Identifier name, Identifier context);
 
     // parsing logic
     Node ParseDirective(Identifier context);
@@ -105,10 +121,10 @@ class Parser
     void PrintDirective(const Node& directive, std::size_t level) const;
     void PrintBlockDirective(const Node& blockDirective, std::size_t level) const;
 
-    Node ast_;
     Lexer& lexer_;
     std::size_t currentTokenIdx_{};
     bool error_ = false;
+    Node ast_;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
 };

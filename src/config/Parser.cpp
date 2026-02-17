@@ -20,7 +20,9 @@
 
 #include "config/Lexer.hpp"
 
-Parser::Parser(Lexer& lexer) : lexer_(lexer) {}
+Parser::Parser(Lexer& lexer)
+  : lexer_(lexer)
+{}
 
 //////////////////// PUBLIC ////////////////////
 void Parser::Parse()
@@ -279,22 +281,10 @@ void Parser::Error(std::string_view error_type, std::string_view message, bool s
   }
 }
 
-Node Parser::MakeNode(Identifier name, Identifier context)
-{
-  Node node;
-  node.name = name;
-  node.context= context;
-  node.lexeme = lexer_.GetLexeme(currentTokenIdx_);
-  node.line = lexer_.GetLine(currentTokenIdx_);
-  node.col = lexer_.GetCol(currentTokenIdx_);
-  node.idxTokenList = currentTokenIdx_;
-  return node;
-}
-
 //////////////////// parsing logic ////////////////////
 Node Parser::ParseDirective(Identifier context)
 {
-  Node directive = MakeNode(TokenKindToIdentifier(lexer_.GetTokenKind(currentTokenIdx_)), context);
+  Node directive(TokenKindToIdentifier(lexer_.GetTokenKind(currentTokenIdx_)), context, lexer_, currentTokenIdx_);
   Next();
   while (!IsSemicolon() && !IsEof())
   {
@@ -304,7 +294,7 @@ Node Parser::ParseDirective(Identifier context)
     }
     else
     {
-      directive.params.emplace_back(MakeNode(Identifier::Param, directive.name));
+      directive.params.emplace_back(Node(Identifier::Param, directive.name, lexer_, currentTokenIdx_));
       Next();
     }
   }
@@ -388,14 +378,14 @@ void Parser::ParseLocationParam(Node& blockDirective)
   }
   if (IsParam())
   {
-    blockDirective.params.emplace_back(MakeNode(Identifier::Param, Identifier::Location));
+    blockDirective.params.emplace_back(Node(Identifier::Param, Identifier::Location, lexer_, currentTokenIdx_));
     Next();
   }
 }
 
 Node Parser::ParseBlockDirective(Identifier context)
 {
-  Node blockDirective = MakeNode(TokenKindToIdentifier(lexer_.GetTokenKind(currentTokenIdx_)), context);
+  Node blockDirective(TokenKindToIdentifier(lexer_.GetTokenKind(currentTokenIdx_)), context, lexer_, currentTokenIdx_);
   Next();
   ParseLocationParam(blockDirective);
   ParseBlock(blockDirective);
