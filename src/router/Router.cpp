@@ -79,6 +79,10 @@ const RouteView& Router::MatchRoute(std::string_view path) const
 
 HTTPResponse Router::DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
 {
+#ifdef UNIT_TEST
+  if (dispatchHook_)
+    return dispatchHook_(req, route, remainder);
+#endif
   if (ShouldUseCgi(req, route))
     return handler_.HandleCgi(req, route, remainder);
   return handler_.HandleMethods(req, route, remainder);
@@ -133,7 +137,7 @@ HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& r
   const RouteView& secondRoute = MatchRoute(internal.GetPath());
   const std::string_view remainder = ComputeRemainder(internal.GetPath(), secondRoute.locationPrefix);
 
-  HTTPResponse page = handler_.HandleMethods(internal, secondRoute, remainder);
+  HTTPResponse page = DispatchHandler(internal, secondRoute, remainder);
 
   // If the error page itself fails, keep original error response
   if (static_cast<std::uint16_t>(page.GetStatusCode()) >= 400)
