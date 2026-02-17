@@ -453,21 +453,22 @@ bool Lexer::IsLineBreak() const
 
 void Lexer::Traverse(const std::string& str)
 {
-  if (!Is('\0'))
+  if (Is('\0'))
   {
-    for (std::size_t i = 0; i < str.length(); ++i)
+    return;
+  }
+  for (std::size_t i = 0; i < str.length(); ++i)
+  {
+    if (IsLineBreak())
     {
-      if (IsLineBreak())
-      {
-        ++line_;
-        col_ = 1;
-      }
-      else
-      {
-        ++col_;
-      }
-      ++posBuffer_;
+      ++line_;
+      col_ = 1;
     }
+    else
+    {
+      ++col_;
+    }
+    ++posBuffer_;
   }
 }
 
