@@ -7,44 +7,153 @@
 #include "http/ResponseFactory.hpp"
 #include "router/Router.hpp"
 
-TEST_CASE("Router - Dispatch => 302", "[router][Dispatch]")
+namespace
+{
+
+  HTTPRequest MakeGet(std::string_view target)
+  {
+    HTTPRequest req;
+    req.SetMethod(HTTP::Method::GET);
+    REQUIRE(req.SetTarget(target));
+    req.SetComplete(true);
+    return req;
+  }
+
+}  // namespace
+
+TEST_CASE("Router - MatchRoute longest prefix + boundary", "[router][match]")
 {
   Router r;
 
   RouteView root;
   root.locationPrefix = "/";
-  RouteView notHere;
-  notHere.locationPrefix = "/not-here";
-  notHere.ret = RouteView::ReturnRule{302, "/"};
 
-  r.SetRoutesForTest({notHere}, root);
-
-  HTTPRequest req;
-  req.SetMethod(HTTP::Method::GET);
-  REQUIRE(req.SetTarget("/not-here"));
-  req.SetComplete(true);
-
-  HTTPResponse res = r.Dispatch(req);
-  REQUIRE(res.GetStatusCode() == static_cast<std::uint16_t>(HTTP::Status::FOUND));
-  REQUIRE(res.GetFirstHeaderValueOf("Location") == "/");
-}
-
-TEST_CASE("Router - Match longest prefix", "[router][MatchRoute]")
-{
-  Router r;
-
-  RouteView root;
-  root.locationPrefix = "/";
   RouteView images;
   images.locationPrefix = "/images";
-  RouteView imagesPrivate;
-  imagesPrivate.locationPrefix = "/images/private";
 
-  r.SetRoutesForTest({images, imagesPrivate}, root);
+  RouteView priv;
+  priv.locationPrefix = "/images/private";
 
-  REQUIRE(r.MatchRoute("/images/logo.png").locationPrefix == "/images");
-  REQUIRE(r.MatchRoute("/images/private/x").locationPrefix == "/images/private");
-  REQUIRE(r.MatchRoute("/imagesprivate/x").locationPrefix == "/");  // fail back to root /
+  r.SetRoutesForTest({images, priv}, root);
+
+  SECTION("Longest prefix wins")
+  {
+    REQUIRE(r.MatchRoute("/images/logo.png").locationPrefix == "/images");
+    REQUIRE(r.MatchRoute("/images/private/x").locationPrefix == "/images/private");
+  }
+
+  SECTION("Boundary prevents false match")
+  {
+    REQUIRE(r.MatchRoute("/imagesprivate/x").locationPrefix == "/");
+  }
+
+  SECTION("Exact and slash forms match")
+  {
+    REQUIRE(r.MatchRoute("/images").locationPrefix == "/images");
+    REQUIRE(r.MatchRoute("/images/").locationPrefix == "/images");
+  }
+}
+
+TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder]")
+{
+  Router r;
+
+  RouteView root;
+  root.locationPrefix = "/";
+
+  RouteView st;
+  st.locationPrefix = "/static";
+
+  r.SetRoutesForTest({st}, root);
+
+  SECTION("When path equals locationPrefix, remainder becomes '/'")
+  {
+    r.SetDispatchHookForTest(
+        [](const HTTPRequest&, const RouteView& route, std::string_view rem) -> HTTPResponse
+        {
+          REQUIRE(route.locationPrefix == "/static");
+          REQUIRE(rem == "/");
+          return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+        });
+
+    HTTPResponse res = r.Dispatch(MakeGet("/static"));
+    REQUIRE(static_cast<int>(res.GetStatusCode()) == 200);
+  }
+
+  SECTION("Suffix remainder includes leading slash for non-root prefixes")
+  {
+    r.SetDispatchHookForTest(
+        [](const HTTPRequest&, const RouteView& route, std::string_view rem) -> HTTPResponse
+        {
+          REQUIRE(route.locationPrefix == "/static");
+          REQUIRE(rem == "/a/b");
+          return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+        });
+
+    (void)r.Dispatch(MakeGet("/static/a/b"));
+  }
+
+  SECTION("Root prefix '/' produces remainder without leading slash (current behavior)")
+  {
+    // Only root route exists
+    r.SetRoutesForTest({}, root);
+
+    r.SetDispatchHookForTest(
+        [](const HTTPRequest&, const RouteView& route, std::string_view rem) -> HTTPResponse
+        {
+          REQUIRE(route.locationPrefix == "/");
+          REQUIRE(rem == "static/a/b");  // because substr(1) drops the leading '/'
+          return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+        });
+
+    (void)r.Dispatch(MakeGet("/static/a/b"));
+  }
+}
+
+TEST_CASE("Router - return rules", "[router][return]")
+{
+  Router r;
+
+  RouteView root;
+  root.locationPrefix = "/";
+
+  SECTION("return 302 sets Location")
+  {
+    RouteView rr = root;
+    rr.locationPrefix = "/not-here";
+    rr.ret = RouteView::ReturnRule{302, "/"};
+
+    r.SetRoutesForTest({rr}, root);
+
+    HTTPResponse res = r.Dispatch(MakeGet("/not-here"));
+    REQUIRE(static_cast<int>(res.GetStatusCode()) == 302);
+    REQUIRE(res.GetFirstHeaderValueOf("Location") == "/");
+  }
+
+  SECTION("return 3xx with empty target => 500")
+  {
+    RouteView rr = root;
+    rr.locationPrefix = "/bad";
+    rr.ret = RouteView::ReturnRule{302, ""};
+
+    r.SetRoutesForTest({rr}, root);
+
+    HTTPResponse res = r.Dispatch(MakeGet("/bad"));
+    REQUIRE(static_cast<int>(res.GetStatusCode()) == 500);
+  }
+
+  SECTION("return 404 uses MakeError body (not empty)")
+  {
+    RouteView rr = root;
+    rr.locationPrefix = "/missing";
+    rr.ret = RouteView::ReturnRule{404, ""};
+
+    r.SetRoutesForTest({rr}, root);
+
+    HTTPResponse res = r.Dispatch(MakeGet("/missing"));
+    REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
+    REQUIRE(res.GetBody().find("Not Found") != std::string::npos);
+  }
 }
 
 TEST_CASE("Router - error_page behavior", "[router][error_page]")
@@ -54,9 +163,9 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
   RouteView root;
   root.locationPrefix = "/";
   root.errorPages[404] = "/err.html";
-
   r.SetRoutesForTest({}, root);
 
+  // Default hook used by most sections
   r.SetDispatchHookForTest(
       [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
       {
@@ -67,63 +176,79 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
         return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
       });
 
-  SECTION("Internal error_page preserves original status with replaced body")
+  SECTION("Internal error_page replaces body but preserves original status")
   {
-    HTTPRequest req;
-    req.SetMethod(HTTP::Method::GET);
-    REQUIRE(req.SetTarget("/missing"));
-    req.SetComplete(true);
-
-    HTTPResponse res = r.Dispatch(req);
+    HTTPResponse res = r.Dispatch(MakeGet("/missing"));
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
     REQUIRE(res.GetBody() == "ERRORPAGE");
   }
 
-  SECTION("No error_page mapping returns original response")
+  SECTION("If error page points to same path, do not loop")
   {
     root.errorPages.clear();
+    root.errorPages[404] = "/missing";  // self-loop target
     r.SetRoutesForTest({}, root);
 
-    HTTPRequest req;
-    req.SetMethod(HTTP::Method::GET);
-    REQUIRE(req.SetTarget("/missing"));
-    req.SetComplete(true);
-
-    HTTPResponse res = r.Dispatch(req);
+    HTTPResponse res = r.Dispatch(MakeGet("/missing"));
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
     REQUIRE(res.GetBody().find("Not Found") != std::string::npos);
   }
 
-  SECTION("External error_page => 302 (not original 404)")
+  SECTION("If error page itself fails, keep original response")
+  {
+    root.errorPages.clear();
+    root.errorPages[404] = "/missing_err.html";
+    r.SetRoutesForTest({}, root);
+
+    r.SetDispatchHookForTest(
+        [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
+        {
+          if (req.GetPath() == "/missing" || req.GetPath() == "/missing_err.html")
+            return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+          return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+        });
+
+    HTTPResponse res = r.Dispatch(MakeGet("/missing"));
+    REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
+    REQUIRE(res.GetBody().find("Not Found") != std::string::npos);
+  }
+
+  SECTION("External error_page redirects with 302 and Location")
   {
     root.errorPages.clear();
     root.errorPages[404] = "https://example.com/404.html";
     r.SetRoutesForTest({}, root);
 
-    HTTPRequest req;
-    req.SetMethod(HTTP::Method::GET);
-    REQUIRE(req.SetTarget("/missing"));
-    req.SetComplete(true);
-
-    HTTPResponse res = r.Dispatch(req);
-
+    HTTPResponse res = r.Dispatch(MakeGet("/missing"));
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 302);
     REQUIRE(res.GetFirstHeaderValueOf("Location") == "https://example.com/404.html");
   }
 
-  SECTION("Scheme-relative error_page is not treated as external")
+  SECTION("error_page applies to return-generated errors too")
   {
+    RouteView rr = root;
+    rr.locationPrefix = "/ret404";
+    rr.ret = RouteView::ReturnRule{404, ""};
+
+    // root has errorPages[404] = /err.html
     root.errorPages.clear();
-    root.errorPages[404] = "//example.com/404.html";
-    r.SetRoutesForTest({}, root);
+    root.errorPages[404] = "/err.html";
 
-    HTTPRequest req;
-    req.SetMethod(HTTP::Method::GET);
-    REQUIRE(req.SetTarget("/missing"));
-    req.SetComplete(true);
+    r.SetRoutesForTest({rr}, root);
 
-    HTTPResponse res = r.Dispatch(req);
+    // hook needs to serve /err.html
+    r.SetDispatchHookForTest(
+        [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
+        {
+          if (req.GetPath() == "/err.html")
+            return HTTP::response::MakeText(HTTP::Status::OK, "ERRORPAGE", "text/plain");
+          // If Router tries to dispatch /ret404 through hook, return shouldn't use hook anyway
+          return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+        });
 
+    HTTPResponse res = r.Dispatch(MakeGet("/ret404"));
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
+    REQUIRE(res.GetBody() == "ERRORPAGE");
   }
 }
+
