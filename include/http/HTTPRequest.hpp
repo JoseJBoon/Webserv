@@ -1,23 +1,27 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPRequest.hpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/12 12:12:54 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/06 16:55:44 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPRequest.hpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/12 12:12:54 by bewong            #+#    #+#             */
+/*   Updated: 2026/02/18 15:17:28 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef HTTPREQUEST_HPP
 #define HTTPREQUEST_HPP
 
+#include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 
 #include "http/HTTPMessage.hpp"
 #include "http/HTTPTypes.hpp"
+
+namespace fs = std::filesystem;
 
 class HTTPRequest : public HTTPMessage
 {
@@ -31,15 +35,14 @@ class HTTPRequest : public HTTPMessage
 
     HTTP::Method GetMethod(void) const;
     std::string_view GetMethodString(void) const;
-
-    std::string_view GetTarget(void) const;  // "/path/file?x=1"
-
+    std::string_view GetTarget(void) const;   // "/path/file?x=1"
     std::string_view GetRawPath(void) const;  // "/path/file" (encoded)
     std::string_view GetQuery(void) const;    // "x=1&y=2"
-
-    std::string_view GetPath(void) const;  // decoded + normalized
+    std::string_view GetPath(void) const;     // decoded + normalized
     std::string_view GetHost(void) const;
+    const std::optional<fs::path>& GetBodyFilePath(void) const;
 
+    void SetBodyFilePath(fs::path p);
     void SetMethod(HTTP::Method method);
     bool SetTarget(std::string_view target);
     void SetMethod(std::string_view method);
@@ -52,6 +55,7 @@ class HTTPRequest : public HTTPMessage
     bool NormalizePath(std::string_view in, std::string& out);
     bool ValidateRequest(const HTTPRequest& req);
 
+    std::optional<fs::path> bodyFilePath_;
     HTTP::Method method_ = HTTP::Method::UNSUPPORTED;
     std::string target_;  // "/path/file?x=1&y=2"
     std::string uri_;     // "/path/file"

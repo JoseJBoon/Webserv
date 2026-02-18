@@ -32,6 +32,7 @@ namespace HTTP
   inline constexpr std::size_t kMaxRequestLine = 8000;
   inline constexpr std::size_t kMaxHeaderSize = 8192;
   inline constexpr std::size_t kMaxBodySize = 1024 * 1024;  // 1 MB (example)
+  inline constexpr std::size_t kMemoryThreshold = 64 * 1024; //64KB
   inline constexpr std::string_view HTTP_TCHAR =
       "!#$%&'*+-.^_`|~"
       "ABCDEFGHIJKLMNOPQRSTUVWXYZ"

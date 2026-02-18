@@ -31,7 +31,7 @@
 bool HTTPRequest::NormalizePath(std::string_view in, std::string& out)
 {
   out.clear();
-  if (in.empty() || in[0] != '/')    
+  if (in.empty() || in[0] != '/')
     return false;
   std::vector<std::string_view> segments;
   segments.reserve(8);
@@ -113,6 +113,10 @@ std::string_view HTTPRequest::GetHost() const
   return (colon == std::string_view::npos) ? host : host.substr(0, colon);
 }
 
+const std::optional<fs::path>& HTTPRequest::GetBodyFilePath(void) const
+{
+  return bodyFilePath_;
+}
 /************************************************** Setter ***********************************************************/
 
 void HTTPRequest::SetMethod(HTTP::Method method)
@@ -153,6 +157,11 @@ void HTTPRequest::SetComplete(bool complete)
   isComplete_ = complete;
 }
 
+void HTTPRequest::SetBodyFilePath(fs::path p)
+{
+  bodyFilePath_ = std::move(p);
+}
+
 bool HTTPRequest::IsComplete(void) const
 {
   return isComplete_;
@@ -166,4 +175,5 @@ void HTTPRequest::Clear(void)
   query_.clear();
   isComplete_ = false;
   path_.clear();
+  bodyFilePath_.reset();
 }

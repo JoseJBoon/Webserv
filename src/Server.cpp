@@ -31,6 +31,18 @@
 #include "io/Socket.hpp"
 #include "string.hpp"
 
+namespace
+{
+  fs::path MakeUploadTempPath(int client_fd)
+  {
+    static std::uint64_t counter = 0;
+    fs::path dir = "./www/.upload_tmp";
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    return dir / ("up_" + std::to_string(client_fd) + "_" + std::to_string(++counter) + ".tmp");
+  }
+}  // namespace
+
 /******************************************** Server Lifecycle ********************************************************/
 
 Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
@@ -158,7 +170,7 @@ void Server::EnableEvents(EpollManager& manager, int fd, bool wantWrite)
 // - content-length (if present) is valid and within limits
 void Server::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
 {
-  if (req.HasHeader("transfer-encoding"))
+  if (req.IsChunked())
     return parser.SetChunked();
 
   if (auto len = req.GetContentLength())
@@ -167,6 +179,11 @@ void Server::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
   parser.SetNoBody();
 }
 
+/*
+    - chunked → file
+    - known big → file
+    - small → memory
+*/
 void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd)
 {
   const HTTPRequest& partial = connection.parser.GetRequest();
@@ -174,8 +191,6 @@ void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Con
 
   if (vr != ValidationResult::OK)
   {
-    Logger::Log(LogLevel::ERROR, "Validation error ({}) on req [{} {}] from client {}", static_cast<int>(vr),
-                partial.GetMethodString(), partial.GetTarget(), client_fd);
     QueueError(manager, it, vr);
     connection.closeAfterSend = true;
     connection.parser.ResetNextRequest();
@@ -184,8 +199,21 @@ void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Con
 
   const RouteView& route = router_.MatchRoute(partial.GetPath());
   connection.parser.SetMaxBody(route.clientMaxBody);
-  connection.parser.SetBodySink(std::make_unique<MemorySink>(connection.parser.GetRequestMutable()));
 
+  const bool isChunked = partial.IsChunked();
+  const std::optional<std::size_t> lenOpt = partial.GetContentLength();
+
+  auto& reqMut = connection.parser.GetRequestMutable();
+
+  if (isChunked || (lenOpt && *lenOpt >= HTTP::kMemoryThreshold))
+  {
+    fs::path tmp = MakeUploadTempPath(client_fd);
+    reqMut.SetBodyFilePath(tmp);
+    Logger::Log(LogLevel::INFO, "Upload temp path = {}", tmp.string());
+    connection.parser.SetBodySink(std::make_unique<FileSink>(tmp));
+  }
+  else
+    connection.parser.SetBodySink(std::make_unique<MemorySink>(reqMut));
   InitBodyParser(connection.parser, partial);
 }
 

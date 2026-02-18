@@ -13,13 +13,18 @@
 #ifndef BODYSINK_HPP
 #define BODYSINK_HPP
 
+#include <algorithm>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <optional>
+#include <string>
 #include <string_view>
 
 #include "http/HTTPRequest.hpp"
 
+namespace fs = std::filesystem;
 
 namespace fs = std::filesystem;
 
@@ -47,7 +52,12 @@ class MemorySink : public IBodySink
 class FileSink : public IBodySink
 {
   public:
-    explicit FileSink(const fs::path& path) : path_(path), ofs_(path, std::ios::binary) {}
+    explicit FileSink(const fs::path& path) : path_(path), ofs_(path, std::ios::binary | std::ios::trunc) {}
+
+    bool IsOpen() const
+    {
+      return ofs_.is_open();
+    }
 
     bool Write(std::string_view chunk) override
     {
@@ -64,5 +74,4 @@ class FileSink : public IBodySink
     fs::path path_;
     std::ofstream ofs_;
 };
-
 #endif

@@ -22,6 +22,7 @@
 
 #include "http/ResponseFactory.hpp"
 #include "router/RouteView.hpp"
+#include "Logger.hpp"
 
 namespace fs = std::filesystem;
 using Status = HTTP::Status;
@@ -153,6 +154,37 @@ namespace
     return FsResult::Ok;
   }
 
+  FsResult MoveTempIntoPlace(const fs::path& tmp, const fs::path& target, bool targetExisted)
+  {
+    std::error_code ec;
+
+    if (targetExisted)
+    {
+      fs::remove(target, ec);
+      if (ec)
+        return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+      ec.clear();
+    }
+
+    fs::rename(tmp, target, ec);
+    if (!ec)
+      return FsResult::Ok;
+
+    // best-effort cleanup
+    std::error_code ec2;
+    fs::remove(tmp, ec2);
+
+    return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+  }
+
+  FsResult FinalizeBodyToPath(const HTTPRequest& req, const fs::path& target, bool existed)
+  {
+    if (const std::optional<fs::path>& tmpOpt = req.GetBodyFilePath(); tmpOpt)
+      return MoveTempIntoPlace(*tmpOpt, target, existed);
+
+    return WriteFile(target, req.GetBody());
+  }
+
   PathInfo InspectPath(const fs::path& path)
   {
     PathInfo info;
@@ -180,6 +212,58 @@ namespace
     }
 
     return info;
+  }
+
+  std::optional<HTTPResponse> ValidatePostTarget(const fs::path& p, const PathInfo& info)
+  {
+    if (info.statError)
+      return HTTP::response::MakeError(MapStatError(info.ec));
+    if (info.exists && info.isDir)
+      return HTTP::response::MakeError(HTTP::Status::BAD_REQUEST);
+    if (info.exists && !info.isFile && !info.isDir)
+      return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+
+    const fs::path parent = p.parent_path();
+    if (!parent.empty())
+    {
+      const PathInfo parentInfo = InspectPath(parent);
+      if (parentInfo.statError)
+        return HTTP::response::MakeError(MapStatError(parentInfo.ec));
+      if (!parentInfo.exists || !parentInfo.isDir)
+        return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+    }
+
+    return std::nullopt;
+  }
+
+  std::optional<HTTPResponse> FsToHTTP(FsResult r)
+  {
+    switch (r)
+    {
+      case FsResult::Ok:
+        return std::nullopt;
+      case FsResult::PermissionDenied:
+        return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+      case FsResult::IOError:
+      default:
+        return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  std::optional<HTTPResponse> FailIfStatError(const PathInfo& info)
+  {
+    if (!info.statError)
+      return std::nullopt;
+    return HTTP::response::MakeError(MapStatError(info.ec));
+  }
+
+  void CleanupTempOnFailure(const HTTPRequest& req)
+  {
+    if (const auto& tmp = req.GetBodyFilePath(); tmp)
+    {
+      std::error_code ec;
+      fs::remove(*tmp, ec);
+    }
   }
 
   std::string BuildAllowHeader(unsigned mask)
@@ -363,8 +447,9 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& 
 
   const fs::path& p = *resolved;
   PathInfo info = InspectPath(p);
-  if (info.statError)
-    return HTTP::response::MakeError(MapStatError(info.ec));
+  if (auto err = FailIfStatError(info))
+    return *err;
+
   if (!info.exists)
     return HTTP::response::MakeError(Status::NOT_FOUND);
 
@@ -381,16 +466,11 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& 
     return HTTP::response::MakeError(Status::FORBIDDEN);
 
   std::string body;
-  switch (ReadFile(p, body))
-  {
-    case FsResult::Ok:
-      return HTTP::response::MakeFile(Status::OK, p.string(), body);
-    case FsResult::PermissionDenied:
-      return HTTP::response::MakeError(Status::FORBIDDEN);
-    default:
-      return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
-  }
-  return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+  FsResult r = ReadFile(p, body);
+  if (auto err = FsToHTTP(r))
+    return *err;
+
+  return HTTP::response::MakeFile(Status::OK, p.string(), body);
 }
 
 /**************************************************** POST ************************************************************/
@@ -400,9 +480,9 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView&
 {
   const std::string_view urlPath = req.GetPath();
 
-  const std::string& body = req.GetBody();
-  if (body.size() > route.clientMaxBody)
+  if (!req.GetBodyFilePath() && req.GetBody().size() > route.clientMaxBody)
     return HTTP::response::MakeError(HTTP::Status::PAYLOAD_TOO_LARGE);
+
   if (urlPath == "/")
     return HTTP::response::MakeError(HTTP::Status::BAD_REQUEST);
 
@@ -411,32 +491,23 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView&
     return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
 
   const fs::path& p = *resolved;
-  PathInfo info = InspectPath(p);
-  if (info.statError)
-    return HTTP::response::MakeError(MapStatError(info.ec));
-  if (info.exists && info.isDir)
-    return HTTP::response::MakeError(HTTP::Status::BAD_REQUEST);
-  if (info.exists && !info.isFile && !info.isDir)
-    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+  const PathInfo info = InspectPath(p);
 
-  // Parent must exist and be a directory (no auto-mkdir)
-  const fs::path parent = p.parent_path();
-  if (!parent.empty())
-  {
-    const PathInfo parentInfo = InspectPath(parent);
-    if (parentInfo.statError)
-      return HTTP::response::MakeError(MapStatError(parentInfo.ec));
-    if (!parentInfo.exists || !parentInfo.isDir)
-      return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
-  }
+  if (std::optional<HTTPResponse> bad = ValidatePostTarget(p, info))
+    return std::move(*bad);
 
   const bool existed = info.exists;
 
-  const FsResult wr = WriteFile(p, body);
-  if (wr == FsResult::PermissionDenied)
-    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
-  if (wr != FsResult::Ok)
-    return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
+  const FsResult r = FinalizeBodyToPath(req, p, existed);
+
+  if (req.GetBodyFilePath())
+    Logger::Log(LogLevel::INFO, "Finalizing from temp {}", req.GetBodyFilePath()->string());
+
+  if (auto err = FsToHTTP(r))
+  {
+    CleanupTempOnFailure(req);
+    return *err;
+  }
 
   return HTTP::response::MakeEmpty(existed ? HTTP::Status::NO_CONTENT : HTTP::Status::CREATED);
 }
@@ -452,10 +523,12 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteVie
   const fs::path& p = *resolved;
   PathInfo info = InspectPath(p);
 
-  if (info.statError)
-    return HTTP::response::MakeError(MapStatError(info.ec));
+  if (auto err = FailIfStatError(info))
+    return *err;
+
   if (!info.exists)
     return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+
   if (info.isDir || !info.isFile)
     return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
 
@@ -471,6 +544,7 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteVie
 
   if (!removed)
     return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+
   return HTTP::response::MakeEmpty(HTTP::Status::NO_CONTENT);
 }
 
