@@ -269,19 +269,36 @@ void Server::ProcessInput(EpollManager& manager, ConnectionIterator it, int clie
   }
 }
 
-void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
+bool Server::CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator it)
 {
-  auto it = connections_.find(event.data.fd);
+  it = connections_.find(event.data.fd);
   if (it == connections_.end())
-    return;
+    return false;
 
-  auto& [client_fd, c] = *it;
+  auto& c = it->second;
 
   if (event.events & EPOLLERR)
-    return CloseConnection(manager, it);
+  {
+    CloseConnection(manager, it);
+    return false;
+  }
 
   if (event.events & (EPOLLHUP | EPOLLRDHUP))
     c.peerClosed = true;
+
+  return true;
+}
+
+void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
+{
+  ConnectionIterator it;
+  if (!CheckEvents(manager, event, it))
+    return;
+
+  if ((event.events & EPOLLIN) == 0)
+    return;
+
+  auto& [client_fd, c] = *it;
 
   std::string msg;
   ReadResult rr = ReadOnce(c, msg);
@@ -319,17 +336,11 @@ void Server::FinishResponse(EpollManager& manager, ConnectionIterator it)
 
 void Server::HandleResponse(EpollManager& manager, const epoll_event& event)
 {
-  ConnectionIterator it = connections_.find(event.data.fd);
-  if (it == connections_.end())
+  ConnectionIterator it;
+  if (!CheckEvents(manager, event, it))
     return;
 
   auto& [client_fd, connection] = *it;
-
-  if (event.events & EPOLLERR)
-    return CloseConnection(manager, it);
-
-  if ((event.events & (EPOLLHUP | EPOLLRDHUP)) != 0)
-    connection.peerClosed = true;
 
   if (connection.outputQueue.empty())
     return FinishResponse(manager, it);

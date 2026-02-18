@@ -85,6 +85,7 @@ class Server
     HTTPResponse DispatchRequest(const HTTPRequest& req);
     void QueueResponse(EpollManager& manager, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
     void QueueError(EpollManager& manager, ConnectionIterator it, ValidationResult result);
+    bool CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator it);
 
     Socket socket_;
     std::unordered_map<int, Connection> connections_;
