@@ -20,9 +20,9 @@
 #include <string_view>
 #include <system_error>
 
+#include "Logger.hpp"
 #include "http/ResponseFactory.hpp"
 #include "router/RouteView.hpp"
-#include "Logger.hpp"
 
 namespace fs = std::filesystem;
 using Status = HTTP::Status;
@@ -112,7 +112,6 @@ namespace
   FsResult WriteFile(const fs::path& path, std::string_view data)
   {
     std::error_code ec;
-
     // Parent directory checks: need write+exec on parent to create a file.
     fs::path parent = path.parent_path();
     if (!parent.empty())
@@ -121,11 +120,8 @@ namespace
       if (ec)
         return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
 
-      const bool canWriteDir =
-          HasAnyPerm(pst, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write) &&
-          HasAnyPerm(pst, fs::perms::owner_exec, fs::perms::group_exec, fs::perms::others_exec);
-
-      if (!canWriteDir)
+      if (!HasAnyPerm(pst, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write) ||
+          !HasAnyPerm(pst, fs::perms::owner_exec, fs::perms::group_exec, fs::perms::others_exec))
         return FsResult::PermissionDenied;
     }
 
