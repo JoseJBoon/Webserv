@@ -140,6 +140,9 @@ void Server::EnableEvents(EpollManager& manager, int fd, bool wantWrite)
   manager.ModifyFd(fd, events,
                    [this](EpollManager& m, const epoll_event& ev)
                    {
+                     if (ev.events & (EPOLLERR | EPOLLHUP | EPOLLRDHUP))
+                       HandleRequest(m, ev);
+
                      if (ev.events & EPOLLIN)
                        HandleRequest(m, ev);
 
