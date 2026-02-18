@@ -76,6 +76,7 @@ class Server
     void Accept(EpollManager& manager, const struct epoll_event&);
     void HandleRequest(EpollManager& manager, const struct epoll_event&);
     void HandleResponse(EpollManager& manager, const struct epoll_event&);
+    void HandleHangupOnly(EpollManager& manager, const struct epoll_event&);
 
     void ProcessInput(EpollManager& manager, ConnectionIterator it, int client_fd, std::string_view in);
     void CloseConnection(EpollManager& manager, ConnectionIterator it);
@@ -85,7 +86,7 @@ class Server
     HTTPResponse DispatchRequest(const HTTPRequest& req);
     void QueueResponse(EpollManager& manager, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
     void QueueError(EpollManager& manager, ConnectionIterator it, ValidationResult result);
-    bool CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator it);
+    bool CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator& it);
 
     Socket socket_;
     std::unordered_map<int, Connection> connections_;

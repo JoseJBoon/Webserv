@@ -140,9 +140,8 @@ void Server::EnableEvents(EpollManager& manager, int fd, bool wantWrite)
   manager.ModifyFd(fd, events,
                    [this](EpollManager& m, const epoll_event& ev)
                    {
-                     if (ev.events & (EPOLLERR | EPOLLHUP | EPOLLRDHUP))
-                       HandleRequest(m, ev);
-
+                     if ((ev.events & (EPOLLHUP | EPOLLRDHUP)) && !(ev.events & (EPOLLIN | EPOLLOUT)))
+                       HandleHangupOnly(m, ev);
                      if (ev.events & EPOLLIN)
                        HandleRequest(m, ev);
 
@@ -269,7 +268,7 @@ void Server::ProcessInput(EpollManager& manager, ConnectionIterator it, int clie
   }
 }
 
-bool Server::CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator it)
+bool Server::CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator& it)
 {
   it = connections_.find(event.data.fd);
   if (it == connections_.end())
@@ -287,6 +286,19 @@ bool Server::CheckEvents(EpollManager& manager, const epoll_event& event, Connec
     c.peerClosed = true;
 
   return true;
+}
+
+void Server::HandleHangupOnly(EpollManager& manager, const epoll_event& event)
+{
+  auto it = connections_.find(event.data.fd);
+  if (it == connections_.end())
+    return;
+
+  auto& c = it->second;
+  c.peerClosed = true;
+
+  if (c.outputQueue.empty())
+    CloseConnection(manager, it);
 }
 
 void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
