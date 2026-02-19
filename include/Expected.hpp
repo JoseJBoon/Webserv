@@ -123,17 +123,6 @@ class Expected
       return error_;
     }
 
-    // TODO: set has_value_ to false?
-    Val&& GetValue(void)
-    {
-      return std::move(value_);
-    }
-
-    Unex&& GetError(void)
-    {
-      return std::move(error_);
-    }
-
     bool HasValue(void)
     {
       return has_value_;
