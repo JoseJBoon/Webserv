@@ -511,6 +511,9 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& 
 /**************************************************** POST ************************************************************/
 
 // accept the body bytes and write them to a file under the root without decoding the payload
+// test with : curl -i -X POST http://127.0.0.1:8080/b \ --data-binary @./www/a
+// for overwrite : printf "B" > ./www/a  curl - i -X POST http://127.0.0.1:8080/a --data-binary @./www/a
+
 HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
 {
   const std::string_view urlPath = req.GetPath();
