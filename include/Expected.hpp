@@ -113,12 +113,22 @@ class Expected
       return &value_;
     }
 
-    Val& GetValue(void) const
+    Val& GetValue(void)
     {
       return value_;
     }
 
-    Unex& GetError(void) const
+    const Val& GetValue(void) const
+    {
+      return value_;
+    }
+
+    Unex& GetError(void)
+    {
+      return error_;
+    }
+
+    const Unex& GetError(void) const
     {
       return error_;
     }
