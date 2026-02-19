@@ -232,7 +232,6 @@ am\r\n
 \r\n trailer section
 we get Codam at the end
 */
-// TODO: check the kMAxBodySize -> return 413
 bool HTTPParser::ParseChunkSize(void)
 {
   std::size_t lineEnd;
@@ -288,7 +287,6 @@ bool HTTPParser::ParseChunkTrailer(void)
 {
   // We are at the start of trailer section after "0\r\n".
   // Trailer section ends with an empty line "\r\n".
-  // For now, reject any non-empty trailer lines.
 
   while (true)
   {
@@ -405,9 +403,6 @@ bool HTTPParser::WriteBodyChunk(std::string_view chunk)
 }
 
 // read exactly contentLength bytes from the stream
-// TODO(VALIDATE): max body size -> 413
-// TODO(VALIDATE): reject Content-Length for GET/HEAD?
-// TODO(VALIDATE): handle multiple Content-Length
 bool HTTPParser::ParseBody(void)
 {
   const std::size_t available = buffer_.size() - pos_;

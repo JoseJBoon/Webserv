@@ -33,7 +33,7 @@ class Router
     Router& operator=(Router&& other) noexcept = delete;
     ~Router(void) = default;
 
-    void SetRoutes(std::vector<RouteView> routes, RouteView sererRoute);
+    void SetRoutes(std::vector<RouteView> routes, RouteView serverRoute);
     HTTPResponse Dispatch(const HTTPRequest& req);
     const RouteView& MatchRoute(std::string_view path) const;
 

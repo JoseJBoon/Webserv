@@ -111,6 +111,11 @@ bool HTTPMessage::HasHeader(std::string_view name) const
   return headers_.find(String::ToLower(name)) != headers_.end();
 }
 
+/*
+    RFC 7230: If a message is received that has multiple Content-Length header fields with field-values consisting of the same decimal
+    value, then the recipient MUST either reject the message as invalid or replace the duplicated field-values with a single
+    valid Content-Length field containing that decimal value.
+*/
 std::optional<std::size_t> HTTPMessage::GetContentLength(void) const
 {
   auto vals = GetHeaderValuesOf("content-length");

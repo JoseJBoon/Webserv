@@ -74,6 +74,11 @@ namespace
     return 0;  // unsupported by server
   }
 
+  // https://en.cppreference.com/w/cpp/io/basic_istream/seekg -> moves the read position (get pointer) inside the input
+  // stream.
+  // https://en.cppreference.com/w/cpp/io/basic_istream/tellg -> returns the current position of the read pointer.
+  // avoid whitespace issues of >> and single allocation
+
   FsResult ReadFile(const fs::path& path, std::string& out)
   {
     out.clear();
@@ -89,7 +94,7 @@ namespace
     std::ifstream ifs(path, std::ios::binary);
     if (!ifs)
       return FsResult::IOError;
-
+    // count size of file
     ifs.seekg(0, std::ios::end);
     if (!ifs)
       return FsResult::IOError;
@@ -98,6 +103,7 @@ namespace
     if (size < 0)
       return FsResult::IOError;
 
+    // reset pointer to beginning of file to read it
     ifs.seekg(0, std::ios::beg);
     if (!ifs)
       return FsResult::IOError;
@@ -150,6 +156,11 @@ namespace
     return FsResult::Ok;
   }
 
+  /*
+    https://man7.org/linux/man-pages/man2/rename.2.html
+    https://lwn.net/Articles/457667/
+    https://queue.acm.org/detail.cfm?id=2801719
+  */
   FsResult MoveTempIntoPlace(const fs::path& tmp, const fs::path& target, bool targetExisted)
   {
     std::error_code ec;
@@ -173,6 +184,21 @@ namespace
     return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
   }
 
+  /*
+  GET /images/
+    ↓
+    Resolve path → is directory?
+    ↓ YES
+    TryServeIndex
+        ↓
+        Exists? → serve file
+        Missing? → nullopt
+    ↓
+    MakeAutoIndex
+        ↓
+        autoindex ON? → generate HTML
+        autoindex OFF? → 403
+  */
   FsResult FinalizeBodyToPath(const HTTPRequest& req, const fs::path& target, bool existed)
   {
     if (const std::optional<fs::path>& tmpOpt = req.GetBodyFilePath(); tmpOpt)
@@ -306,7 +332,20 @@ namespace
     }
   }
 
-  // iterate over directory and make a listing
+  /*
+  iterate over directory and make a listing --> build HTML --> return response
+  e.g. dirFsPath = "/var/www/html/files/"; urlPath = "/files/"
+
+  <!doctype html>
+    <title>Index of /files/</title>
+    <h1>Index of /files/</h1>
+    <ul>
+    <li><a href='../'>../</a></li>  //                      --> /files/ is not '/'
+    <li><a href='/files/report.pdf'>report.pdf</a></li>  //  /files/report.pdf
+    <li><a href='/files/image.png'>image.png</a></li>    //  /files/image.png
+    <li><a href='/files/docs/'>docs/</a></li>            //  /files/docs/
+  </ul></body></html>
+  */
   HTTPResponse MakeAutoIndex(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
   {
     if (!route.autoindex)
@@ -339,7 +378,7 @@ namespace
         isDir = false;
       }
       std::string href(urlPath);
-      if (!href.empty() && href.back() != '/')
+      if (!href.empty() && href.back() != '/')  // If directory URL doesn't end with /, browser treats it like file.
         href.push_back('/');
       href += name;
       if (isDir)
