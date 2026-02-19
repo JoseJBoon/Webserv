@@ -39,12 +39,6 @@ debug: $(NAME)
 sanitize: CXXEXTRA += -fsanitize=address,undefined,leak
 sanitize: debug
 
-SRC_PING	:= tests/ping.cpp tests/Client.cpp src/Logger.cpp src/string.cpp src/helper.cpp\
-				src/exception/FileDescriptorException.cpp\
-				$(addprefix src/, $(SRCS_IO))
-ping:
-	$(CC) $(CXXFLAGS) $(CXXINC) $(SRC_PING) -o ping
-
 $(NAME): $(MAIN) $(OBJS)
 	$(CC) $(CXXEXTRA) $^ -o $@
 
@@ -67,14 +61,25 @@ test: CXXINC	+= -I./tests
 test: $(TEST_NAME)
 	./$<
 
+# Integration Test CGI
+TEST_CGI_SRCS	:= cgi/test_integration_cgi.cpp
+TEST_CGI_OBJS	:= $(OBJS) $(TEST_CGI_SRCS:%.cpp=$(BIN)$(TEST_DIR)%.o)
+TEST_CGI_NAME	:= $(BIN)$(TEST_DIR)cgi_test
+
+$(TEST_CGI_NAME): $(TEST_CGI_OBJS)
+	$(CC) $(CXXEXTRA) $^ -o $@
+
+cgi_test: CXXEXTRA	+= -DUNIT_TEST -g3
+cgi_test: $(TEST_CGI_NAME)
+
 clean:
-	$(RM) $(MAIN) $(OBJS) $(DEPS) $(TEST_OBJS)
+	$(RM) $(MAIN) $(OBJS) $(DEPS) $(TEST_OBJS) $(TEST_CGI_OBJS)
 
 fclean: clean
-	$(RM) $(NAME) $(TEST_NAME) ping
+	$(RM) $(NAME) $(TEST_NAME) $(TEST_CGI_NAME)
 	$(RM) -r $(BIN)
 
 re: fclean all
 
-.PHONY: all clean fclean re test debug sanitize ping
+.PHONY: all clean fclean re test debug sanitize cgi_test
 .SECONDARY: $(BIN_DIRS) $(TEST_DIRS)
