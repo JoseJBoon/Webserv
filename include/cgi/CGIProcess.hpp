@@ -54,12 +54,14 @@ namespace cgi
       bool IsError(void) const noexcept;
       bool IsCompleted(void) const noexcept;
       void CloseSocket(void) noexcept;
-      void Update(void) noexcept;
+      CGIProcess::CGIState Update(void) noexcept;
       CGIState WaitPid(bool wait_for_child = false) noexcept;  // Use a non-blocking way for wait
       bool KillChild(void) noexcept;
 
       const Socket& GetSocket(void) const noexcept;
       const CGIRequest& GetRequest(void) const noexcept;
+      const CGIResponse& GetResponse(void) const noexcept;
+      int GetWaitStatus(void) const noexcept;
 
     private:
       CGIProcess(pid_t child_pid, const CGIRequest& request);
@@ -69,6 +71,7 @@ namespace cgi
 
       CGIState state_{CGIState::kNone};
       pid_t child_pid_{-1};
+      int wait_status_{-1};
       Socket socket_;
       CGIRequest request_;
       std::string raw_response_;

@@ -31,7 +31,7 @@ namespace cgi
       // TODO: allow dir_name_ init (or set it when caching the script paths)
       // TODO: dir_name_ is only checked at the url part (alias it?)
       CGI(void);
-      CGI(std::string_view cgi_bin);
+      CGI(std::filesystem::path root, std::string_view cgi_bin);
       CGI(const CGI& other) = default;
       CGI(CGI&& other) noexcept = default;
       ~CGI(void) = default;
@@ -57,12 +57,13 @@ namespace cgi
       using Path = std::filesystem::path;
       using CGIScriptPaths = std::unordered_set<Path, PathHash>;
 
-      bool CacheCGIScriptPaths(std::string_view directory) noexcept;
+      bool CacheCGIScriptPaths(Path cgi_bin) noexcept;
       Path FindScript(const Path& url) noexcept;
       bool ValidateScriptState(const Path& script) noexcept;
 
-      std::string dir_name_{"./cgi-bin"};
-      Path base_path_;
+      // std::string dir_name_{"./cgi-bin"};
+      // Path absolute_path_;
+      Path relative_path_;
       CGIScriptPaths cgi_script_paths_;
       bool is_valid;
 

@@ -13,6 +13,8 @@
 #include "cgi/CGIResponse.hpp"
 
 #include <optional>
+#include <ostream>
+#include <string>
 #include <string_view>
 
 #include "cgi/CGIParsingRules.hpp"
@@ -184,6 +186,32 @@ namespace cgi
   }
 
   /* ============================ FRIEND ===================================== */
+
+  std::ostream& operator<<(std::ostream& out, const CGIResponse& response)
+  {
+    std::string buffer;
+
+    if (response.type_ == CGIResponse::CGIResponseType::kDocumentResponse)
+      buffer.append("CGI Document Reponse");
+    else if (response.type_ == CGIResponse::CGIResponseType::kLocalRedirectResponse)
+      buffer.append("CGI Local Redirect Response");
+    else if (response.type_ == CGIResponse::CGIResponseType::kClientRedirectResponse)
+      buffer.append("CGI Client Redirect Response");
+    else if (response.type_ == CGIResponse::CGIResponseType::kClientRedirectDocumentResponse)
+      buffer.append("CGI Client Redirect Document Response");
+    else
+      buffer.append("CGI Invalid Response");
+
+    buffer.append(" ").append(std::to_string(response.status_.status_code));
+    buffer.append(" ").append(response.status_.reason).append("\n");
+
+    for (const auto& [key, value] : response.headers_)
+      buffer.append(key).append(":").append(value).append("\n");
+
+    buffer.append(response.body_);
+
+    return out << buffer;
+  }
 
   CGIResponse::HeaderFieldType operator|(CGIResponse::HeaderFieldType lhs, CGIResponse::HeaderFieldType rhs)
   {

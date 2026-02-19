@@ -14,6 +14,7 @@
 #define CGIRESPONSE_H_
 
 #include <optional>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -42,6 +43,9 @@ namespace cgi
 
       bool IsValid(void) const noexcept;
       CGIResponseType GetType(void) const noexcept;
+
+      friend std::ostream& operator<<(std::ostream& out, const CGIResponse& response);
+      // friend std::ostream& operator<<(std::ostream& out, const Socket& socket);
 
     private:
       enum class HeaderFieldType
@@ -109,9 +113,6 @@ namespace cgi
       bool SplitHeaderValue(std::string_view line, HeaderField& field) noexcept;
 
       CGIResponseType ParseDocumentResponse(RawResponse& raw_response, const HeaderField& content_type) noexcept;
-
-      // TODO: unneeded :question_mark:?
-      bool ValidateBody(void) noexcept;
 
       friend HeaderFieldType operator|(HeaderFieldType lhs, HeaderFieldType rhs);
       friend HeaderFieldType operator&(HeaderFieldType lhs, HeaderFieldType rhs);

@@ -19,6 +19,7 @@
 
 #include <cerrno>
 #include <csignal>
+#include <cstdlib>
 #include <exception>
 #include <utility>
 
@@ -26,6 +27,7 @@
 #include "Logger.hpp"
 #include "cgi/CGIError.hpp"
 #include "cgi/CGIRequest.hpp"
+#include "cgi/CGIResponse.hpp"
 #include "io/SharedFD.hpp"
 #include "io/Socket.hpp"
 
@@ -77,7 +79,7 @@ namespace cgi
 
   CGIProcess::~CGIProcess(void)
   {
-    if (child_pid_ != -1)
+    if (child_pid_ > 0)
     {
       KillChild();
       WaitPid(true);  // TODO: log something?
@@ -104,7 +106,7 @@ namespace cgi
     socket_.Reset();
   }
 
-  void CGIProcess::Update(void) noexcept
+  CGIProcess::CGIState CGIProcess::Update(void) noexcept
   {
     switch (state_)
     {
@@ -120,6 +122,8 @@ namespace cgi
       default:
         break;
     }
+
+    return state_;
   }
 
   CGIProcess::CGIState CGIProcess::WaitPid(bool wait_for_child) noexcept
@@ -129,9 +133,10 @@ namespace cgi
 
     errno = 0;
     int options = wait_for_child ? 0 : WNOHANG;
-    pid_t waited_on = waitpid(child_pid_, NULL, options);
+    pid_t waited_on = waitpid(child_pid_, &wait_status_, options);
     if (waited_on == child_pid_ || (waited_on == -1 && errno != EINTR))
     {
+      // Store the
       child_pid_ = -1;
       return CGIState::kComplete;
     }
@@ -140,6 +145,8 @@ namespace cgi
 
   bool CGIProcess::KillChild(void) noexcept
   {
+    if (child_pid_ == -1)
+      return false;
     return kill(child_pid_, SIGKILL) == 0;
   }
 
@@ -153,6 +160,20 @@ namespace cgi
     return request_;
   }
 
+  const CGIResponse& CGIProcess::GetResponse(void) const noexcept
+  {
+    return response_;
+  }
+
+  int CGIProcess::GetWaitStatus(void) const noexcept
+  {
+    if (WIFEXITED(wait_status_))
+      return WEXITSTATUS(wait_status_);
+    if (WIFSIGNALED(wait_status_))
+      return 128 + WTERMSIG(wait_status_);
+    return wait_status_;
+  }
+
   /* ================================ PRIVATE ========================================= */
 
   CGIProcess::CGIProcess(pid_t child_pid, const CGIRequest& request) : child_pid_(child_pid), request_(request) {}
@@ -163,9 +184,18 @@ namespace cgi
     ssize_t bytes = socket_.Send(request_.GetBody(), leftover, MSG_DONTWAIT);
 
     if (bytes < 1)
+    {
+// TODO: Everything relies working with epoll but with the integration test it does without it...
+#ifdef UNIT_TEST
+      if (errno == EWOULDBLOCK || errno == EAGAIN)
+        return state_;
+#endif
       return CGIState::kError;
+    }
     else if (leftover == 0)
+    {
       return CGIState::kAwaitResponse;
+    }
     return state_;
   }
 
@@ -176,11 +206,15 @@ namespace cgi
       return state_;
 
     if (bytes == -1)
+    {
+#ifdef UNIT_TEST
+      if (errno == EWOULDBLOCK || errno == EAGAIN)
+        return state_;
+#endif
       return CGIState::kError;
+    }
 
     response_ = CGIResponse{raw_response_};
-    if (response_.IsValid())
-      return CGIState::kWaitPid;
-    return CGIState::kError;  // Still need to await on child
+    return CGIState::kWaitPid;
   }
 }  // namespace cgi

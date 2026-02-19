@@ -15,6 +15,7 @@
 #include <csignal>
 #include <cstdio>
 #include <filesystem>
+#include <iostream>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -35,24 +36,41 @@
 /* =============================== PUBLIC =================================== */
 namespace cgi
 {
-  CGI::CGI(void)
-  {
-    is_valid = CacheCGIScriptPaths(dir_name_);
-  };
+  CGI::CGI(void) : CGI("cgi-bin"){};
 
-  CGI::CGI(std::string_view cgi_bin) : dir_name_(cgi_bin)
+  // TODO: Arguments need to be named better
+  //         - root:    Where the scripts are located
+  //         - cgi_bin: What will be compared with to the target of the HTTP request
+  CGI::CGI(std::filesystem::path root, std::string_view cgi_bin)
   {
-    is_valid = CacheCGIScriptPaths(cgi_bin);
+    if (cgi_bin.empty() || cgi_bin == "." || cgi_bin == "..")
+      is_valid = false;
+
+    relative_path_ = std::filesystem::relative(cgi_bin);
+    if (relative_path_.empty())
+      is_valid = false;
+
+    is_valid = CacheCGIScriptPaths(root / cgi_bin);
   }
 
   bool CGI::IsHandledByCGI(std::string_view url) const noexcept
   {
+    if (url[0] == '/')
+      url.remove_prefix(1);
+
     Path p{url};
+
+    std::cout << "url:  " << url << "\n";
+    std::cout << "path: " << p << "\n";
+    std::cout << "dir:  " << dir_name_ << "\n";
+    std::cout << "pre:  " << *p.begin() << std::endl;
+
     if (p.empty() || p.begin()->compare(dir_name_) != 0)
       return false;
     return true;
   }
 
+  // TODO: We got throw and Expected mixed...
   /// @brief Execute script in a new process
   /// @note Any failure after the fork process, will cause the child to throw an int with the exit code, for proper
   /// exiting of the child process.
@@ -99,7 +117,7 @@ namespace cgi
 
   /* =============================== PRIVATE ================================== */
 
-  bool CGI::CacheCGIScriptPaths(std::string_view directory) noexcept
+  bool CGI::CacheCGIScriptPaths(Path cgi_bin) noexcept
   {
     std::error_code error_code;
     Path cgi_bin{std::filesystem::canonical(directory, error_code)};
