@@ -11,6 +11,8 @@
 /* ************************************************************************** */
 
 #include <chrono>
+#include <csignal>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <optional>
@@ -18,6 +20,7 @@
 #include <string_view>
 #include <thread>
 
+#include "Logger.hpp"
 #include "cgi/CGI.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "http/HTTPParser.hpp"
@@ -33,15 +36,14 @@ enum ExitCode
   kFailure = EXIT_FAILURE,
   kFailedToInitCGI = 3,  // safe range is from 3-125
   kFailedToCreateHTTPRequest,
-  kRequestNotHandledByCGI,
-  kFailedToExecuteCGIProcess,
+  kEmptyCGICache,
   kCGIScriptNotFound,
-  kCGIScriptMissingPermissions,
+  kCGIScriptMissingPermission,
   kCGIForkFailure,
+  kCGIRedirectionFailure,
+  kCGIScriptFailureToExec,
   kCGISocketPairFailure,
-  kCGIChildDupOfStdFailure,
-  kCGIChildExecveFailure,
-  kCGITimedOut,
+  kCGIScriptTimeOut,
   kCGIInvalidResponse,
   kCGIChildProcessTimedOut,
 };
@@ -136,23 +138,32 @@ int HandleProcess(cgi::CGIProcess& process)
   StopWatch stop_watch;
 
   stop_watch.Start(2000ms);
-  while (stop_watch.Tick() && !process.IsError() && !process.IsCompleted())
+  while (/*stop_watch.Tick() && */ !process.IsError() && !process.IsCompleted())
   {
     process.Update();
+    Logger::Log(LogLevel::LDEBUG, "Update!");
     std::this_thread::sleep_for(50ms);
   }
 
   if (stop_watch.TimedOut())
-    return ExitCode::kCGITimedOut;
+  {
+    Logger::Log(LogLevel::LDEBUG, "Time out!");
+    return ExitCode::kCGIScriptTimeOut;
+  }
 
   if (process.IsError())
+  {
+    Logger::Log(LogLevel::LDEBUG, "General Failure");
     return ExitCode::kFailure;
+  }
 
   if (!process.GetResponse().IsValid())
+  {
+    Logger::Log(LogLevel::LDEBUG, "Invalid Response");
     return ExitCode::kCGIInvalidResponse;
+  }
 
   std::cout << process.GetResponse() << std::endl;
-
   return process.GetWaitStatus();
 }
 
@@ -164,34 +175,26 @@ int main(void)
     return ExitCode::kFailure;
 
   // Initialize CGI
-  cgi::CGI cgi{(FileSystem::current_path() / "tests/cgi-bin").c_str()};
+  cgi::CGI cgi{(FileSystem::current_path() / "tests/cgi-bin"), "cgi-bin"};
   if (cgi.HasError())
     return ExitCode::kFailedToInitCGI;
+
+  if (cgi.GetCgiScriptPaths().empty())
+    return ExitCode::kEmptyCGICache;
 
   // Parse the request
   auto http_request = CreateHTTPRequest(raw_request);
   if (!http_request.has_value())
     return ExitCode::kFailedToCreateHTTPRequest;
 
-  // Validate if CGI handles the request
-  std::cout << "target:" << http_request->GetTarget() << std::endl;
-  if (!cgi.IsHandledByCGI(http_request->GetTarget()))
-    return ExitCode::kRequestNotHandledByCGI;
-
   // Start up the CGI process
   std::string_view server_info{"127.0.0.1:8080"};
   std::string_view client_info{"127.0.0.2:8080"};
-  auto process = cgi.ExecuteCGIScript(*http_request, server_info, client_info);
+  auto process = cgi.ExecuteCGIScript(http_request.value(), server_info, client_info);
   if (!process.HasValue())
-  {
-    // TODO: What type of error happened!
-    return ExitCode::kFailedToExecuteCGIProcess;
-  }
-
-  // this should happen at line 162
-  if (!process->IsParent())
-    return ExitCode::kFailedToExecuteCGIProcess;
+    return ExitCode::kCGIScriptNotFound + (static_cast<int>(process.GetError()) - 1);
 
   // Process the cgi
+  std::signal(SIGPIPE, SIG_IGN);
   return HandleProcess(process.GetValue());
 }

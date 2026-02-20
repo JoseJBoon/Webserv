@@ -14,7 +14,6 @@
 #define CGI_H_
 
 #include <filesystem>
-#include <string>
 #include <string_view>
 #include <unordered_set>
 
@@ -28,10 +27,8 @@ namespace cgi
   class CGI
   {
     public:
-      // TODO: allow dir_name_ init (or set it when caching the script paths)
-      // TODO: dir_name_ is only checked at the url part (alias it?)
       CGI(void);
-      CGI(std::filesystem::path root, std::string_view cgi_bin);
+      CGI(std::filesystem::path root, std::string_view cgi_mapping);
       CGI(const CGI& other) = default;
       CGI(CGI&& other) noexcept = default;
       ~CGI(void) = default;
@@ -39,7 +36,6 @@ namespace cgi
       CGI& operator=(const CGI& other) = delete;
       CGI& operator=(CGI&& other) noexcept = delete;
 
-      bool IsHandledByCGI(std::string_view url) const noexcept;
       Expected<CGIProcess, CGIErrorCode> ExecuteCGIScript(const HTTPRequest& http_request, std::string_view server_info,
                                                           std::string_view client_info);
       bool IsEnabled(void) const noexcept;
@@ -61,9 +57,8 @@ namespace cgi
       Path FindScript(const Path& url) noexcept;
       bool ValidateScriptState(const Path& script) noexcept;
 
-      // std::string dir_name_{"./cgi-bin"};
-      // Path absolute_path_;
-      Path relative_path_;
+      Path cgi_mapping_;
+      Path cgi_root_;
       CGIScriptPaths cgi_script_paths_;
       bool is_valid;
 

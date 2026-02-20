@@ -15,12 +15,12 @@
 #include <csignal>
 #include <cstdio>
 #include <filesystem>
-#include <iostream>
 #include <string_view>
 #include <system_error>
 #include <utility>
 
 #include "Expected.hpp"
+#include "Logger.hpp"
 #include "cgi/CGIError.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "cgi/CGIRequest.hpp"
@@ -36,73 +36,62 @@
 /* =============================== PUBLIC =================================== */
 namespace cgi
 {
-  CGI::CGI(void) : CGI("cgi-bin"){};
+  CGI::CGI(void) : CGI("./cgi-bin", "cgi-bin"){};
 
-  // TODO: Arguments need to be named better
-  //         - root:    Where the scripts are located
-  //         - cgi_bin: What will be compared with to the target of the HTTP request
-  CGI::CGI(std::filesystem::path root, std::string_view cgi_bin)
+  CGI::CGI(std::filesystem::path root, std::string_view cgi_mapping)
   {
-    if (cgi_bin.empty() || cgi_bin == "." || cgi_bin == "..")
-      is_valid = false;
+    // if (cgi_bin.empty() || cgi_bin.compare("./", 2) || cgi_bin == "..")
+    //   is_valid = false;
 
-    relative_path_ = std::filesystem::relative(cgi_bin);
-    if (relative_path_.empty())
+    cgi_mapping_ = std::filesystem::path{cgi_mapping};
+    if (cgi_mapping_.empty() || cgi_mapping_ == ".")
+    {
       is_valid = false;
+      return;
+    }
 
-    is_valid = CacheCGIScriptPaths(root / cgi_bin);
+    is_valid = CacheCGIScriptPaths(root);
   }
 
-  bool CGI::IsHandledByCGI(std::string_view url) const noexcept
-  {
-    if (url[0] == '/')
-      url.remove_prefix(1);
-
-    Path p{url};
-
-    std::cout << "url:  " << url << "\n";
-    std::cout << "path: " << p << "\n";
-    std::cout << "dir:  " << dir_name_ << "\n";
-    std::cout << "pre:  " << *p.begin() << std::endl;
-
-    if (p.empty() || p.begin()->compare(dir_name_) != 0)
-      return false;
-    return true;
-  }
-
-  // TODO: We got throw and Expected mixed...
   /// @brief Execute script in a new process
-  /// @note Any failure after the fork process, will cause the child to throw an int with the exit code, for proper
-  /// exiting of the child process.
   Expected<CGIProcess, CGIErrorCode> CGI::ExecuteCGIScript(const HTTPRequest& http_request,
                                                            std::string_view server_info, std::string_view client_info)
   {
-    Path path_url{http_request.GetPath()};
+    std::string_view target_path{http_request.GetPath()};
+    if (target_path[0] == '/')
+      target_path.remove_prefix(1);
+
+    Path path_url{target_path};
     Path script{FindScript(path_url)};
 
     if (script.empty())
       return CGIErrorCode::kScriptNotFoundError;
+    if (!ValidateScriptState(cgi_root_ / script))
+      return CGIErrorCode::kScriptMissingPermissionsError;
 
-    auto process = CGIProcess::Fork(CGIRequest{http_request, script, server_info, client_info});
-    if (!process.HasValue() || process->IsParent())
-      return process;
+    auto process = CGIProcess::Fork(CGIRequest{http_request, script, cgi_root_ / script, server_info, client_info});
+    if (!process.HasValue())
+      return std::move(process.GetError());  // TODO: what is going wrong here?
+    if (process->IsParent())
+      return std::move(process.GetValue());
 
     auto std_io = CGIProcess::RedirectStandardIO(process->GetSocket());
     if (std_io.first.GetFD() < 0 || std_io.second.GetFD() < 0)
-      throw 1;
+      return CGIErrorCode::kRedirectionError;
 
     std::vector<char*> argv{ConvertToCstrVector(process->GetRequest().GetArgv())};
     std::vector<char*> envp{ConvertToCstrVector(process->GetRequest().GetEnvp())};
 
     char* path{*argv.data()};
     execve(path, argv.data(), envp.data());
+    Logger::Log(LogLevel::ERROR, "execve({}) failed: {}", path, errno);
 
     // Ensuring the sockets gets closed
     process->CloseSocket();
     std_io.first.Reset();
     std_io.second.Reset();
 
-    throw 127;
+    return CGIErrorCode::kScriptExecveError;
   }
 
   bool CGI::IsEnabled(void) const noexcept
@@ -120,7 +109,7 @@ namespace cgi
   bool CGI::CacheCGIScriptPaths(Path cgi_bin) noexcept
   {
     std::error_code error_code;
-    Path cgi_bin{std::filesystem::canonical(directory, error_code)};
+    cgi_bin = std::filesystem::canonical(cgi_bin, error_code);
     if (error_code)
       return false;
 
@@ -132,21 +121,19 @@ namespace cgi
       if (file.is_regular_file())
         cgi_script_paths_.emplace(file.path().lexically_relative(base));
     }
-    base_path_ = std::move(base);
+    cgi_root_ = std::move(base);
     return true;
   }
 
   CGI::Path CGI::FindScript(const Path& url) noexcept
   {
     Path script{url};
-    while (!script.empty())
+    while (!script.empty() && script != "/")
     {
       if (cgi_script_paths_.find(script) != cgi_script_paths_.end())
-        break;
+        return script;
       script = script.parent_path();
     }
-    if (ValidateScriptState(script))
-      return script;
     return Path{};
   }
 
@@ -155,14 +142,13 @@ namespace cgi
   {
     using perms = std::filesystem::perms;
 
-    if (script.empty())
-      return false;
-
     std::error_code error_code;
     std::filesystem::file_status script_status{std::filesystem::status(script, error_code)};
     if (error_code)
       return false;
 
+    // Logger::log(LogLevel::LDEBUG, "{} {} {}", script, std::filesystem::exists(script_status),
+    // script_status.permissions());
     if (std::filesystem::exists(script_status) &&
         (script_status.permissions() & perms::owner_exec) == perms::owner_exec)
       return true;

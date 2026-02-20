@@ -13,7 +13,12 @@
 #ifndef LOGGER_H_
 #define LOGGER_H_
 
-#include <iostream>
+#include <ostream>
+#include <string_view>
+
+#ifdef UNIT_TEST
+#include <streambuf>
+#endif
 
 #define LOG_BOLD "\033[1m"
 #define LOG_CLEAR "\033[0m"

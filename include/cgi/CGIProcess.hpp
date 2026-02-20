@@ -30,12 +30,12 @@ namespace cgi
   {
     public:
       CGIProcess(void) = delete;
-      CGIProcess(const CGIProcess& other) = default;
-      CGIProcess(CGIProcess&& other) noexcept = default;
+      CGIProcess(const CGIProcess& other) = delete;
+      CGIProcess(CGIProcess&& other) noexcept;
       ~CGIProcess(void);
 
-      CGIProcess& operator=(const CGIProcess& rhs) = default;
-      CGIProcess& operator=(CGIProcess&& rhs) noexcept = default;
+      CGIProcess& operator=(const CGIProcess& rhs) = delete;
+      CGIProcess& operator=(CGIProcess&& rhs) noexcept;
 
       static std::pair<SharedFD, SharedFD> RedirectStandardIO(const Socket& socket);
       static Expected<CGIProcess, CGIErrorCode> Fork(CGIRequest&& request) noexcept;
@@ -64,7 +64,7 @@ namespace cgi
       int GetWaitStatus(void) const noexcept;
 
     private:
-      CGIProcess(pid_t child_pid, const CGIRequest& request);
+      CGIProcess(pid_t child_pid, CGIRequest&& request) noexcept;
 
       CGIState SendRequest(void) noexcept;
       CGIState AwaitResponse(void) noexcept;

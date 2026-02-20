@@ -53,6 +53,7 @@ HTTPRequest CreateHTTPRequest(std::string_view message)
 TEST_CASE("cgi request", "[cgi]")
 {
   const FileSystem::path script{"cgi-bin/hello_world.sh"};
+  const FileSystem::path full_path{"root/of" / script};
   constexpr std::string_view server_info{"127.0.0.1:8080"};
   constexpr std::string_view client_info{"127.0.0.2:9000"};
 
@@ -84,10 +85,10 @@ TEST_CASE("cgi request", "[cgi]")
         "HTTP_CONNECTION=keep-alive\n"};
 
     const HTTPRequest& http_request{CreateHTTPRequest(client_message)};
-    CGIRequest cgi_request{http_request, script, server_info, client_info};
+    CGIRequest cgi_request{http_request, script, full_path, server_info, client_info};
 
     REQUIRE(cgi_request.GetArgv().size() == 1);
-    REQUIRE(cgi_request.GetArgv().at(0) == script.string());  // TODO: Argv[0] should be full path to script...
+    REQUIRE(cgi_request.GetArgv().at(0) == full_path.string());
 
     REQUIRE(cgi_request.GetEnvp().size() == 13);
     REQUIRE(CGIRequestEnvpToString(cgi_request) == cgi_request_sv);
@@ -141,10 +142,10 @@ TEST_CASE("cgi request", "[cgi]")
         "in, dapibus morbi."};
 
     const HTTPRequest& http_request{CreateHTTPRequest(client_message)};
-    CGIRequest cgi_request{http_request, script, server_info, client_info};
+    CGIRequest cgi_request{http_request, script, full_path, server_info, client_info};
 
     REQUIRE(cgi_request.GetArgv().size() == 1);
-    REQUIRE(cgi_request.GetArgv().at(0) == script.string());  // TODO: Argv[0] should be full path to script...
+    REQUIRE(cgi_request.GetArgv().at(0) == full_path.string());
 
     REQUIRE(cgi_request.GetEnvp().size() == 16);
     REQUIRE(CGIRequestEnvpToString(cgi_request) == cgi_request_sv);
@@ -182,10 +183,10 @@ TEST_CASE("cgi request", "[cgi]")
         "HTTP_CONNECTION=keep-alive\n"};
 
     const HTTPRequest& http_request{CreateHTTPRequest(client_message)};
-    CGIRequest cgi_request{http_request, script, server_info, client_info};
+    CGIRequest cgi_request{http_request, script, full_path, server_info, client_info};
 
     REQUIRE(cgi_request.GetArgv().size() == 1);
-    REQUIRE(cgi_request.GetArgv().at(0) == script.string());  // TODO: Argv[0] should be full path to script...
+    REQUIRE(cgi_request.GetArgv().at(0) == full_path.string());  // TODO: Argv[0] should be full path to script...
 
     REQUIRE(cgi_request.GetEnvp().size() == 13);
     REQUIRE(CGIRequestEnvpToString(cgi_request) == cgi_request_sv);
@@ -244,10 +245,10 @@ TEST_CASE("cgi request", "[cgi]")
         "ante. Nam lobortis, risus non tincidunt."};
 
     const HTTPRequest& http_request{CreateHTTPRequest(client_message)};
-    CGIRequest cgi_request{http_request, script, server_info, client_info};
+    CGIRequest cgi_request{http_request, script, full_path, server_info, client_info};
 
     REQUIRE(cgi_request.GetArgv().size() == 1);
-    REQUIRE(cgi_request.GetArgv().at(0) == script.string());  // TODO: Argv[0] should be full path to script...
+    REQUIRE(cgi_request.GetArgv().at(0) == full_path.string());  // TODO: Argv[0] should be full path to script...
 
     REQUIRE(cgi_request.GetEnvp().size() == 16);
     REQUIRE(CGIRequestEnvpToString(cgi_request) == cgi_request_sv);

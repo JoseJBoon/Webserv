@@ -7,11 +7,12 @@ namespace cgi
   {
     kNone,
     kScriptNotFoundError,
+    kScriptMissingPermissionsError,
     kForkError,
-    kScriptUnableToRunError,
+    kRedirectionError,
+    kScriptExecveError,
     kSocketPairError,
     kScriptTimeOutError,
-    kScriptError,
   };
 }
 

@@ -25,9 +25,9 @@ namespace cgi
     public:
       using Path = std::filesystem::path;
 
-      CGIRequest(void) = delete;
+      CGIRequest(void) = default;
       // TODO: server_info/client_info should be server/client configuration
-      CGIRequest(const HTTPRequest& http_request, const Path& script, std::string_view server_info,
+      CGIRequest(const HTTPRequest& http_request, const Path& script, const Path& base, std::string_view server_info,
                  std::string_view client_info);
       CGIRequest(const CGIRequest& other) = default;
       CGIRequest(CGIRequest&& other) noexcept = default;

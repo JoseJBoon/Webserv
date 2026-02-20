@@ -48,47 +48,78 @@ namespace cgi
 
   Expected<CGIProcess, CGIErrorCode> CGIProcess::Fork(CGIRequest&& request) noexcept
   {
-    Socket parent_socket, child_socket;
+    std::pair<Socket, Socket> pair;
     try
     {
-      std::tie(parent_socket, child_socket) = Socket::SocketPair(AF_UNIX, SOCK_STREAM, 0);
+      pair = Socket::SocketPair(AF_UNIX, SOCK_STREAM, 0);
     }
     catch (const std::exception& ex)
     {
       return CGIErrorCode::kSocketPairError;
     }
 
-    CGIProcess process{fork(), std::move(request)};
-    if (process.IsError())
+    CGIProcess process{::fork(), std::move(request)};
+    if (process.child_pid_ == -1)
       return CGIErrorCode::kForkError;
 
     if (process.IsParent())
     {
-      process.state_ = CGIState::kSendRequest;
-      process.socket_ = std::move(parent_socket);
+      if (process.GetRequest().GetBody().empty())
+        process.state_ = CGIState::kAwaitResponse;
+      else
+        process.state_ = CGIState::kSendRequest;
+      process.socket_ = std::move(pair.first);
     }
     else
     {
       process.state_ = CGIState::kAwaitResponse;
-      process.socket_ = std::move(child_socket);
+      process.socket_ = std::move(pair.second);
     }
     return process;
   }
 
   /* ================================ PUBLIC ========================================== */
 
+  CGIProcess::CGIProcess(CGIProcess&& other) noexcept
+  {
+    state_ = std::exchange(other.state_, CGIState::kNone);
+    child_pid_ = std::exchange(other.child_pid_, -1);
+    wait_status_ = std::exchange(other.wait_status_, -1);
+    socket_ = std::move(other.socket_);
+    request_ = std::move(other.request_);
+    raw_response_ = std::move(other.raw_response_);
+    response_ = std::move(other.response_);
+  }
+
   CGIProcess::~CGIProcess(void)
   {
+    Logger::Log(LogLevel::LDEBUG, "~CGIProcess() => {}", child_pid_);
+    // Cannot have a copy constructor because of this..........
     if (child_pid_ > 0)
     {
       KillChild();
-      WaitPid(true);  // TODO: log something?
+      WaitPid(true);
     }
+  }
+
+  CGIProcess& CGIProcess::operator=(CGIProcess&& rhs) noexcept
+  {
+    if (this == &rhs)
+      return *this;
+
+    state_ = std::exchange(rhs.state_, CGIState::kNone);
+    child_pid_ = std::exchange(rhs.child_pid_, -1);
+    wait_status_ = std::exchange(rhs.wait_status_, -1);
+    socket_ = std::move(rhs.socket_);
+    request_ = std::move(rhs.request_);
+    raw_response_ = std::move(rhs.raw_response_);
+    response_ = std::move(rhs.response_);
+    return *this;
   }
 
   bool CGIProcess::IsParent(void) const noexcept
   {
-    return child_pid_ != 0;
+    return child_pid_ > 0;
   }
 
   bool CGIProcess::IsError(void) const noexcept
@@ -112,12 +143,15 @@ namespace cgi
     {
       case CGIState::kSendRequest:
         state_ = SendRequest();
+        Logger::Log(LogLevel::LDEBUG, "SendRequest: {}", static_cast<int>(state_));
         break;
       case CGIState::kAwaitResponse:
         state_ = AwaitResponse();
+        Logger::Log(LogLevel::LDEBUG, "AwaitResponse: {}", static_cast<int>(state_));
         break;
       case CGIState::kWaitPid:
         state_ = WaitPid();
+        Logger::Log(LogLevel::LDEBUG, "WaitPid: {}", static_cast<int>(state_));
         break;
       default:
         break;
@@ -136,7 +170,6 @@ namespace cgi
     pid_t waited_on = waitpid(child_pid_, &wait_status_, options);
     if (waited_on == child_pid_ || (waited_on == -1 && errno != EINTR))
     {
-      // Store the
       child_pid_ = -1;
       return CGIState::kComplete;
     }
@@ -176,7 +209,7 @@ namespace cgi
 
   /* ================================ PRIVATE ========================================= */
 
-  CGIProcess::CGIProcess(pid_t child_pid, const CGIRequest& request) : child_pid_(child_pid), request_(request) {}
+  CGIProcess::CGIProcess(pid_t child_pid, CGIRequest&& request) noexcept : child_pid_(child_pid), request_(request) {}
 
   CGIProcess::CGIState CGIProcess::SendRequest(void) noexcept
   {
@@ -202,6 +235,8 @@ namespace cgi
   CGIProcess::CGIState CGIProcess::AwaitResponse(void) noexcept
   {
     ssize_t bytes = socket_.Recv(raw_response_, MSG_DONTWAIT);
+    Logger::Log(LogLevel::LDEBUG, "bytes read! {}", bytes);
+
     if (bytes > 0)
       return state_;
 
@@ -215,6 +250,7 @@ namespace cgi
     }
 
     response_ = CGIResponse{raw_response_};
+    Logger::Log(LogLevel::LDEBUG, "IS IT VALID? {}!", response_.IsValid());
     return CGIState::kWaitPid;
   }
 }  // namespace cgi

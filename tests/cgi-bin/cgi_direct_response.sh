@@ -1,4 +1,5 @@
 #!/bin/bash
 
-echo 'Content-Type: text/plain'
-echo 'Status: 200 Awesome'
+printf 'Content-Type: text/plain; charset=utf-8\n'
+printf 'Status: 200 Awesome\n'
+printf '\n'

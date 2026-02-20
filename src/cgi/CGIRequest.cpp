@@ -47,11 +47,11 @@ namespace cgi
       "proxy-authenticate", "proxy-authorization", "host"};
 
   // TODO: Not all meta-variables are properly set yet
-  CGIRequest::CGIRequest(const HTTPRequest& http_request, const Path& script, std::string_view server_info,
-                         std::string_view client_info)
+  CGIRequest::CGIRequest(const HTTPRequest& http_request, const Path& script, const Path& full_path,
+                         std::string_view server_info, std::string_view client_info)
       : body_(http_request.GetBody()), leftover_(body_.length())
   {
-    argv_.emplace_back(script.string());
+    argv_.emplace_back(full_path.string());
 
     envp_.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
     envp_.emplace_back("SCRIPT_NAME=" + script.filename().string());

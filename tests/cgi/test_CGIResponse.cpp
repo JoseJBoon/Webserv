@@ -108,7 +108,7 @@ TEST_CASE("cgi document response", "[cgi]")
   REQUIRE(has_header_entry(headers, "X-CGI-Type", "Some custom data here"));
 }
 
-TEST_CASE("cgi response with multi value", "[cgi")
+TEST_CASE("cgi response with multi value", "[cgi]")
 {
   auto has_header_entry = [](const CGIHeaders& headers, const char* key, const char* value) -> bool
   {
@@ -433,6 +433,19 @@ TEST_CASE("Document Response ill formed", "[cgi]")
   INFO(raw_response);
   REQUIRE_FALSE(cgi_response.IsValid());
   REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kInvalidResponse);
+  REQUIRE(cgi_response.GetBody().empty());
+}
+
+TEST_CASE("Document Response with empty body")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 200 Awesome\n"
+      "\n"};
+
+  CGIResponse cgi_response{raw_response};
+  REQUIRE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
   REQUIRE(cgi_response.GetBody().empty());
 }
 

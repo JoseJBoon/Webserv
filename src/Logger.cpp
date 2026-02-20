@@ -15,6 +15,8 @@
 #include <chrono>
 #include <cstring>
 #include <iostream>
+#include <ostream>
+#include <string_view>
 
 std::ostream Logger::cout_{std::cout.rdbuf()};
 std::ostream Logger::cerr_{std::cerr.rdbuf()};
