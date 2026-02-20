@@ -83,18 +83,6 @@ static std::string PostUploadRequest(const std::string& path, const std::string&
   return oss.str();
 }
 
-// Useful for future: deterministic "too big by header" test once server checks Content-Length early.
-// static std::string PostDeclaredTooBig(const std::string& path, std::size_t declaredLen)
-// {
-//   std::ostringstream oss;
-//   oss << "POST " << path << " HTTP/1.1\r\n"
-//       << "Host: localhost\r\n"
-//       << "Content-Length: " << declaredLen << "\r\n"
-//       << "Connection: close\r\n"
-//       << "\r\n";
-//   return oss.str();
-// }
-
 static std::string PostHeaders(const std::string& path, size_t len, const std::string& contentType = "text/plain")
 {
   std::ostringstream oss;
