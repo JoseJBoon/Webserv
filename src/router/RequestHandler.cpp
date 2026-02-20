@@ -25,6 +25,8 @@
 #include "router/RouteView.hpp"
 
 namespace fs = std::filesystem;
+namespace Response = HTTP::response;
+using Method = RouteView::MethodMask;
 using Status = HTTP::Status;
 
 /*************************************************** Helpers **********************************************************/
@@ -58,20 +60,20 @@ namespace
     return ec == std::errc::permission_denied || ec == std::errc::operation_not_permitted;
   }
 
-  HTTP::Status MapStatError(const std::error_code& ec)
+  Status MapStatError(const std::error_code& ec)
   {
-    return IsPermDenied(ec) ? HTTP::Status::FORBIDDEN : HTTP::Status::INTERNAL_SERVER_ERROR;
+    return IsPermDenied(ec) ? Status::FORBIDDEN : Status::INTERNAL_SERVER_ERROR;
   }
 
-  RouteView::MethodMask MethodToMask(std::string_view m)
+  Method MethodToMask(std::string_view m)
   {
     if (m == "GET")
-      return RouteView::MethodMask::Get;
+      return Method::Get;
     if (m == "POST")
-      return RouteView::MethodMask::Post;
+      return Method::Post;
     if (m == "DELETE")
-      return RouteView::MethodMask::Delete;
-    return RouteView::MethodMask::None;  // unsupported by server
+      return Method::Delete;
+    return Method::None;  // unsupported by server
   }
 
   // https://en.cppreference.com/w/cpp/io/basic_istream/seekg -> moves the read position (get pointer) inside the input
@@ -239,20 +241,20 @@ namespace
   std::optional<HTTPResponse> ValidatePostTarget(const fs::path& p, const PathInfo& info)
   {
     if (info.statError)
-      return HTTP::response::MakeError(MapStatError(info.ec));
+      return Response::MakeError(MapStatError(info.ec));
     if (info.exists && info.isDir)
-      return HTTP::response::MakeError(HTTP::Status::BAD_REQUEST);
+      return Response::MakeError(Status::BAD_REQUEST);
     if (info.exists && !info.isFile && !info.isDir)
-      return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+      return Response::MakeError(Status::FORBIDDEN);
 
     const fs::path parent = p.parent_path();
     if (!parent.empty())
     {
       const PathInfo parentInfo = InspectPath(parent);
       if (parentInfo.statError)
-        return HTTP::response::MakeError(MapStatError(parentInfo.ec));
+        return Response::MakeError(MapStatError(parentInfo.ec));
       if (!parentInfo.exists || !parentInfo.isDir)
-        return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+        return Response::MakeError(Status::NOT_FOUND);
     }
 
     return std::nullopt;
@@ -265,10 +267,10 @@ namespace
       case FsResult::Ok:
         return std::nullopt;
       case FsResult::PermissionDenied:
-        return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+        return Response::MakeError(Status::FORBIDDEN);
       case FsResult::IOError:
       default:
-        return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
+        return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
     }
   }
 
@@ -276,7 +278,7 @@ namespace
   {
     if (!info.statError)
       return std::nullopt;
-    return HTTP::response::MakeError(MapStatError(info.ec));
+    return Response::MakeError(MapStatError(info.ec));
   }
 
   void CleanupTempOnFailure(const HTTPRequest& req)
@@ -298,11 +300,11 @@ namespace
       out += s;
     };
 
-    if (Has(mask, RouteView::MethodMask::Get))
+    if (Has(mask, Method::Get))
       add("GET");
-    if (Has(mask, RouteView::MethodMask::Post))
+    if (Has(mask, Method::Post))
       add("POST");
-    if (Has(mask, RouteView::MethodMask::Delete))
+    if (Has(mask, Method::Delete))
       add("DELETE");
     return out;
   }
@@ -315,7 +317,7 @@ namespace
     PathInfo idxInfo = InspectPath(idx);
 
     if (idxInfo.statError)
-      return HTTP::response::MakeError(MapStatError(idxInfo.ec));
+      return Response::MakeError(MapStatError(idxInfo.ec));
     if (!idxInfo.exists || !idxInfo.isFile)
       return std::nullopt;
 
@@ -323,11 +325,11 @@ namespace
     switch (ReadFile(idx, body))
     {
       case FsResult::Ok:
-        return HTTP::response::MakeFile(Status::OK, idx.string(), std::move(body));
+        return Response::MakeFile(Status::OK, idx.string(), std::move(body));
       case FsResult::PermissionDenied:
-        return HTTP::response::MakeError(Status::FORBIDDEN);
+        return Response::MakeError(Status::FORBIDDEN);
       default:
-        return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+        return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
     }
   }
 
@@ -348,7 +350,7 @@ namespace
   HTTPResponse MakeAutoIndex(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
   {
     if (!route.autoindex)
-      return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+      return Response::MakeError(Status::FORBIDDEN);
 
     std::error_code ec;
     std::ostringstream html;
@@ -362,8 +364,8 @@ namespace
 
     fs::directory_iterator it(dirFsPath, ec);
     if (ec)
-      return HTTP::response::MakeError(IsPermDenied(ec) ? HTTP::Status::FORBIDDEN
-                                                        : HTTP::Status::INTERNAL_SERVER_ERROR);
+      return Response::MakeError(IsPermDenied(ec) ? Status::FORBIDDEN
+                                                  : Status::INTERNAL_SERVER_ERROR);
 
     for (; it != fs::directory_iterator(); it.increment(ec))
     {
@@ -385,10 +387,10 @@ namespace
       html << "<li><a href='" << href << "'>" << name << (isDir ? "/" : "") << "</a></li>";
     }
     if (ec)
-      return HTTP::response::MakeError(IsPermDenied(ec) ? HTTP::Status::FORBIDDEN
-                                                        : HTTP::Status::INTERNAL_SERVER_ERROR);
+      return Response::MakeError(IsPermDenied(ec) ? Status::FORBIDDEN
+                                                  : Status::INTERNAL_SERVER_ERROR);
     html << "</ul></body></html>";
-    return HTTP::response::MakeHTML(HTTP::Status::OK, html.str());
+    return Response::MakeHTML(Status::OK, html.str());
   }
 
   HTTPResponse HandleDirectoryGet(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
@@ -405,31 +407,31 @@ namespace
 HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const RouteView& route,
                                            std::string_view remainder)
 {
-  const RouteView::MethodMask method = MethodToMask(request.GetMethodString());
+  const Method method = MethodToMask(request.GetMethodString());
 
-  if (method == RouteView::MethodMask::None)
-    return HTTP::response::MakeError(Status::NOT_IMPLEMENTED);
+  if (method == Method::None)
+    return Response::MakeError(Status::NOT_IMPLEMENTED);
 
   if (!Has(route.allowedMask, method))
   {
-    HTTPResponse res = HTTP::response::MakeError(Status::METHOD_NOT_ALLOWED);
+    HTTPResponse res = Response::MakeError(Status::METHOD_NOT_ALLOWED);
     res.SetHeader("Allow", BuildAllowHeader(route.allowedMask));
     return res;
   }
 
   const std::string_view urlPath = request.GetPath();
-  if ((method == RouteView::MethodMask::Post || method == RouteView::MethodMask::Delete) && urlPath.size() > 1 &&
+  if ((method == Method::Post || method == Method::Delete) && urlPath.size() > 1 &&
       urlPath.back() == '/')
-    return HTTP::response::MakeError(Status::BAD_REQUEST);
+    return Response::MakeError(Status::BAD_REQUEST);
 
-  if (method == RouteView::MethodMask::Get)
+  if (method == Method::Get)
     return HandleGet(request, route, remainder);
-  if (method == RouteView::MethodMask::Post)
+  if (method == Method::Post)
     return HandlePost(request, route, remainder);
-  if (method == RouteView::MethodMask::Delete)
+  if (method == Method::Delete)
     return HandleDelete(request, route, remainder);
 
-  return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);
+  return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
 }
 
 /************************************************ Path helper *********************************************************/
@@ -480,7 +482,7 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& 
 
   std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
   if (!resolved)
-    return HTTP::response::MakeError(Status::FORBIDDEN);
+    return Response::MakeError(Status::FORBIDDEN);
 
   const fs::path& p = *resolved;
   PathInfo info = InspectPath(p);
@@ -488,26 +490,26 @@ HTTPResponse RequestHandler::HandleGet(const HTTPRequest& req, const RouteView& 
     return *err;
 
   if (!info.exists)
-    return HTTP::response::MakeError(Status::NOT_FOUND);
+    return Response::MakeError(Status::NOT_FOUND);
 
   // ---- directory ----
   if (info.isDir)
   {
     if (!urlPath.empty() && urlPath.back() != '/')
-      return HTTP::response::MakeRedirect(Status::MOVED_PERMANENTLY, std::string(urlPath) + "/");
+      return Response::MakeRedirect(Status::MOVED_PERMANENTLY, std::string(urlPath) + "/");
     return HandleDirectoryGet(route, p, urlPath);
   }
 
   // ---- file ----
   if (!info.isFile)
-    return HTTP::response::MakeError(Status::FORBIDDEN);
+    return Response::MakeError(Status::FORBIDDEN);
 
   std::string body;
   FsResult r = ReadFile(p, body);
   if (auto err = FsToHTTP(r))
     return *err;
 
-  return HTTP::response::MakeFile(Status::OK, p.string(), body);
+  return Response::MakeFile(Status::OK, p.string(), body);
 }
 
 /**************************************************** POST ************************************************************/
@@ -521,14 +523,14 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView&
   const std::string_view urlPath = req.GetPath();
 
   if (!req.GetBodyFilePath() && req.GetBody().size() > route.clientMaxBody)
-    return HTTP::response::MakeError(HTTP::Status::PAYLOAD_TOO_LARGE);
+    return Response::MakeError(Status::PAYLOAD_TOO_LARGE);
 
   if (urlPath == "/")
-    return HTTP::response::MakeError(HTTP::Status::BAD_REQUEST);
+    return Response::MakeError(Status::BAD_REQUEST);
 
   std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
   if (!resolved)
-    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+    return Response::MakeError(Status::FORBIDDEN);
 
   const fs::path& p = *resolved;
   const PathInfo info = InspectPath(p);
@@ -549,7 +551,7 @@ HTTPResponse RequestHandler::HandlePost(const HTTPRequest& req, const RouteView&
     return *err;
   }
 
-  return HTTP::response::MakeEmpty(existed ? HTTP::Status::NO_CONTENT : HTTP::Status::CREATED);
+  return Response::MakeEmpty(existed ? Status::NO_CONTENT : Status::CREATED);
 }
 
 /*************************************************** DELETE ***********************************************************/
@@ -558,7 +560,7 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteVie
 {
   std::optional<fs::path> resolved = ResolvePath(route, req.GetPath(), remainder);
   if (!resolved)
-    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+    return Response::MakeError(Status::FORBIDDEN);
 
   const fs::path& p = *resolved;
   PathInfo info = InspectPath(p);
@@ -567,10 +569,10 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteVie
     return *err;
 
   if (!info.exists)
-    return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+    return Response::MakeError(Status::NOT_FOUND);
 
   if (info.isDir || !info.isFile)
-    return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
+    return Response::MakeError(Status::FORBIDDEN);
 
   std::error_code ec;
   const bool removed = fs::remove(p, ec);
@@ -578,14 +580,14 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteVie
   if (ec)
   {
     if (IsPermDenied(ec))
-      return HTTP::response::MakeError(HTTP::Status::FORBIDDEN);
-    return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
+      return Response::MakeError(Status::FORBIDDEN);
+    return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
   }
 
   if (!removed)
-    return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+    return Response::MakeError(Status::NOT_FOUND);
 
-  return HTTP::response::MakeEmpty(HTTP::Status::NO_CONTENT);
+  return Response::MakeEmpty(Status::NO_CONTENT);
 }
 
 /*************************************************** CGI ***********************************************************/
@@ -593,7 +595,7 @@ HTTPResponse RequestHandler::HandleDelete(const HTTPRequest& req, const RouteVie
 HTTPResponse RequestHandler::HandleCgi(const HTTPRequest& req, const RouteView& route, std::string_view /*remainder*/)
 {
   if (req.GetBody().size() > route.clientMaxBody)
-    return HTTP::response::MakeError(HTTP::Status::PAYLOAD_TOO_LARGE);
+    return Response::MakeError(Status::PAYLOAD_TOO_LARGE);
 
-  return HTTP::response::MakeError(HTTP::Status::NOT_IMPLEMENTED);  // until CGI finished
+  return Response::MakeError(Status::NOT_IMPLEMENTED);  // until CGI finished
 }

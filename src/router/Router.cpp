@@ -19,6 +19,9 @@
 #include "router/RequestHandler.hpp"
 #include "router/RouteView.hpp"
 
+namespace Response = HTTP::response;
+using Status = HTTP::Status;
+
 namespace
 {
   bool MatchLocationPrefix(std::string_view path, std::string_view prefix)
@@ -123,12 +126,12 @@ HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& r
   const std::string& target = it->second;
 
   if (IsExternalURL(target))
-    return HTTP::response::MakeRedirect(HTTP::Status::FOUND, target);
+    return Response::MakeRedirect(Status::FOUND, target);
 
   // Build normalized internal GET request
   std::optional<HTTPRequest> internalOpt = MakeInternalGet(target);
   if (!internalOpt)
-    return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
+    return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
 
   HTTPRequest internal = std::move(*internalOpt);
   if (internal.GetPath() == req.GetPath())
@@ -142,25 +145,25 @@ HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& r
   // If the error page itself fails, keep original error response
   if (static_cast<std::uint16_t>(page.GetStatusCode()) >= 400)
     return res;
-  page.SetStatus(static_cast<HTTP::Status>(res.GetStatusCode()));
+  page.SetStatus(static_cast<Status>(res.GetStatusCode()));
   return page;
 }
 
 HTTPResponse Router::MakeReturnResponse(const RouteView::ReturnRule& rule)
 {
-  const auto st = static_cast<HTTP::Status>(rule.code);
+  const auto st = static_cast<Status>(rule.code);
 
   if (rule.code >= 300 && rule.code < 400)
   {
     if (rule.target.empty())
-      return HTTP::response::MakeError(HTTP::Status::INTERNAL_SERVER_ERROR);
-    return HTTP::response::MakeRedirect(st, rule.target);
+      return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
+    return Response::MakeRedirect(st, rule.target);
   }
 
   if (rule.code >= 400)
-    return HTTP::response::MakeError(st);
+    return Response::MakeError(st);
   // For 2xx/other non-error codes, empty is fine
-  return HTTP::response::MakeEmpty(st);
+  return Response::MakeEmpty(st);
 }
 
 // server
