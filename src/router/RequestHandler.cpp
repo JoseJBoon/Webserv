@@ -63,15 +63,15 @@ namespace
     return IsPermDenied(ec) ? HTTP::Status::FORBIDDEN : HTTP::Status::INTERNAL_SERVER_ERROR;
   }
 
-  unsigned MethodToMask(std::string_view m)
+  RouteView::MethodMask MethodToMask(std::string_view m)
   {
     if (m == "GET")
-      return RouteView::M_GET;
+      return RouteView::MethodMask::Get;
     if (m == "POST")
-      return RouteView::M_POST;
+      return RouteView::MethodMask::Post;
     if (m == "DELETE")
-      return RouteView::M_DELETE;
-    return 0;  // unsupported by server
+      return RouteView::MethodMask::Delete;
+    return RouteView::MethodMask::None;  // unsupported by server
   }
 
   // https://en.cppreference.com/w/cpp/io/basic_istream/seekg -> moves the read position (get pointer) inside the input
@@ -288,7 +288,7 @@ namespace
     }
   }
 
-  std::string BuildAllowHeader(unsigned mask)
+  std::string BuildAllowHeader(RouteView::MethodMask mask)
   {
     std::string out;
     auto add = [&](const char* s)
@@ -298,13 +298,12 @@ namespace
       out += s;
     };
 
-    if (mask & RouteView::M_GET)
+    if (Has(mask, RouteView::MethodMask::Get))
       add("GET");
-    if (mask & RouteView::M_POST)
+    if (Has(mask, RouteView::MethodMask::Post))
       add("POST");
-    if (mask & RouteView::M_DELETE)
+    if (Has(mask, RouteView::MethodMask::Delete))
       add("DELETE");
-
     return out;
   }
 
@@ -406,11 +405,12 @@ namespace
 HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const RouteView& route,
                                            std::string_view remainder)
 {
-  const unsigned method = MethodToMask(request.GetMethodString());
+  const RouteView::MethodMask method = MethodToMask(request.GetMethodString());
 
-  if (method == 0)
+  if (method == RouteView::MethodMask::None)
     return HTTP::response::MakeError(Status::NOT_IMPLEMENTED);
-  if ((route.allowedMask & method) == 0)
+
+  if (!Has(route.allowedMask, method))
   {
     HTTPResponse res = HTTP::response::MakeError(Status::METHOD_NOT_ALLOWED);
     res.SetHeader("Allow", BuildAllowHeader(route.allowedMask));
@@ -418,13 +418,15 @@ HTTPResponse RequestHandler::HandleMethods(const HTTPRequest& request, const Rou
   }
 
   const std::string_view urlPath = request.GetPath();
-  if ((method == RouteView::M_POST || method == RouteView::M_DELETE) && urlPath.size() > 1 && urlPath.back() == '/')
+  if ((method == RouteView::MethodMask::Post || method == RouteView::MethodMask::Delete) && urlPath.size() > 1 &&
+      urlPath.back() == '/')
     return HTTP::response::MakeError(Status::BAD_REQUEST);
-  if (method == RouteView::M_GET)
+
+  if (method == RouteView::MethodMask::Get)
     return HandleGet(request, route, remainder);
-  if (method == RouteView::M_POST)
+  if (method == RouteView::MethodMask::Post)
     return HandlePost(request, route, remainder);
-  if (method == RouteView::M_DELETE)
+  if (method == RouteView::MethodMask::Delete)
     return HandleDelete(request, route, remainder);
 
   return HTTP::response::MakeError(Status::INTERNAL_SERVER_ERROR);

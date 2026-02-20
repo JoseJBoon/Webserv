@@ -14,7 +14,7 @@ static void SetupRoute(RouteView& route)
   route.root = "./tests/test_files";
   route.index = "index.html";
   route.autoindex = false;
-  route.allowedMask = RouteView::M_GET;
+  route.allowedMask = RouteView::MethodMask::Get;
 }
 
 static void SetupPostRequest(HTTPRequest& req, const std::string& target, std::string body)
@@ -57,7 +57,7 @@ TEST_CASE("RequestHandler - POST creates new file => 201", "[post][fs]")
   SetupRoute(route);
   route.root = base.string();
 
-  route.allowedMask = RouteView::M_POST;
+  route.allowedMask = RouteView::MethodMask::Post;
 
   HTTPRequest req;
   SetupPostRequest(req, "/new.txt", "hello");
@@ -80,7 +80,7 @@ TEST_CASE("RequestHandler - POST / => 400", "[post][root]")
   RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = RouteView::M_GET | RouteView::M_POST;
+  route.allowedMask = RouteView::MethodMask::Get | RouteView::MethodMask::Post;
 
   HTTPRequest req;
   SetupPostRequest(req, "/", "data");
@@ -100,7 +100,7 @@ TEST_CASE("RequestHandler - POST overwrites existing file => 204", "[post][fs]")
   RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = RouteView::M_GET | RouteView::M_POST;
+  route.allowedMask = RouteView::MethodMask::Get | RouteView::MethodMask::Post;
 
   HTTPRequest req;
   SetupPostRequest(req, "/a.txt", "new");
@@ -123,7 +123,7 @@ TEST_CASE("RequestHandler - POST with trailing slash => 400", "[post]")
   RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = RouteView::M_GET | RouteView::M_POST;
+  route.allowedMask = RouteView::MethodMask::Get | RouteView::MethodMask::Post;
 
   HTTPRequest req;
   SetupPostRequest(req, "/trailing.txt/", "/");
@@ -141,7 +141,7 @@ TEST_CASE("RequestHandler - POST body too large => 413", "[post][limit]")
   RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = RouteView::M_GET | RouteView::M_POST;
+  route.allowedMask = RouteView::MethodMask::Get | RouteView::MethodMask::Post;
   route.clientMaxBody = 3;
 
   HTTPRequest req;
@@ -160,7 +160,7 @@ TEST_CASE("RequestHandler - POST into missing parent => 404", "[post][fs]")
   RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = RouteView::M_GET | RouteView::M_POST;
+  route.allowedMask = RouteView::MethodMask::Get | RouteView::MethodMask::Post;
   route.clientMaxBody = 3;
 
   HTTPRequest req;
@@ -180,7 +180,7 @@ TEST_CASE("RequestHandler - POST to existing directory => 400", "[post][fs]")
   RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = RouteView::M_GET | RouteView::M_POST;
+  route.allowedMask = RouteView::MethodMask::Get | RouteView::MethodMask::Post;
 
   HTTPRequest req;
   SetupPostRequest(req, "/dir", "hi");
@@ -202,7 +202,7 @@ TEST_CASE("RequestHandler - POST with alias writes under alias base", "[post][al
   RouteView route;
   SetupRoute(route);
   route.alias = aliasBase;
-  route.allowedMask = RouteView::M_GET | RouteView::M_POST;
+  route.allowedMask = RouteView::MethodMask::Get | RouteView::MethodMask::Post;
 
   RequestHandler handler;
 
