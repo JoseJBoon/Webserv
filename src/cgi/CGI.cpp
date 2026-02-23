@@ -147,9 +147,7 @@ namespace cgi
     if (error_code)
       return false;
 
-    // Logger::log(LogLevel::LDEBUG, "{} {} {}", script, std::filesystem::exists(script_status),
-    // script_status.permissions());
-    if (std::filesystem::exists(script_status) &&
+    if (std::filesystem::exists(script_status) && std::filesystem::is_regular_file(script_status) &&
         (script_status.permissions() & perms::owner_exec) == perms::owner_exec)
       return true;
     return false;

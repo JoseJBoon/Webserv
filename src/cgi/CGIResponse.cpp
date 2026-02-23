@@ -17,7 +17,6 @@
 #include <string>
 #include <string_view>
 
-#include "Logger.hpp"
 #include "cgi/CGIParsingRules.hpp"
 #include "string.hpp"
 
@@ -109,9 +108,6 @@ namespace cgi
   {
     using namespace std::string_view_literals;
 
-    Logger::Log(LogLevel::LDEBUG, "COMPARE {} == {}", header, "Content-Type");
-    Logger::Log(LogLevel::LDEBUG, "COMPARE {} == {}", header.length(), "Content-Type"sv.length());
-
     if (header == "Content-Type")
       return HeaderFieldType::ContentType;
     if (header == "Location")
@@ -130,7 +126,6 @@ namespace cgi
     std::size_t delimiter{line.find_first_of(':')};
     if (delimiter == std::string_view::npos)
       return false;
-    Logger::Log(LogLevel::LDEBUG, ": found at {}", delimiter);
     field.header = line.substr(0, delimiter);
     field.value = String::Trim(line.substr(delimiter + 1));
     return true;

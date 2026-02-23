@@ -93,7 +93,6 @@ namespace cgi
 
   CGIProcess::~CGIProcess(void)
   {
-    Logger::Log(LogLevel::LDEBUG, "~CGIProcess() => {}", child_pid_);
     // Cannot have a copy constructor because of this..........
     if (child_pid_ > 0)
     {
@@ -143,15 +142,12 @@ namespace cgi
     {
       case CGIState::kSendRequest:
         state_ = SendRequest();
-        Logger::Log(LogLevel::LDEBUG, "SendRequest: {}", static_cast<int>(state_));
         break;
       case CGIState::kAwaitResponse:
         state_ = AwaitResponse();
-        Logger::Log(LogLevel::LDEBUG, "AwaitResponse: {}", static_cast<int>(state_));
         break;
       case CGIState::kWaitPid:
         state_ = WaitPid();
-        Logger::Log(LogLevel::LDEBUG, "WaitPid: {}", static_cast<int>(state_));
         break;
       default:
         break;
@@ -235,7 +231,6 @@ namespace cgi
   CGIProcess::CGIState CGIProcess::AwaitResponse(void) noexcept
   {
     ssize_t bytes = socket_.Recv(raw_response_, MSG_DONTWAIT);
-    Logger::Log(LogLevel::LDEBUG, "bytes read! {}", bytes);
 
     if (bytes > 0)
       return state_;
@@ -250,7 +245,6 @@ namespace cgi
     }
 
     response_ = CGIResponse{raw_response_};
-    Logger::Log(LogLevel::LDEBUG, "IS IT VALID? {}!", response_.IsValid());
     return CGIState::kWaitPid;
   }
 }  // namespace cgi

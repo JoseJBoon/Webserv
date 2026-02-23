@@ -62,15 +62,19 @@ test: $(TEST_NAME)
 	./$<
 
 # Integration Test CGI
-TEST_CGI_SRCS	:= cgi/test_integration_cgi.cpp
-TEST_CGI_OBJS	:= $(OBJS) $(TEST_CGI_SRCS:%.cpp=$(BIN)$(TEST_DIR)%.o)
+TEST_CGI_SRCS	:= cgi/test_integration_cgi.cpp cgi/fork.cpp
+TEST_CGI_OBJS	:= $(TEST_CGI_SRCS:%.cpp=$(BIN)$(TEST_DIR)%.o)
 TEST_CGI_NAME	:= $(BIN)$(TEST_DIR)cgi_test
 
-$(TEST_CGI_NAME): $(TEST_CGI_OBJS)
-	$(CC) $(CXXEXTRA) $^ -o $@
+FORK_COUNT ?= 10
+$(TEST_CGI_NAME): $(OBJS) $(TEST_CGI_OBJS)
+	$(CC) $(CXXEXTRA) -Wl,--wrap=fork $^ -o $@
 
-cgi_test: CXXEXTRA	+= -DUNIT_TEST -g3
+cgi_test: CXXEXTRA	+= -DUNIT_TEST -g3 -D_GLIBCXX_DEBUG -DFORK_COUNT=$(FORK_COUNT)
 cgi_test: $(TEST_CGI_NAME)
+
+cgi_clean:
+	$(RM) $(TEST_CGI_OBJS) $(TEST_CGI_NAME)
 
 clean:
 	$(RM) $(MAIN) $(OBJS) $(DEPS) $(TEST_OBJS) $(TEST_CGI_OBJS)
@@ -81,5 +85,5 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all clean fclean re test debug sanitize cgi_test
+.PHONY: all clean fclean re test debug sanitize cgi_test cgi_clean
 .SECONDARY: $(BIN_DIRS) $(TEST_DIRS)

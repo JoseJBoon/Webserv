@@ -20,7 +20,6 @@
 #include <string_view>
 #include <thread>
 
-#include "Logger.hpp"
 #include "cgi/CGI.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "http/HTTPParser.hpp"
@@ -138,28 +137,24 @@ int HandleProcess(cgi::CGIProcess& process)
   StopWatch stop_watch;
 
   stop_watch.Start(2000ms);
-  while (/*stop_watch.Tick() && */ !process.IsError() && !process.IsCompleted())
+  while (stop_watch.Tick() && !process.IsError() && !process.IsCompleted())
   {
     process.Update();
-    Logger::Log(LogLevel::LDEBUG, "Update!");
     std::this_thread::sleep_for(50ms);
   }
 
   if (stop_watch.TimedOut())
   {
-    Logger::Log(LogLevel::LDEBUG, "Time out!");
     return ExitCode::kCGIScriptTimeOut;
   }
 
   if (process.IsError())
   {
-    Logger::Log(LogLevel::LDEBUG, "General Failure");
     return ExitCode::kFailure;
   }
 
   if (!process.GetResponse().IsValid())
   {
-    Logger::Log(LogLevel::LDEBUG, "Invalid Response");
     return ExitCode::kCGIInvalidResponse;
   }
 
@@ -188,9 +183,7 @@ int main(void)
     return ExitCode::kFailedToCreateHTTPRequest;
 
   // Start up the CGI process
-  std::string_view server_info{"127.0.0.1:8080"};
-  std::string_view client_info{"127.0.0.2:8080"};
-  auto process = cgi.ExecuteCGIScript(http_request.value(), server_info, client_info);
+  auto process = cgi.ExecuteCGIScript(http_request.value(), "127.0.0.1:8080", "127.0.0.2:8080");
   if (!process.HasValue())
     return ExitCode::kCGIScriptNotFound + (static_cast<int>(process.GetError()) - 1);
 
