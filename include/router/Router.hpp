@@ -37,35 +37,34 @@ class Router
     HTTPResponse Dispatch(const HTTPRequest& req);
     const RouteView& MatchRoute(std::string_view path) const;
 
-#ifdef UNIT_TEST
-    void SetRoutesForTest(std::vector<RouteView> routes, RouteView serverRoute)
-    {
-      routes_ = std::move(routes);
-      serverRoute_ = std::move(serverRoute);
-    }
-#endif
-#ifdef UNIT_TEST
-  public:
-    using DispatchHook = std::function<HTTPResponse(const HTTPRequest&, const RouteView&, std::string_view)>;
-    void SetDispatchHookForTest(DispatchHook hook)
-    {
-      dispatchHook_ = std::move(hook);
-    }
-#endif
-
   private:
     HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule);
     bool ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/);
     HTTPResponse ApplyErrorPage(const RouteView& route, const HTTPRequest& req, HTTPResponse res);
     HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
 
-#ifdef UNIT_TEST
-    DispatchHook dispatchHook_;
-#endif
-
     std::vector<RouteView> routes_;
     RouteView serverRoute_;
     RequestHandler handler_;
+
+#ifdef UNIT_TEST
+  public:
+    void SetRoutesForTest(std::vector<RouteView> routes, RouteView serverRoute)
+    {
+      routes_ = std::move(routes);
+      serverRoute_ = std::move(serverRoute);
+    }
+
+    using DispatchHook = std::function<HTTPResponse(const HTTPRequest&, const RouteView&, std::string_view)>;
+    void SetDispatchHookForTest(DispatchHook hook)
+    {
+      dispatchHook_ = std::move(hook);
+    }
+
+  private:
+    DispatchHook dispatchHook_;
+
+#endif
 };
 
 #endif
