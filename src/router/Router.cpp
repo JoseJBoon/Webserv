@@ -87,8 +87,8 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& req, const RouteView& ro
     return dispatchHook_(req, route, remainder);
 #endif
   if (ShouldUseCgi(req, route))
-    return handler_.HandleCgi(req, route, remainder);
-  return handler_.HandleMethods(req, route, remainder);
+    return RequestHandler::HandleCgi(req, route, remainder);
+  return RequestHandler::HandleMethods(req, route, remainder);
 }
 
 HTTPResponse Router::Dispatch(const HTTPRequest& req)

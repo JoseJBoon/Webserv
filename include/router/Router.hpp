@@ -22,7 +22,6 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 
-
 class Router
 {
   public:
@@ -45,7 +44,6 @@ class Router
 
     std::vector<RouteView> routes_;
     RouteView serverRoute_;
-    RequestHandler handler_;
 
 #ifdef UNIT_TEST
   public:

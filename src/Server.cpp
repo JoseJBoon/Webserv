@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/10 10:29:24 by bewong        ########   odam.nl         */
+/*   Updated: 2026/02/23 17:44:38 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -228,14 +228,17 @@ void Server::QueueResponse(EpollManager& manager, ConnectionIterator it, HTTPRes
 {
   auto& [fd, c] = *it;
 
-  c.outputQueue.push_back(HTTP::wire::SerializeResponse(resp));
+  std::string wire = HTTP::wire::SerializeResponse(resp);
+
+  if (!c.outputQueue.empty())
+    wire.insert(0, "\r\n");
+
+  c.outputQueue.push_back(std::move(wire));
   c.closeAfterSend = c.closeAfterSend || closeAfter;
 
-  // If we just queued the first item, reset send offset
   if (c.outputQueue.size() == 1)
     c.remaining = 0;
 
-  // Always ensure EPOLLOUT is enabled while outputQueue is non-empty
   EnableEvents(manager, fd, true);
 }
 

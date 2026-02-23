@@ -42,8 +42,7 @@ TEST_CASE("RequestHandler - DELETE not allowed => 405", "[delete][methods]")
   RouteView route;
   SetupRoute(route);
 
-  RequestHandler handler;
-  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 405);
   REQUIRE(res.GetFirstHeaderValueOf("Allow") == "GET");
@@ -62,8 +61,7 @@ TEST_CASE("RequestHandler - DELETE allowed => 204", "[delete][methods]")
   HTTPRequest req;
   SetupDeleteRequest(req, "/delete.txt");
 
-  RequestHandler handler;
-  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 204);
   REQUIRE(!fs::exists(base / "delete.txt"));
@@ -78,8 +76,7 @@ TEST_CASE("RequestHandler - DELETE non-existent file", "[delete][non-existent]")
   SetupRoute(route);
   route.allowedMask = RouteView::MethodMask::Delete;
 
-  RequestHandler handler;
-  HTTPResponse res = handler.HandleMethods(req, route, /*remainder=*/req.GetPath());
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, /*remainder=*/req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 404);
 }
@@ -96,8 +93,7 @@ TEST_CASE("RequestHandler - DELETE with trailing slash => 400", "[delete][method
   HTTPRequest req;
   SetupDeleteRequest(req, "/slash.txt/");
 
-  RequestHandler handler;
-  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 400);
   REQUIRE(!fs::exists(base / "delete.txt"));
@@ -115,8 +111,7 @@ TEST_CASE("RequestHandler - DELETE / => 403", "[delete][root]")
   HTTPRequest req;
   SetupDeleteRequest(req, "/");
 
-  RequestHandler handler;
-  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 403);
 }
@@ -134,8 +129,7 @@ TEST_CASE("RequestHandler - DELETE directory => 403", "[delete][dir]")
   HTTPRequest req;
   SetupDeleteRequest(req, "/dir");
 
-  RequestHandler handler;
-  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 403);
 }
@@ -153,8 +147,7 @@ TEST_CASE("RequestHandler - DELETE path traversal => 403", "[delete][path-traver
   HTTPRequest req;
   SetupDeleteRequest(req, "../../dir");
 
-  RequestHandler handler;
-  HTTPResponse res = handler.HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 403);
 }
