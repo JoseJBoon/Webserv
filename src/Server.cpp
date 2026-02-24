@@ -32,6 +32,25 @@
 #include "io/Socket.hpp"
 #include "string.hpp"
 
+namespace
+{
+  bool AttachCookies(HTTPRequest& req)
+  {
+    const auto* vals = req.GetHeaderValuesOf("cookie");
+    if (!vals || vals->empty())
+      return true;
+    if (vals->size() != 1)
+      return false;
+
+    std::map<std::string, std::string> cookies;
+    if (!HTTP::cookie::ParseCookieHeader((*vals)[0], &cookies))
+      return false;
+
+    req.SetCookies(std::move(cookies));
+    return true;
+  }
+}  // namespace
+
 /******************************************** Server Lifecycle ********************************************************/
 
 Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
@@ -172,7 +191,7 @@ void Server::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
 
 void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd)
 {
-  const HTTPRequest& partial = connection.parser.GetRequest();
+  HTTPRequest& partial = connection.parser.GetRequestMutable();
   const ValidationResult vr = ValidateRequest(partial);
 
   if (vr != ValidationResult::OK)
@@ -180,6 +199,13 @@ void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Con
     Logger::Log(LogLevel::ERROR, "Validation error ({}) on req [{} {}] from client {}", static_cast<int>(vr),
                 partial.GetMethodString(), partial.GetTarget(), client_fd);
     QueueError(manager, it, vr);
+    connection.closeAfterSend = true;
+    connection.parser.ResetNextRequest();
+    return;
+  }
+  if (!AttachCookies(partial))
+  {
+    QueueError(manager, it, ValidationResult::BadRequest);
     connection.closeAfterSend = true;
     connection.parser.ResetNextRequest();
     return;

@@ -32,6 +32,11 @@ namespace HTTP
     std::string MakeChunk(const std::string& data);
     std::string MakeLastChunk(void);
   }  // namespace wire
+
+  namespace cookie
+  {
+    bool ParseCookieHeader(std::string_view header, std::map<std::string, std::string>* out);
+  }  // namespace cookie
 }  // namespace HTTP
 
 #endif  // HTTPUTILS_HPP

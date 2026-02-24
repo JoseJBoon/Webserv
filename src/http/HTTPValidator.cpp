@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "http/HTTPTypes.hpp"
+#include "http/HTTPUtils.hpp"
 #include "string.hpp"
 
 namespace
@@ -110,25 +111,7 @@ namespace HTTP::validate
   */
   bool IsValidCookieHeader(std::string_view header)
   {
-    std::size_t pos = 0;
-    while (pos < header.size())
-    {
-      std::size_t semi = header.find(';', pos);
-      if (semi == std::string::npos)
-        semi = header.size();
-      std::string_view seg = String::Trim(header.substr(pos, semi - pos));
-      pos = (semi == header.size()) ? semi : semi + 1;
-      if (seg.empty())
-        continue;
-      std::size_t eq = seg.find('=');
-      if (eq == std::string_view::npos)
-        return false;
-      std::string_view name = String::Trim(seg.substr(0, eq));
-      std::string_view value = String::Trim(seg.substr(eq + 1));
-      if (!HTTP::validate::IsValidHeaderName(name) || !HTTP::validate::IsValidCookieValue(value))
-        return false;
-    }
-    return true;
+    return HTTP::cookie::ParseCookieHeader(header, nullptr);
   }
 
 }  // namespace HTTP::validate

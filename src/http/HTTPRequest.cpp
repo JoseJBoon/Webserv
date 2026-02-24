@@ -113,6 +113,16 @@ std::string_view HTTPRequest::GetHost() const
   return (colon == std::string_view::npos) ? host : host.substr(0, colon);
 }
 
+const std::map<std::string, std::string>& HTTPRequest::GetCookies(void) const
+{
+  return cookies_;
+}
+
+std::string HTTPRequest::GetCookieOr(std::string_view name, std::string_view def) const
+{
+  auto it = cookies_.find(std::string(name));
+  return it == cookies_.end() ? std::string(def) : it->second;
+}
 /************************************************** Setter ***********************************************************/
 
 void HTTPRequest::SetMethod(HTTP::Method method)
@@ -153,9 +163,19 @@ void HTTPRequest::SetComplete(bool complete)
   isComplete_ = complete;
 }
 
+void HTTPRequest::SetCookies(std::map<std::string, std::string>&& cookies)
+{
+  cookies_ = std::move(cookies);
+}
+
 bool HTTPRequest::IsComplete(void) const
 {
   return isComplete_;
+}
+
+bool HTTPRequest::HasCookie(std::string_view name) const
+{
+  return cookies_.find(std::string(name)) != cookies_.end();
 }
 
 void HTTPRequest::Clear(void)
