@@ -4,7 +4,7 @@
 
 #include "catch_amalgamated.hpp"
 #include "http/HTTPRequest.hpp"
-#include "router/RequestHandler.hpp"
+#include "router/NamespaceRequestHandler.hpp"
 #include "router/Router.hpp"
 
 /*

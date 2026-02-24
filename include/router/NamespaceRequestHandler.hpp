@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
-/*   RequestHandler.hpp                                 :+:    :+:            */
+/*   NamespaceRequestHandler.hpp                        :+:    :+:            */
 /*                                                     +:+                    */
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
@@ -10,8 +10,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef REQUESTHANDLER_HPP
-#define REQUESTHANDLER_HPP
+#ifndef NAMESPACEREQUESTHANDLER_HPP
+#define NAMESPACEREQUESTHANDLER_HPP
 
 #include <filesystem>
 #include <optional>
@@ -67,7 +67,7 @@ namespace RequestHandler
   std::optional<HTTPResponse> FailIfStatError(const PathInfo& info);
   void CleanupTempOnFailure(const HTTPRequest& req);
   std::string BuildAllowHeader(RouteView::MethodMask mask);
-  
+
   std::optional<HTTPResponse> TryServeIndex(const RouteView& route, const fs::path& dirFsPath);
   HTTPResponse MakeAutoIndex(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath);
   HTTPResponse HandleDirectoryGet(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath);
@@ -82,6 +82,6 @@ namespace RequestHandler
   std::optional<std::filesystem::path> ResolvePath(const RouteView& route, const std::string_view path,
                                                    std::string_view remainder);
 
-};  // namespace RequestHandler
+};  // namespace NamespaceRequestHandler
 
 #endif

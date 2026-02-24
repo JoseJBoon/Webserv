@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
-/*   RequestHandler.cpp                                 :+:    :+:            */
+/*   NamespaceRequestHandler.cpp                        :+:    :+:            */
 /*                                                     +:+                    */
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
@@ -10,7 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "router/RequestHandler.hpp"
+#include "router/NamespaceRequestHandler.hpp"
 
 #include <filesystem>
 #include <fstream>

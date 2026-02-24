@@ -17,7 +17,7 @@
 #include <string_view>
 #include <vector>
 
-#include "RequestHandler.hpp"
+#include "NamespaceRequestHandler.hpp"
 #include "RouteView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"

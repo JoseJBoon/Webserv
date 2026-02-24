@@ -16,7 +16,7 @@
 #include <vector>
 
 #include "http/ResponseFactory.hpp"
-#include "router/RequestHandler.hpp"
+#include "router/NamespaceRequestHandler.hpp"
 #include "router/RouteView.hpp"
 
 namespace Response = HTTP::response;

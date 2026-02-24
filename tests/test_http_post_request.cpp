@@ -4,7 +4,7 @@
 #include "catch_amalgamated.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "router/RequestHandler.hpp"
+#include "router/NamespaceRequestHandler.hpp"
 #include "router/RouteView.hpp"
 
 namespace fs = std::filesystem;
