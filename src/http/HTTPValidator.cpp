@@ -89,6 +89,48 @@ namespace HTTP::validate
     }
     return true;
   }
+
+  // From RFC 6265: cookie-value = *cookie-octet / ( DQUOTE *cookie-octet DQUOTE )
+  bool IsValidCookieValue(std::string_view value)
+  {
+    for (unsigned char c : value)
+    {
+      if (c == ',' || c == ';' || c == ' ' || c == '"' || c == '\\')
+        return false;
+    }
+    return true;
+  }
+
+  /*
+  Accept:
+    session_id=abc123
+    a=b; c=d
+    a=b; c=
+    a=b;;c=d (because empty segment is skipped)
+  */
+  bool IsValidCookieHeader(std::string_view header)
+  {
+    std::size_t pos = 0;
+    while (pos < header.size())
+    {
+      std::size_t semi = header.find(';', pos);
+      if (semi == std::string::npos)
+        semi = header.size();
+      std::string_view seg = String::Trim(header.substr(pos, semi - pos));
+      pos = (semi == header.size()) ? semi : semi + 1;
+      if (seg.empty())
+        continue;
+      std::size_t eq = seg.find('=');
+      if (eq == std::string_view::npos)
+        return false;
+      std::string_view name = String::Trim(seg.substr(0, eq));
+      std::string_view value = String::Trim(seg.substr(eq + 1));
+      if (!HTTP::validate::IsValidHeaderName(name) || !HTTP::validate::IsValidCookieValue(value))
+        return false;
+    }
+    return true;
+  }
+
 }  // namespace HTTP::validate
 
 ValidationResult ValidateStartLine(const HTTPRequest& req)
@@ -122,6 +164,22 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
         return ValidationResult::BadRequest;
     }
   }
+  return ValidationResult::OK;
+}
+
+/*
+    cookie-header = "Cookie:" OWS cookie-string OWS
+    cookie-string = cookie-pair *( ";" SP cookie-pair )
+    cookie-pair   = cookie-name "=" cookie-value
+    e.g Cookie: SID=31d4d96e407aad42; lang=en-US
+*/
+ValidationResult ValidateCookies(const HTTPRequest& req)
+{
+  const auto* vals = req.GetHeaderValuesOf("cookie");
+  if (!vals || vals->empty())
+    return ValidationResult::OK;
+  if (!HTTP::validate::IsValidCookieHeader((*vals)[0]))
+    return ValidationResult::BadRequest;
   return ValidationResult::OK;
 }
 
@@ -172,6 +230,8 @@ ValidationResult ValidateRequest(const HTTPRequest& req)
   if (auto r = ValidateStartLine(req); r != ValidationResult::OK)
     return r;
   if (auto r = ValidateHeader(req); r != ValidationResult::OK)
+    return r;
+  if (auto r = ValidateCookies(req); r != ValidationResult::OK)
     return r;
   if (auto r = ValidateTransferEncoding(req); r != ValidationResult::OK)
     return r;
