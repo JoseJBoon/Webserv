@@ -24,7 +24,7 @@ TEST_DIR	:= tests/
 TEST_NAME	:= $(BIN)$(TEST_DIR)run_tests
 TEST_SRCS	:= catch_amalgamated.cpp test_sharedfd.cpp test_socket.cpp Client.cpp test_server.cpp test_epollmanager.cpp test_logger.cpp \
 				test_lexer.cpp test_parser.cpp test_http_paths.cpp test_http_parser.cpp test_http_validator.cpp \
-				test_integrate_parser_validator.cpp test_http_response.cpp test_validator.cpp
+				test_integrate_parser_validator.cpp test_http_response.cpp test_validator.cpp test_http_session_manager.cpp
 TEST_OBJS	:= $(TEST_SRCS:%.cpp=$(BIN)$(TEST_DIR)%.o)
 TEST_DIRS	:= $(BIN)$(TEST_DIR)
 

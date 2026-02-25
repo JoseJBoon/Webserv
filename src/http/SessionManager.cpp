@@ -24,8 +24,13 @@
 
 void SessionManager::UseOrCreateSession(HTTPRequest& req, HTTPResponse& res)
 {
-  std::time_t now = std::time(nullptr);
+  UseOrCreateSessionAt(req, res, std::time(nullptr));
+}
+
+void SessionManager::UseOrCreateSessionAt(HTTPRequest& req, HTTPResponse& res, std::time_t now)
+{
   CleanupExpired(now);
+
   std::string sid = req.GetCookieOr("session_id", "");
   if (HTTP::validate::IsValidSid(sid))
   {
@@ -36,10 +41,10 @@ void SessionManager::UseOrCreateSession(HTTPRequest& req, HTTPResponse& res)
       return;
     }
   }
-  std::string newSid = NewSidHex();
+
+  std::string newSid = NewSidHex(16);
   sessions_[newSid] = now;
   res.SetHeader("Set-Cookie", BuildSetCookie(newSid));
-  return;
 }
 
 // https://security.stackexchange.com/questions/24850/choosing-a-session-id-algorithm-for-a-client-server-relationship

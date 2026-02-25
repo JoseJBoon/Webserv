@@ -33,6 +33,19 @@ class SessionManager
 
     void UseOrCreateSession(HTTPRequest& req, HTTPResponse& res);
 
+#ifdef UNIT_TEST
+    void UseOrCreateSessionAt(HTTPRequest& req, HTTPResponse& res, std::time_t now);
+
+    std::size_t SessionCount() const
+    {
+      return sessions_.size();
+    }
+    bool HasSession(std::string_view sid) const
+    {
+      return sessions_.count(std::string(sid)) != 0;
+    }
+#endif
+
   private:
     void CleanupExpired(std::time_t now);
     std::string NewSidHex(std::size_t bytes = 16);
