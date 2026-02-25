@@ -114,6 +114,16 @@ namespace HTTP::validate
     return HTTP::cookie::ParseCookieHeader(header, nullptr);
   }
 
+  bool IsValidSId(std::string_view id)
+  {
+    if (id.size() != 32)
+      return false;
+    for (unsigned char c : id)
+      if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')))
+        return false;
+    return true;
+  }
+
 }  // namespace HTTP::validate
 
 ValidationResult ValidateStartLine(const HTTPRequest& req)

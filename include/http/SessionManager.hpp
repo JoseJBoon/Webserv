@@ -1,0 +1,43 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   SessionManager.hpp                                 :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/02/25 11:01:25 by bewong            #+#    #+#             */
+/*   Updated: 2026/02/25 11:01:25 by bewong           ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#ifndef SESSION_MANAGER_HPP
+#define SESSION_MANAGER_HPP
+
+#include <ctime>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+
+#include "HTTPRequest.hpp"
+#include "HTTPResponse.hpp"
+
+class SessionManager
+{
+  public:
+    SessionManager(void) = default;
+    SessionManager(const SessionManager& other) = default;
+    SessionManager(SessionManager&& other) noexcept = default;
+    SessionManager& operator=(const SessionManager& other) = default;
+    SessionManager& operator=(SessionManager&& other) noexcept = default;
+    ~SessionManager(void) = default;
+
+    void UseOrCreateSession(HTTPRequest& req, HTTPResponse& res);
+
+  private:
+    std::string NewSidHex(std::size_t bytes = 16);
+    std::string BuildSetCookie(std::string_view sid);
+
+    std::unordered_map<std::string, std::time_t> sessions_;
+}
+
+#endif
