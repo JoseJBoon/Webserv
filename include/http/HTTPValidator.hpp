@@ -51,6 +51,7 @@ namespace HTTP
 
     bool IsValidCookieValue(std::string_view value);
     bool IsValidCookieHeader(std::string_view header);
+    bool IsValidSid(std::string_view id);
 
   }  // namespace validate
 }  // namespace HTTP

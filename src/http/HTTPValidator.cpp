@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPValidator.cpp                                  :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/13 19:07:39 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/06 17:33:37 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPValidator.cpp                                  :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/13 19:07:39 by bewong            #+#    #+#             */
+/*   Updated: 2026/02/25 13:26:12 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -114,7 +114,7 @@ namespace HTTP::validate
     return HTTP::cookie::ParseCookieHeader(header, nullptr);
   }
 
-  bool IsValidSId(std::string_view id)
+  bool IsValidSid(std::string_view id)
   {
     if (id.size() != 32)
       return false;

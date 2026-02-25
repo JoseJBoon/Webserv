@@ -34,10 +34,11 @@ class SessionManager
     void UseOrCreateSession(HTTPRequest& req, HTTPResponse& res);
 
   private:
+    void CleanupExpired(std::time_t now);
     std::string NewSidHex(std::size_t bytes = 16);
     std::string BuildSetCookie(std::string_view sid);
 
     std::unordered_map<std::string, std::time_t> sessions_;
-}
+};
 
 #endif

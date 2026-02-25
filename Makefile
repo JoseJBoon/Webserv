@@ -13,7 +13,7 @@ SRCS_CONFIG	:= $(addprefix config/, Lexer.cpp Parser.cpp Validator.cpp load_conf
 SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp ServerException.cpp EPollManagerException.cpp)
 SRCS_IO		:= $(addprefix io/, SharedFD.cpp Socket.cpp)
 SRCS_HTTP	:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp\
-				HTTPValidator.cpp HTTPStatus.cpp HTTPResponse.cpp)
+				HTTPValidator.cpp HTTPStatus.cpp HTTPResponse.cpp SessionManager.cpp)
 SRCS		:= $(SRCS) $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_IO) $(SRCS_HTTP)
 
 OBJS		:= $(SRCS:%.cpp=$(BIN)%.o)

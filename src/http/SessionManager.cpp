@@ -20,8 +20,27 @@
 
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
+#include "http/HTTPValidator.hpp"
 
-void SessionManager::UseOrCreateSession(HTTPRequest& req, HTTPResponse& res) {}
+void SessionManager::UseOrCreateSession(HTTPRequest& req, HTTPResponse& res)
+{
+  std::time_t now = std::time(nullptr);
+  CleanupExpired(now);
+  std::string sid = req.GetCookieOr("session_id", "");
+  if (HTTP::validate::IsValidSid(sid))
+  {
+    auto it = sessions_.find(sid);
+    if (it != sessions_.end())
+    {
+      it->second = now;
+      return;
+    }
+  }
+  std::string newSid = NewSidHex();
+  sessions_[newSid] = now;
+  res.SetHeader("Set-Cookie", BuildSetCookie(newSid));
+  return;
+}
 
 // https://security.stackexchange.com/questions/24850/choosing-a-session-id-algorithm-for-a-client-server-relationship
 // https://stackoverflow.com/questions/39288595/why-not-just-use-stdrandom-device
@@ -46,4 +65,15 @@ std::string SessionManager::NewSidHex(std::size_t bytes)
 std::string SessionManager::BuildSetCookie(std::string_view sid)
 {
   return "session_id=" + std::string(sid) + "; Path=/; HttpOnly; SameSite=Lax";
+}
+
+void SessionManager::CleanupExpired(std::time_t now)
+{
+  for (auto it = sessions_.begin(); it != sessions_.end();)
+  {
+    if (now - it->second > HTTP::kTTL)
+      it = sessions_.erase(it);
+    else
+      ++it;
+  }
 }

@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.cpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/06 17:42:12 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.cpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/13 19:08:02 by bewong            #+#    #+#             */
+/*   Updated: 2026/02/25 14:12:53 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,6 +29,7 @@
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
+#include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
 #include "string.hpp"
 
@@ -328,6 +329,7 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
     HTTPRequest req = connection.parser.TakeRequest();
     connection.parser.ResetNextRequest();
     HTTPResponse resp = DispatchRequest(req);
+    sessionManager_.UseOrCreateSession(req, resp);
     const bool closeAfter = CheckConnectionClose(&req, resp);
 
     if (closeAfter)
