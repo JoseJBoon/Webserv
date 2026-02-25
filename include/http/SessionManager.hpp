@@ -32,9 +32,9 @@ class SessionManager
     ~SessionManager(void) = default;
 
     void UseOrCreateSession(HTTPRequest& req, HTTPResponse& res);
+    void UseOrCreateSessionAt(HTTPRequest& req, HTTPResponse& res, std::time_t now);
 
 #ifdef UNIT_TEST
-    void UseOrCreateSessionAt(HTTPRequest& req, HTTPResponse& res, std::time_t now);
 
     std::size_t SessionCount() const
     {

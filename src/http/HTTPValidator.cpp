@@ -145,12 +145,6 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
   {
     if (!HTTP::validate::IsValidHeaderName(name))
       return ValidationResult::BadRequest;
-    if (name == "cookie")
-    {
-      if (values.size() != 1 || !HTTP::validate::IsValidHeaderValue(values[0]))
-        return ValidationResult::BadRequest;
-      continue;
-    }
     for (const auto& v : values)
     {
       if (!HTTP::validate::IsValidHeaderValue(v))
@@ -171,6 +165,8 @@ ValidationResult ValidateCookies(const HTTPRequest& req)
   const auto* vals = req.GetHeaderValuesOf("cookie");
   if (!vals || vals->empty())
     return ValidationResult::OK;
+  if (vals->size() != 1)
+    return ValidationResult::BadRequest;
   if (!HTTP::validate::IsValidCookieHeader((*vals)[0]))
     return ValidationResult::BadRequest;
   return ValidationResult::OK;

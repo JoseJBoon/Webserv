@@ -63,7 +63,6 @@ bool HTTPParser::HasError(void) const
 
 void HTTPParser::Fail(ValidationResult vr)
 {
-  Logger::Log(LogLevel::LDEBUG, "Parser failed in state {} (vr={})", static_cast<int>(state_), static_cast<int>(vr));
   error_ = vr;
   state_ = ParserState::Error;
 }
