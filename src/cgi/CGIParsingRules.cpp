@@ -47,7 +47,7 @@ namespace cgi
 
     std::string_view attribute{parameter.substr(0, equal_sign)};
     std::string_view value{parameter.substr(equal_sign + 1)};
-    return IsToken(attribute) && (IsToken(value) || IsQuotedString(value));
+    return IsToken(attribute) && (IsQuotedString(value) || IsToken(value));
   }
 
   bool IsMediaType(std::string_view media_type)
