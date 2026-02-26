@@ -1,13 +1,30 @@
 #!/bin/bash
 
+# ============================================================================ #
+# CGI Integration Test                                                         #
+#                                                                              #
+# A bare bone program of the CGI and CGIProgress for testing the forking and   #
+# executing of the cgi scripts based purely on exit codes.                     #
+# ============================================================================ #
+
 set -uo pipefail
 
 CGI=./bin/tests/cgi_test
 EXIT_FAILURE=0
 
+OK='\e[0;32m[OK]\e[0m'
+KO='\e[0;31m[KO]\e[0m'
+BLD='\e[1m'
+CLR='\e[0m'
+
+# Compiles the cgi integration test
+# Requires three arguments:
+# $1 = Maximum amount fork calls before failure
+# $2 = Maximum amount of socketpairs before failure
+# $3 = Maximum amount of dup2 before failure
 make_cgi()
 {
-	MAKE=$(make cgi_test FORK_COUNT="$1")
+	MAKE=$(make cgi_test FORK_COUNT="$1" PAIR_COUNT="$2" DUP_COUNT="$3")
 	if [ $? -ne 0 ]; then
 			echo -e 'Error:' $MAKE
 			exit 1
@@ -19,6 +36,7 @@ make_cgi()
 	fi
 }
 
+# Removes the cgi binaries of the cgi integration test
 clean_cgi()
 {
 	MAKE=$(make cgi_clean)
@@ -28,51 +46,84 @@ clean_cgi()
 	fi
 }
 
-test_case()
+assert_exit_code()
 {
-	TEXT=$1
-	METHOD=$2
-	TARGET=$3
-	CODE=$4
+	MSG=$1
+	EXCODE=$2
+	SUCCESS=$3
 
-	REQUEST=$(cat <<- EOF | tr -d '\n'
-		$METHOD $TARGET HTTP/1.1\r\n
-		Host: local/test\r\n
-		\r\n
-	EOF
-	)
-
-	printf "$REQUEST" |& $CGI >&/dev/null
-	EXIT_CODE=$?
-
-	if [ $EXIT_CODE -eq $CODE ]; then
-		printf " Test: %-20s \e[0;32m[OK]\e[0m\n" "$TEXT"
+	if [ $EXCODE -eq $SUCCESS ]; then
+		printf " Test: %-25s ${OK}\n" "$MSG"
 	else
-		printf " Test: %-20s \e[0;31m[KO]\e[0m; got %s and expected %s\n" "$TEXT" "$EXIT_CODE" "$CODE"
+		printf " Test: %-25s ${KO}; got %s and expected %s\n" \
+			"$MSG" "$EXCODE" "$SUCCESS"
 		if [ $EXIT_FAILURE -eq 0 ]; then
 			EXIT_FAILURE=1
 		fi
 	fi
 }
 
-# TODO:
-# count failures
-# count success
+# Runs a basic test for the CGI and CGIProgress
+# Requires 4 arguments:
+# $1 = Name of the test
+# $2 = HTTP Target that will be used as path for finding the cgi program to run
+# $3 = The expected exit code after running the integration test
+test_case_get()
+{
+	REQUEST=$(cat <<- EOF | tr -d '\n'
+		GET ${3} HTTP/1.1\r\n
+		Host: local/test\r\n
+		\r\n
+	EOF
+	)
 
-# test cgi with body
-# have cgi script exit with different CODE
-# wrap socketpair
-# try execute directory, symlink
+	printf "$REQUEST" |& $CGI >&/dev/null
+	assert_exit_code "$1" $? $2
+}
 
-clean_cgi && make_cgi 10
-printf "CGI Integration Tests: \n"
-test_case "valid response" "GET" "/cgi-bin/cgi_direct_response.sh" 0
-test_case "script not found" "GET" "/cgi-bin/do-not-add-me-as-a-file-please.sh" 6
-test_case "no exec perms" "GET" "/cgi-bin/no_exec_perms.sh" 7
-test_case "script timed out" "GET" "/cgi-bin/put_in_timeout.sh" 12
-test_case "invalid repsonse" "GET" "/cgi-bin/invalid_response.sh" 13
+test_case_with_body()
+{
+	REQUEST=$(cat <<- EOF | tr -d '\n'
+		POST $3 HTTP/1.1\r\n
+		Host: local/test\r\n
+		Content-Length: 128\r\n
+		Connection: keep-alive\r\n
+		\r\n
+		$(< /dev/urandom tr -dc A-Za-z0-9_ | head -c 128)
+	EOF
+	)
 
-clean_cgi && make_cgi 0
-test_case "unable to fork" "GET" "/cgi-bin/cgi_direct_response.sh" 8
+	printf "$REQUEST" |& $CGI > cgi_response
+	assert_exit_code "$1" $? $2
+
+	cat cgi_response
+}
+
+clean_cgi && make_cgi 10 10 10
+printf "${BLD} CGI Integration Tests: ${CLR}\n"
+test_case_get "valid target"			0	"/cgi-bin/cgi_direct_response.sh" 
+test_case_get "with querystring"		0	"/cgi-bin/cgi_direct_response.sh?hello=world&john=doe" 
+test_case_get "with resource"			0	"/cgi-bin/cgi_direct_response.sh/some/random/page.html" 
+test_case_get "all combined"			0	"/cgi-bin/cgi_direct_response.sh/some/random/page.html?hello=world&john=doe" 
+test_case_get "script not found"		6	"/cgi-bin/do-not-add-me-as-a-file-please.sh" 
+test_case_get "no exec perms"			7	"/cgi-bin/no_exec_perms.sh" 
+test_case_get "script timed out"		12	"/cgi-bin/put_in_timeout.sh" 
+test_case_get "invalid repsonse"		13	"/cgi-bin/invalid_response.sh" 
+test_case_get "execute directory"		6	"/cgi-bin/exec_me.sh" 
+test_case_get "execute symlink"			6	"/cgi-bin/exec_me.sh/sym_direct_response" 
+test_case_get "script exit non zero"	99	"/cgi-bin/exit_non_zero.sh" 
+
+printf "\n${BLD}CGI body and response Tests: ${CLR}\n"
+test_case_with_body "valid cgi post"	0	"/cgi-bin/run.cgi"
+
+printf "\n${BLD}Specialized Tests: ${CLR}\n"
+clean_cgi && make_cgi 0 10 10
+test_case_get "unable to fork"			8	"/cgi-bin/cgi_direct_response.sh" 
+
+clean_cgi && make_cgi 10 0 10
+test_case_get "unable to socketpair"	11	"/cgi-bin/cgi_direct_response.sh" 
+
+clean_cgi && make_cgi 10 10 0
+test_case_get "unable to dup2"			9	"/cgi-bin/cgi_direct_response.sh" 
 
 exit $EXIT_FAILURE

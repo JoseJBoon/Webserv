@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/19 10:35:00 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/19 10:35:00 by jboon         ########   odam.nl         */
+/*   Updated: 2026/02/24 17:21:09 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -46,24 +46,6 @@ enum ExitCode
   kCGIInvalidResponse,
   kCGIChildProcessTimedOut,
 };
-
-// FailedToInit CGI
-// FailedToRead from stdin (general error)
-// FailedToCreateHTTPRequest
-// NotHandledByCGI
-// FailedToExecuteCGI
-//  - Script Not Found
-//  - Script Permissions
-//  - Fork failure
-//  - SocketPair failure
-//  * As Child
-//    - Dup Failure
-//    - execve failure
-// HandleProcess Failure
-//  - Timed out
-//  - General error during the event loop
-//  - Response is invalid
-//  - exit status of child process
 
 class StopWatch
 {
@@ -153,12 +135,13 @@ int HandleProcess(cgi::CGIProcess& process)
     return ExitCode::kFailure;
   }
 
-  if (!process.GetResponse().IsValid())
+  if (process.GetWaitStatus() == 0)
   {
-    return ExitCode::kCGIInvalidResponse;
+    if (!process.GetResponse().IsValid())
+      return ExitCode::kCGIInvalidResponse;
+    std::cout << process.GetResponse() << std::endl;
+    return 0;
   }
-
-  std::cout << process.GetResponse() << std::endl;
   return process.GetWaitStatus();
 }
 

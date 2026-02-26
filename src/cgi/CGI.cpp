@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/08 19:15:05 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/15 14:28:58 by jboon         ########   odam.nl         */
+/*   Updated: 2026/02/24 10:54:44 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,7 +36,7 @@
 /* =============================== PUBLIC =================================== */
 namespace cgi
 {
-  CGI::CGI(void) : CGI("./cgi-bin", "cgi-bin"){};
+  CGI::CGI(void) : CGI("./cgi-bin", "cgi-bin") {};
 
   CGI::CGI(std::filesystem::path root, std::string_view cgi_mapping)
   {
@@ -118,7 +118,7 @@ namespace cgi
     {
       if (error_code)
         return false;
-      if (file.is_regular_file())
+      if (!file.is_symlink() && file.is_regular_file())
         cgi_script_paths_.emplace(file.path().lexically_relative(base));
     }
     cgi_root_ = std::move(base);
@@ -140,14 +140,18 @@ namespace cgi
   ///@brief Validate the script by checking if it still exists and has the proper execute permissions
   bool CGI::ValidateScriptState(const Path& script) noexcept
   {
-    using perms = std::filesystem::perms;
+    namespace fs = std::filesystem;
+    using perms = fs::perms;
 
     std::error_code error_code;
-    std::filesystem::file_status script_status{std::filesystem::status(script, error_code)};
+    if (fs::is_symlink(script, error_code) || error_code)
+      return false;
+
+    fs::file_status script_status{fs::status(script, error_code)};
     if (error_code)
       return false;
 
-    if (std::filesystem::exists(script_status) && std::filesystem::is_regular_file(script_status) &&
+    if (fs::exists(script_status) && fs::is_regular_file(script_status) &&
         (script_status.permissions() & perms::owner_exec) == perms::owner_exec)
       return true;
     return false;

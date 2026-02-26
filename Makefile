@@ -62,15 +62,17 @@ test: $(TEST_NAME)
 	./$<
 
 # Integration Test CGI
-TEST_CGI_SRCS	:= cgi/test_integration_cgi.cpp cgi/fork.cpp
+TEST_CGI_SRCS	:= cgi/test_integration_cgi.cpp cgi/wrap.cpp
 TEST_CGI_OBJS	:= $(TEST_CGI_SRCS:%.cpp=$(BIN)$(TEST_DIR)%.o)
 TEST_CGI_NAME	:= $(BIN)$(TEST_DIR)cgi_test
 
-FORK_COUNT ?= 10
+FORK_COUNT	?= 10
+PAIR_COUNT	?= 10
+DUP_COUNT	?= 10
 $(TEST_CGI_NAME): $(OBJS) $(TEST_CGI_OBJS)
-	$(CC) $(CXXEXTRA) -Wl,--wrap=fork $^ -o $@
+	$(CC) $(CXXEXTRA) -Wl,--wrap=fork,--wrap=socketpair,--wrap=dup2 $^ -o $@
 
-cgi_test: CXXEXTRA	+= -DUNIT_TEST -g3 -D_GLIBCXX_DEBUG -DFORK_COUNT=$(FORK_COUNT)
+cgi_test: CXXEXTRA	+= -DUNIT_TEST -g3 -D_GLIBCXX_DEBUG -DFORK_COUNT=$(FORK_COUNT) -DPAIR_COUNT=$(PAIR_COUNT) -DDUP_COUNT=$(DUP_COUNT)
 cgi_test: $(TEST_CGI_NAME)
 
 cgi_clean:

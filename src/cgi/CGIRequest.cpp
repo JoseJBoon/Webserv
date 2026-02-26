@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:10 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/15 20:54:37 by jboon         ########   odam.nl         */
+/*   Updated: 2026/02/24 08:39:09 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -56,13 +56,16 @@ namespace cgi
     envp_.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
     envp_.emplace_back("SCRIPT_NAME=" + script.filename().string());
 
-    // skip over the '/'
-    Path path_info{std::filesystem::relative(http_request.GetPath().substr(1), script)};
-    if (!path_info.empty() && path_info != ".")
+    if (http_request.GetTarget().empty())
     {
-      envp_.emplace_back("PATH_INFO=" + path_info.string());
-      // TODO: Should be DocumentRoot and not base_path_
-      envp_.emplace_back("PATH_TRANSLATED=" + (/*this->base_path_ / */ path_info).string());
+      // skip over the '/'
+      Path path_info{std::filesystem::relative(http_request.GetPath().substr(1), script)};
+      if (!path_info.empty() && path_info != ".")
+      {
+        envp_.emplace_back("PATH_INFO=" + path_info.string());
+        // TODO: Should be DocumentRoot and not base_path_
+        envp_.emplace_back("PATH_TRANSLATED=" + (/*this->base_path_ / */ path_info).string());
+      }
     }
 
     const std::string_view query_string{http_request.GetQuery()};
