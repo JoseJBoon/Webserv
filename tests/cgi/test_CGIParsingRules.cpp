@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/24 17:21:57 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/24 23:44:52 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/02 09:43:37 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -92,13 +92,14 @@ TEST_CASE("Valid IsParameter", "[cgi]")
   REQUIRE(cgi::IsParameter(parameter));
 }
 
-TEST_CASE("Valid IsParameter", "[cgi]")
+TEST_CASE("Invalid IsParameter", "[cgi]")
 {
-  auto parameter = GENERATE(as<std::string_view>{}, "", "\n",
-                            "\t"
-                            "header",
-                            "=value", "header =value", " header=value", "\"header\"=value", "\"header=\"value",
-                            "\"header=value\"", "'header'=value", "hi=how=are=you=doing", "hi=h\"ow=are=you=doing\"");
+  auto parameter =
+      GENERATE(as<std::string_view>{}, "", "\n",
+               "\t"
+               "header",
+               "=value", "header =value", " header=value", "\"header\"=value", "\"header=\"value", "\"header=value\"",
+               "'header'=value", "hi=how=are=you=doing", "hi=h\"ow=are=you=doing\"", "header=v\alue");
 
   INFO(parameter);
   REQUIRE_FALSE(cgi::IsParameter(parameter));
@@ -106,5 +107,76 @@ TEST_CASE("Valid IsParameter", "[cgi]")
 
 TEST_CASE("Null byte checks", "[cgi]")
 {
-  FAIL("YASH!");
+  std::string s;
+  s.resize(20);
+
+  REQUIRE_FALSE(cgi::IsText(s));
+  REQUIRE_FALSE(cgi::IsToken(s));
+  REQUIRE_FALSE(cgi::IsQuotedString(s));
+  REQUIRE_FALSE(cgi::IsParameter(s));
+
+  s = "Hello, World!";
+  s.insert(s.begin() + 3, '\0');
+  REQUIRE_FALSE(cgi::IsText(s));
+  REQUIRE_FALSE(cgi::IsToken(s));
+  REQUIRE_FALSE(cgi::IsQuotedString(s));
+  REQUIRE_FALSE(cgi::IsParameter(s));
+
+  s = "header=value";
+  s.insert(s.find_first_of('=', 0), '\0');
+  REQUIRE_FALSE(cgi::IsParameter(s));
+
+  s = "header=value";
+  s.insert(s.find_first_of('=', 0) + 1, '\0');
+  REQUIRE_FALSE(cgi::IsParameter(s));
+
+  s = "\"\"";
+  s.insert(s.find_first_of('\"', 0) + 1, '\0');
+  REQUIRE_FALSE(cgi::IsQuotedString(s));
+
+  s = "\"Some text inside here\"";
+  s.insert(s.begin() + 8, '\0');
+  REQUIRE_FALSE(cgi::IsQuotedString(s));
+}
+
+TEST_CASE("Valid MediaType", "[cgi]")
+{
+  auto media_type =
+      GENERATE(as<std::string>{}, "application/json", "application/ld+json", "application/msword", "application/pdf",
+               "application/sql", "application/vnd.api+json", "application/vnd.microsoft.portable-executable",
+               "application/vnd.ms-excel", "application/vnd.ms-powerpoint", "application/vnd.oasis.opendocument.text",
+               "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+               "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+               "application/x-www-form-urlencoded", "application/xml", "application/zip", "application/zstd",
+               "audio/mpeg", "audio/ogg", "image/avif", "image/jpeg", "image/png", "image/svg+xml", "image/tiff",
+               "model/obj", "multipart/form-data", "text/plain", "text/css", "text/csv", "text/html", "text/javascrip",
+               "text/xml", "video/x-ms-wm", "x-conference/x-cooltalk", "application/vnd.fujitsu.oasys3");
+  auto parameter = GENERATE(
+      as<std::string_view>{}, "", ";charset=us-ascii", ";charset=UTF-8", ";charset=iso-8859-x",
+      ";name=\"myFile\"; filename=\"img.jpg\"", "; boundary=---------------------------8721656041911415653955004498",
+      "; header=value; header=value; header=value; header=value; header=value",
+      ";header=value;header=value;header=value", ";\t\theader=value; header=value\t;header=value   ");
+  media_type.append(parameter);
+
+  INFO(media_type);
+  REQUIRE(cgi::IsMediaType(media_type));
+}
+
+TEST_CASE("Invalid MediaType", "[cgi]")
+{
+  auto media_type = GENERATE(
+      as<std::string>{}, "application/ json", "application /ld+json", "application/msword/msword",
+      "application/pdf application/pdf", "applic\ation/sql", "application vnd.api+json",
+      "applicationvnd.microsoft.portable-executable", "application/vnd.(ms-excel)", "application/\tvnd.ms-powerpoint",
+      "application\t/vnd.oasis.opendocument.text", "application\t/\tvnd.openxml", "/plain", "text/", "plain", "text");
+  auto parameter = GENERATE(
+      as<std::string_view>{}, "", ";charset=us-ascii", ";charset=UTF-8", ";charset=iso-8859-x",
+      ";name=\"myFile\"; filename=\"img.jpg\"", "; boundary=---------------------------8721656041911415653955004498",
+      "; header=value; header=value; header=value; header=value; header=value",
+      ";header=value;header=value;header=value", ";\t\theader=value; header=value\t;header=value   ");
+  media_type.append(parameter);
+
+  INFO(media_type);
+  REQUIRE_FALSE(cgi::IsMediaType(media_type));
 }
