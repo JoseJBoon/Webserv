@@ -104,8 +104,6 @@ test_case_with_body()
 
 	printf "$REQUEST" |& $CGI > cgi_response
 	assert_exit_code "$1" $? $2
-
-	cat cgi_response
 }
 
 # ALL TEST CASE
