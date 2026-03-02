@@ -188,7 +188,7 @@ TEST_CASE("Invalid MediaType parameters", "[cgi]")
   auto parameter = GENERATE(as<std::string_view>{}, ";", ";;", ";;;;;;;;;;", "; ", "; ; ", "; ; ; ;", ";charset=UTF-8;",
                             ";charset=UTF-8 ;", ";charset=UTF-8 ; ", ";charset=UTF-8;charset=UTF-8;", ";\"\"",
                             ";\"charset=UTF-8\"", ";a;b;c", ";;charset=UTF-8", ";charset=UTF-8;;",
-                            ";header=", ";=value", ";header=;value", "header;=;value");
+                            ";header=", ";=value", ";header=;value", "header;=;value", " charset=UTF-8");
   media_type.append(parameter);
 
   CAPTURE(media_type);

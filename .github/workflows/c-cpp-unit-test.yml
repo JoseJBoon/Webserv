@@ -23,3 +23,7 @@ jobs:
       run: |
         make fclean all
         bash ./tests/bash/run_all.sh
+    - name: cgi integration test
+      run: |
+          make fclean cgi_test
+          bash ./tests/cgi/run_cgi_basic.sh
