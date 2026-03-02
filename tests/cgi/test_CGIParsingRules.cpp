@@ -10,6 +10,7 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <string>
 #include <string_view>
 
 #include "catch_amalgamated.hpp"
@@ -22,7 +23,7 @@ TEST_CASE("Valid IsToken", "[cgi]")
                         "1234567890!#$%&'*+-.`^_{|}~",
                         "a", "token.without.spaces");
 
-  INFO(token);
+  CAPTURE(token);
   REQUIRE(cgi::IsToken(token));
 }
 
@@ -33,7 +34,7 @@ TEST_CASE("Invalid IsToken", "[cgi]")
                "token ", "         token", " token", "\a\a\a\a\a\a\atoken", "token\x06\x06\x06\x06", "token\ntoken",
                "token\ttoken", "token token", "token?token", "token=token");
 
-  INFO(token);
+  CAPTURE(token);
   REQUIRE_FALSE(cgi::IsToken(token));
 }
 
@@ -42,7 +43,7 @@ TEST_CASE("Valid IsQuotedString", "[cgi]")
   auto quoted_string = GENERATE(as<std::string_view>{}, "\"\"", "\"hello world\"", "\"\t\"", "\" \"", "\"''\"",
                                 "\"             \"", "\"\t\t\t\"", "\"HelloWorld\"");
 
-  INFO(quoted_string);
+  CAPTURE(quoted_string);
   REQUIRE(cgi::IsQuotedString(quoted_string));
 }
 
@@ -53,7 +54,7 @@ TEST_CASE("Invalid IsQuotedString", "[cgi]")
                "\"hello\nworld\"", "\"'\n'\"", "\"\a\ahello world\"", "\"hello\a\"", "''", "'Hello, World'",
                "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"", "\"\"\"\"\"\"\"\"\"\"", "Hello\aWorld");
 
-  INFO(quoted_string);
+  CAPTURE(quoted_string);
   REQUIRE_FALSE(cgi::IsQuotedString(quoted_string));
 }
 
@@ -65,7 +66,7 @@ TEST_CASE("Valid IsText", "[cgi]")
                "some more text to test out to see-if-long-texts-are allowed but only the printable ofcourse",
                " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~");
 
-  INFO(text);
+  CAPTURE(text);
   REQUIRE(cgi::IsText(text));
 }
 
@@ -77,31 +78,30 @@ TEST_CASE("Invalid IsText", "[cgi]")
                        "\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16"
                        "\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x7f");
 
-  INFO(text);
+  CAPTURE(text);
   REQUIRE_FALSE(cgi::IsText(text));
 }
 
 TEST_CASE("Valid IsParameter", "[cgi]")
 {
-  auto parameter = GENERATE(as<std::string_view>{}, "h=hello", "h= hello", "h=hello ", "h= hello ",
-                            "hi=\"how=are=you=doing\""
-                            "header=\"quoted-string\"",
-                            "header= \"quo te d\t-string\"", "header=\" 'header=value ' \"");
+  auto parameter = GENERATE(as<std::string_view>{}, "h=hello", "hi=hello ", "hi=\"how=are=you=doing\"",
+                            "header=\"quoted-string\"", "h=\" hello\"", "h=\"hello \"", "h=\" hello \"",
+                            "header=\"quo te d\t-string\"", "header=\" 'header=value ' \"", "'header'=value");
 
-  INFO(parameter);
+  CAPTURE(parameter);
   REQUIRE(cgi::IsParameter(parameter));
 }
 
 TEST_CASE("Invalid IsParameter", "[cgi]")
 {
-  auto parameter =
-      GENERATE(as<std::string_view>{}, "", "\n",
-               "\t"
-               "header",
-               "=value", "header =value", " header=value", "\"header\"=value", "\"header=\"value", "\"header=value\"",
-               "'header'=value", "hi=how=are=you=doing", "hi=h\"ow=are=you=doing\"", "header=v\alue");
+  auto parameter = GENERATE(as<std::string_view>{}, "", "\n",
+                            "\t"
+                            "header",
+                            "header= \"quo te d\t-string\"", "header= ", "a= hello", "b=hello a", "c= hello ", "=value",
+                            "header =value", "\"header\"=value", "\"header=\"value", "\"header=value\"",
+                            "hi=how=are=you=doing", "hi=h\"ow=are=you=doing\"", "header=v\alue");
 
-  INFO(parameter);
+  CAPTURE(parameter);
   REQUIRE_FALSE(cgi::IsParameter(parameter));
 }
 
@@ -123,15 +123,15 @@ TEST_CASE("Null byte checks", "[cgi]")
   REQUIRE_FALSE(cgi::IsParameter(s));
 
   s = "header=value";
-  s.insert(s.find_first_of('=', 0), '\0');
+  s.insert(s.find_first_of('='), 1, '\0');
   REQUIRE_FALSE(cgi::IsParameter(s));
 
   s = "header=value";
-  s.insert(s.find_first_of('=', 0) + 1, '\0');
+  s.insert(s.find_first_of('=') + 1, 1, '\0');
   REQUIRE_FALSE(cgi::IsParameter(s));
 
   s = "\"\"";
-  s.insert(s.find_first_of('\"', 0) + 1, '\0');
+  s.insert(s.find_first_of('\"') + 1, 1, '\0');
   REQUIRE_FALSE(cgi::IsQuotedString(s));
 
   s = "\"Some text inside here\"";
@@ -159,7 +159,7 @@ TEST_CASE("Valid MediaType", "[cgi]")
       ";header=value;header=value;header=value", ";\t\theader=value; header=value\t;header=value   ");
   media_type.append(parameter);
 
-  INFO(media_type);
+  CAPTURE(media_type);
   REQUIRE(cgi::IsMediaType(media_type));
 }
 
@@ -177,6 +177,20 @@ TEST_CASE("Invalid MediaType", "[cgi]")
       ";header=value;header=value;header=value", ";\t\theader=value; header=value\t;header=value   ");
   media_type.append(parameter);
 
-  INFO(media_type);
+  CAPTURE(media_type);
+  REQUIRE_FALSE(cgi::IsMediaType(media_type));
+}
+
+TEST_CASE("Invalid MediaType parameters", "[cgi]")
+{
+  auto media_type = GENERATE(as<std::string>{}, "text/plain", "application/json", "text/html", "image/png",
+                             "application/vnd.ms-powerpoint");
+  auto parameter = GENERATE(as<std::string_view>{}, ";", ";;", ";;;;;;;;;;", "; ", "; ; ", "; ; ; ;", ";charset=UTF-8;",
+                            ";charset=UTF-8 ;", ";charset=UTF-8 ; ", ";charset=UTF-8;charset=UTF-8;", ";\"\"",
+                            ";\"charset=UTF-8\"", ";a;b;c", ";;charset=UTF-8", ";charset=UTF-8;;",
+                            ";header=", ";=value", ";header=;value", "header;=;value");
+  media_type.append(parameter);
+
+  CAPTURE(media_type);
   REQUIRE_FALSE(cgi::IsMediaType(media_type));
 }

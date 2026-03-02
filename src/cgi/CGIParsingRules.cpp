@@ -22,7 +22,7 @@ namespace cgi
   bool IsQuotedString(std::string_view quoted_string)
   {
     return quoted_string.length() > 1 && (*quoted_string.begin() == '"' && *(quoted_string.end() - 1) == '"') &&
-           std::all_of(quoted_string.begin() + 1, quoted_string.end() - 2,
+           std::all_of(quoted_string.begin() + 1, quoted_string.end() - 1,
                        [](unsigned char uc)
                        {
                          return uc != '"' && (uc == '\t' || std::isprint(uc));

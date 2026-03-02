@@ -32,11 +32,9 @@ TEST_CASE("Initialize cgi", "[cgi][!mayfail]")
 {
   CGI cgi{SetupCGI()};
   auto& scripts = cgi.GetCgiScriptPaths();
-  SECTION("Scripts are cached")
-  {
-    REQUIRE(scripts.size() == 3);
-    REQUIRE(scripts.count("cgi-bin/hello_world.sh") == 1);
-    REQUIRE(scripts.count("cgi-bin/say_goodbye.sh") == 1);
-    REQUIRE(scripts.count("cgi-bin/level_1/cgi_script.sh") == 1);
-  }
+  REQUIRE(scripts.size() == 10);
+  REQUIRE(scripts.count("cgi-bin/hello_world.sh") == 1);
+  REQUIRE(scripts.count("cgi-bin/say_goodbye.sh") == 1);
+  REQUIRE(scripts.count("cgi-bin/level_1/cgi_script.sh") == 1);
+  FAIL("CGI class will be refactored later");
 }
