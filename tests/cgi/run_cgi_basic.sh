@@ -24,16 +24,23 @@ CLR='\e[0m'
 # $3 = Maximum amount of dup2 before failure
 make_cgi()
 {
+	echo -en "${BLD}Compiling integration test...${CLR}"
 	MAKE=$(make cgi_test FORK_COUNT="$1" PAIR_COUNT="$2" DUP_COUNT="$3")
 	if [ $? -ne 0 ]; then
-			echo -e 'Error:' $MAKE
+			echo -e "${BLD} failed!${CLR}"
+			echo -e "Error: $MAKE"
 			exit 1
 	fi
 
 	if [ ! -f $CGI ]; then
-		echo "Error: cgi integration program missing!"
+		echo -e "${BLD} failed!${CLR}"
+		echo -e "Error: '$CGI' not found!"
 		exit 1
 	fi
+
+	echo -e "${BLD} complete!${CLR}"
+	sleep '0.25s'
+	echo -e "\e[1F\e[0K\e[1F"
 }
 
 # Removes the cgi binaries of the cgi integration test
@@ -81,7 +88,7 @@ test_case_get()
 	EOF
 	)
 
-	printf "$REQUEST" |& $CGI >&/dev/null
+	printf "$REQUEST" |& $CGI >& /dev/null
 	assert_exit_code "$1" $? $2
 }
 
@@ -109,7 +116,7 @@ test_case_with_body()
 # ALL TEST CASE
 
 clean_cgi && make_cgi 10 10 10
-printf "${BLD} CGI Integration Tests: ${CLR}\n"
+printf "${BLD}CGI Integration Tests: ${CLR}\n"
 test_case_get "valid target"			0	"/cgi-bin/cgi_direct_response.sh"
 test_case_get "with querystring"		0	"/cgi-bin/cgi_direct_response.sh?hello=world&john=doe"
 test_case_get "with resource"			0	"/cgi-bin/cgi_direct_response.sh/some/random/page.html"

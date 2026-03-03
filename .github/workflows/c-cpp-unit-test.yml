@@ -18,12 +18,12 @@ jobs:
     - uses: actions/checkout@v4
     - name: make test
       run:
-        make fclean test
+        make fclean test > /dev/null
     - name: http request/response
       run: |
-        make fclean all
+        make fclean all > /dev/null
         bash ./tests/bash/run_all.sh
     - name: cgi integration test
       run: |
-          make fclean cgi_test
+          make fclean > /dev/null
           bash ./tests/cgi/run_cgi_basic.sh
