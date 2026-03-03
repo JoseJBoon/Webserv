@@ -1196,65 +1196,6 @@ TEST_CASE("errors cgi_extension", "[Validator]")
   }
 }
 
-TEST_CASE("errors cgi", "[Validator]")
-{
-  std::string raw = "http {"
-										"	server {\n"
-										"		location path {\n"
-										"\n"
-										"			 # valid\n"
-										"\n"
-										"			 cgi_extension py /path/path/path;\n"
-										"			 cgi_extension php path/path/path;\n"
-										"\n"
-										"			 # invalid\n"
-										"\n"
-										"			 cgi_extension ;\n"
-										"			 cgi_extension py;\n"
-										"			 cgi_extension php;\n"
-										"			 cgi_extension py py py;\n"
-										"			 cgi_extension pyp /path 1 2 3 4;\n"
-										"			 cgi_extension error /path/path;\n"
-										"\n"
-										"		}\n"
-										"	}\n"
-										"}";
-
-  std::stringstream buffer;
-  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
-  REQUIRE(lexer.GetError() == false);
-  Parser parser(lexer);
-  parser.Parse();
-  Validator validator(lexer, parser);
-  validator.ValidateAst();
-  lexer.PrintErrorMessages();
-  std::string output = buffer.str();
-  std::cerr.rdbuf(oldBuf);
-
-
-  REQUIRE(output.empty() == false);
-  REQUIRE(parser.GetError() == false);
-  REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{16, 19, 22, 26, 29, 31, 32, 33, 34, 37};
-  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
-  {
-    if (errorsIdx.count(i) != 0)
-    {
-      CAPTURE(i);
-      REQUIRE(lexer.GetTokenError(i) == true);
-      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
-    }
-    else
-    {
-      CAPTURE(i);
-      REQUIRE(lexer.GetTokenError(i) == false);
-      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
-    }
-  }
-}
-
 // mixed errors
 
 TEST_CASE("multi_error05.conf", "[validator]")
