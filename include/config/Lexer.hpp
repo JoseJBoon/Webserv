@@ -35,6 +35,7 @@ enum class TokenKind
   Cgi,
   Cgi_root,
   Cgi_alias,
+  Cgi_extension,
   Events,
   Http,
   Location,

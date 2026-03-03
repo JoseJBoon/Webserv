@@ -13,6 +13,9 @@
 #ifndef BUILDER_HPP
 #define BUILDER_HPP
 
+#include "Lexer.hpp"
+#include "Parser.hpp"
+
 // struct cgi_configuration
 // {
 //     bool cgi_enabled = false;                                         // cgi off (on off), inheritance, block directive http and server
@@ -20,7 +23,7 @@
 //     std::unordered_map<std::string, std::filesystem::path> cgi_alias; // cgi_alias .ext /path/to/script (can be relative and absolute), inheritance, block directive http and server
 // };
 
-std::filesytem::path GetRootOfResource(..., std::filesytem::path resource);
+// std::filesytem::path GetRootOfResource(..., std::filesytem::path resource);
 
 // struct RouteView
 // {
@@ -52,21 +55,39 @@ std::filesytem::path GetRootOfResource(..., std::filesytem::path resource);
 //     std::unordered_map<std::uint16_t, std::string> errorPages;
 // };
 
+// server {
+//   cgi-extension: py /data/www/cgi-bin/py-cgi.py #inheritable; overridable; server and location block only; default empty;
+//   Location / {
+//     root /data/www
+//   }
+  
+//   Location /cgi-bin {
+//     cgi on; # Location block only; default is off;
+//     root /data/www/cgi-bin; # if cgi is on, then use the root for locating and executing the cgi script
+//   }
+// };
+
+// struct routing
+// {
+//  ...
+//  bool cgi_enabled; // defaults to false; if true then it takes precedent over cgi_extension and static serving
+//  std::optional<std::filesystem::Path> cgi_extension; // if value is set then it takes precedent over static serving
+// };
+
 class Builder
 {
   public:
     Builder(Lexer& lexer, Parser& parser);
     Builder(const Builder& other) = delete;
     Builder(Builder&& other) = delete;
-    Builder& Builder(const Builder& other) = delete;
-    Builder& Builder(Builder&& other) = delete;
+    Builder& operator=(const Builder& other) = delete;
+    Builder& operator=(Builder&& other) = delete;
     ~Builder() = default;
 
     void Build();
     bool GetError() const;
-    std::filesystem::path GetDocumentRoot(std::filesystem::path location);
-    CgiConfigs& GetCgiConfigs();
-    RouteView& GetRouteView();
+    // CgiConfigs& GetCgiConfigs();
+    // RouteView& GetRouteView();
 
   private:
     void PopulateDocumentRoots();
@@ -75,8 +96,6 @@ class Builder
     Lexer& lexer_;
     Parser& parser_;
     bool error_;
-
-    std::map<std::filesystem::path, std::filesystem::path> documentRoots_{};
 };
 
 #endif

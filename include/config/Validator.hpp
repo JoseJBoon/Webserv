@@ -90,6 +90,7 @@ class Validator
     void ValidateCgi(Node& dir);
     void ValidateCgi_root(Node& dir);
     void ValidateCgi_alias(Node& dir);
+    void ValidateCgi_extension(Node& dir);
 
     Lexer& lexer_;
     Parser& parser_;
@@ -123,6 +124,13 @@ class Validator
     };
 
     std::string supportedReturnCodesStr_;
+
+    const std::set<std::string_view> supportedCgiScriptTypesSet_{
+    	"py",
+    	"php"
+    };
+
+    std::string supportedCgiScriptTypesStr_;
 
     const std::map<Identifier, std::set<Identifier>> valid_dirs_{
       {
@@ -171,7 +179,9 @@ class Validator
           Identifier::Error_page,
           Identifier::Return,
           Identifier::Allowed_methods,
-          Identifier::Autoindex
+          Identifier::Autoindex,
+          Identifier::Cgi_extension
+
         }
       }
     };

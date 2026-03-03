@@ -115,6 +115,8 @@ std::string Parser::IdentifierToString(Identifier identifier) const
       return ("cgi_root");
     case Identifier::Cgi_alias:
       return ("cgi_alias");
+    case Identifier::Cgi_extension:
+    	return ("cgi_extension");
     case Identifier::Events:
       return ("events");
     case Identifier::Http:
@@ -190,7 +192,8 @@ bool Parser::IsDirective() const
           lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Autoindex ||
           lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi ||
           lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi_root ||
-          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi_alias);
+          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi_alias) ||
+  				lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi_extension;
 }
 
 bool Parser::IsSemicolon() const
@@ -243,6 +246,8 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
       return (Identifier::Cgi_root);
     case TokenKind::Cgi_alias:
       return (Identifier::Cgi_alias);
+    case TokenKind::Cgi_extension:
+    	return (Identifier::Cgi_extension);
     default:
       assert(false && "Invalid TokenKind passed to TokenKindToIdentifier");
       __builtin_unreachable();

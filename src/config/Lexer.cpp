@@ -96,32 +96,32 @@ void Lexer::SetTokenErrorTrue(std::size_t idxTokenList)
 
 TokenKind Lexer::GetTokenKind(std::size_t idxTokenList) const
 {
-  return (tokenList_[idxTokenList].kind);
+  return tokenList_[idxTokenList].kind;
 }
 
 bool Lexer::GetTokenError(std::size_t idxTokenList) const
 {
-  return (tokenList_[idxTokenList].error);
+  return tokenList_[idxTokenList].error;
 }
 
 std::size_t Lexer::GetLine(std::size_t idxTokenList) const
 {
-  return (tokenList_[idxTokenList].line);
+  return tokenList_[idxTokenList].line;
 }
 
 std::size_t Lexer::GetCol(std::size_t idxTokenList) const
 {
-  return (tokenList_[idxTokenList].col);
+  return tokenList_[idxTokenList].col;
 }
 
 std::string_view Lexer::GetLexeme(std::size_t idxTokenList) const
 {
-  return (tokenList_[idxTokenList].lexeme);
+  return tokenList_[idxTokenList].lexeme;
 }
 
 std::string_view Lexer::GetTrivia(std::size_t idxTokenList) const
 {
-  return (tokenList_[idxTokenList].leadingTrivia);
+  return tokenList_[idxTokenList].leadingTrivia;
 }
 
 std::size_t Lexer::GetSizeTokenList() const
@@ -131,7 +131,7 @@ std::size_t Lexer::GetSizeTokenList() const
 
 bool Lexer::GetError() const
 {
-  return (error_);
+  return error_;
 }
 
 void Lexer::SetTokenErrorMessage(std::size_t idx, const std::string& errorMessage)
@@ -141,116 +141,120 @@ void Lexer::SetTokenErrorMessage(std::size_t idx, const std::string& errorMessag
 
 std::string_view Lexer::GetTokenErrorMessage(std::size_t idx) const
 {
-  return (tokenList_[idx].errorMessage);
+  return tokenList_[idx].errorMessage;
 }
 
 //////////////////// PRIVATE ////////////////////
 bool Lexer::Is(const char c) const
 {
-  return (buffer_[posBuffer_] == c);
+  return buffer_[posBuffer_] == c;
 }
 
 bool Lexer::Is(const std::string& lexeme) const
 {
-  return (!buffer_.compare(posBuffer_, lexeme.length(), lexeme) && IsSeparator(buffer_[posBuffer_ + lexeme.length()]));
+  return !buffer_.compare(posBuffer_, lexeme.length(), lexeme) && IsSeparator(buffer_[posBuffer_ + lexeme.length()]);
 }
 
 bool Lexer::IsSeparator(const char c) const
 {
-  return (std::isspace(static_cast<unsigned char>(c)) || c == '{' || c == '}' || c == ';' || c == '#' || c == '\0');
+  return std::isspace(static_cast<unsigned char>(c)) || c == '{' || c == '}' || c == ';' || c == '#' || c == '\0';
 }
 
 TokenKind Lexer::DetermineKind() const
 {
   if (Is('{'))
   {
-    return (TokenKind::LBrace);
+    return TokenKind::LBrace;
   }
   if (Is('}'))
   {
-    return (TokenKind::RBrace);
+    return TokenKind::RBrace;
   }
   if (Is(';'))
   {
-    return (TokenKind::Semicolon);
+    return TokenKind::Semicolon;
   }
   if (Is("listen"))
   {
-    return (TokenKind::Listen);
+    return TokenKind::Listen;
   }
   if (Is("server_name"))
   {
-    return (TokenKind::Server_name);
+    return TokenKind::Server_name;
   }
   if (Is("root"))
   {
-    return (TokenKind::Root);
+    return TokenKind::Root;
   }
   if (Is("index"))
   {
-    return (TokenKind::Index);
+    return TokenKind::Index;
   }
   if (Is("alias"))
   {
-    return (TokenKind::Alias);
+    return TokenKind::Alias;
   }
   if (Is("client_max_body_size"))
   {
-    return (TokenKind::Client_max_body_size);
+    return TokenKind::Client_max_body_size;
   }
   if (Is("client_body_temp_path"))
   {
-    return (TokenKind::Client_body_temp_path);
+    return TokenKind::Client_body_temp_path;
   }
   if (Is("error_page"))
   {
-    return (TokenKind::Error_page);
+    return TokenKind::Error_page;
   }
   if (Is("return"))
   {
-    return (TokenKind::Return);
+    return TokenKind::Return;
   }
   if (Is("allowed_methods"))
   {
-    return (TokenKind::Allowed_methods);
+    return TokenKind::Allowed_methods;
   }
   if (Is("autoindex"))
   {
-    return (TokenKind::Autoindex);
+    return TokenKind::Autoindex;
   }
   if (Is("cgi"))
   {
-    return (TokenKind::Cgi);
+    return TokenKind::Cgi;
   }
   if (Is("cgi_root"))
   {
-    return (TokenKind::Cgi_root);
+    return TokenKind::Cgi_root;
   }
   if (Is("cgi_alias"))
   {
-    return (TokenKind::Cgi_alias);
+    return TokenKind::Cgi_alias;
+  }
+  if (Is("cgi_extension"))
+  {
+  	return TokenKind::Cgi_extension;
   }
   if (Is("events"))
   {
-    return (TokenKind::Events);
+    return TokenKind::Events;
   }
   if (Is("http"))
   {
-    return (TokenKind::Http);
+    return TokenKind::Http;
   }
   if (Is("server"))
   {
-    return (TokenKind::Server);
+    return TokenKind::Server;
   }
   if (Is("location"))
   {
-    return (TokenKind::Location);
+    return TokenKind::Location;
   }
   if (Is('\0'))
   {
-    return (TokenKind::Eof);
+    return TokenKind::Eof;
   }
-  return (TokenKind::String);
+  return TokenKind::String;
 }
 
 std::string Lexer::ExtractLexeme() const
@@ -261,7 +265,7 @@ std::string Lexer::ExtractLexeme() const
   {
     ++end;
   }
-  return (buffer_.substr(start, end - start));
+  return buffer_.substr(start, end - start);
 }
 
 std::string Lexer::DetermineLexeme(TokenKind kind) const
@@ -269,51 +273,53 @@ std::string Lexer::DetermineLexeme(TokenKind kind) const
   switch (kind)
   {
     case TokenKind::LBrace:
-      return ("{");
+      return "{";
     case TokenKind::RBrace:
-      return ("}");
+      return "}";
     case TokenKind::Semicolon:
-      return (";");
+      return ";";
     case TokenKind::Listen:
-      return ("listen");
+      return "listen";
     case TokenKind::Server_name:
-      return ("server_name");
+      return "server_name";
     case TokenKind::Root:
-      return ("root");
+      return "root";
     case TokenKind::Index:
-      return ("index");
+      return "index";
     case TokenKind::Alias:
-      return ("alias");
+      return "alias";
     case TokenKind::Client_max_body_size:
-      return ("client_max_body_size");
+      return "client_max_body_size";
     case TokenKind::Client_body_temp_path:
-      return ("client_body_temp_path");
+      return "client_body_temp_path";
     case TokenKind::Error_page:
-      return ("error_page");
+      return "error_page";
     case TokenKind::Return:
-      return ("return");
+      return "return";
     case TokenKind::Allowed_methods:
-      return ("allowed_methods");
+      return "allowed_methods";
     case TokenKind::Autoindex:
-      return ("autoindex");
+      return "autoindex";
     case TokenKind::Cgi:
-      return ("cgi");
+      return "cgi";
     case TokenKind::Cgi_root:
-      return ("cgi_root");
+      return "cgi_root";
     case TokenKind::Cgi_alias:
-      return ("cgi_alias");
+      return "cgi_alias";
+    case TokenKind::Cgi_extension:
+    	return "cgi_extension";
     case TokenKind::Events:
-      return ("events");
+      return "events";
     case TokenKind::Http:
-      return ("http");
+      return "http";
     case TokenKind::Location:
-      return ("location");
+      return "location";
     case TokenKind::Server:
-      return ("server");
+      return "server";
     case TokenKind::String:
-      return (ExtractLexeme());
+      return ExtractLexeme();
     case TokenKind::Eof:
-      return ("\0");
+      return "\0";
   }
   assert(false && "passed invalid TokenKind");
   __builtin_unreachable();
@@ -321,17 +327,17 @@ std::string Lexer::DetermineLexeme(TokenKind kind) const
 
 bool Lexer::IsWhiteSpace(const std::size_t pos) const
 {
-  return (std::isspace(static_cast<unsigned char>(buffer_[pos])));
+  return std::isspace(static_cast<unsigned char>(buffer_[pos]));
 }
 
 bool Lexer::IsHash(const std::size_t pos) const
 {
-  return ('#' == buffer_[pos]);
+  return '#' == buffer_[pos];
 }
 
 bool Lexer::IsEndComment(const std::size_t pos) const
 {
-  return (buffer_[pos] == '\n' || buffer_[pos] == '\v' || buffer_[pos] == '\0');
+  return buffer_[pos] == '\n' || buffer_[pos] == '\v' || buffer_[pos] == '\0';
 }
 
 std::string Lexer::ExtractTrivia() const
@@ -353,7 +359,7 @@ std::string Lexer::ExtractTrivia() const
       }
     }
   }
-  return (buffer_.substr(start, end - start));
+  return buffer_.substr(start, end - start);
 }
 
 std::string Lexer::TokenKindToString(TokenKind kind) const
@@ -361,51 +367,53 @@ std::string Lexer::TokenKindToString(TokenKind kind) const
   switch (kind)
   {
     case TokenKind::LBrace:
-      return ("LBrace");
+      return "LBrace";
     case TokenKind::RBrace:
-      return ("RBrace");
+      return "RBrace";
     case TokenKind::Semicolon:
-      return ("Semicolon");
+      return "Semicolon";
     case TokenKind::Listen:
-      return ("Listen");
+      return "Listen";
     case TokenKind::Server_name:
-      return ("Server_name");
+      return "Server_name";
     case TokenKind::Root:
-      return ("Root");
+      return "Root";
     case TokenKind::Index:
-      return ("Index");
+      return "Index";
     case TokenKind::Alias:
-      return ("Alias");
+      return "Alias";
     case TokenKind::Client_max_body_size:
-      return ("Client_max_body_size");
+      return "Client_max_body_size";
     case TokenKind::Client_body_temp_path:
-      return ("Client_body_temp_path");
+      return "Client_body_temp_path";
     case TokenKind::Error_page:
-      return ("Error_page");
+      return "Error_page";
     case TokenKind::Return:
-      return ("Return");
+      return "Return";
     case TokenKind::Allowed_methods:
-      return ("Allowed_methods");
+      return "Allowed_methods";
     case TokenKind::Autoindex:
-      return ("Autoindex");
+      return "Autoindex";
     case TokenKind::Cgi:
-      return ("Cgi");
+      return "Cgi";
     case TokenKind::Cgi_root:
-      return ("cgi_root");
+      return "Cgi_root";
     case TokenKind::Cgi_alias:
-      return ("cgi_alias");
+      return "Cgi_alias";
+    case TokenKind::Cgi_extension:
+    	return "Cgi_extension";
     case TokenKind::Http:
-      return ("Http");
+      return "Http";
     case TokenKind::Server:
-      return ("Server");
+      return "Server";
     case TokenKind::Location:
-      return ("Location");
+      return "Location";
     case TokenKind::Events:
-      return ("Events");
+      return "Events";
     case TokenKind::String:
-      return ("String");
+      return "String";
     case TokenKind::Eof:
-      return ("Eof");
+      return "Eof";
   }
   assert(false && "passed invalid TokenKind");
   __builtin_unreachable();
@@ -455,7 +463,7 @@ void Lexer::MakeToken()
 
 bool Lexer::IsLineBreak() const
 {
-  return (buffer_[posBuffer_] == '\n' || buffer_[posBuffer_] == '\v');
+  return buffer_[posBuffer_] == '\n' || buffer_[posBuffer_] == '\v';
 }
 
 void Lexer::Traverse(const std::string& str)

@@ -39,6 +39,7 @@ enum class Identifier
   Cgi,
   Cgi_root,
   Cgi_alias,
+  Cgi_extension,
   Param
 };
 

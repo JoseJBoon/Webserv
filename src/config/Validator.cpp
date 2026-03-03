@@ -47,6 +47,13 @@ Validator::Validator(Lexer& lexer, Parser& parser)
     supportedReturnCodesStr_.append(" ");
     supportedReturnCodesStr_.append(s);
   }
+
+  supportedCgiScriptTypesStr_.append(" supported cgi script types:");
+  for (std::string_view s : supportedCgiScriptTypesSet_)
+  {
+  	supportedCgiScriptTypesStr_.append(" ");
+  	supportedCgiScriptTypesStr_.append(s);
+  }
 }
 
 //////////////////// PUBLIC ////////////////////
@@ -189,6 +196,9 @@ void Validator::ValidateNestedDirs(Node& block)
       case Identifier::Cgi_alias:
         ValidateCgi_alias(dir);
         break;
+      case Identifier::Cgi_extension:
+      	ValidateCgi_extension(dir);
+      	break;
       default:
         assert(false && "Invalid node in block.directives in ValidateNestedDirs");
         __builtin_unreachable();
@@ -1033,6 +1043,35 @@ void Validator::ValidateCgi_alias(Node& dir)
     return;
   }
   for (std::size_t i = 1; i < dir.params.size(); ++i)
+  {
+    Error("unexpected token", " expected: `;`", dir.params[i], false);
+  }
+}
+
+//////////////////// cgi_extension //////////////////
+
+void Validator::ValidateCgi_extension(Node& dir)
+{
+	/*
+	Syntax: cgi_extension extension path;
+	Default: -
+	Context: location
+	*/
+	if (IsParamsEmpty(dir, " expected: EXTENSION PATH"))
+  {
+    return;
+  }
+  if (supportedCgiScriptTypesSet_.count(dir.params[0].lexeme) == 0)
+  {
+  	Error("unknown cgi script type", supportedCgiScriptTypesStr_, dir.params[0], false);
+  }
+  if (dir.params.size() == 1)
+  {
+  	// std::cout << "size is 1\n";
+  	Error("unexpected token", " expected: PATH", dir.params[0], true);
+  	return;
+  }
+  for (std::size_t i = 2; i < dir.params.size(); ++i)
   {
     Error("unexpected token", " expected: `;`", dir.params[i], false);
   }

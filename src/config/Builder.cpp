@@ -10,6 +10,10 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include "config/Lexer.hpp"
+#include "config/Parser.hpp"
+#include "config/Builder.hpp"
+
 Builder::Builder(Lexer& lexer, Parser& parser)
   : lexer_(lexer)
   , parser_(parser)
@@ -30,20 +34,15 @@ bool Builder::GetError() const
   return error_;
 }
 
-std::filesystem::path Builder::GetDocumentRoot(std::filesystem::path location)
-{
-  return documentRoots_.at(location);
-}
+// CgiConfigs& Builder::GetCgiConfigs()
+// {
 
-CgiConfigs& Builder::GetCgiConfigs()
-{
+// }
 
-}
+// RouteView& Builder::GetRouteView()
+// {
 
-RouteView& Builder::GetRouteView()
-{
-
-}
+// }
 
 //////////////////// PRIVATE ////////////////////
 
