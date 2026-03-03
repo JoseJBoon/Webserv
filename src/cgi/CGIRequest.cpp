@@ -46,7 +46,7 @@ namespace cgi
       "content-length",     "content-type",        "authorization", "www-authenticate",
       "proxy-authenticate", "proxy-authorization", "host"};
 
-  // TODO: Not all meta-variables are properly set yet
+  // TODO: Not all meta-variables are properly set yet (will be resolved next PR)
   CGIRequest::CGIRequest(const HTTPRequest& http_request, const Path& script, const Path& full_path,
                          std::string_view server_info, std::string_view client_info)
       : body_(http_request.GetBody()), leftover_(body_.length())
@@ -58,12 +58,11 @@ namespace cgi
 
     if (http_request.GetTarget().empty())
     {
-      // skip over the '/'
       Path path_info{std::filesystem::relative(http_request.GetPath().substr(1), script)};
       if (!path_info.empty() && path_info != ".")
       {
         envp_.emplace_back("PATH_INFO=" + path_info.string());
-        // TODO: Should be DocumentRoot and not base_path_
+        // TODO: Should be DocumentRoot and not base_path_ (will be implemented once the location block can be queried)
         envp_.emplace_back("PATH_TRANSLATED=" + (/*this->base_path_ / */ path_info).string());
       }
     }
@@ -85,40 +84,41 @@ namespace cgi
         envp_.emplace_back("CONTENT_TYPE=application/octet-stream");
     }
 
-    // Client
-    envp_.emplace_back("REMOTE_ADDR=" + std::string{GetAddressSegment(client_info)});
-    // should be fully qualified domain name of the client, however I'm skipping this because it requires access to the
-    // socket class REMOTE_HOST   = "" | hostname | hostnumber
-    envp_.emplace_back("REMOTE_HOST=" + std::string{GetAddressSegment(client_info)});
-
-    envp_.emplace_back("REQUEST_METHOD=" + std::string{http_request.GetMethodString()});
-
-    // Server
-    // TODO: SERVER_NAME should be hostname (set in configuration)
-    // server-name = hostname | ipv4-address | ( "[" ipv6-address "]" )
-    envp_.emplace_back("SERVER_NAME=[" + std::string{GetAddressSegment(server_info)} + "]");
-    envp_.emplace_back("SERVER_PORT=" + std::string{GetPortNumber(server_info)});
-    envp_.emplace_back("SERVER_PROTOCOL=" + std::string{http_request.GetVersion()});
-    // TODO: make a const or macro for SERVER_SOFTWARE
-    envp_.emplace_back("SERVER_SOFTWARE=webserv/0.1");
-
-    // HTTP specific meta variables
-    std::string env_var;
-    const HTTP::Headers& http_headers = http_request.GetHeaders();
-    for (auto& [header, values] : http_headers)
     {
-      if (std::find(filter_.begin(), filter_.end(), header) != filter_.end())
-        continue;
+      envp_.emplace_back("REMOTE_ADDR=" + std::string{GetAddressSegment(client_info)});
+      // TODO: should be fully qualified domain name of the client, however I'm skipping this because it requires access
+      // to the (next PR) socket class REMOTE_HOST   = "" | hostname | hostnumber
+      envp_.emplace_back("REMOTE_HOST=" + std::string{GetAddressSegment(client_info)});
+      envp_.emplace_back("REQUEST_METHOD=" + std::string{http_request.GetMethodString()});
+    }
 
-      env_var.reserve(header.length() + values.size() * 8);
-      env_var.append("HTTP_").append(header);
-      String::ToUpper(String::ReplaceOccurrence(env_var, '-', '_'));
-      env_var.append("=");
+    {
+      // TODO: SERVER_NAME should be hostname (set in configuration, next PR)
+      // server-name = hostname | ipv4-address | ( "[" ipv6-address "]" )
+      envp_.emplace_back("SERVER_NAME=[" + std::string{GetAddressSegment(server_info)} + "]");
+      envp_.emplace_back("SERVER_PORT=" + std::string{GetPortNumber(server_info)});
+      envp_.emplace_back("SERVER_PROTOCOL=" + std::string{http_request.GetVersion()});
+      envp_.emplace_back("SERVER_SOFTWARE=" CGI_SERVER_SOFTWARE);
+    }
 
-      for (const auto& value : values)
-        env_var.append(value).append(", ");
-      env_var.resize(env_var.size() - 2);
-      envp_.emplace_back(std::move(env_var));
+    {
+      std::string env_var;
+      const HTTP::Headers& http_headers = http_request.GetHeaders();
+      for (auto& [header, values] : http_headers)
+      {
+        if (std::find(filter_.begin(), filter_.end(), header) != filter_.end())
+          continue;
+
+        env_var.reserve(header.length() + values.size() * 8);
+        env_var.append("HTTP_").append(header);
+        String::ToUpper(String::ReplaceOccurrence(env_var, '-', '_'));
+        env_var.append("=");
+
+        for (const auto& value : values)
+          env_var.append(value).append(", ");
+        env_var.resize(env_var.size() - 2);
+        envp_.emplace_back(std::move(env_var));
+      }
     }
   }
 

@@ -8,6 +8,14 @@
 
 namespace cgi
 {
+  // Parsing rules can be found here: https://datatracker.ietf.org/doc/html/rfc3875
+
+  // token         = 1*<any CHAR except CTLs or separators>
+  // CHAR          = alpha | digit | separator | "!" | "#" | "$" | "%" | "&" | "'" | "*" | "+" | "-" | "." |
+  //                 "`" | "^" | "_" | "{" | "|" | "}" | "~" | CTL
+  // CTL           = <any control character>
+  // separator     = "(" | ")" | "<" | ">" | "@" | "," | ";" | ":" | "\" | <"> | "/" | "[" | "]" | "?" | "=" | "{" | "}"
+  //                 | SP | HT
   bool IsToken(std::string_view token)
   {
     using namespace std::string_view_literals;
@@ -19,9 +27,14 @@ namespace cgi
                                          });
   }
 
+  // quoted-string = <"> *qdtext <">
+  // qdtext        = <any CHAR except <"> and CTLs but including LWSP>
+  // CTL           = <any control character>
+  // LWSP          = SP | HT | NL
+  // @Note: NL is excluded in this function to make parsing easier
   bool IsQuotedString(std::string_view quoted_string)
   {
-    return quoted_string.length() > 1 && (*quoted_string.begin() == '"' && *(quoted_string.end() - 1) == '"') &&
+    return quoted_string.length() > 1 && quoted_string[0] == '"' && quoted_string[quoted_string.length() - 1] == '"' &&
            std::all_of(quoted_string.begin() + 1, quoted_string.end() - 1,
                        [](unsigned char uc)
                        {
@@ -29,15 +42,19 @@ namespace cgi
                        });
   }
 
+  // TEXT          = <any printable character>
   bool IsText(std::string_view text)
   {
-    return text.length() > 0 && std::all_of(text.begin(), text.end(),
-                                            [](unsigned char uc)
-                                            {
-                                              return std::isprint(uc);
-                                            });
+    return !text.empty() && std::all_of(text.begin(), text.end(),
+                                        [](unsigned char uc)
+                                        {
+                                          return std::isprint(uc);
+                                        });
   }
 
+  // parameter    = attribute "=" value
+  // attribute    = token
+  // value        = token | quoted-string
   bool IsParameter(std::string_view parameter)
   {
     parameter = String::Trim(parameter);
@@ -50,6 +67,10 @@ namespace cgi
     return IsToken(attribute) && (IsQuotedString(value) || IsToken(value));
   }
 
+  // media-type   = type "/" subtype *( ";" parameter )
+  // type         = token
+  // subtype      = token
+  // parameter    = attribute "=" value
   bool IsMediaType(std::string_view media_type)
   {
     if (media_type.empty())

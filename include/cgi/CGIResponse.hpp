@@ -45,7 +45,6 @@ namespace cgi
       CGIResponseType GetType(void) const noexcept;
 
       friend std::ostream& operator<<(std::ostream& out, const CGIResponse& response);
-      // friend std::ostream& operator<<(std::ostream& out, const Socket& socket);
 
     private:
       enum class HeaderFieldType
@@ -83,7 +82,6 @@ namespace cgi
           std::string_view current_line;
           std::size_t last_pos;
 
-          // TODO: consider supporting line folding with \r\n\s
           bool NextLine(void)
           {
             std::size_t nl_pos = data.find_first_of('\n', last_pos);
@@ -119,10 +117,9 @@ namespace cgi
       friend HeaderFieldType& operator|=(HeaderFieldType& lhs, HeaderFieldType rhs);
       friend HeaderFieldType& operator&=(HeaderFieldType& lhs, HeaderFieldType rhs);
 
-      CGIResponseType type_;  // Must be determined by the header
-      CGIHeaders headers_;    // Should be one or more and NL separates it from the body
-      // TODO: use string_view and point to the part where body starts within the raw_response. (transfer ownership)
-      std::string body_;  // Depends on the type; Can be Null/Empty and body is complete on recv of EOF
+      CGIResponseType type_;
+      CGIHeaders headers_;
+      std::string body_;
       Status status_{200, "OK"};
 
 #ifdef UNIT_TEST

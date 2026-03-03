@@ -18,6 +18,8 @@
 
 #include "http/HTTPRequest.hpp"
 
+#define CGI_SERVER_SOFTWARE "webserv/0.1"
+
 namespace cgi
 {
   class CGIRequest
@@ -26,7 +28,6 @@ namespace cgi
       using Path = std::filesystem::path;
 
       CGIRequest(void) = default;
-      // TODO: server_info/client_info should be server/client configuration
       CGIRequest(const HTTPRequest& http_request, const Path& script, const Path& base, std::string_view server_info,
                  std::string_view client_info);
       CGIRequest(const CGIRequest& other) = default;
@@ -46,7 +47,7 @@ namespace cgi
 
       std::vector<std::string> argv_;
       std::vector<std::string> envp_;
-      std::string body_;  // TODO: Can cgi request take ownership of the http request body?
+      std::string body_;
       std::size_t leftover_{0};
   };
 }  // namespace cgi

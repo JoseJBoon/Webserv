@@ -150,12 +150,12 @@ namespace cgi
       }
 
       if (!SplitHeaderValue(raw_response.current_line, field))
-        return CGIResponseType::kInvalidResponse;  // Improper formatted
+        return CGIResponseType::kInvalidResponse;
 
       HeaderFieldType current_type = DetectHeaderField(field.header);
       if (current_type == HeaderFieldType::Invalid || ((current_type & mask) != HeaderFieldType::Invalid))
       {
-        return CGIResponseType::kInvalidResponse;  // Invalid or duplicate header found
+        return CGIResponseType::kInvalidResponse;
       }
       else if (current_type == HeaderFieldType::Status)
       {
@@ -166,7 +166,7 @@ namespace cgi
       }
       else if (current_type == HeaderFieldType::Location)
       {
-        // Location might need more precise checking...
+        // TODO: Location parsing needed
         headers_.emplace(std::string{field.header}, std::string{field.value});
         mask |= current_type;
       }
@@ -176,7 +176,7 @@ namespace cgi
         if (!inserted)
           it->second.append(", ").append(field.value);
       }
-      mask |= HeaderFieldType::Status;  // status can only follow after content_type
+      mask |= HeaderFieldType::Status;
     }
 
     body_ = std::string{raw_response.SubstrRemaining()};

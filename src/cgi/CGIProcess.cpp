@@ -214,8 +214,9 @@ namespace cgi
 
     if (bytes < 1)
     {
-// TODO: Everything relies working with epoll but with the integration test it does without it...
 #ifdef UNIT_TEST
+      // TODO: The process itself relies on working with epoll but with the integration test runs without it (might
+      // change later)
       if (errno == EWOULDBLOCK || errno == EAGAIN)
         return state_;
 #endif
@@ -238,6 +239,7 @@ namespace cgi
     if (bytes == -1)
     {
 #ifdef UNIT_TEST
+      // TODO: Same as TODO above
       if (errno == EWOULDBLOCK || errno == EAGAIN)
         return state_;
 #endif

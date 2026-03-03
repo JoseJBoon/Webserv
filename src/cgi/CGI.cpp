@@ -36,13 +36,10 @@
 /* =============================== PUBLIC =================================== */
 namespace cgi
 {
-  CGI::CGI(void) : CGI("./cgi-bin", "cgi-bin") {};
+  CGI::CGI(void) : CGI("./cgi-bin", "cgi-bin"){};
 
   CGI::CGI(std::filesystem::path root, std::string_view cgi_mapping)
   {
-    // if (cgi_bin.empty() || cgi_bin.compare("./", 2) || cgi_bin == "..")
-    //   is_valid = false;
-
     cgi_mapping_ = std::filesystem::path{cgi_mapping};
     if (cgi_mapping_.empty() || cgi_mapping_ == ".")
     {
@@ -71,7 +68,7 @@ namespace cgi
 
     auto process = CGIProcess::Fork(CGIRequest{http_request, script, cgi_root_ / script, server_info, client_info});
     if (!process.HasValue())
-      return std::move(process.GetError());  // TODO: what is going wrong here?
+      return std::move(process.GetError());
     if (process->IsParent())
       return std::move(process.GetValue());
 
@@ -96,7 +93,7 @@ namespace cgi
 
   bool CGI::IsEnabled(void) const noexcept
   {
-    return true;  // TODO: State must be set!
+    return true;  // TODO: Will be removed next PR
   }
 
   bool CGI::HasError(void) const noexcept
