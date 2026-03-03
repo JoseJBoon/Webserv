@@ -55,8 +55,13 @@ struct Token
     bool error;
     std::string errorMessage;
 
-    Token(std::size_t idxCurrentToken_)
-    : idxTokenList(idxCurrentToken_)
+    Token(TokenKind kind, std::string lexeme, std::string leadingTrivia, std::size_t line, std::size_t col, std::size_t idxCurrentToken_)
+    : kind(kind)
+    , lexeme(std::move(lexeme))
+    , leadingTrivia(std::move(leadingTrivia))
+    , line(line)
+    , col(col)
+    , idxTokenList(idxCurrentToken_)
     , error(false)
     {}
 };

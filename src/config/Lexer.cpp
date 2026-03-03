@@ -439,14 +439,11 @@ void Lexer::ValidatePrintable(Token& token)
 
 void Lexer::MakeToken()
 {
-  Token token(idxCurrentToken_);
-
-  token.leadingTrivia = ExtractTrivia();
-  Traverse(token.leadingTrivia);
-  token.kind = DetermineKind();
-  token.lexeme = DetermineLexeme(token.kind);
-  token.line = line_;
-  token.col = col_;
+  std::string leadingTrivia = ExtractTrivia();
+  Traverse(leadingTrivia);
+  TokenKind kind = DetermineKind();
+  std::string lexeme = DetermineLexeme(kind);
+	Token token(kind, std::move(lexeme), std::move(leadingTrivia), line_, col_, idxCurrentToken_);
   Traverse(token.lexeme);
   if (token.kind == TokenKind::String)
   {
