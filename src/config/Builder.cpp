@@ -19,7 +19,8 @@ Builder::Builder(Lexer& lexer, Parser& parser)
   , parser_(parser)
   , error_(false)
 {
-
+	(void)lexer_;
+	(void)parser_;
 }
 
 //////////////////// PUBLIC ////////////////////

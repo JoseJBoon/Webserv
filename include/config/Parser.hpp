@@ -45,33 +45,33 @@ enum class Identifier
 
 struct Node
 {
-    Identifier name;
-    Identifier context;
-    std::string lexeme;
-    std::size_t line;
-    std::size_t col;
-    std::vector<Node> params;
-    std::vector<Node> directives;
-    std::vector<Node> nestedBlocks;
-    std::size_t idxTokenList;
-    bool error;
+  Identifier name;
+  Identifier context;
+  std::string lexeme;
+  std::size_t line;
+  std::size_t col;
+  std::vector<Node> params;
+  std::vector<Node> directives;
+  std::vector<Node> nestedBlocks;
+  std::size_t idxTokenList;
+  bool error;
 
-    Node(Identifier name, Identifier context, const Lexer& lexer, std::size_t currentTokenIdx)
-      : name(name)
-      , context(context)
-      , lexeme(lexer.GetLexeme(currentTokenIdx))
-      , line(lexer.GetLine(currentTokenIdx))
-      , col(lexer.GetCol(currentTokenIdx))
-      , idxTokenList(currentTokenIdx)
-      , error(false)
-    {}
+  Node(Identifier name, Identifier context, const Lexer& lexer, std::size_t currentTokenIdx)
+    : name(name)
+    , context(context)
+    , lexeme(lexer.GetLexeme(currentTokenIdx))
+    , line(lexer.GetLine(currentTokenIdx))
+    , col(lexer.GetCol(currentTokenIdx))
+    , idxTokenList(currentTokenIdx)
+    , error(false)
+  {}
 
-    Node()
-      : line(-1)
-      , col(-1)
-      , idxTokenList(-1)
-      , error(false)
-    {}
+  Node()
+    : line(-1)
+    , col(-1)
+    , idxTokenList(-1)
+    , error(false)
+  {}
 };
 
 class Parser
