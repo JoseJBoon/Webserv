@@ -26,12 +26,12 @@ static std::string readFile(const std::string& filename, bool* readFileError)
   {
     std::cerr << "Error: cannot open file: " << filename << "\n";
     *readFileError = true;
-    return ("");
+    return "";
   }
   std::ostringstream stream;
   stream << file.rdbuf();
   std::string buffer = stream.str();
-  return (buffer);
+  return buffer;
 }
 
 int LoadConfigs(int argc, char* argv[])
@@ -39,13 +39,13 @@ int LoadConfigs(int argc, char* argv[])
   if (argc < 2)
   {
     std::cerr << "Please provide path to config file. Valid input: ./webserv <config_file>" << std::endl;
-    return (EXIT_FAILURE);
+    return EXIT_FAILURE;
   }
   bool readFileError = false;
   std::string buffer = readFile(argv[1], &readFileError);
   if (readFileError)
   {
-    return (EXIT_FAILURE);
+    return EXIT_FAILURE;
   }
 
   Lexer lexer;
@@ -64,7 +64,7 @@ int LoadConfigs(int argc, char* argv[])
 
   if (lexer.GetError() || parser.GetError() || validator.GetError())
   {
-    return (EXIT_FAILURE);
+    return EXIT_FAILURE;
   }
-  return (EXIT_SUCCESS);
+  return EXIT_SUCCESS;
 }
