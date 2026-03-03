@@ -54,6 +54,11 @@ struct Token
     std::size_t idxTokenList;
     bool error;
     std::string errorMessage;
+
+    Token(std::size_t idxCurrentToken_)
+    : idxTokenList(idxCurrentToken_)
+    , error(false)
+    {}
 };
 
 class Lexer

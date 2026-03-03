@@ -439,9 +439,8 @@ void Lexer::ValidatePrintable(Token& token)
 
 void Lexer::MakeToken()
 {
-  Token token;
+  Token token(idxCurrentToken_);
 
-  token.idxTokenList = idxCurrentToken_;
   token.leadingTrivia = ExtractTrivia();
   Traverse(token.leadingTrivia);
   token.kind = DetermineKind();
@@ -449,16 +448,15 @@ void Lexer::MakeToken()
   token.line = line_;
   token.col = col_;
   Traverse(token.lexeme);
-  token.error = false;
   if (token.kind == TokenKind::String)
   {
     ValidatePrintable(token);
   }
-  tokenList_.emplace_back(token);
   if (token.kind == TokenKind::Eof)
   {
     madeEofToken_ = true;
   }
+  tokenList_.emplace_back(std::move(token));
 }
 
 bool Lexer::IsLineBreak() const
