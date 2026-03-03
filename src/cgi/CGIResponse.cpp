@@ -72,7 +72,7 @@ namespace cgi
     if (cgi_field.type == HeaderFieldType::ContentType)
       return ParseDocumentResponse(raw_response, cgi_field);
     // else if (cgi_field.type == HeaderFieldType::Location)
-    //   return CGIResponseType::kInvalidResponse;  // Unsupported
+    //   return CGIResponseType::kInvalidResponse;  // TODO: Add support for Location response types
     return CGIResponseType::kInvalidResponse;
   }
 
