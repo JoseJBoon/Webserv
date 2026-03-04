@@ -6,6 +6,7 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/SessionManager.hpp"
+#include "http/HTTPCookie.hpp"
 
 static HTTPRequest MakeParsedHeadersOnly(std::string_view raw)
 {
@@ -40,11 +41,12 @@ static std::string ExtractSid(const HTTPResponse& res)
 
 static void AttachCookiesForTest(HTTPRequest& req)
 {
+  using CookieMap = HTTPRequest::CookieMap;
   const auto* vals = req.GetHeaderValuesOf("cookie");
   if (!vals || vals->empty())
     return;
 
-  std::map<std::string, std::string> cookies;
+  CookieMap cookies;
   REQUIRE(HTTP::cookie::ParseCookieHeader((*vals)[0], &cookies));
   req.SetCookies(std::move(cookies));
 }

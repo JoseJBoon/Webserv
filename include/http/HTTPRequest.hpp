@@ -23,6 +23,8 @@
 class HTTPRequest : public HTTPMessage
 {
   public:
+    using CookieMap = std::map<std::string, std::string, std::less<>>;
+
     HTTPRequest(void) = default;
     HTTPRequest(const HTTPRequest&) = default;
     HTTPRequest& operator=(const HTTPRequest&) = default;

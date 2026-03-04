@@ -135,8 +135,5 @@ namespace HTTP
       return out;
     }
 
-    //   std::string MakeChunk(const std::string& data) {}
-    //   std::string MakeLastChunk(void) {}
-
   }  // namespace wire
 }  // namespace HTTP
