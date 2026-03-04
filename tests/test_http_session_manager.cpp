@@ -2,11 +2,12 @@
 #include <string_view>
 
 #include "catch_amalgamated.hpp"
+#include "http/HTTPCookie.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/SessionManager.hpp"
-#include "http/HTTPCookie.hpp"
+
 
 static HTTPRequest MakeParsedHeadersOnly(std::string_view raw)
 {
@@ -66,6 +67,7 @@ TEST_CASE("SessionManager creates session and sets Set-Cookie when missing", "[s
   REQUIRE(sid.size() == 32);
   REQUIRE(res.HasHeader("Set-Cookie"));
   REQUIRE(sm.SessionCount() == 1);
+  REQUIRE(sm.HasSession(sid));
 }
 
 TEST_CASE("SessionManager reuses session_id cookie and does not reissue Set-Cookie", "[session]")
@@ -97,6 +99,7 @@ TEST_CASE("SessionManager reuses session_id cookie and does not reissue Set-Cook
 
   REQUIRE_FALSE(res2.HasHeader("set-cookie"));
   REQUIRE(sm.SessionCount() == 1);
+  REQUIRE(sm.HasSession(sid));
 }
 
 TEST_CASE("SessionManager TTL cleanup expires old sessions", "[session][ttl]")
@@ -110,6 +113,7 @@ TEST_CASE("SessionManager TTL cleanup expires old sessions", "[session][ttl]")
   HTTPResponse res1;
   sm.UseOrCreateSessionAt(req1, res1, 1000);
   std::string sid = ExtractSid(res1);
+  REQUIRE(sm.HasSession(sid));
 
   // Move time past TTL + 1
   HTTPRequest req2 =
@@ -125,4 +129,6 @@ TEST_CASE("SessionManager TTL cleanup expires old sessions", "[session][ttl]")
 
   REQUIRE(res2.HasHeader("set-cookie"));
   REQUIRE(sm.SessionCount() == 1);
+  REQUIRE_FALSE(sm.HasSession(sid));
+  REQUIRE(sm.HasSession(ExtractSid(res2)));
 }
