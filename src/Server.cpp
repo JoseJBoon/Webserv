@@ -30,6 +30,7 @@
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
 #include "http/SessionManager.hpp"
+#include "http/HTTPCookie.hpp"
 #include "io/Socket.hpp"
 #include "string.hpp"
 

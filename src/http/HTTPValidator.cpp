@@ -16,6 +16,7 @@
 #include <string_view>
 #include <vector>
 
+#include "http/HTTPCookie.hpp"
 #include "http/HTTPTypes.hpp"
 #include "http/HTTPUtils.hpp"
 #include "string.hpp"
