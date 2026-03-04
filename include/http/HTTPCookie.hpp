@@ -15,12 +15,14 @@
 
 #include <string>
 #include <map>
+#include "HTTPRequest.hpp"
 
 namespace HTTP
 {
   namespace cookie
   {
-    bool ParseCookieHeader(std::string_view header, std::map<std::string, std::string>* out);
+    bool ParseCookieHeader(std::string_view header, HTTPRequest::CookieMap* out = nullptr);
+    bool AttachCookies(HTTPRequest& req);
   }  // namespace cookie
 }  // namespace HTTP
 

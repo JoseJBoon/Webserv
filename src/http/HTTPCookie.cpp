@@ -15,12 +15,11 @@
 #include "http/HTTPValidator.hpp"
 #include "string.hpp"
 
-
 namespace HTTP
 {
   namespace cookie
   {
-    bool ParseCookieHeader(std::string_view header, std::map<std::string, std::string>* out)
+    bool ParseCookieHeader(std::string_view header, HTTPRequest::CookieMap* out)
     {
       std::size_t pos = 0;
       while (pos < header.size())
@@ -42,6 +41,22 @@ namespace HTTP
         if (out)
           (*out)[std::string(name)] = std::string(value);
       }
+      return true;
+    }
+
+    bool AttachCookies(HTTPRequest& req)
+    {
+      const auto* vals = req.GetHeaderValuesOf("cookie");
+      if (!vals || vals->empty())
+        return true;
+      if (vals->size() != 1)
+        return false;
+
+      HTTPRequest::CookieMap cookies;
+      if (!HTTP::cookie::ParseCookieHeader((*vals)[0], &cookies))
+        return false;
+
+      req.SetCookies(std::move(cookies));
       return true;
     }
   }  // namespace cookie

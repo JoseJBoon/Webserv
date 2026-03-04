@@ -32,10 +32,12 @@ void SessionManager::UseOrCreateSessionAt(HTTPRequest& req, HTTPResponse& res, s
 {
   CleanupExpired(now);
 
-  std::string sid = req.GetCookieOr("session_id", "");
+  std::string_view sid = req.GetCookieOr("session_id", "");
+
   if (HTTP::validate::IsValidSid(sid))
   {
-    auto it = sessions_.find(sid);
+    std::string sid_str(sid);
+    auto it = sessions_.find(sid_str);
     if (it != sessions_.end())
     {
       it->second = now;

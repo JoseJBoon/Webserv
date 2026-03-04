@@ -103,7 +103,7 @@ std::string_view HTTPRequest::GetPath(void) const
   return path_;
 }
 
-std::string_view HTTPRequest::GetHost() const
+std::string_view HTTPRequest::GetHost(void) const
 {
   std::string_view host = GetFirstHeaderValueOf("host");
   if (host.empty())
@@ -113,15 +113,15 @@ std::string_view HTTPRequest::GetHost() const
   return (colon == std::string_view::npos) ? host : host.substr(0, colon);
 }
 
-const std::map<std::string, std::string>& HTTPRequest::GetCookies(void) const
+const HTTPRequest::CookieMap& HTTPRequest::GetCookies(void) const
 {
   return cookies_;
 }
 
-std::string HTTPRequest::GetCookieOr(std::string_view name, std::string_view def) const
+std::string_view HTTPRequest::GetCookieOr(std::string_view name, std::string_view def) const
 {
-  auto it = cookies_.find(std::string(name));
-  return it == cookies_.end() ? std::string(def) : it->second;
+  auto it = cookies_.find(name);
+  return it == cookies_.end() ? def : std::string_view(it->second);
 }
 /************************************************** Setter ***********************************************************/
 
@@ -163,7 +163,7 @@ void HTTPRequest::SetComplete(bool complete)
   isComplete_ = complete;
 }
 
-void HTTPRequest::SetCookies(std::map<std::string, std::string>&& cookies)
+void HTTPRequest::SetCookies(CookieMap&& cookies)
 {
   cookies_ = std::move(cookies);
 }
@@ -175,7 +175,7 @@ bool HTTPRequest::IsComplete(void) const
 
 bool HTTPRequest::HasCookie(std::string_view name) const
 {
-  return cookies_.find(std::string(name)) != cookies_.end();
+  return cookies_.find(name) != cookies_.end();
 }
 
 void HTTPRequest::Clear(void)

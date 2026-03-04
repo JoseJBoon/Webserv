@@ -36,21 +36,7 @@
 
 namespace
 {
-  bool AttachCookies(HTTPRequest& req)
-  {
-    const auto* vals = req.GetHeaderValuesOf("cookie");
-    if (!vals || vals->empty())
-      return true;
-    if (vals->size() != 1)
-      return false;
 
-    std::map<std::string, std::string> cookies;
-    if (!HTTP::cookie::ParseCookieHeader((*vals)[0], &cookies))
-      return false;
-
-    req.SetCookies(std::move(cookies));
-    return true;
-  }
 }  // namespace
 
 /******************************************** Server Lifecycle ********************************************************/
@@ -205,7 +191,7 @@ void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Con
     connection.parser.ResetNextRequest();
     return;
   }
-  if (!AttachCookies(partial))
+  if (!HTTP::cookie::AttachCookies(partial))
   {
     QueueError(manager, it, ValidationResult::BadRequest);
     connection.closeAfterSend = true;
