@@ -55,17 +55,7 @@
 //     std::unordered_map<std::uint16_t, std::string> errorPages;
 // };
 
-// server {
-//   cgi-extension: py /data/www/cgi-bin/py-cgi.py #inheritable; overridable; server and location block only; default empty;
-//   Location / {
-//     root /data/www
-//   }
-  
-//   Location /cgi-bin {
-//     cgi on; # Location block only; default is off;
-//     root /data/www/cgi-bin; # if cgi is on, then use the root for locating and executing the cgi script
-//   }
-// };
+
 
 // struct routing
 // {

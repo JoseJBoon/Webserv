@@ -165,7 +165,8 @@ class Validator
           Identifier::Allowed_methods,
           Identifier::Autoindex,
           Identifier::Cgi,
-          Identifier::Cgi_root
+          Identifier::Cgi_root,
+          Identifier::Cgi_extension
         }
       },
       {
@@ -180,8 +181,8 @@ class Validator
           Identifier::Return,
           Identifier::Allowed_methods,
           Identifier::Autoindex,
+          Identifier::Cgi,
           Identifier::Cgi_extension
-
         }
       }
     };
