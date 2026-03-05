@@ -36,37 +36,48 @@
 /* =============================== PUBLIC =================================== */
 namespace cgi
 {
-  CGI::CGI(void) : CGI("./cgi-bin", "cgi-bin"){};
-
-  CGI::CGI(std::filesystem::path root, std::string_view cgi_mapping)
+  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& url, const Path& root) noexcept
   {
-    cgi_mapping_ = std::filesystem::path{cgi_mapping};
-    if (cgi_mapping_.empty() || cgi_mapping_ == ".")
-    {
-      is_valid = false;
-      return;
-    }
+    namespace fs = std::filesystem;
 
-    is_valid = CacheCGIScriptPaths(root);
+    Path script{url};
+    std::error_code error_code;
+    while (!script.empty() && script != root)
+    {
+      if (fs::is_symlink(script, error_code))
+      {
+        return CGIErrorCode::kScriptIsSymlinkError;  // TODO: allow for symlinks that are still within the root
+      }
+
+      fs::file_status script_status{fs::status(script, error_code)};
+      if (!error_code || !fs::exists(script_status))
+      {
+        if (fs::is_regular_file(script_status))
+        {
+          if ((script_status.permissions() & fs::perms::owner_exec) == fs::perms::owner_exec)
+          {
+            return CGIRoute{script, fs::relative(url, script), ""};
+          }
+          return CGIErrorCode::kScriptMissingPermissionsError;
+        }
+      }
+      script = script.parent_path();
+    }
+    return CGIErrorCode::kScriptNotFoundError;
   }
 
+  // request, route,
   /// @brief Execute script in a new process
-  Expected<CGIProcess, CGIErrorCode> CGI::ExecuteCGIScript(const HTTPRequest& http_request,
-                                                           std::string_view server_info, std::string_view client_info)
+  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, Route route,
+                                                std::string_view server_info, std::string_view client_info)
   {
-    std::string_view target_path{http_request.GetPath()};
-    if (target_path[0] == '/')
-      target_path.remove_prefix(1);
+    auto cgi_route = SetupCGIRoute(route.root / http_request.GetPath(), "root");
+    if (cgi_route.HasValue())
+      return std::move(cgi_route.GetError());
 
-    Path path_url{target_path};
-    Path script{FindScript(path_url)};
+    // Find resource location block
 
-    if (script.empty())
-      return CGIErrorCode::kScriptNotFoundError;
-    if (!ValidateScriptState(cgi_root_ / script))
-      return CGIErrorCode::kScriptMissingPermissionsError;
-
-    auto process = CGIProcess::Fork(CGIRequest{http_request, script, cgi_root_ / script, server_info, client_info});
+    auto process = CGIProcess::Fork(CGIRequest{http_request, cgi_route.GetValue(), server_info, client_info});
     if (!process.HasValue())
       return std::move(process.GetError());
     if (process->IsParent())
@@ -79,7 +90,7 @@ namespace cgi
     std::vector<char*> argv{ConvertToCstrVector(process->GetRequest().GetArgv())};
     std::vector<char*> envp{ConvertToCstrVector(process->GetRequest().GetEnvp())};
 
-    char* path{*argv.data()};
+    const char* path{*argv.data()};
     execve(path, argv.data(), envp.data());
     Logger::Log(LogLevel::ERROR, "execve({}) failed: {}", path, errno);
 
@@ -89,68 +100,5 @@ namespace cgi
     std_io.second.Reset();
 
     return CGIErrorCode::kScriptExecveError;
-  }
-
-  bool CGI::IsEnabled(void) const noexcept
-  {
-    return true;  // TODO: Will be removed next PR
-  }
-
-  bool CGI::HasError(void) const noexcept
-  {
-    return !is_valid;
-  }
-
-  /* =============================== PRIVATE ================================== */
-
-  bool CGI::CacheCGIScriptPaths(Path cgi_bin) noexcept
-  {
-    std::error_code error_code;
-    cgi_bin = std::filesystem::canonical(cgi_bin, error_code);
-    if (error_code)
-      return false;
-
-    Path base{cgi_bin.parent_path()};
-    for (const auto& file : std::filesystem::recursive_directory_iterator(cgi_bin, error_code))
-    {
-      if (error_code)
-        return false;
-      if (!file.is_symlink() && file.is_regular_file())
-        cgi_script_paths_.emplace(file.path().lexically_relative(base));
-    }
-    cgi_root_ = std::move(base);
-    return true;
-  }
-
-  CGI::Path CGI::FindScript(const Path& url) noexcept
-  {
-    Path script{url};
-    while (!script.empty() && script != "/")
-    {
-      if (cgi_script_paths_.find(script) != cgi_script_paths_.end())
-        return script;
-      script = script.parent_path();
-    }
-    return Path{};
-  }
-
-  ///@brief Validate the script by checking if it still exists and has the proper execute permissions
-  bool CGI::ValidateScriptState(const Path& script) noexcept
-  {
-    namespace fs = std::filesystem;
-    using perms = fs::perms;
-
-    std::error_code error_code;
-    if (fs::is_symlink(script, error_code) || error_code)
-      return false;
-
-    fs::file_status script_status{fs::status(script, error_code)};
-    if (error_code)
-      return false;
-
-    if (fs::exists(script_status) && fs::is_regular_file(script_status) &&
-        (script_status.permissions() & perms::owner_exec) == perms::owner_exec)
-      return true;
-    return false;
   }
 }  // namespace cgi

@@ -7,6 +7,7 @@ namespace cgi
   {
     kNone,
     kScriptNotFoundError,
+    kScriptIsSymlinkError,
     kScriptMissingPermissionsError,
     kForkError,
     kRedirectionError,

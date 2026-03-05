@@ -18,6 +18,7 @@
 #include <string_view>
 #include <vector>
 
+#include "cgi/CGI.hpp"
 #include "http/HTTPRequest.hpp"
 #include "string.hpp"
 
@@ -47,24 +48,19 @@ namespace cgi
       "proxy-authenticate", "proxy-authorization", "host"};
 
   // TODO: Not all meta-variables are properly set yet (will be resolved next PR)
-  CGIRequest::CGIRequest(const HTTPRequest& http_request, const Path& script, const Path& full_path,
-                         std::string_view server_info, std::string_view client_info)
+  CGIRequest::CGIRequest(const HTTPRequest& http_request, const struct CGIRoute& route, std::string_view server_info,
+                         std::string_view client_info)
       : body_(http_request.GetBody()), leftover_(body_.length())
   {
-    argv_.emplace_back(full_path.string());
+    argv_.emplace_back(route.script_);
 
     envp_.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
-    envp_.emplace_back("SCRIPT_NAME=" + script.filename().string());
+    envp_.emplace_back("SCRIPT_NAME=" + route.script_.filename().string());
 
-    if (http_request.GetTarget().empty())
+    if (!route.resource_.empty())
     {
-      Path path_info{std::filesystem::relative(http_request.GetPath().substr(1), script)};
-      if (!path_info.empty() && path_info != ".")
-      {
-        envp_.emplace_back("PATH_INFO=" + path_info.string());
-        // TODO: Should be DocumentRoot and not base_path_ (will be implemented once the location block can be queried)
-        envp_.emplace_back("PATH_TRANSLATED=" + (/*this->base_path_ / */ path_info).string());
-      }
+      envp_.emplace_back("PATH_INFO=" + route.resource_.string());
+      envp_.emplace_back("PATH_TRANSLATED=" + route.full_resource.string());
     }
 
     const std::string_view query_string{http_request.GetQuery()};

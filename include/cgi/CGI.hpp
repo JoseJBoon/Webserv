@@ -15,7 +15,6 @@
 
 #include <filesystem>
 #include <string_view>
-#include <unordered_set>
 
 #include "Expected.hpp"
 #include "cgi/CGIError.hpp"
@@ -24,51 +23,24 @@
 
 namespace cgi
 {
-  class CGI
+  using Path = std::filesystem::path;
+
+  struct CGIRoute
   {
-    public:
-      CGI(void);
-      CGI(std::filesystem::path root, std::string_view cgi_mapping);
-      CGI(const CGI& other) = default;
-      CGI(CGI&& other) noexcept = default;
-      ~CGI(void) = default;
-
-      CGI& operator=(const CGI& other) = delete;
-      CGI& operator=(CGI&& other) noexcept = delete;
-
-      Expected<CGIProcess, CGIErrorCode> ExecuteCGIScript(const HTTPRequest& http_request, std::string_view server_info,
-                                                          std::string_view client_info);
-      bool IsEnabled(void) const noexcept;
-      bool HasError(void) const noexcept;
-
-    private:
-      struct PathHash
-      {
-          std::size_t operator()(const std::filesystem::path& p) const noexcept
-          {
-            return std::filesystem::hash_value(p);
-          }
-      };
-
-      using Path = std::filesystem::path;
-      using CGIScriptPaths = std::unordered_set<Path, PathHash>;
-
-      bool CacheCGIScriptPaths(Path cgi_bin) noexcept;
-      Path FindScript(const Path& url) noexcept;
-      bool ValidateScriptState(const Path& script) noexcept;
-
-      Path cgi_mapping_;
-      Path cgi_root_;
-      CGIScriptPaths cgi_script_paths_;
-      bool is_valid;
-
-#ifdef UNIT_TEST
-    public:
-      CGIScriptPaths& GetCgiScriptPaths(void)
-      {
-        return (cgi_script_paths_);
-      }
-#endif
+      Path script_;
+      Path resource_;
+      Path full_resource;
   };
+
+  // TODO: temp struct...
+  struct Route
+  {
+      Path root;
+  };
+
+  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& url) noexcept;
+  bool ValidateScriptState(const Path& script) noexcept;
+  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, Route route,
+                                                std::string_view server_info, std::string_view client_info);
 }  // namespace cgi
 #endif  // CGI_H_
