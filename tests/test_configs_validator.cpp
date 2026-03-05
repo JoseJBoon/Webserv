@@ -687,7 +687,16 @@ TEST_CASE("errors autoindex", "[Validator]")
 
 TEST_CASE("errors cgi", "[Validator]")
 {
-  std::string raw = "http {"
+  std::string raw = "# invalid\n"
+                    "\n"
+                    "cgi ;\n"
+                    "cgi off;\n"
+                    "cgi on;\n"
+                    "cgi error;\n"
+                    "cgi on off;\n"
+                    "cgi off on;\n"
+                    "\n"
+                    "http {"
                     "# valid \n"
                     "cgi on;\n"
                     "\n"
@@ -713,11 +722,14 @@ TEST_CASE("errors cgi", "[Validator]")
                     "\n"
                     "    location /path { \n"
                     "\n"
+                    "     # valid\n"
+                    "\n"
+                    "     cgi on;\n"
+                    "     cgi off;\n"
+                    "\n"
                     "     # invalid \n \n"
                     "\n"
                     "      cgi ; \n"
-                    "      cgi off; \n"
-                    "      cgi on; \n"
                     "      cgi error; \n"
                     "      cgi on off; \n"
                     "      cgi off on; \n"
@@ -742,7 +754,7 @@ TEST_CASE("errors cgi", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{6, 8, 12, 16, 24, 26, 30, 34, 39, 40, 41, 44, 47, 48, 50, 52, 54, 56};
+  std::set<std::size_t> errorsIdx{0, 1, 2, 5, 8, 9, 11, 13, 15, 17, 25, 27, 31, 35, 43, 45, 49, 53, 65, 67, 71, 75};
 
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
