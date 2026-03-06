@@ -60,7 +60,7 @@ class Expected
     Expected& operator=(const Expected& rhs)
     {
       if (this == &rhs)
-        return (*this);
+        return *this;
 
       if (rhs.has_value_)
       {
@@ -73,12 +73,13 @@ class Expected
         error_ = rhs.error_;
       }
       has_value_ = rhs.has_value_;
+      return *this;
     }
 
     Expected&& operator=(Expected& rhs) noexcept
     {
       if (this == &rhs)
-        return (*this);
+        return *this;
 
       if (rhs.has_value_)
       {
@@ -91,6 +92,7 @@ class Expected
         error_ = std::move(rhs.error_);
       }
       has_value_ = rhs.has_value_;
+      return *this;
     }
 
     Val* operator->(void)
@@ -131,6 +133,11 @@ class Expected
     const Unex& GetError(void) const
     {
       return error_;
+    }
+
+    Val&& ExtractValue(void)
+    {
+      return std::move(value_);
     }
 
     bool HasValue(void)

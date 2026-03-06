@@ -19,6 +19,7 @@
 #include <unordered_map>
 
 #include "EpollManager.hpp"
+#include "cgi/CGIProcess.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
@@ -43,6 +44,8 @@ class Server
         Connection(const Socket& s) : socket(s) {}
 
         void Clear(void);
+        void RegisterCgi(EpollManager& manager, cgi::CGIProcess&& process);
+        void HandleCgi(EpollManager& manager, const struct epoll_event&);
 
         Socket socket;
         HTTPParser parser;
@@ -50,6 +53,8 @@ class Server
         std::size_t remaining = 0;            // number of bytes already sent
         bool closeAfterSend = false;
         bool peerClosed = false;
+
+        std::unordered_map<int, cgi::CGIProcess> cgi_processes;
     };  // Current size 72 bytes
 
     enum class ReadResult

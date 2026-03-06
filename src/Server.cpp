@@ -15,12 +15,15 @@
 #include <sys/epoll.h>
 
 #include <cassert>
+#include <cstdint>
 #include <cstring>
 #include <string>
 #include <string_view>
 
 #include "EpollManager.hpp"
 #include "Logger.hpp"
+#include "cgi/CGI.hpp"
+#include "cgi/CGIProcess.hpp"
 #include "exception/ServerException.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
@@ -301,6 +304,26 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
 
     HTTPRequest req = connection.parser.TakeRequest();
     connection.parser.ResetNextRequest();
+
+    // Get Route
+
+    // Insert CGI here
+    if (true)
+    {
+      auto process = cgi::ExecuteCGI(req, {"./cgi-bin"}, "", "");
+      if (!process.HasValue())
+      {
+        if (cgi::IsChildProcessFailure(process.GetError()))
+          throw cgi::ChildProcessExitCode(process.GetError());
+
+        QueueError(manager, it, ValidationResult::BadRequest);  // TODO: Should be server error
+        return;
+      }
+      connection.RegisterCgi(manager, process.ExtractValue());
+      // postpone the response sending...
+      return;
+    }
+
     HTTPResponse resp = DispatchRequest(req);
     const bool closeAfter = CheckConnectionClose(&req, resp);
 
@@ -363,13 +386,82 @@ void Server::HandleResponse(EpollManager& manager, const epoll_event& event)
   }
 }
 
+/* =========================== Server::Connection =========================== */
+
 void Server::Connection::Clear(void)
 {
   outputQueue.clear();
+  cgi_processes.clear();
   remaining = 0;
   closeAfterSend = false;
   peerClosed = false;
 
   socket.Reset();
   parser.Reset();
+}
+
+void Server::Connection::RegisterCgi(EpollManager& manager, cgi::CGIProcess&& process)
+{
+  using CGIState = cgi::CGIProcess::CGIState;
+
+  uint32_t events = EPOLLERR | EPOLLHUP | EPOLLRDHUP;
+  if (process.GetState() == CGIState::kSendRequest)
+    events |= EPOLLOUT;
+  else
+    events |= EPOLLIN;
+
+  manager.AddFd(process.GetSocket().GetFD(), events,
+                [this](EpollManager& man, const struct epoll_event& ev)
+                {
+                  HandleCgi(man, ev);
+                });
+  cgi_processes.emplace(process.GetSocket().GetFD(), std::move(process));
+}
+
+void Server::Connection::HandleCgi(EpollManager& manager, const struct epoll_event& event)
+{
+  using CGIState = cgi::CGIProcess::CGIState;
+
+  auto it = cgi_processes.find(event.data.fd);
+  if (it == cgi_processes.end())
+    return;
+
+  auto& [fd, process] = *it;
+  CGIState state = CGIState::kError;
+  if (event.events & EPOLLIN)
+  {
+    state = process.AwaitResponse();
+  }
+  else if (event.events & EPOLLOUT)
+  {
+    state = process.SendRequest();
+    if (state == CGIState::kAwaitResponse)
+      manager.ModifyFd(fd, EPOLLIN);
+  }
+  else if (event.events & EPOLLHUP)  // EOF received
+  {
+    state = process.AwaitResponse();
+    if (state == CGIState::kWaitPid)
+      state = process.WaitPid();  // Is non-blocking, what to do next if state hasn't changed?
+  }
+  else  // EPOLLERR ?EPOLLRDHUP?
+  {
+    // TODO: Dispatch error response
+    manager.RemoveFd(fd);
+    cgi_processes.erase(fd);
+  }
+
+  if (state == CGIState::kError)
+  {
+    // TODO: Dispatch erorr response
+    manager.RemoveFd(fd);
+    cgi_processes.erase(fd);
+  }
+  else if (state == CGIState::kComplete)
+  {
+    // TODO: Dispatch cgi response as http response
+
+    manager.RemoveFd(fd);
+    cgi_processes.erase(fd);
+  }
 }

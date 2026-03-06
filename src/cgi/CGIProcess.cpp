@@ -93,7 +93,6 @@ namespace cgi
 
   CGIProcess::~CGIProcess(void)
   {
-    // Cannot have a copy constructor because of this..........
     if (child_pid_ > 0)
     {
       KillChild();
@@ -192,6 +191,11 @@ namespace cgi
   const CGIResponse& CGIProcess::GetResponse(void) const noexcept
   {
     return response_;
+  }
+
+  CGIProcess::CGIState CGIProcess::GetState(void) const noexcept
+  {
+    return state_;
   }
 
   int CGIProcess::GetWaitStatus(void) const noexcept

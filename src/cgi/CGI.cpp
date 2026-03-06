@@ -66,7 +66,6 @@ namespace cgi
     return CGIErrorCode::kScriptNotFoundError;
   }
 
-  // request, route,
   /// @brief Execute script in a new process
   Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, Route route,
                                                 std::string_view server_info, std::string_view client_info)
@@ -75,7 +74,7 @@ namespace cgi
     if (cgi_route.HasValue())
       return std::move(cgi_route.GetError());
 
-    // Find resource location block
+    // TODO: Find resource location block here or before ExecuteCGI is called
 
     auto process = CGIProcess::Fork(CGIRequest{http_request, cgi_route.GetValue(), server_info, client_info});
     if (!process.HasValue())
@@ -93,11 +92,6 @@ namespace cgi
     const char* path{*argv.data()};
     execve(path, argv.data(), envp.data());
     Logger::Log(LogLevel::ERROR, "execve({}) failed: {}", path, errno);
-
-    // Ensuring the sockets gets closed
-    process->CloseSocket();
-    std_io.first.Reset();
-    std_io.second.Reset();
 
     return CGIErrorCode::kScriptExecveError;
   }

@@ -38,6 +38,18 @@ namespace cgi
       Path root;
   };
 
+  bool inline IsChildProcessFailure(const CGIErrorCode& error_code)
+  {
+    return error_code == CGIErrorCode::kRedirectionError || error_code == cgi::CGIErrorCode::kScriptExecveError;
+  }
+
+  int inline ChildProcessExitCode(const CGIErrorCode& error_code)
+  {
+    if (error_code == cgi::CGIErrorCode::kScriptExecveError)
+      return (errno == ENOENT) ? 127 : 126;
+    return 1;
+  }
+
   Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& url) noexcept;
   bool ValidateScriptState(const Path& script) noexcept;
   Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, Route route,
