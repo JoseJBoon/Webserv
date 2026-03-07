@@ -98,7 +98,6 @@ class Lexer
     bool Is(const std::string& lexeme) const;
     bool IsSeparator(const char c) const;
     std::size_t LexemeLen() const;
-    std::size_t CommentLen() const;
     TokenKind DetermineKind() const;
     std::string ExtractLexeme() const;
     std::string DetermineLexeme(TokenKind kind) const;
