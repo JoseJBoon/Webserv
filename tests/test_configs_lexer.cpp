@@ -64,8 +64,7 @@ TEST_CASE("lexer handles comments correctly", "[lexer]")
 
 TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of token", "[lexer]")
 {
-  std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path autoindex\n"
-                    "cgi cgi_extension\n";
+  std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path autoindex\ncgi cgi_extension\n";
 
   Lexer lexer;
   lexer.Lex(raw);
@@ -260,10 +259,9 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   ++i;
 }
 
-TEST_CASE("lexer.Lex(raw) directives not correctly separated", "[lexer]")
+TEST_CASE("no false positives when directive names are embedded in longer lexemes", "[lexer]")
 {
-  std::string raw = "string 1234;{}#this is not a location token\n llocation httpp eevents serverserver llisten server_namee  rootroot   indexx    rreturn #this is  not   an   alias    token      \n     allias cclient_max_body_size\nerror_pagee\nallowed_methodsallowed_methods client_body_temp_pathroot aautoindex\n"
-                    "ccgi cgi_extensionn\n";
+  std::string raw = "string 1234;{}#this is not a location token\n llocation httpp eevents serverserver llisten server_namee  rootroot   indexx    rreturn #this is  not   an   alias    token      \n     aliasaliasaliasalias cclient_max_body_size\nerror_pagee\nallowed_methodsallowed_methods client_body_temp_pathroot aautoindex\nccgi cgi_extensionn\n";
 
   Lexer lexer;
   lexer.Lex(raw);
@@ -385,7 +383,7 @@ TEST_CASE("lexer.Lex(raw) directives not correctly separated", "[lexer]")
   REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   ++i;
   REQUIRE(lexer.GetTokenKind(i) == TokenKind::String);
-  REQUIRE(lexer.GetLexeme(i) == "allias");
+  REQUIRE(lexer.GetLexeme(i) == "aliasaliasaliasalias");
   REQUIRE(lexer.GetTrivia(i) == " #this is  not   an   alias    token      \n     ");
   REQUIRE(lexer.GetLine(i) == 3);
   REQUIRE(lexer.GetCol(i) == 6);
@@ -396,7 +394,7 @@ TEST_CASE("lexer.Lex(raw) directives not correctly separated", "[lexer]")
   REQUIRE(lexer.GetLexeme(i) == "cclient_max_body_size");
   REQUIRE(lexer.GetTrivia(i) == " ");
   REQUIRE(lexer.GetLine(i) == 3);
-  REQUIRE(lexer.GetCol(i) == 13);
+  REQUIRE(lexer.GetCol(i) == 27);
   REQUIRE(lexer.GetTokenError(i) == false);
   REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   ++i;
