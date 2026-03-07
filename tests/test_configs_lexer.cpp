@@ -46,7 +46,7 @@ TEST_CASE("lexer handles whitespace correctly", "[lexer]")
 
 TEST_CASE("lexer handles comments correctly", "[lexer]")
 {
-  std::string raw = "\n\n\n #comment  #comment\n#comment\n                     #this is the last comment      \n";
+  std::string raw = "\n\n\n #comment  #comment\n#comment\v                     #this is the last comment      \n";
 
   Lexer lexer;
   lexer.Lex(raw);
@@ -55,7 +55,7 @@ TEST_CASE("lexer handles comments correctly", "[lexer]")
 
   REQUIRE(lexer.GetTokenKind(0) == TokenKind::Eof);
   REQUIRE(lexer.GetLexeme(0) == "");
-  REQUIRE(lexer.GetTrivia(0) == "\n\n\n #comment  #comment\n#comment\n                     #this is the last comment      \n");
+  REQUIRE(lexer.GetTrivia(0) == "\n\n\n #comment  #comment\n#comment\v                     #this is the last comment      \n");
   REQUIRE(lexer.GetLine(0) == 7);
   REQUIRE(lexer.GetCol(0) == 1);
   REQUIRE(lexer.GetTokenError(0) == false);

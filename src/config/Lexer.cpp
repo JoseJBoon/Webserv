@@ -152,7 +152,7 @@ bool Lexer::Is(const char c) const
 
 bool Lexer::Is(const std::string& lexeme) const
 {
-  return !buffer_.compare(posBuffer_, lexeme.length(), lexeme) && IsSeparator(buffer_[posBuffer_ + lexeme.length()]);
+  return !buffer_.compare(posBuffer_, lexeme.length(), lexeme);
 }
 
 bool Lexer::IsSeparator(const char c) const
@@ -160,99 +160,97 @@ bool Lexer::IsSeparator(const char c) const
   return std::isspace(static_cast<unsigned char>(c)) || c == '{' || c == '}' || c == ';' || c == '#' || c == '\0';
 }
 
+std::size_t Lexer::LexemeLen() const
+{
+  if (Is('{') || Is('}') || Is(';') || Is('\0'))
+  {
+    return 1;
+  }
+  std::size_t len = 1;
+  while (!IsSeparator(buffer_[posBuffer_ + len]))
+  {
+    ++len;
+  }
+  return len;
+}
+
 TokenKind Lexer::DetermineKind() const
 {
-  if (Is('{'))
+  std::size_t len = LexemeLen();
+  switch (len)
   {
-    return TokenKind::LBrace;
-  }
-  if (Is('}'))
-  {
-    return TokenKind::RBrace;
-  }
-  if (Is(';'))
-  {
-    return TokenKind::Semicolon;
-  }
-  if (Is("listen"))
-  {
-    return TokenKind::Listen;
-  }
-  if (Is("server_name"))
-  {
-    return TokenKind::Server_name;
-  }
-  if (Is("root"))
-  {
-    return TokenKind::Root;
-  }
-  if (Is("index"))
-  {
-    return TokenKind::Index;
-  }
-  if (Is("alias"))
-  {
-    return TokenKind::Alias;
-  }
-  if (Is("client_max_body_size"))
-  {
-    return TokenKind::Client_max_body_size;
-  }
-  if (Is("client_body_temp_path"))
-  {
-    return TokenKind::Client_body_temp_path;
-  }
-  if (Is("error_page"))
-  {
-    return TokenKind::Error_page;
-  }
-  if (Is("return"))
-  {
-    return TokenKind::Return;
-  }
-  if (Is("allowed_methods"))
-  {
-    return TokenKind::Allowed_methods;
-  }
-  if (Is("autoindex"))
-  {
-    return TokenKind::Autoindex;
-  }
-  if (Is("cgi"))
-  {
-    return TokenKind::Cgi;
-  }
-  if (Is("cgi_root"))
-  {
-    return TokenKind::Cgi_root;
-  }
-  if (Is("cgi_alias"))
-  {
-    return TokenKind::Cgi_alias;
-  }
-  if (Is("cgi_extension"))
-  {
-  	return TokenKind::Cgi_extension;
-  }
-  if (Is("events"))
-  {
-    return TokenKind::Events;
-  }
-  if (Is("http"))
-  {
-    return TokenKind::Http;
-  }
-  if (Is("server"))
-  {
-    return TokenKind::Server;
-  }
-  if (Is("location"))
-  {
-    return TokenKind::Location;
-  }
-  if (Is('\0'))
-  {
-    return TokenKind::Eof;
+    case 1:
+      if (Is('{'))
+        return TokenKind::LBrace;
+      if (Is('}'))
+        return TokenKind::RBrace;
+      if (Is(';'))
+        return TokenKind::Semicolon;
+      if (Is('\0'))
+        return TokenKind::Eof;
+      break;
+    case 3:
+      if (Is("cgi"))
+        return TokenKind::Cgi;
+      break;
+    case 4:
+      if (Is("root"))
+        return TokenKind::Root;
+      if (Is("http"))
+        return TokenKind::Http;
+      break;
+    case 5:
+      if (Is("index"))
+        return TokenKind::Index;
+      if (Is("alias"))
+        return TokenKind::Alias;
+      break;
+    case 6:
+      if (Is("listen"))
+        return TokenKind::Listen;
+      if (Is("return"))
+        return TokenKind::Return;
+      if (Is("events"))
+        return TokenKind::Events;
+      if (Is("server"))
+        return TokenKind::Server;
+      break;
+    case 8:
+      if (Is("cgi_root"))
+        return TokenKind::Cgi_root;
+      if (Is("location"))
+        return TokenKind::Location;
+      break;
+    case 9:
+      if (Is("autoindex"))
+        return TokenKind::Autoindex;
+      if (Is("cgi_alias"))
+        return TokenKind::Cgi_alias;
+      break;
+    case 10:
+      if (Is("error_page"))
+        return TokenKind::Error_page;
+      break;
+    case 11:
+      if (Is("server_name"))
+        return TokenKind::Server_name;
+      break;
+    case 13:
+      if (Is("cgi_extension"))
+        return TokenKind::Cgi_extension;
+      break;
+    case 15:
+      if (Is("allowed_methods"))
+        return TokenKind::Allowed_methods;
+      break;
+    case 20:
+      if (Is("client_max_body_size"))
+        return TokenKind::Client_max_body_size;
+      break;
+    case 21:
+      if (Is("client_body_temp_path"))
+        return TokenKind::Client_body_temp_path;
+      break;
   }
   return TokenKind::String;
 }
