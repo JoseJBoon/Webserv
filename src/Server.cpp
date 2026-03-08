@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Server.cpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/06 17:42:12 by bewong        ########   odam.nl         */
+/*   Updated: 2026/03/08 23:27:12 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -428,7 +428,16 @@ void Server::Connection::HandleCgi(EpollManager& manager, const struct epoll_eve
 
   auto& [fd, process] = *it;
   CGIState state = CGIState::kError;
-  if (event.events & EPOLLIN)
+  // TODO: what if no events happen (infinite loop)
+  if (event.events & EPOLLHUP)  // EOF received
+  {
+    if (event.events & EPOLLIN)
+      state = process.AwaitResponse();
+    if (state == CGIState::kWaitPid)
+      state = process.WaitPid();
+    manager.ModifyFd(fd, EPOLLHUP | EPOLLERR | EPOLLRDHUP);
+  }
+  else if (event.events & EPOLLIN)
   {
     state = process.AwaitResponse();
   }
@@ -437,18 +446,6 @@ void Server::Connection::HandleCgi(EpollManager& manager, const struct epoll_eve
     state = process.SendRequest();
     if (state == CGIState::kAwaitResponse)
       manager.ModifyFd(fd, EPOLLIN);
-  }
-  else if (event.events & EPOLLHUP)  // EOF received
-  {
-    state = process.AwaitResponse();
-    if (state == CGIState::kWaitPid)
-      state = process.WaitPid();  // Is non-blocking, what to do next if state hasn't changed?
-  }
-  else  // EPOLLERR ?EPOLLRDHUP?
-  {
-    // TODO: Dispatch error response
-    manager.RemoveFd(fd);
-    cgi_processes.erase(fd);
   }
 
   if (state == CGIState::kError)
@@ -460,7 +457,6 @@ void Server::Connection::HandleCgi(EpollManager& manager, const struct epoll_eve
   else if (state == CGIState::kComplete)
   {
     // TODO: Dispatch cgi response as http response
-
     manager.RemoveFd(fd);
     cgi_processes.erase(fd);
   }
