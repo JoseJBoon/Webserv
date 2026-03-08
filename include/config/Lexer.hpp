@@ -100,7 +100,6 @@ class Lexer
     std::size_t LexemeLen() const;
     TokenKind DetermineKind() const;
     std::string ExtractLexeme() const;
-    std::string DetermineLexeme(TokenKind kind) const;
     bool IsWhiteSpace(const std::size_t pos) const;
     bool IsHash(const std::size_t pos) const;
     bool IsEndComment(const std::size_t pos) const;

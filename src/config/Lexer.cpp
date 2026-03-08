@@ -257,70 +257,7 @@ TokenKind Lexer::DetermineKind() const
 
 std::string Lexer::ExtractLexeme() const
 {
-  std::size_t start = posBuffer_;
-  std::size_t end = posBuffer_;
-  while (!IsSeparator(buffer_[end]))
-  {
-    ++end;
-  }
-  return buffer_.substr(start, end - start);
-}
-
-std::string Lexer::DetermineLexeme(TokenKind kind) const
-{
-  switch (kind)
-  {
-    case TokenKind::LBrace:
-      return "{";
-    case TokenKind::RBrace:
-      return "}";
-    case TokenKind::Semicolon:
-      return ";";
-    case TokenKind::Listen:
-      return "listen";
-    case TokenKind::Server_name:
-      return "server_name";
-    case TokenKind::Root:
-      return "root";
-    case TokenKind::Index:
-      return "index";
-    case TokenKind::Alias:
-      return "alias";
-    case TokenKind::Client_max_body_size:
-      return "client_max_body_size";
-    case TokenKind::Client_body_temp_path:
-      return "client_body_temp_path";
-    case TokenKind::Error_page:
-      return "error_page";
-    case TokenKind::Return:
-      return "return";
-    case TokenKind::Allowed_methods:
-      return "allowed_methods";
-    case TokenKind::Autoindex:
-      return "autoindex";
-    case TokenKind::Cgi:
-      return "cgi";
-    case TokenKind::Cgi_root:
-      return "cgi_root";
-    case TokenKind::Cgi_alias:
-      return "cgi_alias";
-    case TokenKind::Cgi_extension:
-    	return "cgi_extension";
-    case TokenKind::Events:
-      return "events";
-    case TokenKind::Http:
-      return "http";
-    case TokenKind::Location:
-      return "location";
-    case TokenKind::Server:
-      return "server";
-    case TokenKind::String:
-      return ExtractLexeme();
-    case TokenKind::Eof:
-      return "\0";
-  }
-  assert(false && "passed invalid TokenKind");
-  __builtin_unreachable();
+  return buffer_.substr(posBuffer_, LexemeLen());
 }
 
 bool Lexer::IsWhiteSpace(const std::size_t pos) const
@@ -440,7 +377,7 @@ void Lexer::MakeToken()
   std::string leadingTrivia = ExtractTrivia();
   Traverse(leadingTrivia);
   TokenKind kind = DetermineKind();
-  std::string lexeme = DetermineLexeme(kind);
+  std::string lexeme = ExtractLexeme();
 	Token token(kind, std::move(lexeme), std::move(leadingTrivia), line_, col_, idxCurrentToken_);
   Traverse(token.lexeme);
   if (token.kind == TokenKind::String)
