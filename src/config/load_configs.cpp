@@ -38,7 +38,7 @@ int LoadConfigs(int argc, char* argv[])
 {
   if (argc < 2)
   {
-    std::cerr << "Please provide path to config file. Valid input: ./webserv <config_file>" << std::endl;
+    std::cerr << "Please provide path to config file. Valid input: ./webserv file [--config-debug]" << std::endl;
     return EXIT_FAILURE;
   }
   bool readFileError = false;
@@ -59,8 +59,17 @@ int LoadConfigs(int argc, char* argv[])
 
   // lexer.PrintTokenList();
   // lexer.PrintErrorIdxs();
-  parser.PrintDetailedAST();
-  lexer.PrintConfigsDebug();
+  // parser.PrintDetailedAST();
+  // lexer.PrintConfigsDebug();
+
+  if (argc > 2)
+  {
+    std::string flag{argv[2]};
+    if (flag == "--config-debug")
+    {
+      lexer.PrintConfigsDebug();
+    }
+  }
 
   if (lexer.GetError() || parser.GetError() || validator.GetError())
   {
