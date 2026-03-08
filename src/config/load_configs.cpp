@@ -17,6 +17,7 @@
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
 #include "config/Validator.hpp"
+#include "config/Builder.hpp"
 #include "webserv.hpp"
 
 static std::string readFile(const std::string& filename, bool* readFileError)
@@ -41,6 +42,30 @@ int LoadConfigs(int argc, char* argv[])
     std::cerr << "Please provide path to config file. Valid input: ./webserv file [--config-debug]" << std::endl;
     return EXIT_FAILURE;
   }
+
+  bool printTokenList = false;
+  bool printAST = false;
+  bool printConfigsDebug = false;
+
+  if (argc > 2)
+  {
+    for (int i = 2; i < argc; ++i)
+    {
+      std::string flag{argv[i]};
+      if (flag == "--print-tokenlist")
+        printTokenList = true;
+      else if (flag == "--print-ast")
+        printAST = true;
+      else if (flag == "--config-debug")
+        printConfigsDebug = true;
+      else
+      {
+        std::cerr << "Error: unknown parameter: " << flag << std::endl;
+        return EXIT_FAILURE;
+      }
+    }
+  }
+
   bool readFileError = false;
   std::string buffer = readFile(argv[1], &readFileError);
   if (readFileError)
@@ -51,10 +76,12 @@ int LoadConfigs(int argc, char* argv[])
   Lexer lexer;
   Parser parser(lexer);
   Validator validator(lexer, parser);
+  Builder builder(lexer, parser);
 
   lexer.Lex(buffer);
   parser.Parse();
   validator.ValidateAst();
+  builder.Build();
   lexer.PrintErrorMessages();
 
   // lexer.PrintTokenList();
@@ -62,16 +89,11 @@ int LoadConfigs(int argc, char* argv[])
   // parser.PrintDetailedAST();
   // lexer.PrintConfigsDebug();
 
-  if (argc > 2)
-  {
-    std::string flag{argv[2]};
-    if (flag == "--config-debug")
-    {
-      lexer.PrintConfigsDebug();
-    }
-  }
+  if (printTokenList) lexer.PrintTokenList();
+  if (printAST) parser.PrintDetailedAST();
+  if (printConfigsDebug) lexer.PrintConfigsDebug();
 
-  if (lexer.GetError() || parser.GetError() || validator.GetError())
+  if (lexer.GetError() || parser.GetError() || validator.GetError() || builder.GetError())
   {
     return EXIT_FAILURE;
   }

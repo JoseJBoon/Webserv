@@ -13,6 +13,13 @@
 #ifndef BUILDER_HPP
 #define BUILDER_HPP
 
+#include <vector>
+#include <cstdint>
+#include <string>
+#include <filesystem>
+#include <optional>
+#include <unordered_map>
+
 #include "Lexer.hpp"
 #include "Parser.hpp"
 
@@ -25,35 +32,35 @@
 
 // std::filesytem::path GetRootOfResource(..., std::filesytem::path resource);
 
-// struct RouteView
-// {
-//     enum MethodMask : unsigned
-//     {
-//       M_GET = 1u << 0,
-//       M_POST = 1u << 1,
-//       M_DELETE = 1u << 2
-//     };
+struct RouteView
+{
+    enum MethodMask : unsigned
+    {
+      M_GET = 1u << 0,
+      M_POST = 1u << 1,
+      M_DELETE = 1u << 2
+    };
 
-//     struct ReturnRule
-//     {
-//         std::uint16_t code;
-//         std::string target;
-//         std::string contentType = "text/plain; charset=utf-8";
-//     };
+    struct ReturnRule
+    {
+        std::uint16_t code;
+        std::string target;
+        std::string contentType = "text/plain; charset=utf-8";
+    };
 
-//     std::string locationPrefix = "/";
+    std::string locationPrefix = "/";
 
-//     std::filesystem::path root = "./www";
-//     std::optional<std::filesystem::path> alias;
-//     std::string index = "index.html";
+    std::filesystem::path root = "./www";
+    std::optional<std::filesystem::path> alias;
+    std::string index = "index.html";
 
-//     bool autoindex = false;
-//     std::size_t clientMaxBody = 1u << 20;
-//     unsigned allowedMask = M_GET;
+    bool autoindex = false;
+    std::size_t clientMaxBody = 1u << 20;
+    unsigned allowedMask = M_GET;
 
-//     std::optional<ReturnRule> ret;
-//     std::unordered_map<std::uint16_t, std::string> errorPages;
-// };
+    std::optional<ReturnRule> ret;
+    std::unordered_map<std::uint16_t, std::string> errorPages;
+};
 
 
 
@@ -81,11 +88,17 @@ class Builder
 
   private:
     void PopulateDocumentRoots();
-    void BuildRouteViews();
+    void ExtractHttpData(RouteView& routeView);
+    void ExtractServerData(RouteView& routeView);
+    void ExtractLocationData(RouteView& routeView);
+    void BuildRoutes();
     void BuildCgiConfigs();
+
     Lexer& lexer_;
     Parser& parser_;
+    Node& ast_;
     bool error_;
+    std::vector<RouteView> routes;
 };
 
 #endif
