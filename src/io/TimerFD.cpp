@@ -14,33 +14,57 @@
 
 #include <sys/timerfd.h>
 #include <time.h>
+#include <unistd.h>
 
 #include <cerrno>
+#include <ctime>
 
 #include "Expected.hpp"
 
-Expected<TimerFD, int> TimerFD::Create(clockid_t clockid, int flags, time_t interval)
+#define MS_TO_S(ms) ((ms) / 1000)
+#define S_TO_MS(s) ((s)*1000)
+#define MS_TO_NS(ms) ((ms)*1000000)
+#define NS_TO_S(ns) ((ns) / 1000000000)
+#define S_TO_NS(s) ((s)*1000000000)
+
+Expected<TimerFD, int> TimerFD::CreateRealtimeClock(time_t ms_duration, time_t ms_interval)
 {
-  struct timespec now;
-  struct itimerspec new_value;
-
-  if (clock_gettime(clockid, &now) == -1)
-    return static_cast<int>(errno);
-
-  // TODO: Is this correct?
-  new_value.it_value.tv_sec = now.tv_sec + interval;
-  new_value.it_value.tv_nsec = now.tv_nsec;
-
-  new_value.it_interval.tv_sec = 0;
-  new_value.it_interval.tv_nsec = 0;
-
-  int fd = timerfd_create(clockid, flags);
+  int fd = timerfd_create(CLOCK_REALTIME, TFD_NONBLOCK | TFD_CLOEXEC);
   if (fd == -1)
     return static_cast<int>(errno);
 
-  timerfd_settime(fd, 0, &new_value, NULL);
+  TimerFD timerfd{fd, CLOCK_REALTIME, ms_duration, ms_interval};
+  if (!timerfd.SetTime())
+    return static_cast<int>(errno);
 
-  return TimerFD(fd, clockid, interval);
+  return timerfd;
 }
 
-TimerFD::TimerFD(int fd, clockid_t clockid, time_t interval) : SharedFD(fd), clockid_(clockid), interval_(interval) {}
+bool TimerFD::SetTime(void)
+{
+  timespec now;
+  if (clock_gettime(clockid_, &now) == -1)
+    return false;
+
+  int seconds = MS_TO_S(ms_duration_);
+  int nanoseconds = MS_TO_NS(ms_duration_ - S_TO_MS(seconds));
+  int remain_seconds = NS_TO_S(now.tv_nsec + nanoseconds);
+  nanoseconds = (now.tv_nsec + nanoseconds) - S_TO_NS(remain_seconds);
+
+  itimerspec time_spec;
+  // When the clock will expire
+  time_spec.it_value.tv_sec = now.tv_sec + seconds + remain_seconds;
+  time_spec.it_value.tv_nsec = nanoseconds;
+
+  // Time between ticks after expiration
+  seconds = MS_TO_S(ms_interval_);
+  time_spec.it_interval.tv_sec = seconds;
+  time_spec.it_interval.tv_nsec = MS_TO_NS(ms_interval_ - S_TO_MS(seconds));
+
+  return timerfd_settime(fd_, TFD_TIMER_ABSTIME, &time_spec, NULL) == 0;
+}
+
+TimerFD::TimerFD(int fd, clockid_t clockid, time_t ms_duration, time_t ms_interval)
+    : SharedFD(fd), clockid_(clockid), ms_duration_(ms_duration), ms_interval_(ms_interval)
+{
+}

@@ -26,13 +26,13 @@ class TimerFD : public SharedFD
     TimerFD& operator=(const TimerFD& rhs) = default;
     TimerFD& operator=(TimerFD& rhs) noexcept = default;
 
-    static Expected<TimerFD, int> Create(clockid_t clockid, int flags, time_t interval);
-
-    int Restart(void) noexcept;
+    static Expected<TimerFD, int> CreateRealtimeClock(time_t ms_duration, time_t ms_interval);
+    bool SetTime(void);
 
   private:
-    TimerFD(int fd, clockid_t clockid, time_t interval);
+    TimerFD(int fd, clockid_t clockid, time_t ms_duration, time_t ms_interval);
 
     clockid_t clockid_;
-    time_t interval_;
+    time_t ms_duration_;
+    time_t ms_interval_;
 };
