@@ -88,6 +88,10 @@ class Builder
 
   private:
     void PopulateDocumentRoots();
+    Node& GetHttpNode();
+    std::string GetIndex(Node& node);
+    bool GetAutoindex(Node& node);
+    std::size_t GetClientMaxBody(Node& node);
     void ExtractHttpData(RouteView& routeView);
     void ExtractServerData(RouteView& routeView);
     void ExtractLocationData(RouteView& routeView);
@@ -96,7 +100,6 @@ class Builder
 
     Lexer& lexer_;
     Parser& parser_;
-    Node& ast_;
     bool error_;
     std::vector<RouteView> routes;
 };
