@@ -41,7 +41,7 @@ Validator::Validator(Lexer& lexer, Parser& parser)
 
   size = 25 + (supportedReturnCodesSet_.size() * 4);
   supportedReturnCodesStr_.reserve(size);
-  supportedReturnCodesStr_.append(" supported status codes:");
+  supportedReturnCodesStr_.append(" supported return codes:");
   for (std::string_view s : supportedReturnCodesSet_)
   {
     supportedReturnCodesStr_.append(" ");
@@ -883,7 +883,7 @@ void Validator::ValidateReturn(Node& dir)
   std::size_t i = 0;
   if (!IsValidReturnCode(dir.params[i]) && !IsValidURL(dir.params[i]))
   {
-    Error("invalid parameter", " expected CODE or URL", dir.params[i], false);
+    Error("invalid parameter", " expected CODE or URL," + supportedReturnCodesStr_, dir.params[i], false);
     return;
   }
   if (IsValidReturnCode(dir.params[i]))

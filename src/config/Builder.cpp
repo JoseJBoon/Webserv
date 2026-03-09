@@ -12,6 +12,7 @@
 
 #include <iostream>
 #include <charconv>
+#include <unordered_map>
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
@@ -177,6 +178,18 @@ void Builder::ExtractRoot(Node& node, RouteView& routeView)
 
 void Builder::ExtractError_page(Node& node, RouteView& routeView)
 {
+  for (Node& dir : node.directives)
+  {
+    if (dir.name == Identifier::Error_page)
+    {
+      for (std::size_t i = 0; i < dir.params.size() - 1; ++i)
+      {
+        std::uint16_t code{};
+        std::from_chars(dir.params[i].lexeme.data(), dir.params[i].lexeme.data() - dir.params[i].lexeme.size(), code);
+        routeView.errorPages.insert({code, dir.params[dir.params.size() - 1].lexeme});
+      }
+    }
+  }
   (void)node;
   (void)routeView;
 }
