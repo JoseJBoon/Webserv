@@ -98,9 +98,10 @@ void Builder::GetClientMaxBody(Node& node, RouteView& routeView)
   {
     if (dir.name == Identifier::Client_max_body_size)
     {
+      std::string numberLexeme = dir.params[0].lexeme;
       std::size_t number{};
-      std::from_chars(dir.lexeme.data(), dir.lexeme.data() + dir.lexeme.size(), number);
-      char last = dir.lexeme[dir.lexeme.size() - 1];
+      std::from_chars(numberLexeme.data(), numberLexeme.data() + numberLexeme.size(), number);
+      char last = numberLexeme[numberLexeme.size() - 1];
       switch (last)
       {
         case 'k':
@@ -114,6 +115,7 @@ void Builder::GetClientMaxBody(Node& node, RouteView& routeView)
           break;
       }
       routeView.clientMaxBody = number;
+      // std::cout << "number: " << number << std::endl;
     }
   }
 }
