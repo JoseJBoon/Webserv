@@ -48,6 +48,12 @@ struct RouteView
         std::string contentType = "text/plain; charset=utf-8";
     };
 
+    struct CgiConfigs
+    {
+      bool cgi = false;
+      std::unordered_map<std::string, std::filesystem::path> cgiExePaths;
+    };
+
     std::string locationPrefix = "/";
 
     std::filesystem::path root = "./www";
@@ -60,10 +66,13 @@ struct RouteView
 
     std::optional<ReturnRule> ret;
     std::unordered_map<std::uint16_t, std::string> errorPages;
+
+    std::optional<CgiConfigs> cgiConf;
 };
 
 struct ServerView
 {
+  std::vector<std::string> names;
   std::vector<RouteView> routes;
 };
 
@@ -93,6 +102,10 @@ class Builder
 
   private:
     void PopulateDocumentRoots();
+    void ExtractListen(Node& serverBlock, ServerView& serverView);
+    void ExtractServer_name(Node& serverBlock, ServerView& serverView);
+    void ExtractCgi(Node& httpBlock, RouteView& routeView);
+    void ExtractCgi_extension(Node& httpBlock, RouteView& routeView);
     void ExtractIndex(Node& node, RouteView& routeView);
     void ExtractAutoindex(Node& node, RouteView& routeView);
     void ExtractClientMaxBodySize(Node& node, RouteView& routeView);
@@ -101,8 +114,8 @@ class Builder
     void ExtractRoot(Node& node, RouteView& routeView);
     void ExtractError_page(Node& node, RouteView& routeView);
     void ExtractLocationPrefix(Node& location, RouteView& routeView);
-    void ExtractHttpData(RouteView& routeView);
-    void ExtractServerData(Node& http, RouteView& routeView);
+    void ExtractHttpData(ServerView& serverView, RouteView& routeView);
+    void ExtractServerData(Node& http, ServerView& serverView, RouteView& routeView);
     void ExtractLocationData(Node& server, RouteView& routeView, std::size_t i);
     void BuildRoutes();
     void BuildCgiConfigs();

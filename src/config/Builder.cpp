@@ -58,9 +58,60 @@ void Builder::PopulateDocumentRoots()
 
 }
 
-void Builder::ExtractIndex(Node& node, RouteView& routeView)
+void Builder::ExtractListen(Node& serverBlock, ServerView& serverView)
 {
-  for (Node& dir : node.directives)
+  (void)serverBlock;
+  (void)serverView;
+}
+
+void Builder::ExtractServer_name(Node& serverBlock, ServerView& serverView)
+{
+  for (Node& dir : serverBlock.directives)
+  {
+    if (dir.name == Identifier::Server_name)
+    {
+      for (Node& param : dir.params)
+      {
+        serverView.names.emplace_back(param.lexeme);
+      }
+    }
+  }
+}
+
+void Builder::ExtractCgi(Node& block, RouteView& routeView)
+{
+  for (Node& dir : block.directives)
+  {
+    if (dir.name == Identifier::Cgi)
+    {
+      if (!routeView.cgiConf.has_value())
+      {
+        routeView.cgiConf.emplace();
+      }
+      routeView.cgiConf->cgi = true;
+      break;
+    }
+  }
+}
+
+void Builder::ExtractCgi_extension(Node& block, RouteView& routeView)
+{
+  for (Node& dir : block.directives)
+  {
+    if (!routeView.cgiConf.has_value())
+    {
+      routeView.cgiConf.emplace();
+    }
+    if (dir.name == Identifier::Cgi_extension)
+    {
+      routeView.cgiConf->cgiExePaths.insert({dir.params[0].lexeme, dir.params[1].lexeme});
+    }
+  }
+}
+
+void Builder::ExtractIndex(Node& block, RouteView& routeView)
+{
+  for (Node& dir : block.directives)
   {
     if (dir.name == Identifier::Index)
     {
@@ -71,9 +122,9 @@ void Builder::ExtractIndex(Node& node, RouteView& routeView)
   }
 }
 
-void Builder::ExtractAutoindex(Node& node, RouteView& routeView)
+void Builder::ExtractAutoindex(Node& block, RouteView& routeView)
 {
-  for (Node& dir : node.directives)
+  for (Node& dir : block.directives)
   {
     if (dir.name == Identifier::Autoindex)
     {
@@ -87,9 +138,9 @@ void Builder::ExtractAutoindex(Node& node, RouteView& routeView)
   }
 }
 
-void Builder::ExtractClientMaxBodySize(Node& node, RouteView& routeView)
+void Builder::ExtractClientMaxBodySize(Node& block, RouteView& routeView)
 {
-  for (Node& dir : node.directives)
+  for (Node& dir : block.directives)
   {
     if (dir.name == Identifier::Client_max_body_size)
     {
@@ -116,9 +167,9 @@ void Builder::ExtractClientMaxBodySize(Node& node, RouteView& routeView)
   }
 }
 
-void Builder::ExtractAllowed_methods(Node& node, RouteView& routeView)
+void Builder::ExtractAllowed_methods(Node& block, RouteView& routeView)
 {
-  for (Node& dir : node.directives)
+  for (Node& dir : block.directives)
   {
     if (dir.name == Identifier::Allowed_methods)
     {
@@ -142,9 +193,9 @@ void Builder::ExtractAllowed_methods(Node& node, RouteView& routeView)
   }
 }
 
-void Builder::ExtractReturn(Node& node, RouteView& routeView)
+void Builder::ExtractReturn(Node& block, RouteView& routeView)
 {
-  for (Node& dir : node.directives)
+  for (Node& dir : block.directives)
   {
     if (dir.name == Identifier::Return)
     {
@@ -166,9 +217,9 @@ void Builder::ExtractReturn(Node& node, RouteView& routeView)
   }
 }
 
-void Builder::ExtractRoot(Node& node, RouteView& routeView)
+void Builder::ExtractRoot(Node& block, RouteView& routeView)
 {
-  for (Node& dir : node.directives)
+  for (Node& dir : block.directives)
   {
     if (dir.name == Identifier::Root)
     {
@@ -178,9 +229,9 @@ void Builder::ExtractRoot(Node& node, RouteView& routeView)
   }
 }
 
-void Builder::ExtractError_page(Node& node, RouteView& routeView)
+void Builder::ExtractError_page(Node& block, RouteView& routeView)
 {
-  for (Node& dir : node.directives)
+  for (Node& dir : block.directives)
   {
     if (dir.name == Identifier::Error_page)
     {
@@ -199,28 +250,36 @@ void Builder::ExtractLocationPrefix(Node& location, RouteView& routeView)
   routeView.locationPrefix = location.params[0].lexeme;
 }
 
-void Builder::ExtractHttpData(RouteView& routeView)
+void Builder::ExtractHttpData(ServerView& serverView, RouteView& routeView)
 {
   // http: index, autoindex, client_max_body_size, 
 
   Node& http = parser_.GetAst().nestedBlocks[0];
 
   ExtractIndex(http, routeView);
-  ExtractAutoindex(http, routeView);
   ExtractClientMaxBodySize(http, routeView);
+  // ExtractClient_body_temp_path(http, routeView);
+  ExtractError_page(http, routeView);
+  ExtractAutoindex(http, routeView);
+  ExtractCgi(http, routeView);
+  // ExtractCgi_root(http, routeView);
 
-  ExtractServerData(http, routeView);
+  ExtractServerData(http, serverView, routeView);
 }
 
-void Builder::ExtractServerData(Node& http, RouteView& routeView)
+void Builder::ExtractServerData(Node& http, ServerView& serverView, RouteView& routeView)
 {
   // server: allowed_methods, return, root, index, autoindex, client_max_body_size, error_page
 
   std::size_t i = 0;
   for (Node& serverBlock : http.nestedBlocks)
   {
-    ServerView serverView;
-    servers_.emplace_back(serverView);
+    ServerView serverViewCopy = serverView;
+
+    ExtractListen(serverBlock, serverViewCopy);
+    ExtractServer_name(serverBlock, serverViewCopy);
+
+    servers_.emplace_back(serverViewCopy);
     RouteView copy = routeView;
 
     ExtractAllowed_methods(serverBlock, copy);
@@ -230,6 +289,8 @@ void Builder::ExtractServerData(Node& http, RouteView& routeView)
     ExtractAutoindex(serverBlock, copy);
     ExtractClientMaxBodySize(serverBlock, copy);
     ExtractError_page(serverBlock, copy);
+        ExtractCgi(http, copy);
+    ExtractCgi_extension(http, copy);
 
     ExtractLocationData(serverBlock, copy, i++);
   }
@@ -258,20 +319,16 @@ void Builder::ExtractLocationData(Node& server, RouteView& routeView, std::size_
 
 void Builder::BuildRoutes()
 {
-  bool done = false;
-  while (!done)
+  ServerView serverView;
+  RouteView routeView;
+  ExtractHttpData(serverView, routeView);
+
+  std::cout << "number serverViews: " << servers_.size() << "\n";
+
+  for (ServerView& serverview : servers_)
   {
-    RouteView routeView;
-    ExtractHttpData(routeView);
-    done = true;
+    std::cout << "number of routeViews: " << serverview.routes.size() << "\n";
   }
-
-  // std::cout << "number serverViews: " << servers_.size() << "\n";
-
-  // for (ServerView& serverview : servers_)
-  // {
-  //   std::cout << "number of routeViews: " << serverview.routes.size() << "\n";
-  // }
 }
 
 void Builder::BuildCgiConfigs()
