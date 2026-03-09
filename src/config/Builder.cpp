@@ -55,18 +55,7 @@ void Builder::PopulateDocumentRoots()
 
 }
 
-Node& Builder::GetHttpNode()
-{
-  Node& node = parser_.GetAst();
-  std::size_t i = 0;
-  while (node.nestedBlocks[i].name != Identifier::Http)
-  {
-    ++i;
-  }
-  return node.nestedBlocks[i];
-}
-
-void Builder::GetIndex(Node& node, RouteView& routeView)
+void Builder::ExtractIndex(Node& node, RouteView& routeView)
 {
   for (Node& dir : node.directives)
   {
@@ -74,11 +63,12 @@ void Builder::GetIndex(Node& node, RouteView& routeView)
     {
       routeView.index = dir.params[0].lexeme;
       // std::cout << routeView.index << std::endl;
+      break;
     }
   }
 }
 
-void Builder::GetAutoindex(Node& node, RouteView& routeView)
+void Builder::ExtractAutoindex(Node& node, RouteView& routeView)
 {
   for (Node& dir : node.directives)
   {
@@ -89,11 +79,12 @@ void Builder::GetAutoindex(Node& node, RouteView& routeView)
         routeView.autoindex = true;
       }
       // std::cout << routeView.autoindex << std::endl;
+      break;
     }
   }
 }
 
-void Builder::GetClientMaxBody(Node& node, RouteView& routeView)
+void Builder::ExtractClientMaxBodySize(Node& node, RouteView& routeView)
 {
   for (Node& dir : node.directives)
   {
@@ -116,40 +107,137 @@ void Builder::GetClientMaxBody(Node& node, RouteView& routeView)
           break;
       }
       routeView.clientMaxBody = number;
-      // std::cout << "number: " << number << std::endl;
+      std::cout << "number: " << number << std::endl;
+      break;
     }
   }
+}
+
+void Builder::ExtractAllowed_methods(Node& node, RouteView& routeView)
+{
+  for (Node& dir : node.directives)
+  {
+    if (dir.name == Identifier::Allowed_methods)
+    {
+      for (Node& param : dir.params)
+      {
+        if (param.lexeme == "GET")
+        {
+          routeView.allowedMask = routeView.allowedMask | RouteView::M_GET;
+        }
+        else if (param.lexeme == "POST")
+        {
+          routeView.allowedMask = routeView.allowedMask | RouteView::M_POST;
+        }
+        else if (param.lexeme == "DELETE")
+        {
+          routeView.allowedMask = routeView.allowedMask | RouteView::M_DELETE;
+        }
+      }
+      break;
+    }
+  }
+}
+
+void Builder::ExtractReturn(Node& node, RouteView& routeView)
+{
+  for (Node& dir : node.directives)
+  {
+    if (dir.name == Identifier::Return)
+    {
+      routeView.ret.emplace();
+      if (std::isdigit(static_cast<unsigned char>(dir.params[0].lexeme.front())))
+      {
+        std::from_chars(dir.params[0].lexeme.data(), dir.params[0].lexeme.data() - dir.params[0].lexeme.size(), routeView.ret->code);
+        if (dir.params.size() > 1)
+        {
+          routeView.ret->target = dir.params[1].lexeme;
+        }
+      }
+      else
+      {
+        routeView.ret->target = dir.params[0].lexeme;
+      }
+      break;
+    }
+  }
+}
+
+void Builder::ExtractRoot(Node& node, RouteView& routeView)
+{
+  for (Node& dir : node.directives)
+  {
+    if (dir.name == Identifier::Root)
+    {
+      routeView.root = dir.params[0].lexeme;
+      break;
+    }
+  }
+}
+
+void Builder::ExtractError_page(Node& node, RouteView& routeView)
+{
+  (void)node;
+  (void)routeView;
+}
+
+void Builder::ExtractLocationPrefix(Node& location, RouteView& routeView)
+{
+  routeView.locationPrefix = location.params[0].lexeme;
 }
 
 void Builder::ExtractHttpData(RouteView& routeView)
 {
   // http: index, autoindex, client_max_body_size, 
 
-  Node& http = GetHttpNode();
+  Node& http = parser_.GetAst().nestedBlocks[0];
 
-  GetIndex(http, routeView);
-  GetAutoindex(http, routeView);
-  GetClientMaxBody(http, routeView);
+  ExtractIndex(http, routeView);
+  ExtractAutoindex(http, routeView);
+  ExtractClientMaxBodySize(http, routeView);
 
-  ExtractServerData(routeView);
-  (void)routeView;
+  ExtractServerData(http, routeView);
 }
 
-void Builder::ExtractServerData(RouteView& routeView)
+void Builder::ExtractServerData(Node& http, RouteView& routeView)
 {
   // server: allowed_methods, return, root, index, autoindex, client_max_body_size, error_page
 
-  ExtractLocationData(routeView);
-  (void)routeView;
+  for (Node& server : http.nestedBlocks)
+  {
+    RouteView copy = routeView;
+
+    ExtractAllowed_methods(server, copy);
+    ExtractReturn(server, copy);
+    ExtractRoot(server, copy);
+    ExtractIndex(server, copy);
+    ExtractAutoindex(server, copy);
+    ExtractClientMaxBodySize(server, copy);
+    ExtractError_page(server, copy);
+
+    ExtractLocationData(server, copy);
+  }
 }
 
-void Builder::ExtractLocationData(RouteView& routeView)
+void Builder::ExtractLocationData(Node& server, RouteView& routeView)
 {
   // location: allowed_methods, return, locationPrefix, root, alias, index, autoindex, client_max_body_size, error_page
   
-  
-  routes.emplace_back(routeView);
-  (void)routeView;
+  for (Node& location : server.nestedBlocks)
+  {
+    RouteView copy = routeView;
+
+    ExtractAllowed_methods(location, copy);
+    ExtractReturn(location, copy);
+    ExtractLocationPrefix(location, copy);
+    ExtractRoot(location, copy);
+    ExtractIndex(location, copy);
+    ExtractAutoindex(location, copy);
+    ExtractClientMaxBodySize(location, copy);
+    ExtractError_page(location, copy);
+
+    routes.emplace_back(copy);
+  }
 }
 
 void Builder::BuildRoutes()
@@ -162,6 +250,11 @@ void Builder::BuildRoutes()
     done = true;
   }
   std::cout << "size routeViews: " << routes.size() << "\n";
+
+  for (RouteView routeView : routes)
+  {
+    std::cout << routeView.clientMaxBody << std::endl;
+  }
 }
 
 void Builder::BuildCgiConfigs()

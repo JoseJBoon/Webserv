@@ -876,7 +876,7 @@ void Validator::ValidateReturn(Node& dir)
   Default:  —
   Context:  server, location
   */
-  if (IsParamsEmpty(dir, " expected: CODE"))
+  if (IsParamsEmpty(dir, " expected: CODE or URL"))
   {
     return;
   }

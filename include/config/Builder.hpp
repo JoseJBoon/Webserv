@@ -43,7 +43,7 @@ struct RouteView
 
     struct ReturnRule
     {
-        std::uint16_t code;
+        std::uint16_t code{};
         std::string target;
         std::string contentType = "text/plain; charset=utf-8";
     };
@@ -88,13 +88,17 @@ class Builder
 
   private:
     void PopulateDocumentRoots();
-    Node& GetHttpNode();
-    void GetIndex(Node& node, RouteView& routeView);
-    void GetAutoindex(Node& node, RouteView& routeView);
-    void GetClientMaxBody(Node& node, RouteView& routeView);
+    void ExtractIndex(Node& node, RouteView& routeView);
+    void ExtractAutoindex(Node& node, RouteView& routeView);
+    void ExtractClientMaxBodySize(Node& node, RouteView& routeView);
+    void ExtractAllowed_methods(Node& node, RouteView& routeView);
+    void ExtractReturn(Node& node, RouteView& routeView);
+    void ExtractRoot(Node& node, RouteView& routeView);
+    void ExtractError_page(Node& node, RouteView& routeView);
+    void ExtractLocationPrefix(Node& location, RouteView& routeView);
     void ExtractHttpData(RouteView& routeView);
-    void ExtractServerData(RouteView& routeView);
-    void ExtractLocationData(RouteView& routeView);
+    void ExtractServerData(Node& http, RouteView& routeView);
+    void ExtractLocationData(Node& server, RouteView& routeView);
     void BuildRoutes();
     void BuildCgiConfigs();
 
