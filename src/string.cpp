@@ -13,6 +13,8 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <chrono>
+#include <cstring>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -162,5 +164,19 @@ namespace String
                      return c == occurrence ? replacement : c;
                    });
     return str;
+  }
+
+  const char* GMTCstring(char* stime, std::size_t n)
+  {
+    using sclock = std::chrono::system_clock;
+
+    auto now = sclock::now();
+    const std::time_t time = sclock::to_time_t(now);
+    std::tm tm{};
+
+    gmtime_r(&time, &tm);
+    if (std::strftime(stime, n, "%a, %d %b %Y %H:%M:%S GMT", &tm) > 0)
+      return stime;
+    return std::strncpy(stime, "Fri, 13 Dec 1901 20:45:52 GMT", n);
   }
 }  // namespace String
