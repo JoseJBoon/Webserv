@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include <iostream>
+#include <charconv>
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
@@ -65,19 +66,18 @@ Node& Builder::GetHttpNode()
   return node.nestedBlocks[i];
 }
 
-std::string Builder::GetIndex(Node& node)
+void Builder::GetIndex(Node& node, RouteView& routeView)
 {
   for (Node& dir : node.directives)
   {
     if (dir.name == Identifier::Index)
     {
-      return dir.lexeme;
+      routeView.index = dir.lexeme;
     }
   }
-  return "index.html";
 }
 
-bool Builder::GetAutoindex(Node& node)
+void Builder::GetAutoindex(Node& node, RouteView& routeView)
 {
   for (Node& dir : node.directives)
   {
@@ -85,24 +85,37 @@ bool Builder::GetAutoindex(Node& node)
     {
       if (dir.lexeme == "on")
       {
-        return true;
+        routeView.autoindex = true;
       }
-      return false;
+      routeView.autoindex = false;
     }
   }
-  return false;
 }
 
-std::size_t Builder::GetClientMaxBody(Node& node)
+void Builder::GetClientMaxBody(Node& node, RouteView& routeView)
 {
   for (Node& dir : node.directives)
   {
     if (dir.name == Identifier::Client_max_body_size)
     {
-      return 1000000;
+      std::size_t number{};
+      std::from_chars(dir.lexeme.data(), dir.lexeme.data() + dir.lexeme.size(), number);
+      char last = dir.lexeme[dir.lexeme.size() - 1];
+      switch (last)
+      {
+        case 'k':
+          number *= 1024;
+          break;
+        case 'm':
+          number *= 1024 * 1024;
+          break;
+        case 'g':
+          number *= 1024 * 1024 * 1024;
+          break;
+      }
+      routeView.clientMaxBody = number;
     }
   }
-  return 1000000;
 }
 
 void Builder::ExtractHttpData(RouteView& routeView)
@@ -111,9 +124,9 @@ void Builder::ExtractHttpData(RouteView& routeView)
 
   Node& http = GetHttpNode();
 
-  routeView.index = GetIndex(http);
-  routeView.autoindex = GetAutoindex(http);
-  routeView.clientMaxBody = GetClientMaxBody(http);
+  GetIndex(http, routeView);
+  GetAutoindex(http, routeView);
+  GetClientMaxBody(http, routeView);
 
   ExtractServerData(routeView);
   (void)routeView;

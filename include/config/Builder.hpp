@@ -89,9 +89,9 @@ class Builder
   private:
     void PopulateDocumentRoots();
     Node& GetHttpNode();
-    std::string GetIndex(Node& node);
-    bool GetAutoindex(Node& node);
-    std::size_t GetClientMaxBody(Node& node);
+    void GetIndex(Node& node, RouteView& routeView);
+    void GetAutoindex(Node& node, RouteView& routeView);
+    void GetClientMaxBody(Node& node, RouteView& routeView);
     void ExtractHttpData(RouteView& routeView);
     void ExtractServerData(RouteView& routeView);
     void ExtractLocationData(RouteView& routeView);
