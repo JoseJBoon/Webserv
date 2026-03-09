@@ -31,7 +31,7 @@ class Socket : public SharedFD
     Socket(const Socket& other) = default;
     Socket(Socket&& other) noexcept = default;
     Socket& operator=(const Socket& rhs) = default;
-    Socket& operator=(Socket&& rhs) = default;
+    Socket& operator=(Socket&& rhs) noexcept = default;
     ~Socket(void) = default;
 
     static Socket CreateSocket(int domain, int type, int protocol);
