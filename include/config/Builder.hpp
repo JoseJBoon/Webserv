@@ -62,6 +62,11 @@ struct RouteView
     std::unordered_map<std::uint16_t, std::string> errorPages;
 };
 
+struct ServerView
+{
+  std::vector<RouteView> routes;
+};
+
 
 
 // struct routing
@@ -98,14 +103,14 @@ class Builder
     void ExtractLocationPrefix(Node& location, RouteView& routeView);
     void ExtractHttpData(RouteView& routeView);
     void ExtractServerData(Node& http, RouteView& routeView);
-    void ExtractLocationData(Node& server, RouteView& routeView);
+    void ExtractLocationData(Node& server, RouteView& routeView, std::size_t i);
     void BuildRoutes();
     void BuildCgiConfigs();
 
     Lexer& lexer_;
     Parser& parser_;
     bool error_;
-    std::vector<RouteView> routes;
+    std::vector<ServerView> servers_;
 };
 
 #endif

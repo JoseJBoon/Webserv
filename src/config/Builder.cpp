@@ -13,6 +13,8 @@
 #include <iostream>
 #include <charconv>
 #include <unordered_map>
+#include <cstdint>
+#include <optional>
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
@@ -108,7 +110,7 @@ void Builder::ExtractClientMaxBodySize(Node& node, RouteView& routeView)
           break;
       }
       routeView.clientMaxBody = number;
-      std::cout << "number: " << number << std::endl;
+      // std::cout << "number: " << number << std::endl;
       break;
     }
   }
@@ -190,8 +192,6 @@ void Builder::ExtractError_page(Node& node, RouteView& routeView)
       }
     }
   }
-  (void)node;
-  (void)routeView;
 }
 
 void Builder::ExtractLocationPrefix(Node& location, RouteView& routeView)
@@ -216,23 +216,26 @@ void Builder::ExtractServerData(Node& http, RouteView& routeView)
 {
   // server: allowed_methods, return, root, index, autoindex, client_max_body_size, error_page
 
-  for (Node& server : http.nestedBlocks)
+  std::size_t i = 0;
+  for (Node& serverBlock : http.nestedBlocks)
   {
+    ServerView serverView;
+    servers_.emplace_back(serverView);
     RouteView copy = routeView;
 
-    ExtractAllowed_methods(server, copy);
-    ExtractReturn(server, copy);
-    ExtractRoot(server, copy);
-    ExtractIndex(server, copy);
-    ExtractAutoindex(server, copy);
-    ExtractClientMaxBodySize(server, copy);
-    ExtractError_page(server, copy);
+    ExtractAllowed_methods(serverBlock, copy);
+    ExtractReturn(serverBlock, copy);
+    ExtractRoot(serverBlock, copy);
+    ExtractIndex(serverBlock, copy);
+    ExtractAutoindex(serverBlock, copy);
+    ExtractClientMaxBodySize(serverBlock, copy);
+    ExtractError_page(serverBlock, copy);
 
-    ExtractLocationData(server, copy);
+    ExtractLocationData(serverBlock, copy, i++);
   }
 }
 
-void Builder::ExtractLocationData(Node& server, RouteView& routeView)
+void Builder::ExtractLocationData(Node& server, RouteView& routeView, std::size_t i)
 {
   // location: allowed_methods, return, locationPrefix, root, alias, index, autoindex, client_max_body_size, error_page
   
@@ -249,7 +252,7 @@ void Builder::ExtractLocationData(Node& server, RouteView& routeView)
     ExtractClientMaxBodySize(location, copy);
     ExtractError_page(location, copy);
 
-    routes.emplace_back(copy);
+    servers_[i].routes.emplace_back(copy);
   }
 }
 
@@ -262,12 +265,13 @@ void Builder::BuildRoutes()
     ExtractHttpData(routeView);
     done = true;
   }
-  std::cout << "size routeViews: " << routes.size() << "\n";
 
-  for (RouteView routeView : routes)
-  {
-    std::cout << routeView.clientMaxBody << std::endl;
-  }
+  // std::cout << "number serverViews: " << servers_.size() << "\n";
+
+  // for (ServerView& serverview : servers_)
+  // {
+  //   std::cout << "number of routeViews: " << serverview.routes.size() << "\n";
+  // }
 }
 
 void Builder::BuildCgiConfigs()
