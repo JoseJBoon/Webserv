@@ -40,6 +40,33 @@ namespace cgi
     return type_;
   }
 
+  std::string CGIResponse::SerializeAsHttp(void) const
+  {
+    std::string message;
+    message.reserve(1024 + body_.size());
+
+    message.append("HTTP/1.1 ");
+    message.append(std::to_string(status_.status_code)).append(" ").append(status_.reason);
+    message.append("\r\n");
+
+    if (headers_.count("Server") == 0)
+      message.append("Server: ").append("webserve/0.1").append("\r\n");
+    if (headers_.count("Date") == 0)
+    {
+      char buffer[256];
+      message.append("Date: ").append(String::GMTCstring(buffer, sizeof(buffer))).append("\r\n");
+    }
+
+    for (const auto& [key, value] : headers_)
+      message.append(key).append(": ").append(value).append("\r\n");
+    message.append("Content-Length: ").append(std::to_string(body_.length())).append("\r\n");
+
+    message.append("\r\n");
+    message.append(body_);  // TODO: support chunk mode?
+
+    return message;
+  }
+
   /* ============================ PRIVATE ===================================== */
 
   /*
@@ -172,7 +199,7 @@ namespace cgi
       }
       else
       {
-        auto [it, inserted] = headers_.emplace(std::string{field.header}, std::string{field.value});
+        auto [it, inserted] = headers_.emplace(String::CanonicalizeHeader(field.header), std::string{field.value});
         if (!inserted)
           it->second.append(", ").append(field.value);
       }

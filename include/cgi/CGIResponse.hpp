@@ -43,6 +43,7 @@ namespace cgi
 
       bool IsValid(void) const noexcept;
       CGIResponseType GetType(void) const noexcept;
+      std::string SerializeAsHttp(void) const;
 
       friend std::ostream& operator<<(std::ostream& out, const CGIResponse& response);
 
