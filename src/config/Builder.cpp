@@ -72,7 +72,8 @@ void Builder::GetIndex(Node& node, RouteView& routeView)
   {
     if (dir.name == Identifier::Index)
     {
-      routeView.index = dir.lexeme;
+      routeView.index = dir.params[0].lexeme;
+      // std::cout << routeView.index << std::endl;
     }
   }
 }
@@ -83,11 +84,11 @@ void Builder::GetAutoindex(Node& node, RouteView& routeView)
   {
     if (dir.name == Identifier::Autoindex)
     {
-      if (dir.lexeme == "on")
+      if (dir.params[0].lexeme == "on")
       {
         routeView.autoindex = true;
       }
-      routeView.autoindex = false;
+      // std::cout << routeView.autoindex << std::endl;
     }
   }
 }
