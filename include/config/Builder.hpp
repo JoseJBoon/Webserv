@@ -18,7 +18,7 @@
 #include <string>
 #include <filesystem>
 #include <optional>
-#include <unordered_map>
+#include <map>
 
 #include "Lexer.hpp"
 #include "Parser.hpp"
@@ -51,7 +51,7 @@ struct RouteView
     struct CgiConfigs
     {
       bool cgi = false;
-      std::unordered_map<std::string, std::filesystem::path> cgiExePaths;
+      std::map<std::string, std::filesystem::path> cgiExePaths;
     };
 
     std::string locationPrefix = "/";
@@ -65,7 +65,7 @@ struct RouteView
     unsigned allowedMask = M_GET;
 
     std::optional<ReturnRule> ret;
-    std::unordered_map<std::uint16_t, std::string> errorPages;
+    std::map<std::uint16_t, std::string> errorPages;
 
     std::optional<CgiConfigs> cgiConf;
 };
@@ -73,6 +73,7 @@ struct RouteView
 struct ServerView
 {
   std::vector<std::string> names;
+  std::map<std::string, std::uint16_t> IpPortList;
   std::vector<RouteView> routes;
 };
 
@@ -124,6 +125,7 @@ class Builder
     Parser& parser_;
     bool error_;
     std::vector<ServerView> servers_;
+    std::string defaultPort_;
 };
 
 #endif

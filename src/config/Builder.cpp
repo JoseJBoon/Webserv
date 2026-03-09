@@ -12,7 +12,7 @@
 
 #include <iostream>
 #include <charconv>
-#include <unordered_map>
+#include <map>
 #include <cstdint>
 #include <optional>
 
@@ -24,6 +24,7 @@ Builder::Builder(Lexer& lexer, Parser& parser)
   : lexer_(lexer)
   , parser_(parser)
   , error_(false)
+  , defaultPort_("80")
 {
 	(void)lexer_;
   (void)parser_;
@@ -60,6 +61,48 @@ void Builder::PopulateDocumentRoots()
 
 void Builder::ExtractListen(Node& serverBlock, ServerView& serverView)
 {
+  std::string_view ipv4;
+  std::string_view ipv6;
+  std::string_view portNum;
+
+  for (Node& dir : serverBlock.directives)
+  {
+    if (dir.name == Identifier::Listen)
+    {
+      if (dir.params[0].lexeme[0] == '[')
+      {
+        ipv6 = dir.params[0].lexeme.substr(1, dir.params[0].lexeme.find("]") - 1);
+        if (dir.params[0].lexeme.find("]") + 1 == ':')
+        {
+          std::size_t start = dir.params[0].lexeme.find("]") + 2;
+          std::size_t len = dir.params[0].lexeme.size() - start;
+          portNum = dir.params[0].lexeme.substr(start, len);
+        }
+        else
+        {
+          portNum = defaultPort_;
+        }
+        serverView.IpPortList.insert(ipv6, defaultPort_);
+      }
+      else if (dir.params[0].lexeme.find(".") != std::string::npos)
+      {
+        if (dir.params[0].lexeme.find(':') == std::string::npos)
+        {
+          ipv4 = dir.params[0].lexeme.substr(0, dir.params[0].lexeme.size() - 1);
+          portNum = defaultPort_;
+        }
+        else
+        {
+          std::size_t startIpv4 = 0;
+          std::size_t endIpv4 = dir.params[0].lexeme.find(':') - 1;
+          std::size_t startPorNum = endIpv4 + 2;
+          std::size_t endPortNum = dir.params[0].lexeme.size() - 1;
+          ipv4 = dir.params[0].lexeme.substr(startIpv4, endIpv4);
+          portNum = dir.params[0].lexeme.substr(startPorNum, endPortNum);
+        }
+      }
+    }
+  }
   (void)serverBlock;
   (void)serverView;
 }
