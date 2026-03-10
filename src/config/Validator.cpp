@@ -140,11 +140,18 @@ void Validator::ValidateContextBlocks(Node& block)
 
 void Validator::ValidateNumDirs(Node& block)
 {
+  // location block may only have root or alias, never both
+  // no duplicates: cgi, index, autoindex, client_max_body_size, allowed_methods, return, root, alias 
+  // duplicates allowed: listen, server_name, error_page
   (void)block;
 }
 
 void Validator::ValidateNumBlocks(Node& block)
 {
+  // exactly 1 http in main
+  // exactly 1 events in main
+  // at least 1 server in http
+
   (void)block;
 }
 
