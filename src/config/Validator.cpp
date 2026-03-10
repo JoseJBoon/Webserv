@@ -1053,11 +1053,11 @@ void Validator::ValidateCgi_alias(Node& dir)
 void Validator::ValidateCgi_extension(Node& dir)
 {
 	/*
-	Syntax: cgi_extension extension path;
+	Syntax: cgi_extension type path;
 	Default: -
 	Context: location
 	*/
-	if (IsParamsEmpty(dir, " expected: EXTENSION PATH"))
+	if (IsParamsEmpty(dir, " expected: TYPE PATH"))
   {
     return;
   }
