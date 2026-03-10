@@ -23,15 +23,6 @@
 #include "Lexer.hpp"
 #include "Parser.hpp"
 
-// struct cgi_configuration
-// {
-//     bool cgi_enabled = false;                                         // cgi off (on off), inheritance, block directive http and server
-//     std::filesystem::path cgi_root = "./cgi-bin";                     // cgi_root ./cgi-bin (can be relative and absolute), inheritance, block directive http and server
-//     std::unordered_map<std::string, std::filesystem::path> cgi_alias; // cgi_alias .ext /path/to/script (can be relative and absolute), inheritance, block directive http and server
-// };
-
-// std::filesytem::path GetRootOfResource(..., std::filesytem::path resource);
-
 struct RouteView
 {
     enum MethodMask : unsigned
@@ -72,13 +63,6 @@ struct ServerView
   std::vector<RouteView> routes;
 };
 
-// struct routing
-// {
-//  ...
-//  bool cgi_enabled; // defaults to false; if true then it takes precedent over cgi_extension and static serving
-//  std::optional<std::filesystem::Path> cgi_extension; // if value is set then it takes precedent over static serving
-// };
-
 class Builder
 {
   public:
@@ -91,9 +75,8 @@ class Builder
 
     void Build();
     bool GetError() const;
-    // CgiConfigs* GetCgiConfigs(std::string_view name, std::string_view locPref);
-    RouteView* GetRouteView(std::string_view name, std::string_view locPref);
-    ServerView* GetServerView(std::string_view targetName);
+    std::size_t GetServerCount();
+    ServerView& GetServerView(std::size_t i);
 
   private:
     void ExtractListen(Node& serverBlock, ServerView& serverView);

@@ -33,46 +33,14 @@ void Builder::Build()
   ExtractHttpData(serverView, routeView);
 }
 
-// CgiConfigs* Builder::GetCgiConfigs(std::string_view name, std::string_view locPref)
-// {
-//   (void)name;
-//   (void)locPref;
-// }
-
-RouteView* Builder::GetRouteView(std::string_view name, std::string_view locPref)
+std::size_t Builder::GetServerCount()
 {
-  for (ServerView& serverView : servers_)
-  {
-    for (std::string_view hostName : serverView.hostNames)
-    {
-      if (name == hostName)
-      {
-        for (RouteView& routeView : serverView.routes)
-        {
-          if (routeView.locationPrefix == locPref)
-          {
-            return &routeView;
-          }
-        }
-      }
-    }
-  }
-  return nullptr;
+  return servers_.size();
 }
 
-ServerView* Builder::GetServerView(std::string_view targetName)
+ServerView& Builder::GetServerView(std::size_t i)
 {
-  for (ServerView& serverView : servers_)
-  {
-    for (std::string_view hostName : serverView.hostNames)
-    {
-      if (targetName == hostName)
-      {
-        return &serverView;
-      }
-    }
-  }
-  return nullptr;
+  return servers_[i];
 }
 
 //////////////////// PRIVATE ////////////////////
