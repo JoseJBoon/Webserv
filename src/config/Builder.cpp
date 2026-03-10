@@ -117,7 +117,7 @@ void Builder::ExtractCgi(Node& block, RouteView& routeView)
   {
     if (dir.name == Identifier::Cgi)
     {
-      routeView.cgi = true;
+      dir.params[0].lexeme == "on" ? routeView.cgi = true : routeView.cgi = false;
       break;
     }
   }
@@ -127,12 +127,13 @@ void Builder::ExtractCgi_extension(Node& block, RouteView& routeView)
 {
   for (Node& dir : block.directives)
   {
-    if (!routeView.cgiExePaths.has_value())
-    {
-      routeView.cgiExePaths.emplace();
-    }
+
     if (dir.name == Identifier::Cgi_extension)
     {
+      if (!routeView.cgiExePaths.has_value())
+      {
+        routeView.cgiExePaths.emplace();
+      }
       routeView.cgiExePaths->emplace(dir.params[0].lexeme, std::filesystem::path(dir.params[1].lexeme));
     }
   }
@@ -157,10 +158,7 @@ void Builder::ExtractAutoindex(Node& block, RouteView& routeView)
   {
     if (dir.name == Identifier::Autoindex)
     {
-      if (dir.params[0].lexeme == "on")
-      {
-        routeView.autoindex = true;
-      }
+      dir.params[0].lexeme == "on" ? routeView.autoindex = true : routeView.autoindex = false;
       // std::cout << routeView.autoindex << std::endl;
       break;
     }
@@ -202,6 +200,7 @@ void Builder::ExtractAllowed_methods(Node& block, RouteView& routeView)
   {
     if (dir.name == Identifier::Allowed_methods)
     {
+      routeView.allowedMask = unsigned(0);
       for (Node& param : dir.params)
       {
         if (param.lexeme == "GET")
@@ -284,7 +283,7 @@ void Builder::ExtractError_page(Node& block, RouteView& routeView)
       {
         std::uint16_t code{};
         std::from_chars(dir.params[i].lexeme.data(), dir.params[i].lexeme.data() - dir.params[i].lexeme.size(), code);
-        routeView.errorPages.insert({code, dir.params[dir.params.size() - 1].lexeme});
+        routeView.errorPages[code] = dir.params[dir.params.size() - 1].lexeme;
       }
     }
   }
@@ -306,8 +305,6 @@ void Builder::ExtractHttpData(ServerView& serverView, RouteView& routeView)
   // ExtractClient_body_temp_path(http, routeView);
   ExtractError_page(http, routeView);
   ExtractAutoindex(http, routeView);
-  ExtractCgi(http, routeView);
-  // ExtractCgi_root(http, routeView);
 
   ExtractServerData(http, serverView, routeView);
 }
@@ -334,8 +331,7 @@ void Builder::ExtractServerData(Node& http, ServerView& serverView, RouteView& r
     ExtractAutoindex(serverBlock, copy);
     ExtractClientMaxBodySize(serverBlock, copy);
     ExtractError_page(serverBlock, copy);
-    ExtractCgi(http, copy);
-    ExtractCgi_extension(http, copy);
+    ExtractCgi_extension(serverBlock, copy);
 
     ExtractLocationData(serverBlock, copy, i++);
   }
@@ -358,6 +354,8 @@ void Builder::ExtractLocationData(Node& server, RouteView& routeView, std::size_
     ExtractAutoindex(location, copy);
     ExtractClientMaxBodySize(location, copy);
     ExtractError_page(location, copy);
+    ExtractCgi(location, copy);
+    ExtractCgi_extension(location, copy);
 
     servers_[i].routes.emplace_back(copy);
   }
