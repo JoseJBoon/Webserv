@@ -18,6 +18,7 @@
 #include <string_view>
 
 #include "cgi/CGIParsingRules.hpp"
+#include "http/HTTPTypes.hpp"
 #include "string.hpp"
 
 namespace cgi
@@ -59,10 +60,17 @@ namespace cgi
 
     for (const auto& [key, value] : headers_)
       message.append(key).append(": ").append(value).append("\r\n");
-    message.append("Content-Length: ").append(std::to_string(body_.length())).append("\r\n");
 
-    message.append("\r\n");
-    message.append(body_);  // TODO: support chunk mode?
+    if (!body_.empty())
+    {
+      message.append("Content-Length: ").append(std::to_string(body_.length())).append("\r\n");
+      message.append("\r\n");
+      message.append(body_);
+    }
+    else
+    {
+      message.append("\r\n");
+    }
 
     return message;
   }
@@ -131,33 +139,6 @@ namespace cgi
     return Status{static_cast<int>(status_code), std::string(reason)};
   }
 
-  CGIResponse::HeaderFieldType CGIResponse::DetectHeaderField(std::string_view header) const noexcept
-  {
-    using namespace std::string_view_literals;
-
-    if (header == "Content-Type")
-      return HeaderFieldType::ContentType;
-    if (header == "Location")
-      return HeaderFieldType::Location;
-    if (header == "Status")
-      return HeaderFieldType::Status;
-    if (header.compare(0, "X-CGI-"sv.length(), "X-CGI-") == 0 && cgi::IsToken(header))
-      return HeaderFieldType::Extension;
-    if (cgi::IsToken(header))
-      return HeaderFieldType::Protocol;
-    return HeaderFieldType::Invalid;
-  }
-
-  bool CGIResponse::SplitHeaderValue(std::string_view line, HeaderField& field) noexcept
-  {
-    std::size_t delimiter{line.find_first_of(':')};
-    if (delimiter == std::string_view::npos)
-      return false;
-    field.header = line.substr(0, delimiter);
-    field.value = String::Trim(line.substr(delimiter + 1));
-    return true;
-  }
-
   CGIResponse::CGIResponseType CGIResponse::ParseDocumentResponse(RawResponse& raw_response,
                                                                   const HeaderField& content_type) noexcept
   {
@@ -210,6 +191,76 @@ namespace cgi
     if (!has_empty_new_line)
       return CGIResponseType::kInvalidResponse;
     return CGIResponseType::kDocumentResponse;
+  }
+
+  CGIResponse::CGIResponseType CGIResponse::Parse(RawResponse& raw_response) noexcept
+  {
+    HeaderField field;
+    bool has_empty_line = false;
+    while (!raw_response.IsEndOfString() && raw_response.NextLine())
+    {
+      if (raw_response.current_line.empty())
+      {
+        body_ = raw_response.SubstrRemaining();
+        has_empty_line = true;
+        break;
+      }
+
+      field.ExtractHeaderField(raw_response.current_line);
+      if (field.type == HeaderFieldType::Invalid ||
+          (field.type == HeaderFieldType::ContentType && !cgi::IsMediaType(field.value)) ||
+          (field.type == HeaderFieldType::Location && !cgi::IsToken(field.value)) ||
+          ((field.type == HeaderFieldType::Protocol || field.type == HeaderFieldType::Extension) &&
+           !cgi::IsFieldContent(field.value)))
+      {
+        return CGIResponseType::kInvalidResponse;
+      }
+      else if (field.type == HeaderFieldType::Status)
+      {
+        auto status = ParseStatus(field.value);
+        if (!status.has_value())
+        {
+          return CGIResponseType::kInvalidResponse;
+        }
+        status_ = status.value();
+      }
+      else
+      {
+        auto [it, inserted] = headers_.emplace(String::CanonicalizeHeader(field.header), std::string{field.value});
+        if (!inserted)
+        {
+          it->second.append(", ").append(field.value);
+        }
+      }
+    }
+    return CGIResponseType::kInvalidResponse;
+  }
+
+  /* ============================        ===================================== */
+
+  void CGIResponse::HeaderField::ExtractHeaderField(std::string_view line)
+  {
+    using namespace std::string_view_literals;
+
+    std::size_t delimiter{line.find_first_of(':')};
+    if (delimiter == std::string_view::npos)
+      return;
+
+    header = line.substr(0, delimiter);
+    value = String::Trim(line.substr(delimiter + 1));
+
+    if (header == "Content-Type")
+      type = HeaderFieldType::ContentType;
+    else if (header == "Location")
+      type = HeaderFieldType::Location;
+    else if (header == "Status")
+      type = HeaderFieldType::Status;
+    else if (header.compare(0, "X-CGI-"sv.length(), "X-CGI-") == 0 && cgi::IsToken(header))
+      type = HeaderFieldType::Extension;
+    else if (cgi::IsToken(header))
+      type = HeaderFieldType::Protocol;
+    else
+      type = HeaderFieldType::Invalid;
   }
 
   /* ============================ FRIEND ===================================== */

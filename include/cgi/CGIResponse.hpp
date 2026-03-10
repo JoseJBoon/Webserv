@@ -65,10 +65,7 @@ namespace cgi
           std::string_view value;
           HeaderFieldType type = HeaderFieldType::Invalid;
 
-          bool IsValid(void)
-          {
-            return type != HeaderFieldType::Invalid;
-          }
+          void ExtractHeaderField(std::string_view line);
       };
 
       struct Status
@@ -87,7 +84,10 @@ namespace cgi
           {
             std::size_t nl_pos = data.find_first_of('\n', last_pos);
             if (nl_pos == std::string_view::npos)
+            {
+              last_pos = data.length();
               return false;
+            }
             current_line = data.substr(last_pos, nl_pos - last_pos);
             last_pos = nl_pos + 1;
             return true;
@@ -95,7 +95,9 @@ namespace cgi
 
           std::string_view SubstrRemaining(void)
           {
-            return data.substr(last_pos);
+            size_t pos = last_pos;
+            last_pos = data.length();
+            return data.substr(pos);
           }
 
           bool IsEndOfString(void)

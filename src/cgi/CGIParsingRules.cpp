@@ -103,4 +103,23 @@ namespace cgi
 
     return true;
   }
+
+  // NL is excluded from this to keep parsing simple
+  // field-content   = *( token | separator | quoted-string )
+  bool IsFieldContent(std::string_view field)
+  {
+    int quote_count = 0;
+    for (unsigned char uc : field)
+    {
+      if ((uc < 0x20 && uc != '\t') || uc == 0x7F)
+      {
+        return false;
+      }
+      if (uc == '"')
+      {
+        ++quote_count;
+      }
+    }
+    return (quote_count & 1) == 0;
+  }
 }  // namespace cgi
