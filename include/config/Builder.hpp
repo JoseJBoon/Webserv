@@ -125,7 +125,7 @@ class Builder
     Parser& parser_;
     bool error_;
     std::vector<ServerView> servers_;
-    std::string defaultPort_;
+    std::uint16_t defaultPort_;
 };
 
 #endif

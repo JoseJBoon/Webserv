@@ -24,7 +24,7 @@ Builder::Builder(Lexer& lexer, Parser& parser)
   : lexer_(lexer)
   , parser_(parser)
   , error_(false)
-  , defaultPort_("80")
+  , defaultPort_(80)
 {
 	(void)lexer_;
   (void)parser_;
@@ -61,9 +61,9 @@ void Builder::PopulateDocumentRoots()
 
 void Builder::ExtractListen(Node& serverBlock, ServerView& serverView)
 {
-  std::string_view ipv4;
-  std::string_view ipv6;
-  std::string_view portNum;
+  std::string_view ip;
+  std::string_view port;
+  std::uint16_t portInt;
 
   for (Node& dir : serverBlock.directives)
   {
@@ -71,40 +71,44 @@ void Builder::ExtractListen(Node& serverBlock, ServerView& serverView)
     {
       if (dir.params[0].lexeme[0] == '[')
       {
-        ipv6 = dir.params[0].lexeme.substr(1, dir.params[0].lexeme.find("]") - 1);
+        ip = dir.params[0].lexeme.substr(1, dir.params[0].lexeme.find("]") - 1);
         if (dir.params[0].lexeme.find("]") + 1 == ':')
         {
           std::size_t start = dir.params[0].lexeme.find("]") + 2;
           std::size_t len = dir.params[0].lexeme.size() - start;
-          portNum = dir.params[0].lexeme.substr(start, len);
+          port = dir.params[0].lexeme.substr(start, len);
         }
         else
         {
-          portNum = defaultPort_;
+          portInt = defaultPort_;
         }
-        serverView.IpPortList.insert(ipv6, defaultPort_);
       }
       else if (dir.params[0].lexeme.find(".") != std::string::npos)
       {
         if (dir.params[0].lexeme.find(':') == std::string::npos)
         {
-          ipv4 = dir.params[0].lexeme.substr(0, dir.params[0].lexeme.size() - 1);
-          portNum = defaultPort_;
+          ip = dir.params[0].lexeme.substr(0, dir.params[0].lexeme.size() - 1);
+          portInt = defaultPort_;
         }
         else
         {
-          std::size_t startIpv4 = 0;
-          std::size_t endIpv4 = dir.params[0].lexeme.find(':') - 1;
-          std::size_t startPorNum = endIpv4 + 2;
+          std::size_t startIp = 0;
+          std::size_t endIp = dir.params[0].lexeme.find(':') - 1;
+          std::size_t startPorNum = endIp + 2;
           std::size_t endPortNum = dir.params[0].lexeme.size() - 1;
-          ipv4 = dir.params[0].lexeme.substr(startIpv4, endIpv4);
-          portNum = dir.params[0].lexeme.substr(startPorNum, endPortNum);
+          ip = dir.params[0].lexeme.substr(startIp, endIp);
+          port = dir.params[0].lexeme.substr(startPorNum, endPortNum);
         }
       }
+      else
+      {
+        ip = "0.0.0.0";
+        port = dir.params[0].lexeme;
+      }
+      std::from_chars(port.data(), port.data() + port.size(), portInt);
+      serverView.IpPortList.emplace(static_cast<std::string>(ip), portInt);
     }
   }
-  (void)serverBlock;
-  (void)serverView;
 }
 
 void Builder::ExtractServer_name(Node& serverBlock, ServerView& serverView)
@@ -332,7 +336,7 @@ void Builder::ExtractServerData(Node& http, ServerView& serverView, RouteView& r
     ExtractAutoindex(serverBlock, copy);
     ExtractClientMaxBodySize(serverBlock, copy);
     ExtractError_page(serverBlock, copy);
-        ExtractCgi(http, copy);
+    ExtractCgi(http, copy);
     ExtractCgi_extension(http, copy);
 
     ExtractLocationData(serverBlock, copy, i++);
