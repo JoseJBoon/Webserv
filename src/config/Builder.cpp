@@ -311,7 +311,7 @@ void Builder::ExtractHttpData(ServerView& serverView, RouteView& routeView)
 
 void Builder::ExtractServerData(Node& http, ServerView& serverView, RouteView& routeView)
 {
-  // server: allowed_methods, return, root, index, autoindex, client_max_body_size, error_page
+  // server: allowed_methods, return, root, index, autoindex, client_max_body_size, error_page, cgi_extension
 
   std::size_t i = 0;
   for (Node& serverBlock : http.nestedBlocks)
@@ -339,7 +339,7 @@ void Builder::ExtractServerData(Node& http, ServerView& serverView, RouteView& r
 
 void Builder::ExtractLocationData(Node& server, RouteView& routeView, std::size_t i)
 {
-  // location: allowed_methods, return, locationPrefix, root, alias, index, autoindex, client_max_body_size, error_page
+  // location: allowed_methods, return, locationPrefix, root, alias, index, autoindex, client_max_body_size, error_page, cgi, cgi_extension
   
   for (Node& location : server.nestedBlocks)
   {
