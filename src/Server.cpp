@@ -17,10 +17,12 @@
 #include <cassert>
 #include <cstdint>
 #include <cstring>
+#include <exception>
 #include <string>
 #include <string_view>
 
 #include "EpollManager.hpp"
+#include "Expected.hpp"
 #include "Logger.hpp"
 #include "cgi/CGI.hpp"
 #include "cgi/CGIProcess.hpp"
@@ -83,7 +85,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
 
   for (int i = 0; i < max_accept; ++i)
   {
-    Socket client{socket_.Accept4(SOCK_NONBLOCK)};
+    Socket client{socket_.Accept4(SOCK_NONBLOCK | SOCK_CLOEXEC)};
     if (client.GetFD() == -1)
       break;
 
@@ -101,6 +103,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
     try
     {
       manager.AddFd(client.GetFD(), EPOLLIN | EPOLLRDHUP | EPOLLERR | EPOLLHUP, callback);
+      it->second.RegisterTimeout(manager);
       Logger::Log(LogLevel::INFO, "Server <{}> accepted client connection <{}>", socket_, client);
     }
     catch (const std::exception& ex)
@@ -398,6 +401,36 @@ void Server::Connection::Clear(void)
 
   socket.Reset();
   parser.Reset();
+}
+
+bool Server::Connection::RegisterTimeout(EpollManager& manager)
+{
+  // TODO: Change the hard-coded values
+  Expected<TimerFD, int> timerfd = TimerFD::CreateRealtimeClock(2000, 1000);
+  if (!timerfd.HasValue())
+  {
+    // Logger::Log(LogLevel::CRITICAL,
+    //             "Server <{}> failed to create TimerFD for client <{}> (errno {}). Dropping the client...",
+    //             socket,timerfd.GetError());
+    return false;
+  }
+
+  manager.AddFd(timerfd->GetFD(), EPOLLIN | EPOLLERR | EPOLLHUP,
+                [this](EpollManager& man, const struct epoll_event& ev)
+                {
+                  HandleTimeout(man, ev);
+                });
+  timeout_fd = timerfd.ExtractValue();
+  return true;
+}
+
+void Server::Connection::HandleTimeout(EpollManager& manager, const struct epoll_event& event)
+{
+  // TODO:
+  // Queue timeout response and mark close connection
+
+  manager.RemoveFd(event.data.fd);
+  is_timedout = true;
 }
 
 void Server::Connection::RegisterCgi(EpollManager& manager, cgi::CGIProcess&& process)
