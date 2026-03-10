@@ -20,44 +20,62 @@
 #include "config/Parser.hpp"
 #include "config/Builder.hpp"
 
-Builder::Builder(Lexer& lexer, Parser& parser)
-  : lexer_(lexer)
-  , parser_(parser)
-  , error_(false)
-  , defaultPort_(80)
-{
-	(void)lexer_;
-  (void)parser_;
-}
+Builder::Builder(Parser& parser)
+  : parser_(parser)
+  , defaultPort_(80) {}
 
 //////////////////// PUBLIC ////////////////////
 
 void Builder::Build()
 {
-  BuildRoutes();
+  ServerView serverView;
+  RouteView routeView;
+  ExtractHttpData(serverView, routeView);
 }
 
-bool Builder::GetError() const
+// CgiConfigs* Builder::GetCgiConfigs(std::string_view name, std::string_view locPref)
+// {
+//   (void)name;
+//   (void)locPref;
+// }
+
+RouteView* Builder::GetRouteView(std::string_view name, std::string_view locPref)
 {
-  return error_;
+  for (ServerView& serverView : servers_)
+  {
+    for (std::string_view hostName : serverView.hostNames)
+    {
+      if (name == hostName)
+      {
+        for (RouteView& routeView : serverView.routes)
+        {
+          if (routeView.locationPrefix == locPref)
+          {
+            return &routeView;
+          }
+        }
+      }
+    }
+  }
+  return nullptr;
 }
 
-// CgiConfigs& Builder::GetCgiConfigs()
-// {
-
-// }
-
-// RouteView& Builder::GetRouteView()
-// {
-
-// }
+ServerView* Builder::GetServerView(std::string_view targetName)
+{
+  for (ServerView& serverView : servers_)
+  {
+    for (std::string_view hostName : serverView.hostNames)
+    {
+      if (targetName == hostName)
+      {
+        return &serverView;
+      }
+    }
+  }
+  return nullptr;
+}
 
 //////////////////// PRIVATE ////////////////////
-
-void Builder::PopulateDocumentRoots()
-{
-
-}
 
 void Builder::ExtractListen(Node& serverBlock, ServerView& serverView)
 {
@@ -106,7 +124,7 @@ void Builder::ExtractListen(Node& serverBlock, ServerView& serverView)
         port = dir.params[0].lexeme;
       }
       std::from_chars(port.data(), port.data() + port.size(), portInt);
-      serverView.IpPortList.emplace(static_cast<std::string>(ip), portInt);
+      serverView.ipPortList.emplace(static_cast<std::string>(ip), portInt);
     }
   }
 }
@@ -119,7 +137,7 @@ void Builder::ExtractServer_name(Node& serverBlock, ServerView& serverView)
     {
       for (Node& param : dir.params)
       {
-        serverView.names.emplace_back(param.lexeme);
+        serverView.hostNames.emplace_back(param.lexeme);
       }
     }
   }
@@ -131,11 +149,7 @@ void Builder::ExtractCgi(Node& block, RouteView& routeView)
   {
     if (dir.name == Identifier::Cgi)
     {
-      if (!routeView.cgiConf.has_value())
-      {
-        routeView.cgiConf.emplace();
-      }
-      routeView.cgiConf->cgi = true;
+      routeView.cgi = true;
       break;
     }
   }
@@ -145,13 +159,13 @@ void Builder::ExtractCgi_extension(Node& block, RouteView& routeView)
 {
   for (Node& dir : block.directives)
   {
-    if (!routeView.cgiConf.has_value())
+    if (!routeView.cgiExePaths.has_value())
     {
-      routeView.cgiConf.emplace();
+      routeView.cgiExePaths.emplace();
     }
     if (dir.name == Identifier::Cgi_extension)
     {
-      routeView.cgiConf->cgiExePaths.insert({dir.params[0].lexeme, dir.params[1].lexeme});
+      routeView.cgiExePaths->emplace(dir.params[0].lexeme, std::filesystem::path(dir.params[1].lexeme));
     }
   }
 }
@@ -276,6 +290,22 @@ void Builder::ExtractRoot(Node& block, RouteView& routeView)
   }
 }
 
+void Builder::ExtractAlias(Node& block, RouteView& routeView)
+{
+  for (Node& dir : block.directives)
+  {
+    if (dir.name == Identifier::Alias)
+    {
+      if (!routeView.alias.has_value())
+      {
+        routeView.alias.emplace();
+      }
+      routeView.alias = std::filesystem::path(dir.params[0].lexeme);
+      break;
+    }
+  }
+}
+
 void Builder::ExtractError_page(Node& block, RouteView& routeView)
 {
   for (Node& dir : block.directives)
@@ -355,6 +385,7 @@ void Builder::ExtractLocationData(Node& server, RouteView& routeView, std::size_
     ExtractReturn(location, copy);
     ExtractLocationPrefix(location, copy);
     ExtractRoot(location, copy);
+    ExtractAlias(location, copy);
     ExtractIndex(location, copy);
     ExtractAutoindex(location, copy);
     ExtractClientMaxBodySize(location, copy);
@@ -362,23 +393,4 @@ void Builder::ExtractLocationData(Node& server, RouteView& routeView, std::size_
 
     servers_[i].routes.emplace_back(copy);
   }
-}
-
-void Builder::BuildRoutes()
-{
-  ServerView serverView;
-  RouteView routeView;
-  ExtractHttpData(serverView, routeView);
-
-  std::cout << "number serverViews: " << servers_.size() << "\n";
-
-  for (ServerView& serverview : servers_)
-  {
-    std::cout << "number of routeViews: " << serverview.routes.size() << "\n";
-  }
-}
-
-void Builder::BuildCgiConfigs()
-{
-  
 }

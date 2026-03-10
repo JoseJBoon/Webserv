@@ -43,15 +43,9 @@ struct RouteView
 
     struct ReturnRule
     {
-        std::uint16_t code{};
+        std::uint16_t code;
         std::string target;
         std::string contentType = "text/plain; charset=utf-8";
-    };
-
-    struct CgiConfigs
-    {
-      bool cgi = false;
-      std::map<std::string, std::filesystem::path> cgiExePaths;
     };
 
     std::string locationPrefix = "/";
@@ -67,17 +61,16 @@ struct RouteView
     std::optional<ReturnRule> ret;
     std::map<std::uint16_t, std::string> errorPages;
 
-    std::optional<CgiConfigs> cgiConf;
+    bool cgi = false;
+    std::optional<std::map<std::string, std::filesystem::path>> cgiExePaths;
 };
 
 struct ServerView
 {
-  std::vector<std::string> names;
-  std::map<std::string, std::uint16_t> IpPortList;
+  std::vector<std::string> hostNames;
+  std::map<std::string, std::uint16_t> ipPortList;
   std::vector<RouteView> routes;
 };
-
-
 
 // struct routing
 // {
@@ -89,7 +82,7 @@ struct ServerView
 class Builder
 {
   public:
-    Builder(Lexer& lexer, Parser& parser);
+    Builder(Parser& parser);
     Builder(const Builder& other) = delete;
     Builder(Builder&& other) = delete;
     Builder& operator=(const Builder& other) = delete;
@@ -98,11 +91,11 @@ class Builder
 
     void Build();
     bool GetError() const;
-    // CgiConfigs& GetCgiConfigs();
-    // RouteView& GetRouteView();
+    // CgiConfigs* GetCgiConfigs(std::string_view name, std::string_view locPref);
+    RouteView* GetRouteView(std::string_view name, std::string_view locPref);
+    ServerView* GetServerView(std::string_view targetName);
 
   private:
-    void PopulateDocumentRoots();
     void ExtractListen(Node& serverBlock, ServerView& serverView);
     void ExtractServer_name(Node& serverBlock, ServerView& serverView);
     void ExtractCgi(Node& httpBlock, RouteView& routeView);
@@ -113,17 +106,14 @@ class Builder
     void ExtractAllowed_methods(Node& node, RouteView& routeView);
     void ExtractReturn(Node& node, RouteView& routeView);
     void ExtractRoot(Node& node, RouteView& routeView);
+    void ExtractAlias(Node& node, RouteView& routeView);
     void ExtractError_page(Node& node, RouteView& routeView);
     void ExtractLocationPrefix(Node& location, RouteView& routeView);
     void ExtractHttpData(ServerView& serverView, RouteView& routeView);
     void ExtractServerData(Node& http, ServerView& serverView, RouteView& routeView);
     void ExtractLocationData(Node& server, RouteView& routeView, std::size_t i);
-    void BuildRoutes();
-    void BuildCgiConfigs();
 
-    Lexer& lexer_;
     Parser& parser_;
-    bool error_;
     std::vector<ServerView> servers_;
     std::uint16_t defaultPort_;
 };
