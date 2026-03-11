@@ -25,8 +25,8 @@ TEST_CASE("empty input", "[Validator]")
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
   REQUIRE(output.empty() == false);
-  REQUIRE(lexer.GetTokenError(0) == false);
-  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
@@ -51,8 +51,8 @@ TEST_CASE("whitespace", "[Validator]")
   std::cerr.rdbuf(oldBuf);
 
   REQUIRE(output.empty() == false);
-  REQUIRE(lexer.GetTokenError(0) == false);
-  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
@@ -76,8 +76,8 @@ TEST_CASE("comments", "[Validator]")
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
   REQUIRE(output.empty() == false);
-  REQUIRE(lexer.GetTokenError(0) == false);
-  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
+  REQUIRE(lexer.GetTokenError(0) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
@@ -204,8 +204,8 @@ TEST_CASE("LBrace", "[validator]")
   REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
-  REQUIRE(lexer.GetTokenError(1) == false);
-  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
+  REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
 }
 
 TEST_CASE("RBrace", "[validator]")
@@ -226,11 +226,11 @@ TEST_CASE("RBrace", "[validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == true);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
-  REQUIRE(lexer.GetTokenError(1) == false);
-  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
+  REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
 }
 
 TEST_CASE("semicolon", "[validator]")
@@ -254,8 +254,8 @@ TEST_CASE("semicolon", "[validator]")
   REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
-  REQUIRE(lexer.GetTokenError(1) == false);
-  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
+  REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
 }
 
 TEST_CASE("non-printable character", "[validator]")
@@ -276,11 +276,11 @@ TEST_CASE("non-printable character", "[validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == true);
   REQUIRE(parser.GetError() == true);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
-  REQUIRE(lexer.GetTokenError(1) == false);
-  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
+  REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
 }
 
 TEST_CASE("string", "[validator]")
@@ -304,8 +304,8 @@ TEST_CASE("string", "[validator]")
   REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
-  REQUIRE(lexer.GetTokenError(1) == false);
-  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == true);
+  REQUIRE(lexer.GetTokenError(1) == true);
+  REQUIRE(lexer.GetTokenErrorMessage(1).empty() == false);
 }
 
 TEST_CASE("missing LBrace", "[validator]")
@@ -364,7 +364,7 @@ TEST_CASE("missing RBrace", "[validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == true);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
 
   std::set<std::size_t> errorsIdx{9};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
@@ -493,7 +493,107 @@ TEST_CASE("validator.Validate prints no errors for correct config tree", "[Valid
 
 TEST_CASE("errors incorrectly nested blocks", "[Validator]")
 {
-  std::string raw = "events {events{}}http{events{}}http{server{events{}}}http{server{location /documents/{events{}}}}events{http{}}http{http{}}http{server{http{}}}http{server{location /documents/{http{}}}}server{}events{server{}}http{server{server{}}}http{location /documents/{server{}}}http{server{location /documents/{server{}}}}location /documents/{}location /documents/{location /documents/{location /documents/{}}}events{location /documents/{}}http{server{location /documents/{location /documents/{}}}}http{location /documents/{location /documents/{}}}http {server {location /documents/ {http{                server {          location path {            location /documents/ {              server {                events {                  http {                    events {                      http {                        events {                          location /documents/ /path {                            server {                              http {                                server {                                  location /documents/ {                                  }                                }                              }                            }                          }                        }                      }                    }                  }                }              }            }          }        }      }    }  }}";
+  std::string raw = "# incorrectly nested events\n"
+                    "\n"
+                    "events {events{}}\n"
+                    "\n"
+                    "http{events{}}\n"
+                    "\n"
+                    "http{server{events{}}}\n"
+                    "\n"
+                    "http{server{location /documents/{events{}}}}\n"
+                    "\n"
+                    "\n"
+                    "# incorrectly nested http\n"
+                    "\n"
+                    "events{http{}}\n"
+                    "\n"
+                    "http{http{}}\n"
+                    "\n"
+                    "http{server{http{}}}\n"
+                    "\n"
+                    "http{server{location /documents/{http{}}}}\n"
+                    "\n"
+                    "# incorrectly nested server\n"
+                    "\n"
+                    "server{}\n"
+                    "\n"
+                    "events{server{}}\n"
+                    "\n"
+                    "http{server{server{}}}\n"
+                    "\n"
+                    "http{location /documents/{server{}}}\n"
+                    "\n"
+                    "http{server{location /documents/{server{}}}}\n"
+                    "\n"
+                    "# incorrectly nested location /documents/\n"
+                    "\n"
+                    "location /documents/{}\n"
+                    "\n"
+                    "location /documents/{location /documents/{location /documents/{}}}\n"
+                    "\n"
+                    "events{location /documents/{}}\n"
+                    "\n"
+                    "http{server{location /documents/{location /documents/{}}}}\n"
+                    "\n"
+                    "http{location /documents/{location /documents/{}}}\n"
+                    "\n"
+                    "# multiple recursively incorrectly nested blocks\n"
+                    "\n"
+                    "http {server {location /documents/ {http{\n"
+                    "        \n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "        server {\n"
+                    "          location path {\n"
+                    "            location /documents/ {\n"
+                    "              server {\n"
+                    "                events {\n"
+                    "                  http {\n"
+                    "                    events {\n"
+                    "                      http {\n"
+                    "                        events {\n"
+                    "                          location /documents/ /path {\n"
+                    "                            server {\n"
+                    "                              http {\n"
+                    "                                server {\n"
+                    "                                  location /documents/ {\n"
+                    "\n"
+                    "                                  }\n"
+                    "                                }\n"
+                    "                              }\n"
+                    "                            }\n"
+                    "                          }\n"
+                    "                        }\n"
+                    "                      }\n"
+                    "                    }\n"
+                    "                  }\n"
+                    "                }\n"
+                    "              }\n"
+                    "            }\n"
+                    "          }\n"
+                    "        }\n"
+                    "      }\n"
+                    "    }\n"
+                    "  }\n"
+                    "}\n"
+                    "\n"
+                    "\n"
+                    "\n"
+                    "\n";
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
@@ -507,10 +607,9 @@ TEST_CASE("errors incorrectly nested blocks", "[Validator]")
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
 
-
   REQUIRE(output.empty() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{2, 8, 16, 28, 36, 42, 50, 62, 68, 73, 81, 88, 91, 103, 109, 113, 116, 119, 127, 139, 148, 151, 164, 171, 174, 176, 178, 180, 182, 184, 186, 188, 190, 192, 197};
+  std::set<std::size_t> errorsIdx{2, 8, 11, 16, 28, 36, 38, 42, 44, 45, 50, 52, 62, 64, 68, 73, 81, 88, 91, 95, 103, 109, 113, 116, 119, 127, 139, 148, 151, 156, 164, 171, 174, 176, 178, 180, 182, 184, 186, 188, 190, 192, 197, 205, 207, 217};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -589,7 +688,7 @@ TEST_CASE("errors alias", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{14,18,22};
+  std::set<std::size_t> errorsIdx{10, 13, 14, 16, 18, 20, 22};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -627,7 +726,7 @@ TEST_CASE("errors allowed_methods", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{27,31,35,38,41,47,48,49,52,53,54,57,58,59,61,62,63,64,65,66};
+  std::set<std::size_t> errorsIdx{12, 15, 18, 21, 26, 27, 28, 31, 34, 35, 37, 38, 40, 41, 43, 47, 48, 49, 51, 52, 53, 54, 57, 58, 59, 61, 62, 63, 64, 65, 66};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) > 0)
@@ -666,7 +765,7 @@ TEST_CASE("errors autoindex", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{26,29,33,34,35,38,41};
+  std::set<std::size_t> errorsIdx{5, 13, 22, 25, 26, 27, 29, 31, 33, 34, 35, 37, 38, 40, 41};
 
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
@@ -754,7 +853,7 @@ TEST_CASE("errors cgi", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{0, 1, 2, 5, 8, 9, 11, 13, 15, 17, 25, 27, 31, 35, 43, 45, 49, 53, 65, 67, 71, 75};
+  std::set<std::size_t> errorsIdx{0, 1, 2, 5, 8, 9, 11, 13, 15, 17, 24, 25, 26, 27, 29, 31, 33, 35, 42, 43, 44, 45, 47, 49, 51, 53, 61, 64, 65, 66, 67, 69, 71, 73, 75};
 
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
@@ -794,7 +893,7 @@ TEST_CASE("errors client_body_temp_path", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{6,12,16,20};
+  std::set<std::size_t> errorsIdx{5, 6, 7, 10, 12, 14, 16, 18, 20, 22};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -836,6 +935,7 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
                     "    # invalid\n"
                     "    client_max_body_size ;\n"
                     "    client_max_body_size 0;\n"
+                    "    client_max_body_size -1;\n"
                     "    client_max_body_size k;\n"
                     "    client_max_body_size m;\n"
                     "    client_max_body_size g;\n"
@@ -859,7 +959,7 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
                     "    client_max_body_size 17179869184G;\n"
                     "    \n"
                     "  }\n"
-                    "}";
+                    "}\n";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer;
@@ -877,7 +977,7 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{47, 49, 52, 55, 58, 61, 62, 65, 68, 71, 74, 78, 82, 86, 90, 94, 95, 98, 101, 104, 107, 110, 113, 116, 119};
+  std::set<std::size_t> errorsIdx{7, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 47, 48, 49, 51, 52, 54, 55, 57, 58, 60, 61, 63, 64, 65, 67, 68, 70, 71, 73, 74, 76, 77, 79, 81, 83, 85, 87, 89, 91, 93, 95, 97, 98, 100, 101, 103, 104, 106, 107, 109, 110, 112, 113, 115, 116, 118, 119, 121, 122};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -977,7 +1077,7 @@ TEST_CASE("errors index", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{8,12};
+  std::set<std::size_t> errorsIdx{7, 8, 9, 12, 14};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -1053,7 +1153,7 @@ TEST_CASE("errors return", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{25,27,30,34,37,43,44,45,49};
+  std::set<std::size_t> errorsIdx{11, 15, 18, 21, 24, 25, 26, 27, 29, 30, 32, 34, 36, 37, 40, 43, 44, 45, 47, 49};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -1092,7 +1192,7 @@ TEST_CASE("errors root", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{8,14,17};
+  std::set<std::size_t> errorsIdx{7, 8, 9, 12, 14, 16, 17};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)

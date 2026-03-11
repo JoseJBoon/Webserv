@@ -139,7 +139,10 @@ class Validator
       Identifier::Allowed_methods,
       Identifier::Return,
       Identifier::Root,
-      Identifier::Alias
+      Identifier::Alias,
+      Identifier::Client_body_temp_path,
+      Identifier::Cgi_root,
+      Identifier::Cgi_alias
     };
 
     const std::map<Identifier, std::set<Identifier>> valid_dirs_{

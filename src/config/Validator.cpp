@@ -165,7 +165,7 @@ void Validator::ValidateNumBlocks(Node& block)
         ++http;
         if (http > 1)
         {
-          Error("duplicate http", "", block, nestedBlock.idxTokenListStart);
+          Error("duplicate http", "", block, block.idxTokenListEnd);
         }
       }
     }

@@ -46,6 +46,7 @@ void Parser::Parse()
       Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true, ast_);
     }
   }
+  ast_.idxTokenListEnd = currentTokenIdx_;
 }
 
 void Parser::PrintDetailedAST() const
