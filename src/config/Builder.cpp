@@ -151,7 +151,7 @@ void Builder::ExtractClientMaxBodySize(Node& dir, RouteView& routeView)
 
 void Builder::ExtractAllowed_methods(Node& dir, RouteView& routeView)
 {
-  routeView.allowedMask = unsigned(0);
+  routeView.allowedMask = 0;
   for (Node& param : dir.params)
   {
     if (param.lexeme == "GET")
