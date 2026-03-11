@@ -59,9 +59,9 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
     std::size_t startIp = 1;
     std::size_t lenIp = dir.params[0].lexeme.find(']') - 1;
     ip = dir.params[0].lexeme.substr(startIp, lenIp);
-    if (dir.params[0].lexeme[dir.params[0].lexeme.find("]") + 1] == ':')
+    if (dir.params[0].lexeme[dir.params[0].lexeme.find(']') + 1] == ':')
     {
-      std::size_t startPortNum = dir.params[0].lexeme.find("]") + 2;
+      std::size_t startPortNum = dir.params[0].lexeme.find(']') + 2;
       std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
       portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
     }
@@ -70,7 +70,7 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
       portNum = defaultPort_;
     }
   }
-  else if (dir.params[0].lexeme.find(".") != std::string::npos)
+  else if (dir.params[0].lexeme.find('.') != std::string::npos)
   {
     if (dir.params[0].lexeme.find(':') == std::string::npos)
     {
