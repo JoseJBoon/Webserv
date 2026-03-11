@@ -15,6 +15,9 @@
 #include <map>
 #include <cstdint>
 #include <optional>
+#include <map>
+#include <vector>
+#include <utility>
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
@@ -22,7 +25,7 @@
 
 Builder::Builder(Parser& parser)
   : parser_(parser)
-  , defaultPort_(80) {}
+  , defaultPort_("80") {}
 
 //////////////////// PUBLIC ////////////////////
 
@@ -48,7 +51,7 @@ ServerView& Builder::GetServerView(std::size_t i)
 void Builder::ExtractListen(Node& serverBlock, ServerView& serverView)
 {
   std::string_view ip;
-  std::string_view port;
+  std::string_view portNum;
   std::uint16_t portInt;
 
   for (Node& dir : serverBlock.directives)
@@ -57,42 +60,44 @@ void Builder::ExtractListen(Node& serverBlock, ServerView& serverView)
     {
       if (dir.params[0].lexeme[0] == '[')
       {
-        ip = dir.params[0].lexeme.substr(1, dir.params[0].lexeme.find("]") - 1);
-        if (dir.params[0].lexeme.find("]") + 1 == ':')
+        std::size_t startIp = 1;
+        std::size_t lenIp = dir.params[0].lexeme.find(']') - 1;
+        ip = dir.params[0].lexeme.substr(startIp, lenIp);
+        if (dir.params[0].lexeme[dir.params[0].lexeme.find("]") + 1] == ':')
         {
-          std::size_t start = dir.params[0].lexeme.find("]") + 2;
-          std::size_t len = dir.params[0].lexeme.size() - start;
-          port = dir.params[0].lexeme.substr(start, len);
+          std::size_t startPortNum = dir.params[0].lexeme.find("]") + 2;
+          std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
+          portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
         }
         else
         {
-          portInt = defaultPort_;
+          portNum = defaultPort_;
         }
       }
       else if (dir.params[0].lexeme.find(".") != std::string::npos)
       {
         if (dir.params[0].lexeme.find(':') == std::string::npos)
         {
-          ip = dir.params[0].lexeme.substr(0, dir.params[0].lexeme.size() - 1);
-          portInt = defaultPort_;
+          ip = dir.params[0].lexeme.substr(0, dir.params[0].lexeme.size());
+          portNum = defaultPort_;
         }
         else
         {
           std::size_t startIp = 0;
-          std::size_t endIp = dir.params[0].lexeme.find(':') - 1;
-          std::size_t startPorNum = endIp + 2;
-          std::size_t endPortNum = dir.params[0].lexeme.size() - 1;
-          ip = dir.params[0].lexeme.substr(startIp, endIp);
-          port = dir.params[0].lexeme.substr(startPorNum, endPortNum);
+          std::size_t lenIp = dir.params[0].lexeme.find(':');
+          std::size_t startPortNum = lenIp + 1;
+          std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
+          ip = dir.params[0].lexeme.substr(startIp, lenIp);
+          portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
         }
       }
       else
       {
         ip = "0.0.0.0";
-        port = dir.params[0].lexeme;
+        portNum = dir.params[0].lexeme;
       }
-      std::from_chars(port.data(), port.data() + port.size(), portInt);
-      serverView.ipPortList.emplace(static_cast<std::string>(ip), portInt);
+      std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
+      serverView.ipPortList.push_back({static_cast<std::string>(ip), portInt});
     }
   }
 }

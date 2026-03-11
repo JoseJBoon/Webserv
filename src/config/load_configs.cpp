@@ -96,8 +96,8 @@ int LoadConfigs(int argc, char* argv[])
     return EXIT_FAILURE;
   }
 
-  // Builder builder(parser);
-  // builder.Build();
+  Builder builder(parser);
+  builder.Build();
 
   return EXIT_SUCCESS;
 }

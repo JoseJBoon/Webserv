@@ -19,6 +19,8 @@
 #include <filesystem>
 #include <optional>
 #include <map>
+#include <vector>
+#include <utility>
 
 #include "Lexer.hpp"
 #include "Parser.hpp"
@@ -59,7 +61,7 @@ struct RouteView
 struct ServerView
 {
   std::vector<std::string> hostNames;
-  std::map<std::string, std::uint16_t> ipPortList;
+  std::vector<std::pair<std::string, std::uint16_t>> ipPortList;
   std::vector<RouteView> routes;
 };
 
@@ -98,7 +100,7 @@ class Builder
 
     Parser& parser_;
     std::vector<ServerView> servers_;
-    std::uint16_t defaultPort_;
+    std::string defaultPort_;
 };
 
 #endif

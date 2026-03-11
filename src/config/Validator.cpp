@@ -137,8 +137,6 @@ void Validator::ValidateContextBlocks(Node& block)
 
 void Validator::ValidateNumDirs(Node& block)
 {
-  // no duplicates: cgi, index, autoindex, client_max_body_size, allowed_methods, return, root, alias 
-  // duplicates allowed: listen, server_name, error_page
   std::set<Identifier> dirsSet;
   for (Node& dir : block.directives)
   {

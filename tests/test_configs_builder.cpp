@@ -9,8 +9,201 @@
 #include "config/Validator.hpp"
 #include "config/Builder.hpp"
 
+TEST_CASE("GetServerCount()", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8081;\n"
+                    "    server_name example1.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8082;\n"
+                    "    server_name example2.com;\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
 
-TEST_CASE("empty input", "[Builder]")
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 3);
+}
+
+TEST_CASE("GetServerView(), multiple servers", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8081;\n"
+                    "    server_name example1.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8082;\n"
+                    "    server_name example2.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8083;\n"
+                    "    server_name example3.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8084;\n"
+                    "    server_name example4.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8085;\n"
+                    "    server_name example5.com;\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 6);
+
+  ServerView& serverView0 = builder.GetServerView(0);
+  ServerView& serverView1 = builder.GetServerView(1);
+  ServerView& serverView2 = builder.GetServerView(2);
+  ServerView& serverView3 = builder.GetServerView(3);
+  ServerView& serverView4 = builder.GetServerView(4);
+  ServerView& serverView5 = builder.GetServerView(5);
+
+  REQUIRE(serverView0.hostNames.size() == 1);
+  REQUIRE(serverView0.hostNames.at(0) == "example0.com");
+  REQUIRE(serverView0.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView0.ipPortList.at(0).second == 8080);
+
+  REQUIRE(serverView1.hostNames.size() == 1);
+  REQUIRE(serverView1.hostNames.at(0) == "example1.com");
+  REQUIRE(serverView1.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView1.ipPortList.at(0).second == 8081);
+  
+  REQUIRE(serverView2.hostNames.size() == 1);
+  REQUIRE(serverView2.hostNames.at(0) == "example2.com");
+  REQUIRE(serverView2.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView2.ipPortList.at(0).second == 8082);
+  
+  REQUIRE(serverView3.hostNames.size() == 1);
+  REQUIRE(serverView3.hostNames.at(0) == "example3.com");
+  REQUIRE(serverView3.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView3.ipPortList.at(0).second == 8083);
+  
+  REQUIRE(serverView4.hostNames.size() == 1);
+  REQUIRE(serverView4.hostNames.at(0) == "example4.com");
+  REQUIRE(serverView4.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView4.ipPortList.at(0).second == 8084);
+  
+  REQUIRE(serverView5.hostNames.size() == 1);
+  REQUIRE(serverView5.hostNames.at(0) == "example5.com");
+  REQUIRE(serverView5.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView5.ipPortList.at(0).second == 8085);
+}
+
+TEST_CASE("listen", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    listen 9090;\n"
+                    "    listen 120.0.0.64:8081;\n"
+                    "    listen 120.0.0.64;\n"
+                    "    listen [120::120]:8082;\n"
+                    "    listen [120::120];\n"
+                    "    server_name example0.com;\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 1);
+
+  ServerView& serverView(builder.GetServerView(0));
+
+  REQUIRE(serverView.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView.ipPortList.at(0).second == 8080);
+  REQUIRE(serverView.ipPortList.at(1).first == "0.0.0.0");
+  REQUIRE(serverView.ipPortList.at(1).second == 9090);
+  REQUIRE(serverView.ipPortList.at(2).first == "120.0.0.64");
+  REQUIRE(serverView.ipPortList.at(2).second == 8081);
+  REQUIRE(serverView.ipPortList.at(3).first == "120.0.0.64");
+  REQUIRE(serverView.ipPortList.at(3).second == 80);
+  REQUIRE(serverView.ipPortList.at(4).first == "120::120");
+  REQUIRE(serverView.ipPortList.at(4).second == 8082);
+  REQUIRE(serverView.ipPortList.at(5).first == "120::120");
+  REQUIRE(serverView.ipPortList.at(5).second == 80);
+}
+
+TEST_CASE("one server, four locations", "[Builder]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -60,24 +253,24 @@ TEST_CASE("empty input", "[Builder]")
   parser.Parse();
   Validator validator(lexer, parser);
   validator.ValidateAst();
-  Builder builder(parser);
-  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
   REQUIRE(output.empty());
-  REQUIRE(lexer.GetTokenError(0) == false);
-  REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
 
   REQUIRE(builder.GetServerCount() == 1);
 
   ServerView& serverView = builder.GetServerView(0);
   REQUIRE(serverView.hostNames[0] == "example.com");
   REQUIRE(serverView.ipPortList.size() == 1);
-  REQUIRE(serverView.ipPortList.at("0.0.0.0") == static_cast<std::uint16_t>(8080));
+  REQUIRE(serverView.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView.ipPortList.at(0).second == static_cast<std::uint16_t>(8080));
   REQUIRE(serverView.routes.size() == 4);
 
   RouteView& routeView0 = serverView.routes[0];
