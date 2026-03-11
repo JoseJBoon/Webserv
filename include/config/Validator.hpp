@@ -160,7 +160,6 @@ class Validator
           Identifier::Client_body_temp_path,
           Identifier::Error_page,
           Identifier::Autoindex,
-          Identifier::Cgi,
           Identifier::Cgi_root
         }
       },
@@ -177,7 +176,6 @@ class Validator
           Identifier::Return,
           Identifier::Allowed_methods,
           Identifier::Autoindex,
-          Identifier::Cgi,
           Identifier::Cgi_root,
           Identifier::Cgi_extension
         }

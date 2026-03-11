@@ -853,7 +853,7 @@ TEST_CASE("errors cgi", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{0, 1, 2, 5, 8, 9, 11, 13, 15, 17, 24, 25, 26, 27, 29, 31, 33, 35, 42, 43, 44, 45, 47, 49, 51, 53, 61, 64, 65, 66, 67, 69, 71, 73, 75};
+  std::set<std::size_t> errorsIdx{0, 1, 2, 5, 8, 9, 11, 13, 15, 17, 21, 24, 25, 26, 27, 29, 31, 33, 35, 39, 42, 43, 44, 45, 47, 49, 51, 53, 61, 64, 65, 66, 67, 69, 71, 73, 75};
 
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {

@@ -111,12 +111,12 @@ TEST_CASE("GetServerView(), multiple servers", "[Builder]")
 
   REQUIRE(builder.GetServerCount() == 6);
 
-  ServerView& serverView0 = builder.GetServerView(0);
-  ServerView& serverView1 = builder.GetServerView(1);
-  ServerView& serverView2 = builder.GetServerView(2);
-  ServerView& serverView3 = builder.GetServerView(3);
-  ServerView& serverView4 = builder.GetServerView(4);
-  ServerView& serverView5 = builder.GetServerView(5);
+  ServerView& serverView0(builder.GetServerView(0));
+  ServerView& serverView1(builder.GetServerView(1));
+  ServerView& serverView2(builder.GetServerView(2));
+  ServerView& serverView3(builder.GetServerView(3));
+  ServerView& serverView4(builder.GetServerView(4));
+  ServerView& serverView5(builder.GetServerView(5));
 
   REQUIRE(serverView0.hostNames.size() == 1);
   REQUIRE(serverView0.hostNames.at(0) == "example0.com");
