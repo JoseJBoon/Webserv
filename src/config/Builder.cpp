@@ -48,132 +48,88 @@ ServerView& Builder::GetServerView(std::size_t i)
 
 //////////////////// PRIVATE ////////////////////
 
-void Builder::ExtractListen(Node& serverBlock, ServerView& serverView)
+void Builder::ExtractListen(Node& dir, ServerView& serverView)
 {
   std::string_view ip;
   std::string_view portNum;
   std::uint16_t portInt;
 
-  for (Node& dir : serverBlock.directives)
+  if (dir.params[0].lexeme[0] == '[')
   {
-    if (dir.name == Identifier::Listen)
+    std::size_t startIp = 1;
+    std::size_t lenIp = dir.params[0].lexeme.find(']') - 1;
+    ip = dir.params[0].lexeme.substr(startIp, lenIp);
+    if (dir.params[0].lexeme[dir.params[0].lexeme.find("]") + 1] == ':')
     {
-      if (dir.params[0].lexeme[0] == '[')
-      {
-        std::size_t startIp = 1;
-        std::size_t lenIp = dir.params[0].lexeme.find(']') - 1;
-        ip = dir.params[0].lexeme.substr(startIp, lenIp);
-        if (dir.params[0].lexeme[dir.params[0].lexeme.find("]") + 1] == ':')
-        {
-          std::size_t startPortNum = dir.params[0].lexeme.find("]") + 2;
-          std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
-          portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
-        }
-        else
-        {
-          portNum = defaultPort_;
-        }
-      }
-      else if (dir.params[0].lexeme.find(".") != std::string::npos)
-      {
-        if (dir.params[0].lexeme.find(':') == std::string::npos)
-        {
-          ip = dir.params[0].lexeme.substr(0, dir.params[0].lexeme.size());
-          portNum = defaultPort_;
-        }
-        else
-        {
-          std::size_t startIp = 0;
-          std::size_t lenIp = dir.params[0].lexeme.find(':');
-          std::size_t startPortNum = lenIp + 1;
-          std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
-          ip = dir.params[0].lexeme.substr(startIp, lenIp);
-          portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
-        }
-      }
-      else
-      {
-        ip = "0.0.0.0";
-        portNum = dir.params[0].lexeme;
-      }
-      std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
-      serverView.ipPortList.push_back({static_cast<std::string>(ip), portInt});
+      std::size_t startPortNum = dir.params[0].lexeme.find("]") + 2;
+      std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
+      portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
     }
+    else
+    {
+      portNum = defaultPort_;
+    }
+  }
+  else if (dir.params[0].lexeme.find(".") != std::string::npos)
+  {
+    if (dir.params[0].lexeme.find(':') == std::string::npos)
+    {
+      ip = dir.params[0].lexeme.substr(0, dir.params[0].lexeme.size());
+      portNum = defaultPort_;
+    }
+    else
+    {
+      std::size_t startIp = 0;
+      std::size_t lenIp = dir.params[0].lexeme.find(':');
+      std::size_t startPortNum = lenIp + 1;
+      std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
+      ip = dir.params[0].lexeme.substr(startIp, lenIp);
+      portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
+    }
+  }
+  else
+  {
+    ip = "0.0.0.0";
+    portNum = dir.params[0].lexeme;
+  }
+  std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
+  serverView.ipPortList.push_back({static_cast<std::string>(ip), portInt});
+}
+
+void Builder::ExtractServer_name(Node& dir, ServerView& serverView)
+{
+  for (Node& param : dir.params)
+  {
+    serverView.hostNames.emplace_back(param.lexeme);
   }
 }
 
-void Builder::ExtractServer_name(Node& serverBlock, ServerView& serverView)
+void Builder::ExtractCgi(Node& dir, RouteView& routeView)
 {
-  for (Node& dir : serverBlock.directives)
-  {
-    if (dir.name == Identifier::Server_name)
-    {
-      for (Node& param : dir.params)
-      {
-        serverView.hostNames.emplace_back(param.lexeme);
-      }
-    }
-  }
+  dir.params[0].lexeme == "on" ? routeView.cgi = true : routeView.cgi = false;
 }
 
-void Builder::ExtractCgi(Node& block, RouteView& routeView)
+void Builder::ExtractCgi_extension(Node& dir, RouteView& routeView)
 {
-  for (Node& dir : block.directives)
+  if (!routeView.cgiExePaths.has_value())
   {
-    if (dir.name == Identifier::Cgi)
-    {
-      dir.params[0].lexeme == "on" ? routeView.cgi = true : routeView.cgi = false;
-      break;
-    }
+    routeView.cgiExePaths.emplace();
   }
+  routeView.cgiExePaths->emplace(dir.params[0].lexeme, std::filesystem::path(dir.params[1].lexeme));
 }
 
-void Builder::ExtractCgi_extension(Node& block, RouteView& routeView)
+void Builder::ExtractIndex(Node& dir, RouteView& routeView)
 {
-  for (Node& dir : block.directives)
-  {
-
-    if (dir.name == Identifier::Cgi_extension)
-    {
-      if (!routeView.cgiExePaths.has_value())
-      {
-        routeView.cgiExePaths.emplace();
-      }
-      routeView.cgiExePaths->emplace(dir.params[0].lexeme, std::filesystem::path(dir.params[1].lexeme));
-    }
-  }
+  routeView.index = dir.params[0].lexeme;
 }
 
-void Builder::ExtractIndex(Node& block, RouteView& routeView)
+void Builder::ExtractAutoindex(Node& dir, RouteView& routeView)
 {
-  for (Node& dir : block.directives)
-  {
-    if (dir.name == Identifier::Index)
-    {
-      routeView.index = dir.params[0].lexeme;
-      break;
-    }
-  }
+  dir.params[0].lexeme == "on" ? routeView.autoindex = true : routeView.autoindex = false;
 }
 
-void Builder::ExtractAutoindex(Node& block, RouteView& routeView)
+void Builder::ExtractClientMaxBodySize(Node& dir, RouteView& routeView)
 {
-  for (Node& dir : block.directives)
-  {
-    if (dir.name == Identifier::Autoindex)
-    {
-      dir.params[0].lexeme == "on" ? routeView.autoindex = true : routeView.autoindex = false;
-      break;
-    }
-  }
-}
-
-void Builder::ExtractClientMaxBodySize(Node& block, RouteView& routeView)
-{
-  for (Node& dir : block.directives)
-  {
-    if (dir.name == Identifier::Client_max_body_size)
-    {
       std::string numberLexeme = dir.params[0].lexeme;
       std::size_t number{};
       std::from_chars(numberLexeme.data(), numberLexeme.data() + numberLexeme.size(), number);
@@ -191,17 +147,10 @@ void Builder::ExtractClientMaxBodySize(Node& block, RouteView& routeView)
           break;
       }
       routeView.clientMaxBody = number;
-      break;
-    }
-  }
 }
 
-void Builder::ExtractAllowed_methods(Node& block, RouteView& routeView)
+void Builder::ExtractAllowed_methods(Node& dir, RouteView& routeView)
 {
-  for (Node& dir : block.directives)
-  {
-    if (dir.name == Identifier::Allowed_methods)
-    {
       routeView.allowedMask = unsigned(0);
       for (Node& param : dir.params)
       {
@@ -218,76 +167,46 @@ void Builder::ExtractAllowed_methods(Node& block, RouteView& routeView)
           routeView.allowedMask = routeView.allowedMask | RouteView::M_DELETE;
         }
       }
-      break;
+}
+
+void Builder::ExtractReturn(Node& dir, RouteView& routeView)
+{
+  routeView.ret.emplace();
+  if (std::isdigit(static_cast<unsigned char>(dir.params[0].lexeme.front())))
+  {
+    std::from_chars(dir.params[0].lexeme.data(), dir.params[0].lexeme.data() - dir.params[0].lexeme.size(), routeView.ret->code);
+    if (dir.params.size() > 1)
+    {
+      routeView.ret->target = dir.params[1].lexeme;
     }
+  }
+  else
+  {
+    routeView.ret->target = dir.params[0].lexeme;
   }
 }
 
-void Builder::ExtractReturn(Node& block, RouteView& routeView)
+void Builder::ExtractRoot(Node& dir, RouteView& routeView)
 {
-  for (Node& dir : block.directives)
-  {
-    if (dir.name == Identifier::Return)
-    {
-      routeView.ret.emplace();
-      if (std::isdigit(static_cast<unsigned char>(dir.params[0].lexeme.front())))
-      {
-        std::from_chars(dir.params[0].lexeme.data(), dir.params[0].lexeme.data() - dir.params[0].lexeme.size(), routeView.ret->code);
-        if (dir.params.size() > 1)
-        {
-          routeView.ret->target = dir.params[1].lexeme;
-        }
-      }
-      else
-      {
-        routeView.ret->target = dir.params[0].lexeme;
-      }
-      break;
-    }
-  }
+  routeView.root = dir.params[0].lexeme;
 }
 
-void Builder::ExtractRoot(Node& block, RouteView& routeView)
+void Builder::ExtractAlias(Node& dir, RouteView& routeView)
 {
-  for (Node& dir : block.directives)
+  if (!routeView.alias.has_value())
   {
-    if (dir.name == Identifier::Root)
-    {
-      routeView.root = dir.params[0].lexeme;
-      break;
-    }
+    routeView.alias.emplace();
   }
+  routeView.alias = std::filesystem::path(dir.params[0].lexeme);
 }
 
-void Builder::ExtractAlias(Node& block, RouteView& routeView)
+void Builder::ExtractError_page(Node& dir, RouteView& routeView)
 {
-  for (Node& dir : block.directives)
+  for (std::size_t i = 0; i < dir.params.size() - 1; ++i)
   {
-    if (dir.name == Identifier::Alias)
-    {
-      if (!routeView.alias.has_value())
-      {
-        routeView.alias.emplace();
-      }
-      routeView.alias = std::filesystem::path(dir.params[0].lexeme);
-      break;
-    }
-  }
-}
-
-void Builder::ExtractError_page(Node& block, RouteView& routeView)
-{
-  for (Node& dir : block.directives)
-  {
-    if (dir.name == Identifier::Error_page)
-    {
-      for (std::size_t i = 0; i < dir.params.size() - 1; ++i)
-      {
-        std::uint16_t code{};
-        std::from_chars(dir.params[i].lexeme.data(), dir.params[i].lexeme.data() - dir.params[i].lexeme.size(), code);
-        routeView.errorPages[code] = dir.params[dir.params.size() - 1].lexeme;
-      }
-    }
+    std::uint16_t code{};
+    std::from_chars(dir.params[i].lexeme.data(), dir.params[i].lexeme.data() - dir.params[i].lexeme.size(), code);
+    routeView.errorPages[code] = dir.params[dir.params.size() - 1].lexeme;
   }
 }
 
@@ -298,67 +217,134 @@ void Builder::ExtractLocationPrefix(Node& location, RouteView& routeView)
 
 void Builder::ExtractHttpData(ServerView& serverView, RouteView& routeView)
 {
-  // http: index, autoindex, client_max_body_size, 
-
   Node& http = parser_.GetAst().nestedBlocks[0];
-
-  ExtractIndex(http, routeView);
-  ExtractClientMaxBodySize(http, routeView);
-  // ExtractClient_body_temp_path(http, routeView);
-  ExtractError_page(http, routeView);
-  ExtractAutoindex(http, routeView);
-
+  for (Node& dir : http.directives)
+  {
+    switch (dir.name)
+    {
+    case Identifier::Index:
+      ExtractIndex(dir, routeView);
+      break;
+    case Identifier::Client_max_body_size:
+      ExtractClientMaxBodySize(dir, routeView);
+      break;
+    case Identifier::Error_page:
+      ExtractError_page(dir, routeView);
+      break;
+    case Identifier::Autoindex:
+      ExtractAutoindex(dir, routeView);
+      break;
+    default:
+      break;
+    }
+  }
   ExtractServerData(http, serverView, routeView);
 }
 
 void Builder::ExtractServerData(Node& http, ServerView& serverView, RouteView& routeView)
 {
-  // server: allowed_methods, return, root, index, autoindex, client_max_body_size, error_page, cgi_extension
-
   std::size_t i = 0;
-  for (Node& serverBlock : http.nestedBlocks)
+  for (Node& server : http.nestedBlocks)
   {
     ServerView serverViewCopy = serverView;
-
-    ExtractListen(serverBlock, serverViewCopy);
-    ExtractServer_name(serverBlock, serverViewCopy);
+    for (Node& dir : server.directives)
+    {
+      switch (dir.name)
+      {
+        case Identifier::Listen:
+          ExtractListen(dir, serverViewCopy);
+          break;
+        case Identifier::Server_name:
+          ExtractServer_name(dir, serverViewCopy);
+          break;
+        default:
+          break;
+      }
+    }
 
     servers_.emplace_back(serverViewCopy);
     RouteView copy = routeView;
 
-    ExtractAllowed_methods(serverBlock, copy);
-    ExtractReturn(serverBlock, copy);
-    ExtractRoot(serverBlock, copy);
-    ExtractIndex(serverBlock, copy);
-    ExtractAutoindex(serverBlock, copy);
-    ExtractClientMaxBodySize(serverBlock, copy);
-    ExtractError_page(serverBlock, copy);
-    ExtractCgi_extension(serverBlock, copy);
-
-    ExtractLocationData(serverBlock, copy, i++);
+    for (Node& dir : server.directives)
+    {
+      switch (dir.name)
+      {
+        case Identifier::Allowed_methods:
+          ExtractAllowed_methods(dir, copy);
+          break;
+        case Identifier::Return:
+          ExtractReturn(dir, copy);
+          break;
+        case Identifier::Root:
+          ExtractRoot(dir, copy);
+          break;
+        case Identifier::Index:
+          ExtractIndex(dir, copy);
+          break;
+        case Identifier::Autoindex:
+          ExtractAutoindex(dir, copy);
+          break;
+        case Identifier::Client_max_body_size:
+          ExtractClientMaxBodySize(dir, copy);
+          break;
+        case Identifier::Error_page:
+          ExtractError_page(dir, copy);
+          break;
+        case Identifier::Cgi_extension:
+          ExtractCgi_extension(dir, copy);
+          break;
+        default:
+          break;
+      }
+    }
+    ExtractLocationData(server, copy, i++);
   }
 }
 
 void Builder::ExtractLocationData(Node& server, RouteView& routeView, std::size_t i)
 {
-  // location: allowed_methods, return, locationPrefix, root, alias, index, autoindex, client_max_body_size, error_page, cgi, cgi_extension
-  
   for (Node& location : server.nestedBlocks)
   {
     RouteView copy = routeView;
-
-    ExtractAllowed_methods(location, copy);
-    ExtractReturn(location, copy);
     ExtractLocationPrefix(location, copy);
-    ExtractRoot(location, copy);
-    ExtractAlias(location, copy);
-    ExtractIndex(location, copy);
-    ExtractAutoindex(location, copy);
-    ExtractClientMaxBodySize(location, copy);
-    ExtractError_page(location, copy);
-    ExtractCgi(location, copy);
-    ExtractCgi_extension(location, copy);
-
+    for (Node& dir : location.directives)
+    {
+      switch (dir.name)
+      {
+        case Identifier::Allowed_methods:
+          ExtractAllowed_methods(dir, copy);
+          break;
+        case Identifier::Return:
+          ExtractReturn(dir, copy);
+          break;
+        case Identifier::Root:
+          ExtractRoot(dir, copy);
+          break;
+        case Identifier::Alias:
+          ExtractAlias(dir, copy);
+          break;
+        case Identifier::Index:
+          ExtractIndex(dir, copy);
+          break;
+        case Identifier::Autoindex:
+          ExtractAutoindex(dir, copy);
+          break;
+        case Identifier::Client_max_body_size:
+          ExtractClientMaxBodySize(dir, copy);
+          break;
+        case Identifier::Error_page:
+          ExtractError_page(dir, copy);
+          break;
+        case Identifier::Cgi:
+          ExtractCgi(dir, copy);
+          break;
+        case Identifier::Cgi_extension:
+          ExtractCgi_extension(dir, copy);
+          break;
+        default:
+          break;
+      }
+    }
     servers_[i].routes.emplace_back(copy);
   }
 }
