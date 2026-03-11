@@ -75,7 +75,7 @@ bool Validator::IsParamsEmpty(Node& dir, std::string_view message)
 {
   if (dir.params.empty())
   {
-    Error("unexpected token", message, dir, true);
+    Error("unexpected token", message, dir, dir.idxTokenListStart + 1);
     return true;
   }
   return false;
@@ -90,25 +90,22 @@ bool Validator::IsValidURL(Node& param)
   return false;
 }
 
-std::string Validator::BuildErrorMessage(std::string_view errorType, std::string_view message, Node& node,
-                                         bool displayNextToken)
+std::string Validator::BuildErrorMessage(std::string_view errorType, std::string_view message, std::size_t idx)
 {
   std::stringstream ss;
 
-  std::size_t line = displayNextToken ? lexer_.GetLine(node.idxTokenList + 1) : node.line;
-  std::size_t col = displayNextToken ? lexer_.GetCol(node.idxTokenList + 1) : node.col;
-  std::string_view lexeme = displayNextToken ? lexer_.GetLexeme(node.idxTokenList + 1) : node.lexeme;
-  Identifier context = displayNextToken ? node.name : node.context;
+  std::size_t line = lexer_.GetLine(idx);
+  std::size_t col = lexer_.GetCol(idx);
+  std::string_view lexeme = lexer_.GetLexeme(idx);
 
   ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " " << errorType << ": " << "`" << kRed_ << lexeme
-    << kReset_ << "`" << message << " context: " << parser_.IdentifierToString(context) << "\n";
+    << kReset_ << "`" << message << "\n";
   return ss.str();
 }
 
-void Validator::Error(std::string_view error_type, std::string_view message, Node& node, bool displayNextToken)
+void Validator::Error(std::string_view error_type, std::string_view message, Node& node, std::size_t idx)
 {
-  ssize_t idx = displayNextToken ? node.idxTokenList + 1 : node.idxTokenList;
-  lexer_.SetTokenErrorMessage(idx, BuildErrorMessage(error_type, message, node, displayNextToken));
+  lexer_.SetTokenErrorMessage(idx, BuildErrorMessage(error_type, message, idx));
   lexer_.SetTokenErrorTrue(idx);
   node.error = true;
   error_ = true;
@@ -122,7 +119,7 @@ void Validator::ValidateContextDirs(Node& block)
   {
     if (!valid_dirs_.at(block.name).count(dir.name))
     {
-      Error("invalid context", "", dir, false);
+      Error("invalid context", "", dir, dir.idxTokenListStart);
     }
   }
 }
@@ -133,7 +130,7 @@ void Validator::ValidateContextBlocks(Node& block)
   {
     if (!valid_blocks_.at(block.name).count(nestedBlock.name))
     {
-      Error("invalid context", "", nestedBlock, false);
+      Error("invalid context", "", nestedBlock, nestedBlock.idxTokenListStart);
     }
   }
 }
@@ -148,11 +145,41 @@ void Validator::ValidateNumDirs(Node& block)
 
 void Validator::ValidateNumBlocks(Node& block)
 {
-  // exactly 1 http in main
-  // exactly 1 events in main
-  // at least 1 server in http
-
-  (void)block;
+  if (block.name == Identifier::Main)
+  {
+    std::size_t http = 0;
+    for (Node& nestedBlock : block.nestedBlocks)
+    {
+      if (nestedBlock.name == Identifier::Http)
+      {
+        ++http;
+        if (http > 1)
+        {
+          Error("duplicate http", "", block, nestedBlock.idxTokenListStart);
+        }
+      }
+    }
+    if (http == 0)
+    {
+      Error("unexpected token", " expected `http`", block, block.idxTokenListEnd);
+    }
+  }
+  else if (block.name == Identifier::Http)
+  {
+    std::size_t server = 0;
+    for (Node& nestedBlock : block.nestedBlocks)
+    {
+      if (nestedBlock.name == Identifier::Server)
+      {
+        ++server;
+        break;
+      }
+    }
+    if (server == 0)
+    {
+      Error("unexpected token", " expected `server`", block, block.idxTokenListEnd);
+    }
+  }
 }
 
 void Validator::ValidateNestedDirs(Node& block)
@@ -248,36 +275,36 @@ void Validator::ValidateIpv4(Node& param, const std::string& ipv4)
   octetts.emplace_back(ipv4.substr(start));
   if (octetts.size() != 4)
   {
-    Error("ipv4 address must have four octetts", "", param, false);
+    Error("ipv4 address must have four octetts", "", param, param.idxTokenListStart);
     return;
   }
   for (const std::string& octett : octetts)
   {
     if (octett.empty())
     {
-      Error("empty octett in ipv4 address", "", param, false);
+      Error("empty octett in ipv4 address", "", param, param.idxTokenListStart);
       return;
     }
     if (octett[0] == '0' && std::isdigit(static_cast<unsigned char>(octett[1])))
     {
-      Error("leading zero", "", param, false);
+      Error("leading zero", "", param, param.idxTokenListStart);
       return;
     }
     std::size_t octettNum{};
     auto [ptr, ec] = std::from_chars(octett.data(), octett.data() + octett.size(), octettNum);
     if (ptr != octett.data() + octett.size())
     {
-      Error("illegal character", "", param, false);
+      Error("illegal character", "", param, param.idxTokenListStart);
       return;
     }
     if (ec == std::errc::result_out_of_range)
     {
-      Error("overflow", "", param, false);
+      Error("overflow", "", param, param.idxTokenListStart);
       return;
     }
     if (octettNum > 255)
     {
-      Error("number too large", "", param, false);
+      Error("number too large", "", param, param.idxTokenListStart);
       return;
     }
   }
@@ -295,7 +322,7 @@ bool Validator::ValidateDoubleColon(Node& param, const std::string& ipv6)
   {
     return true;
   }
-  Error("unexpected `::`", "", param, false);
+  Error("unexpected `::`", "", param, param.idxTokenListStart);
   return false;
 }
 
@@ -315,7 +342,7 @@ bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<
   }
   if (ipv6Left.front() == ':' || ipv6Left.back() == ':')
   {
-    Error("empty quartet in ipv6 address", "", param, false);
+    Error("empty quartet in ipv6 address", "", param, param.idxTokenListStart);
     return false;
   }
   end = ipv6Left.find(':');
@@ -329,7 +356,7 @@ bool Validator::ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<
     ++numQuartets;
     if (numQuartets > 8 || (hasZeroCompression && numQuartets > 7))
     {
-      Error("too many quartets in ipv6 address", "", param, false);
+      Error("too many quartets in ipv6 address", "", param, param.idxTokenListStart);
       return false;
     }
     quartets[i] = ipv6Left.substr(start, end - start);
@@ -360,7 +387,7 @@ bool Validator::ExpandIpv6Right(Node& param, const std::string& ipv6, std::array
   }
   if (ipv6Right.front() == ':' || ipv6Right.back() == ':')
   {
-    Error("empty quartet in ipv6 address", "", param, false);
+    Error("empty quartet in ipv6 address", "", param, param.idxTokenListStart);
     return false;
   }
   std::string::size_type colon = ipv6Right.find_last_of(':');
@@ -376,7 +403,7 @@ bool Validator::ExpandIpv6Right(Node& param, const std::string& ipv6, std::array
     ++numQuartets;
     if (numQuartets > 8 || (hasZeroCompression && numQuartets > 7))
     {
-      Error("too many quartets in ipv6 address", "", param, false);
+      Error("too many quartets in ipv6 address", "", param, param.idxTokenListStart);
       return false;
     }
     quartets[i] = ipv6Right.substr(start, end - start);
@@ -397,7 +424,7 @@ bool Validator::ExpandIpv6(Node& param, const std::string& ipv6, std::array<std:
   std::string::size_type end = ipv6.find(':');
   if (end == std::string::npos)
   {
-    Error("invalid ipv6 address", "", param, false);
+    Error("invalid ipv6 address", "", param, param.idxTokenListStart);
     return false;
   }
   std::size_t numQuartets = 0;
@@ -409,7 +436,7 @@ bool Validator::ExpandIpv6(Node& param, const std::string& ipv6, std::array<std:
   }
   if (!hasZeroCompression && numQuartets < 8)
   {
-    Error("too few quartets in ipv6 address", "", param, false);
+    Error("too few quartets in ipv6 address", "", param, param.idxTokenListStart);
     return false;
   }
   return true;
@@ -421,14 +448,14 @@ void Validator::ValidateQuartets(Node& param, std::array<std::string, 8>& quarte
   {
     if (q.size() > 4)
     {
-      Error("ipv6 quartet too long", "", param, false);
+      Error("ipv6 quartet too long", "", param, param.idxTokenListStart);
       return;
     }
     for (const char c : q)
     {
       if (!std::isxdigit(static_cast<unsigned char>(c)))
       {
-        Error("illegal character in ipv6 quartet", "", param, false);
+        Error("illegal character in ipv6 quartet", "", param, param.idxTokenListStart);
         return;
       }
     }
@@ -439,7 +466,7 @@ void Validator::ValidateIpv6(Node& param, const std::string& ipv6)
 {
   if (ipv6.empty())
   {
-    Error("empty ipv6 address", "", param, false);
+    Error("empty ipv6 address", "", param, param.idxTokenListStart);
     return;
   }
   if (!ValidateDoubleColon(param, ipv6))
@@ -462,24 +489,24 @@ void Validator::ValidatePortNum(Node& param, const std::string& portNum)
 {
   if (portNum.size() > 1 && portNum[0] == '0')
   {
-    Error("leading zero", "", param, false);
+    Error("leading zero", "", param, param.idxTokenListStart);
     return;
   }
   std::size_t num{};
   auto [ptr, ec] = std::from_chars(portNum.data(), portNum.data() + portNum.size(), num);
   if (ptr != portNum.data() + portNum.size())
   {
-    Error("illegal character", "", param, false);
+    Error("illegal character", "", param, param.idxTokenListStart);
     return;
   }
   if (ec == std::errc::result_out_of_range)
   {
-    Error("overflow", "", param, false);
+    Error("overflow", "", param, param.idxTokenListStart);
     return;
   }
   if (num > 65535)
   {
-    Error("port number out of range", "", param, false);
+    Error("port number out of range", "", param, param.idxTokenListStart);
   }
 }
 
@@ -508,7 +535,7 @@ bool Validator::ExtractIpv6(Node& param, std::string& ipv6)
   std::string::size_type end = param.lexeme.find(']');
   if (end == std::string::npos)
   {
-    Error("missing `]`", "", param, false);
+    Error("missing `]`", "", param, param.idxTokenListStart);
     return false;
   }
   ipv6 = param.lexeme.substr(1, end - 1);
@@ -526,7 +553,7 @@ bool Validator::ExtractPortNum(Node& param, std::string& portNum)
     }
     if (posRBrace + 1 != param.lexeme.size() && param.lexeme[posRBrace + 1] != ':')
     {
-      Error("illegal character", "", param, false);
+      Error("illegal character", "", param, param.idxTokenListStart);
     }
     std::string::size_type start = param.lexeme.find(':', posRBrace);
     if (start == std::string::npos)
@@ -586,7 +613,7 @@ void Validator::ValidateListen(Node& dir)
   }
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
-    Error("unexpected token", " expected: `;`", dir.params[i], false);
+    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
   }
 }
 
@@ -596,7 +623,7 @@ void Validator::ValidateName(Node& param)
 {
   if (param.lexeme.size() > 253)
   {
-    Error("name exceeds maximum length of 253 characters", "", param, false);
+    Error("name exceeds maximum length of 253 characters", "", param, param.idxTokenListStart);
     return;
   }
   std::vector<std::string> labels;
@@ -615,28 +642,28 @@ void Validator::ValidateName(Node& param)
     {
       if (!islower(static_cast<unsigned char>(c)) && !std::isdigit(static_cast<unsigned char>(c)) && c != '-')
       {
-        Error("name contains illegal character", "", param, false);
+        Error("name contains illegal character", "", param, param.idxTokenListStart);
         return;
       }
     }
     if (label.size() == 0)
     {
-      Error("label has length zero", "", param, false);
+      Error("label has length zero", "", param, param.idxTokenListStart);
       return;
     }
     if (label.size() > 63)
     {
-      Error("label exceeds maximum length of 63 characters", "", param, false);
+      Error("label exceeds maximum length of 63 characters", "", param, param.idxTokenListStart);
       return;
     }
     if (label.front() == '-')
     {
-      Error("label starts with hyphen", "", param, false);
+      Error("label starts with hyphen", "", param, param.idxTokenListStart);
       return;
     }
     if (label.back() == '-')
     {
-      Error("label ends with hyphen", "", param, false);
+      Error("label ends with hyphen", "", param, param.idxTokenListStart);
       return;
     }
   }
@@ -676,7 +703,7 @@ void Validator::ValidateRoot(Node& dir)
   }
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
-    Error("unexpected token", " expected: `;`", dir.params[i], false);
+    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
   }
 }
 
@@ -710,7 +737,7 @@ void Validator::ValidateAlias(Node& dir)
   }
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
-    Error("unexpected token", " expected: `;`", dir.params[i], false);
+    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
   }
 }
 
@@ -724,13 +751,13 @@ bool Validator::ValidateUnitPrefix(Node& param, std::string& unitPrefix)
   }
   if (unitPrefix.size() > 1)
   {
-    Error("invalid unit prefix", " valid unit prefixes: `k`, `m`, `g`, `K`, `M`, `G`", param, false);
+    Error("invalid unit prefix", " valid unit prefixes: `k`, `m`, `g`, `K`, `M`, `G`", param, param.idxTokenListStart);
     return false;
   }
   unitPrefix.front() = std::tolower(static_cast<unsigned char>(unitPrefix.front()));
   if (unitPrefix != "k" && unitPrefix != "m" && unitPrefix != "g")
   {
-    Error("invalid unit prefix", " valid unit prefixes: `k`, `m`, `g`, `K`, `M`, `G`", param, false);
+    Error("invalid unit prefix", " valid unit prefixes: `k`, `m`, `g`, `K`, `M`, `G`", param, param.idxTokenListStart);
     return false;
   }
   return true;
@@ -740,23 +767,23 @@ bool Validator::ValidateNumPart(Node& param, const std::string& numPart, std::si
 {
   if (numPart.empty())
   {
-    Error("invalid size parameter", "", param, false);
+    Error("invalid size parameter", "", param, param.idxTokenListStart);
     return false;
   }
   if (numPart.front() == '0' && std::isdigit(static_cast<unsigned char>(numPart[1])))
   {
-    Error("leading zeros", "", param, false);
+    Error("leading zeros", "", param, param.idxTokenListStart);
     return false;
   }
   auto [ptr, ec] = std::from_chars(numPart.data(), numPart.data() + numPart.size(), number);
   if (ec == std::errc::result_out_of_range)
   {
-    Error("overflow", "", param, false);
+    Error("overflow", "", param, param.idxTokenListStart);
     return false;
   }
   if (ec == std::errc() && number == 0)
   {
-    Error("size must not be zero", "", param, false);
+    Error("size must not be zero", "", param, param.idxTokenListStart);
     return false;
   }
   return true;
@@ -769,7 +796,7 @@ void Validator::ValidateNumTimesUnitPrefix(Node& param, const std::size_t& numbe
     if ((unitPrefix == "k" && number > SIZE_MAX / 1024) || (unitPrefix == "m" && number > SIZE_MAX / 1048576) ||
         (unitPrefix == "g" && number > SIZE_MAX / 1073741824))
     {
-      Error("overflow", "", param, false);
+      Error("overflow", "", param, param.idxTokenListStart);
     }
   }
 }
@@ -809,7 +836,7 @@ void Validator::ValidateClient_max_body_size(Node& dir)
   ValidateSize(dir.params[0]);
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
-    Error("unexpected token", " expected: `;`", dir.params[i], false);
+    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
   }
 }
 
@@ -828,7 +855,7 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
   }
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
-    Error("unexpected token", " expected: `;`", dir.params[i], false);
+    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
   }
 }
 
@@ -847,19 +874,19 @@ void Validator::ValidateError_page(Node& dir)
   }
   if (dir.params.size() < 2)
   {
-    Error("unexpected token", " expected: CODE ... URI", dir.params[0], true);
+    Error("unexpected token", " expected: CODE ... URI", dir.params[0], dir.params[0].idxTokenListStart + 1);
   }
   std::size_t i = 0;
   for (; i < dir.params.size() - 1; ++i)
   {
     if (supportedErrorPageCodesSet_.count(dir.params[i].lexeme) == 0)
     {
-      Error("unknown http status code", supportedErrorPageCodesStr_, dir.params[i], false);
+      Error("unknown http status code", supportedErrorPageCodesStr_, dir.params[i], dir.params[i].idxTokenListStart);
     }
   }
   if (!IsValidURL(dir.params[i]))
   {
-    Error("invalid URL prefix", " URL may begin with `/` or `http://` or `https://`", dir.params[i], false);
+    Error("invalid URL prefix", " URL may begin with `/` or `http://` or `https://`", dir.params[i], dir.params[i].idxTokenListStart);
   }
 }
 
@@ -890,7 +917,7 @@ void Validator::ValidateReturn(Node& dir)
   std::size_t i = 0;
   if (!IsValidReturnCode(dir.params[i]) && !IsValidURL(dir.params[i]))
   {
-    Error("invalid parameter", " expected CODE or URL," + supportedReturnCodesStr_, dir.params[i], false);
+    Error("invalid parameter", " expected CODE or URL," + supportedReturnCodesStr_, dir.params[i], dir.params[i].idxTokenListStart);
     return;
   }
   if (IsValidReturnCode(dir.params[i]))
@@ -898,12 +925,12 @@ void Validator::ValidateReturn(Node& dir)
     ++i;
     if (dir.params.size() >= 2 && !IsValidURL(dir.params[i]))
     {
-      Error("invalid URL prefix", " URL may begin with `/` or `http://` or `https://`", dir.params[i], false);
+      Error("invalid URL prefix", " URL may begin with `/` or `http://` or `https://`", dir.params[i], dir.params[i].idxTokenListStart);
     }
     ++i;
     for (; i < dir.params.size(); ++i)
     {
-      Error("unexpected token", " expected `;`", dir.params[i], false);
+      Error("unexpected token", " expected `;`", dir.params[i], dir.params[i].idxTokenListStart);
     }
     return;
   }
@@ -912,7 +939,7 @@ void Validator::ValidateReturn(Node& dir)
     ++i;
     for (; i < dir.params.size(); ++i)
     {
-      Error("unexpected token", " expected `;`", dir.params[i], false);
+      Error("unexpected token", " expected `;`", dir.params[i], dir.params[i].idxTokenListStart);
     }
   }
 }
@@ -964,11 +991,11 @@ void Validator::ValidateAllowed_methods(Node& dir)
   {
     if (!IsAllowedMethod(param.lexeme))
     {
-      Error("unexpected token", " expected: GET | POST | DELETE", param, false);
+      Error("unexpected token", " expected: GET | POST | DELETE", param, param.idxTokenListStart);
     }
     else if (IsDuplicate(param.lexeme, counts))
     {
-      Error("duplicate token", "", param, false);
+      Error("duplicate token", "", param, param.idxTokenListStart);
     }
   }
 }
@@ -983,11 +1010,11 @@ void Validator::ValidateOnOffParam(Node& dir)
   }
   if (dir.params.front().lexeme != "on" && dir.params.front().lexeme != "off")
   {
-    Error("unexpected token", " expected: `on` | `off`", dir.params.front(), false);
+    Error("unexpected token", " expected: `on` | `off`", dir.params.front(), dir.params.front().idxTokenListStart);
   }
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
-    Error("unexpected token", " expected: ';'", dir.params[i], false);
+    Error("unexpected token", " expected: ';'", dir.params[i], dir.params[i].idxTokenListStart);
   }
 }
 
@@ -1032,7 +1059,7 @@ void Validator::ValidateCgi_root(Node& dir)
   }
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
-    Error("unexpected token", " expected: `;`", dir.params[i], false);
+    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
   }
 }
 
@@ -1051,7 +1078,7 @@ void Validator::ValidateCgi_alias(Node& dir)
   }
   for (std::size_t i = 1; i < dir.params.size(); ++i)
   {
-    Error("unexpected token", " expected: `;`", dir.params[i], false);
+    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
   }
 }
 
@@ -1070,16 +1097,16 @@ void Validator::ValidateCgi_extension(Node& dir)
   }
   if (supportedCgiScriptTypesSet_.count(dir.params[0].lexeme) == 0)
   {
-  	Error("unknown cgi script type", supportedCgiScriptTypesStr_, dir.params[0], false);
+  	Error("unknown cgi script type", supportedCgiScriptTypesStr_, dir.params[0], dir.params[0].idxTokenListStart);
   }
   if (dir.params.size() == 1)
   {
   	// std::cout << "size is 1\n";
-  	Error("unexpected token", " expected: PATH", dir.params[0], true);
+  	Error("unexpected token", " expected: PATH", dir.params[0], dir.params[0].idxTokenListStart + 1);
   	return;
   }
   for (std::size_t i = 2; i < dir.params.size(); ++i)
   {
-    Error("unexpected token", " expected: `;`", dir.params[i], false);
+    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
   }
 }

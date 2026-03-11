@@ -40,9 +40,8 @@ class Validator
     bool IsParamsEmpty(Node& dir, std::string_view message);
     void ValidatePath(Node& node);
     bool IsValidURL(Node& param);
-    std::string BuildErrorMessage(std::string_view errorType, std::string_view message, Node& node,
-                                  bool displayNextToken);
-    void Error(std::string_view error_type, std::string_view message, Node& node, bool display_next_token);
+    std::string BuildErrorMessage(std::string_view errorType, std::string_view message, std::size_t idx);
+    void Error(std::string_view error_type, std::string_view message, Node& node, std::size_t idx);
 
     // core validation logic
     void ValidateNestedBlocks(Node& block);

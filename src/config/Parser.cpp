@@ -30,6 +30,7 @@ Parser::Parser(Lexer& lexer)
 void Parser::Parse()
 {
   ast_.name = Identifier::Main;
+  ast_.context = Identifier::Main;
   while (!IsEof())
   {
     if (IsDirective())
@@ -305,6 +306,7 @@ Node Parser::ParseDirective(Identifier context)
       Next();
     }
   }
+  directive.idxTokenListEnd = currentTokenIdx_;
   if (IsSemicolon())
   {
     Next();
@@ -337,6 +339,7 @@ void Parser::ParseLBrace(Node& blockDirective)
 
 void Parser::ParseRBrace(Node& blockDirective)
 {
+  blockDirective.idxTokenListEnd = currentTokenIdx_;
   if (IsRBrace())
   {
     Next();

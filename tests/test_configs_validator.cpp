@@ -24,12 +24,12 @@ TEST_CASE("empty input", "[Validator]")
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
-  REQUIRE(output.empty());
+  REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetTokenError(0) == false);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
 }
 
 // Test: whitespace
@@ -50,12 +50,12 @@ TEST_CASE("whitespace", "[Validator]")
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
 
-  REQUIRE(output.empty());
+  REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetTokenError(0) == false);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
 }
 
 // Test: comments
@@ -75,12 +75,12 @@ TEST_CASE("comments", "[Validator]")
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
-  REQUIRE(output.empty());
+  REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetTokenError(0) == false);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
 }
 
 TEST_CASE("events", "[validator]")
@@ -101,7 +101,7 @@ TEST_CASE("events", "[validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == true);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == false);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetTokenError(1) == true);
@@ -126,7 +126,7 @@ TEST_CASE("http", "[validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == true);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == false);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   REQUIRE(lexer.GetTokenError(1) == true);
@@ -201,7 +201,7 @@ TEST_CASE("LBrace", "[validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == true);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetTokenError(1) == false);
@@ -251,7 +251,7 @@ TEST_CASE("semicolon", "[validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == true);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetTokenError(1) == false);
@@ -301,7 +301,7 @@ TEST_CASE("string", "[validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == true);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
   REQUIRE(lexer.GetTokenError(0) == true);
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == false);
   REQUIRE(lexer.GetTokenError(1) == false);
@@ -326,7 +326,7 @@ TEST_CASE("missing LBrace", "[validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == true);
-  REQUIRE(validator.GetError() == false);
+  REQUIRE(validator.GetError() == true);
 
   std::set<std::size_t> errorsIdx{1,2,3,4,5,6,7,8,9};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
