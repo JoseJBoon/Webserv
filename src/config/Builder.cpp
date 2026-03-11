@@ -130,43 +130,43 @@ void Builder::ExtractAutoindex(Node& dir, RouteView& routeView)
 
 void Builder::ExtractClientMaxBodySize(Node& dir, RouteView& routeView)
 {
-      std::string numberLexeme = dir.params[0].lexeme;
-      std::size_t number{};
-      std::from_chars(numberLexeme.data(), numberLexeme.data() + numberLexeme.size(), number);
-      char last = numberLexeme[numberLexeme.size() - 1];
-      switch (last)
-      {
-        case 'k':
-          number *= 1024;
-          break;
-        case 'm':
-          number *= 1024 * 1024;
-          break;
-        case 'g':
-          number *= 1024 * 1024 * 1024;
-          break;
-      }
-      routeView.clientMaxBody = number;
+  std::string numberLexeme = dir.params[0].lexeme;
+  std::size_t number{};
+  std::from_chars(numberLexeme.data(), numberLexeme.data() + numberLexeme.size(), number);
+  char last = numberLexeme[numberLexeme.size() - 1];
+  switch (last)
+  {
+  case 'k':
+    number *= 1024;
+    break;
+  case 'm':
+    number *= 1024 * 1024;
+    break;
+  case 'g':
+    number *= 1024 * 1024 * 1024;
+    break;
+  }
+  routeView.clientMaxBody = number;
 }
 
 void Builder::ExtractAllowed_methods(Node& dir, RouteView& routeView)
 {
-      routeView.allowedMask = unsigned(0);
-      for (Node& param : dir.params)
-      {
-        if (param.lexeme == "GET")
-        {
-          routeView.allowedMask = routeView.allowedMask | RouteView::M_GET;
-        }
-        else if (param.lexeme == "POST")
-        {
-          routeView.allowedMask = routeView.allowedMask | RouteView::M_POST;
-        }
-        else if (param.lexeme == "DELETE")
-        {
-          routeView.allowedMask = routeView.allowedMask | RouteView::M_DELETE;
-        }
-      }
+  routeView.allowedMask = unsigned(0);
+  for (Node& param : dir.params)
+  {
+    if (param.lexeme == "GET")
+    {
+      routeView.allowedMask = routeView.allowedMask | RouteView::M_GET;
+    }
+    else if (param.lexeme == "POST")
+    {
+      routeView.allowedMask = routeView.allowedMask | RouteView::M_POST;
+    }
+    else if (param.lexeme == "DELETE")
+    {
+      routeView.allowedMask = routeView.allowedMask | RouteView::M_DELETE;
+    }
+  }
 }
 
 void Builder::ExtractReturn(Node& dir, RouteView& routeView)
