@@ -131,6 +131,17 @@ class Validator
 
     std::string supportedCgiScriptTypesStr_;
 
+    const std::set<Identifier> duplicatesIllegal_{
+      Identifier::Cgi,
+      Identifier::Index,
+      Identifier::Autoindex,
+      Identifier::Client_max_body_size,
+      Identifier::Allowed_methods,
+      Identifier::Return,
+      Identifier::Root,
+      Identifier::Alias
+    };
+
     const std::map<Identifier, std::set<Identifier>> valid_dirs_{
       {
         Identifier::Main, {}

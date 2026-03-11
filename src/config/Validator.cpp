@@ -137,10 +137,20 @@ void Validator::ValidateContextBlocks(Node& block)
 
 void Validator::ValidateNumDirs(Node& block)
 {
-  // location block may only have root or alias, never both
   // no duplicates: cgi, index, autoindex, client_max_body_size, allowed_methods, return, root, alias 
   // duplicates allowed: listen, server_name, error_page
-  (void)block;
+  std::set<Identifier> dirsSet;
+  for (Node& dir : block.directives)
+  {
+    if (duplicatesIllegal_.count(dir.name) != 0)
+    {
+      auto result = dirsSet.insert(dir.name);
+      if (result.second == false)
+      {
+        Error("invalid duplicate", "", dir, dir.idxTokenListStart);
+      }
+    }
+  }
 }
 
 void Validator::ValidateNumBlocks(Node& block)
