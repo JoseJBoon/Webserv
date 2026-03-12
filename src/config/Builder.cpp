@@ -63,7 +63,7 @@ const RouteView* Builder::GetRouteView(const std::string& hostName, const std::s
   RouteView* routeView = nullptr;
   for (auto it = routeViewMap_.at(hostName).begin(); it != routeViewMap_.at(hostName).end(); ++it)
   {
-    std::size_t currentMatch = CommonPrefixLen(locationPrefix, it->first);
+    std::size_t currentMatch = GetLenMatch(locationPrefix, it->first);
     if (currentMatch > longestMatch)
     {
       routeView = it->second;
@@ -75,7 +75,7 @@ const RouteView* Builder::GetRouteView(const std::string& hostName, const std::s
 
 //////////////////// PRIVATE ////////////////////
 
-std::size_t Builder::CommonPrefixLen(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const
+std::size_t Builder::GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const
 {
   if (locationPrefixRouteView.size() > locationPrefix.size())
   {
@@ -103,18 +103,6 @@ void Builder::PopulateRouteViewMap()
       {
         routeViewMap_[hostName].emplace(routeView.locationPrefix, &routeView);
       }
-    }
-  }
-}
-
-void Builder::PrintRouteViewMap() const
-{
-  for (auto outer = routeViewMap_.begin(); outer != routeViewMap_.end(); ++outer)
-  {
-    std::cout << outer->first << "\n";
-    for (auto inner = outer->second.begin(); inner != outer->second.end(); ++inner)
-    {
-      std::cout << "    " << inner->first << "\n        " << inner->second << "\n";
     }
   }
 }

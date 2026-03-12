@@ -80,9 +80,8 @@ class Builder
     const RouteView* GetRouteView(const std::string& hostname, const std::string& locPref) const;
 
   private:
-    std::size_t CommonPrefixLen(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
+    std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
     void PopulateRouteViewMap();
-    void PrintRouteViewMap() const;
     void ExtractListen(const Node& serverBlock, ServerView& serverView);
     void ExtractServer_name(const Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);
