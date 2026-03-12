@@ -108,19 +108,23 @@ namespace cgi
   // field-content   = *( token | separator | quoted-string )
   bool IsFieldContent(std::string_view field)
   {
-    int quote_count = 0;
+    using namespace std::string_view_literals;
+
+    bool is_open_quote = false;
     for (unsigned char uc : field)
     {
-      if ((uc < 0x20 && uc != '\t') || uc == 0x7F)
+      if (uc == ' ' || uc == '\t' || (is_open_quote && std::isprint(uc)) ||
+          (!is_open_quote && (std::isalnum(uc) || "!#$%&'*+-.`^_{|}~"sv.find(uc))))
       {
-        return false;
+        if (uc == '"')
+        {
+          is_open_quote = !is_open_quote;
+        }
+        continue;
       }
-      if (uc == '"')
-      {
-        ++quote_count;
-      }
+      return false;
     }
-    return (quote_count & 1) == 0;
+    return !is_open_quote;
   }
 
   /*
@@ -163,6 +167,11 @@ namespace cgi
       return false;
     }
 
+    if (location.empty())
+    {
+      return false;
+    }
+
     for (unsigned char uc : location)
     {
       if (!std::isalnum(uc) || !allowed_chars.find(uc))
@@ -172,7 +181,7 @@ namespace cgi
 
       if (hex_count > 0)
       {
-        if (!std::isxdigit(uc) || hex_count > 3)
+        if (!std::isxdigit(uc))
         {
           return false;
         }
@@ -184,6 +193,7 @@ namespace cgi
         hex_count = 1;
       }
     }
-    return true;
+
+    return hex_count == 0;
   }
 }  // namespace cgi

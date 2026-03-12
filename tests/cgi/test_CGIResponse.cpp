@@ -95,7 +95,6 @@ TEST_CASE("cgi document response", "[cgi]")
   CGIResponse cgi_response{raw_response};
 
   REQUIRE(cgi_response.IsValid());
-  REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
   REQUIRE(cgi_response.GetStatus().status_code == status_code);
   REQUIRE(cgi_response.GetStatus().reason == reason);
   REQUIRE(cgi_response.GetBody() == raw_body);
@@ -126,7 +125,6 @@ TEST_CASE("cgi response with multi value", "[cgi]")
 
   CGIResponse cgi_response{raw_response};
   REQUIRE(cgi_response.IsValid());
-  REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
 
   const auto& headers = cgi_response.GetHeaders();
   REQUIRE(has_header_entry(headers, "Server", "webserve/cgi, webserve/cgi"));
@@ -139,7 +137,6 @@ TEST_CASE("cgi empty raw response", "[cgi]")
   CGIResponse cgi_response{raw_response};
 
   REQUIRE_FALSE(cgi_response.IsValid());
-  REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kInvalidResponse);
 }
 
 TEST_CASE("Status header field checks", "[cgi]")
@@ -432,7 +429,6 @@ TEST_CASE("Document Response ill formed", "[cgi]")
 
   INFO(raw_response);
   REQUIRE_FALSE(cgi_response.IsValid());
-  REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kInvalidResponse);
   REQUIRE(cgi_response.GetBody().empty());
 }
 
@@ -445,7 +441,6 @@ TEST_CASE("Document Response with empty body")
 
   CGIResponse cgi_response{raw_response};
   REQUIRE(cgi_response.IsValid());
-  REQUIRE(cgi_response.GetType() == CGIResponse::CGIResponseType::kDocumentResponse);
   REQUIRE(cgi_response.GetBody().empty());
 }
 

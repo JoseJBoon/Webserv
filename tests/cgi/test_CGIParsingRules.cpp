@@ -194,3 +194,49 @@ TEST_CASE("Invalid MediaType parameters", "[cgi]")
   CAPTURE(media_type);
   REQUIRE_FALSE(cgi::IsMediaType(media_type));
 }
+
+TEST_CASE("Valid IsFieldContent", "[cgi]")
+{
+  auto field_content = GENERATE(
+      as<std::string_view>{}, "", " ", "\t", " \t", "a", "adf045ias", "hello, world!", "hello,\tTab!",
+      "t45AYzA4}S{F}-{quGd\\", "40i.Q*Ku9+'2dO|0£ljp", "sPP#NYiP!0QC}{*A+Jb8mt$C1p\t\t\t\t\tkdYt9}FYKY+|jkWMuwh#zb4\t",
+      "\"sP]PNY/iP0?QC](*A[Jb.mt$C1pkd^Yt9}FYKY+]jkWMuwh#zb4\"", "\"\"", "\"\"\"\"", "\"value\"\"value\"",
+      "\"value\" token \"value\"", "token \"value\" token \"value\"", "token \"value\" token \"value\" token",
+      "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"", "'', ", "!#$%&'*+-.`^_{|}~", "\"?\"",
+      "   \t token    token \"quote\"\"quote\" \"quote\" token\"quote\"token\"quote\"   \t token \"quote\"");
+  REQUIRE(cgi::IsFieldContent(field_content));
+}
+
+TEST_CASE("Invalid IsFieldContent", "[cgi]")
+{
+  auto field_content =
+      GENERATE(as<std::string_view>{}, "\x1", "\x3", "\x7", "\x19",
+               "Hello, \a!"
+               "hello,\x7Fworld!",
+               ")(", ">", "<", "?", "sP]PNY/iP0?QC](*A[Jb\x7mt$C1pkdYt9}FYKY+]jkWMuwh#zb4", "\"", "\"\"\"",
+               "\"value\"value\"token",
+               "   \t token    token \"quote\"\"quote\" \"quote\" token\"quote\"token\"quote\"  \a\t token \"quote\"");
+  REQUIRE_FALSE(cgi::IsFieldContent(field_content));
+}
+
+TEST_CASE("Valid IsLocation", "[cgi]")
+{
+  auto location =
+      GENERATE(as<std::string_view>{}, "https://", "http://", "http://hello.world.com", "https://google.com",
+               "https://www.google.com", "https://hello-world.com?key=value&key1=value1", "/", "/path",
+               "https://%20%20google.com", "https://google%20google.com", "https://google%FFgoogle.com",
+               "https://google%00google.com", "https://google%00google.com", "https://localhost",
+               "https://local%1A%1A%1A%1A%1A%1A%1Ahost", "https://local%1A333host", "/path/to/file.txt", "/./current",
+               "/../parent", "/some-path/path*path/", "/index.html");
+  REQUIRE(cgi::IsLocation(location));
+}
+
+TEST_CASE("Invalid IsLocation", "[cgi]")
+{
+  auto location =
+      GENERATE(as<std::string_view>{}, "https:/", "http:/", "http:/hello.world.com", "https:/google.com", "://",
+               "ftp://", "https:/\a/", "\ahttps://", "https://\a", "http:/\a/", "\ahttp://", "http://\a", "%20",
+               "https://%2localhost", "http://local%", "http://localhost%20%2", "https://localhost%7xF", "",
+               "/\a/index.html", "./current/index.html", ".", "..", "fdsa", ",/", "/%20");
+  REQUIRE_FALSE(cgi::IsLocation(location));
+}
