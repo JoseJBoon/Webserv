@@ -111,12 +111,12 @@ TEST_CASE("GetServerView(), multiple servers", "[Builder]")
 
   REQUIRE(builder.GetServerCount() == 6);
 
-  ServerView& serverView0(builder.GetServerView(0));
-  ServerView& serverView1(builder.GetServerView(1));
-  ServerView& serverView2(builder.GetServerView(2));
-  ServerView& serverView3(builder.GetServerView(3));
-  ServerView& serverView4(builder.GetServerView(4));
-  ServerView& serverView5(builder.GetServerView(5));
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView2(builder.GetServerView(2));
+  const ServerView& serverView3(builder.GetServerView(3));
+  const ServerView& serverView4(builder.GetServerView(4));
+  const ServerView& serverView5(builder.GetServerView(5));
 
   REQUIRE(serverView0.hostNames.size() == 1);
   REQUIRE(serverView0.hostNames.at(0) == "example0.com");
@@ -187,7 +187,7 @@ TEST_CASE("listen", "[Builder]")
 
   REQUIRE(builder.GetServerCount() == 1);
 
-  ServerView& serverView(builder.GetServerView(0));
+  const ServerView& serverView(builder.GetServerView(0));
 
   REQUIRE(serverView.ipPortList.at(0).first == "0.0.0.0");
   REQUIRE(serverView.ipPortList.at(0).second == 8080);
@@ -202,6 +202,55 @@ TEST_CASE("listen", "[Builder]")
   REQUIRE(serverView.ipPortList.at(5).first == "120::120");
   REQUIRE(serverView.ipPortList.at(5).second == 80);
 }
+
+// TEST_CASE("cgi_extension", "[Builder]")
+// {
+//   std::string raw = "\n"
+//                     "http {\n"
+//                     "\n"
+//                     "  server {\n"
+//                     "    listen 8080;\n"
+//                     "    server_name example0.com;\n"
+//                     "  }\n"
+//                     "\n"
+//                     "}\n";
+
+//   std::stringstream buffer;
+//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+//   Lexer lexer;
+//   lexer.Lex(raw);
+//   Parser parser(lexer);
+//   parser.Parse();
+//   Validator validator(lexer, parser);
+//   validator.ValidateAst();
+//   lexer.PrintErrorMessages();
+//   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+//   REQUIRE(output.empty());
+//   REQUIRE(lexer.GetError() == false);
+//   REQUIRE(parser.GetError() == false);
+//   REQUIRE(validator.GetError() == false);
+
+//   Builder builder(parser);
+//   builder.Build();
+
+//   REQUIRE(builder.GetServerCount() == 1);
+
+//   ServerView& serverView(builder.GetServerView(0));
+
+//   REQUIRE(serverView.ipPortList.at(0).first == "0.0.0.0");
+//   REQUIRE(serverView.ipPortList.at(0).second == 8080);
+//   REQUIRE(serverView.ipPortList.at(1).first == "0.0.0.0");
+//   REQUIRE(serverView.ipPortList.at(1).second == 9090);
+//   REQUIRE(serverView.ipPortList.at(2).first == "120.0.0.64");
+//   REQUIRE(serverView.ipPortList.at(2).second == 8081);
+//   REQUIRE(serverView.ipPortList.at(3).first == "120.0.0.64");
+//   REQUIRE(serverView.ipPortList.at(3).second == 80);
+//   REQUIRE(serverView.ipPortList.at(4).first == "120::120");
+//   REQUIRE(serverView.ipPortList.at(4).second == 8082);
+//   REQUIRE(serverView.ipPortList.at(5).first == "120::120");
+//   REQUIRE(serverView.ipPortList.at(5).second == 80);
+// }
 
 TEST_CASE("one server, four locations", "[Builder]")
 {
@@ -237,7 +286,7 @@ TEST_CASE("one server, four locations", "[Builder]")
                     "    }\n"
                     "\n"
                     "    location /cgi-bin {\n"
-                    "      root ./www/cgi-bin;\n"
+                    "      root ./www;\n"
                     "      allowed_methods GET POST;\n"
                     "      cgi_extension php /usr/bin/php-cgi;\n"
                     "      cgi_extension py /usr/bin/python3;\n"
@@ -266,14 +315,15 @@ TEST_CASE("one server, four locations", "[Builder]")
 
   REQUIRE(builder.GetServerCount() == 1);
 
-  ServerView& serverView = builder.GetServerView(0);
+  const ServerView& serverView = builder.GetServerView(0);
+
   REQUIRE(serverView.hostNames[0] == "example.com");
   REQUIRE(serverView.ipPortList.size() == 1);
   REQUIRE(serverView.ipPortList.at(0).first == "0.0.0.0");
   REQUIRE(serverView.ipPortList.at(0).second == static_cast<std::uint16_t>(8080));
   REQUIRE(serverView.routes.size() == 4);
 
-  RouteView& routeView0 = serverView.routes[0];
+  const RouteView& routeView0 = serverView.routes[0];
   REQUIRE(routeView0.locationPrefix == "/");
   REQUIRE(routeView0.root == std::filesystem::path("./www"));
   REQUIRE(routeView0.alias.has_value() == false);
@@ -291,7 +341,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(routeView0.cgi == false);
   REQUIRE(routeView0.cgiExePaths.has_value() == false);
 
-  RouteView& routeView1 = serverView.routes[1];
+  const RouteView& routeView1 = serverView.routes[1];
   REQUIRE(routeView1.locationPrefix == "/uploads");
   REQUIRE(routeView1.root == std::filesystem::path("./www"));
   REQUIRE(routeView1.alias.has_value() == false);
@@ -308,7 +358,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(routeView1.cgi == false);
   REQUIRE(routeView1.cgiExePaths.has_value() == false);
 
-  RouteView& routeView2 = serverView.routes[2];
+  const RouteView& routeView2 = serverView.routes[2];
   REQUIRE(routeView2.locationPrefix == "/old-page");
   REQUIRE(routeView2.root == std::filesystem::path("./www"));
   REQUIRE(routeView2.alias.has_value() == false);
@@ -327,9 +377,9 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(routeView2.cgi == false);
   REQUIRE(routeView2.cgiExePaths.has_value() == false);
 
-  RouteView& routeView3 = serverView.routes[3];
+  const RouteView& routeView3 = serverView.routes[3];
   REQUIRE(routeView3.locationPrefix == "/cgi-bin");
-  REQUIRE(routeView3.root == std::filesystem::path("./www/cgi-bin"));
+  REQUIRE(routeView3.root == std::filesystem::path("./www"));
   REQUIRE(routeView3.alias.has_value() == false);
   REQUIRE(routeView3.index == "indexHttp.html");
   REQUIRE(routeView3.autoindex == true);

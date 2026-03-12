@@ -98,9 +98,9 @@ class Validator
     static constexpr std::string_view kReset_ = "\033[0m";
 
     const std::array<std::string_view, 3> allowedMethods_{
-    "GET",
-    "POST",
-    "DELETE"
+      "GET",
+      "POST",
+      "DELETE"
     };
 
     const std::set<std::string_view> supportedErrorPageCodesSet_{

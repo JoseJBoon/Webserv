@@ -75,31 +75,35 @@ class Builder
     ~Builder() = default;
 
     void Build();
-    bool GetError() const;
-    std::size_t GetServerCount();
-    ServerView& GetServerView(std::size_t i);
+    std::size_t GetServerCount() const;
+    const ServerView& GetServerView(std::size_t i) const;
+    const RouteView* GetRouteView(std::string hostname, std::string locPref);
 
   private:
-    void ExtractListen(Node& serverBlock, ServerView& serverView);
-    void ExtractServer_name(Node& serverBlock, ServerView& serverView);
-    void ExtractCgi(Node& httpBlock, RouteView& routeView);
-    void ExtractCgi_extension(Node& httpBlock, RouteView& routeView);
-    void ExtractIndex(Node& node, RouteView& routeView);
-    void ExtractAutoindex(Node& node, RouteView& routeView);
-    void ExtractClientMaxBodySize(Node& node, RouteView& routeView);
-    void ExtractAllowed_methods(Node& node, RouteView& routeView);
-    void ExtractReturn(Node& node, RouteView& routeView);
-    void ExtractRoot(Node& node, RouteView& routeView);
-    void ExtractAlias(Node& node, RouteView& routeView);
-    void ExtractError_page(Node& node, RouteView& routeView);
-    void ExtractLocationPrefix(Node& location, RouteView& routeView);
+    void PopulateRouteViewMap();
+    void PrintRouteViewMap() const;
+    void ExtractListen(const Node& serverBlock, ServerView& serverView);
+    void ExtractServer_name(const Node& serverBlock, ServerView& serverView);
+    void ExtractCgi(const Node& httpBlock, RouteView& routeView);
+    void ExtractCgi_extension(const Node& httpBlock, RouteView& routeView);
+    void ExtractIndex(const Node& node, RouteView& routeView);
+    void ExtractAutoindex(const Node& node, RouteView& routeView);
+    void ExtractClientMaxBodySize(const Node& node, RouteView& routeView);
+    void ExtractAllowed_methods(const Node& node, RouteView& routeView);
+    void ExtractReturn(const Node& node, RouteView& routeView);
+    void ExtractRoot(const Node& node, RouteView& routeView);
+    void ExtractAlias(const Node& node, RouteView& routeView);
+    void ExtractError_page(const Node& node, RouteView& routeView);
+    void ExtractLocationPrefix(const Node& location, RouteView& routeView);
     void ExtractHttpData(ServerView& serverView, RouteView& routeView);
-    void ExtractServerData(Node& http, ServerView& serverView, RouteView& routeView);
-    void ExtractLocationData(Node& server, RouteView& routeView, std::size_t i);
+    void ExtractServerData(const Node& http, ServerView& serverView, RouteView& routeView);
+    void ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i);
 
     Parser& parser_;
-    std::vector<ServerView> servers_;
     std::string defaultPort_;
+
+    std::vector<ServerView> servers_;
+    std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
 };
 
 #endif
