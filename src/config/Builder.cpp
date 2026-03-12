@@ -52,20 +52,22 @@ const ServerView& Builder::GetServerView(std::size_t i) const
   return servers_[i];
 }
 
-const RouteView* Builder::GetRouteView(std::string hostName, std::string locationPrefix)
+const RouteView* Builder::GetRouteView(const std::string& hostName, const std::string& locationPrefix) const
 {
   if (routeViewMap_.count(hostName) == 0)
   {
     return nullptr;
   }
-  for (auto it = routeViewMap_[hostName].begin(); it != routeViewMap_[hostName].end(); ++it)
+  int longestMatch = 0;
+  RouteView* routeView = nullptr;
+  for (auto it = routeViewMap_.at(hostName).begin(); it != routeViewMap_.at(hostName).end(); ++it)
   {
-    if (it->first == locationPrefix)
+    if (locationPrefix.compare(it->first) > longestMatch)
     {
-      return it->second;
+      routeView = it->second;
     }
   }
-  return nullptr;
+  return routeView;
 }
 
 //////////////////// PRIVATE ////////////////////

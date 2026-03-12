@@ -77,7 +77,7 @@ class Builder
     void Build();
     std::size_t GetServerCount() const;
     const ServerView& GetServerView(std::size_t i) const;
-    const RouteView* GetRouteView(std::string hostname, std::string locPref);
+    const RouteView* GetRouteView(const std::string& hostname, const std::string& locPref) const;
 
   private:
     void PopulateRouteViewMap();
