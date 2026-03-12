@@ -13,7 +13,6 @@
 #ifndef BUILDER_HPP
 #define BUILDER_HPP
 
-#include <vector>
 #include <cstdint>
 #include <string>
 #include <filesystem>

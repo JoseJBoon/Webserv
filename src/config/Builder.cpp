@@ -10,14 +10,17 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include <iostream>
-#include <charconv>
-#include <map>
 #include <cstdint>
-#include <optional>
+#include <string>
+#include <filesystem>
 #include <map>
 #include <vector>
 #include <utility>
+
+#include <cstdint>
+#include <charconv>
+#include <cctype>
+#include <string_view>
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
@@ -57,11 +60,11 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
   if (dir.params[0].lexeme[0] == '[')
   {
     std::size_t startIp = 1;
-    std::size_t lenIp = dir.params[0].lexeme.find(']') - 1;
+    std::size_t lenIp = dir.params[0].lexeme.find(']') - startIp;
     ip = dir.params[0].lexeme.substr(startIp, lenIp);
-    if (dir.params[0].lexeme[dir.params[0].lexeme.find(']') + 1] == ':')
+    if (dir.params[0].lexeme[lenIp + 2] == ':')
     {
-      std::size_t startPortNum = dir.params[0].lexeme.find(']') + 2;
+      std::size_t startPortNum = lenIp + 3;
       std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
       portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
     }
@@ -133,7 +136,7 @@ void Builder::ExtractClientMaxBodySize(Node& dir, RouteView& routeView)
   std::string numberLexeme = dir.params[0].lexeme;
   std::size_t number{};
   std::from_chars(numberLexeme.data(), numberLexeme.data() + numberLexeme.size(), number);
-  char last = numberLexeme[numberLexeme.size() - 1];
+  char last = std::tolower(numberLexeme[numberLexeme.size() - 1]);
   switch (last)
   {
   case 'k':
