@@ -32,17 +32,9 @@ namespace cgi
       CGIResponse& operator=(const CGIResponse&) = default;
       CGIResponse& operator=(CGIResponse&&) = default;
 
-      enum class CGIResponseType
-      {
-        kDocumentResponse,                // Content-Type [status] *other-field NL [response-body]
-        kLocalRedirectResponse,           // local-Location NL
-        kClientRedirectResponse,          // client-Location *extension-field NL
-        kClientRedirectDocumentResponse,  // client-Location Status Content-Type *other-field NL response-body
-        kInvalidResponse
-      };
-
       bool IsValid(void) const noexcept;
-      CGIResponseType GetType(void) const noexcept;
+      bool IsLocalRedirect(void) const noexcept;
+      const std::string& LocalTarget(void) const noexcept;
       std::string SerializeAsHttp(void) const;
 
       friend std::ostream& operator<<(std::ostream& out, const CGIResponse& response);
@@ -50,11 +42,12 @@ namespace cgi
     private:
       enum class HeaderFieldType
       {
-        Invalid = 0x00,      // None
+        None = 0x00,         // None
+        Invalid = 0x00,      // Invalid (same as None)
         Protocol = 0x01,     // any generic field that fits token will be considered a protocol field
         Extension = 0x02,    // X-CGI- prefix
-        ContentType = 0x04,  // Content-Type:
-        Location = 0x08,     // Location:
+        ContentType = 0x04,  // Content-Type: media-type NL
+        Location = 0x08,     // Location: local-location | location NL
         Status = 0x10,       // Status: status-code SP reason-phrase NL
         CGIField = ContentType | Location | Status
       };
@@ -108,22 +101,21 @@ namespace cgi
 
       using CGIHeaders = std::unordered_map<std::string, std::string>;
 
-      CGIResponseType ParseResponse(RawResponse& raw_response) noexcept;
+      bool Parse(RawResponse& raw_response) noexcept;
       std::optional<Status> ParseStatus(std::string_view status) const noexcept;
-      HeaderFieldType DetectHeaderField(std::string_view header) const noexcept;
-      bool SplitHeaderValue(std::string_view line, HeaderField& field) noexcept;
-
-      CGIResponseType ParseDocumentResponse(RawResponse& raw_response, const HeaderField& content_type) noexcept;
 
       friend HeaderFieldType operator|(HeaderFieldType lhs, HeaderFieldType rhs);
       friend HeaderFieldType operator&(HeaderFieldType lhs, HeaderFieldType rhs);
+      friend HeaderFieldType operator~(HeaderFieldType type);
       friend HeaderFieldType& operator|=(HeaderFieldType& lhs, HeaderFieldType rhs);
       friend HeaderFieldType& operator&=(HeaderFieldType& lhs, HeaderFieldType rhs);
 
-      CGIResponseType type_;
+      static const std::string kEmpty_;
+
       CGIHeaders headers_;
       std::string body_;
       Status status_{200, "OK"};
+      bool is_valid_{false};
 
 #ifdef UNIT_TEST
     public:

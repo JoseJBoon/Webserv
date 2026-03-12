@@ -18,7 +18,6 @@
 #include <string_view>
 
 #include "cgi/CGIParsingRules.hpp"
-#include "http/HTTPTypes.hpp"
 #include "string.hpp"
 
 namespace cgi
@@ -27,18 +26,34 @@ namespace cgi
 
   CGIResponse::CGIResponse(std::string_view raw_response) noexcept
   {
-    RawResponse raw_data{raw_response, {}, 0};
-    type_ = ParseResponse(raw_data);
+    RawResponse data{raw_response, {}, 0};
+    is_valid_ = Parse(data);
   }
 
   bool CGIResponse::IsValid(void) const noexcept
   {
-    return type_ != CGIResponseType::kInvalidResponse;
+    return is_valid_;
   }
 
-  CGIResponse::CGIResponseType CGIResponse::GetType(void) const noexcept
+  /* A Local redirect must be handled by the server as it was a regular HTTP request from the client */
+  bool CGIResponse::IsLocalRedirect(void) const noexcept
   {
-    return type_;
+    auto it = headers_.find("Location");
+    if (it == headers_.end())
+    {
+      return false;
+    }
+    return it->second[0] == '/';
+  }
+
+  const std::string& CGIResponse::LocalTarget(void) const noexcept
+  {
+    auto it = headers_.find("Location");
+    if (it == headers_.end())
+    {
+      return kEmpty_;
+    }
+    return it->second;
   }
 
   std::string CGIResponse::SerializeAsHttp(void) const
@@ -77,6 +92,8 @@ namespace cgi
 
   /* ============================ PRIVATE ===================================== */
 
+  const std::string CGIResponse::kEmpty_{};
+
   /*
    header-field    = CGI-field | other-field
    CGI-field       = Content-Type | Location | Status
@@ -88,27 +105,58 @@ namespace cgi
    field-value     = *( field-content | LWSP )
    field-content   = *( token | separator | quoted-string )
    */
-
-  CGIResponse::CGIResponseType CGIResponse::ParseResponse(RawResponse& raw_response) noexcept
+  bool CGIResponse::Parse(RawResponse& raw_response) noexcept
   {
-    using namespace std::string_view_literals;
+    const HeaderFieldType mask = ~(HeaderFieldType::Protocol | HeaderFieldType::Extension);
+    bool has_empty_line = false;
+    HeaderField field;
+    HeaderFieldType has_field;
 
-    if (raw_response.IsEndOfString() || !raw_response.NextLine())
-      return CGIResponseType::kInvalidResponse;
+    while (!raw_response.IsEndOfString() && raw_response.NextLine())
+    {
+      if (raw_response.current_line.empty())
+      {
+        body_ = raw_response.SubstrRemaining();
+        has_empty_line = true;
+        break;
+      }
 
-    HeaderField cgi_field;
-    if (!SplitHeaderValue(raw_response.current_line, cgi_field))
-      return CGIResponseType::kInvalidResponse;
+      field.ExtractHeaderField(raw_response.current_line);
+      bool is_duplicate_cgi_field = ((has_field & mask) & field.type) != HeaderFieldType::None;
+      if (field.type == HeaderFieldType::Invalid || is_duplicate_cgi_field ||
+          (field.type == HeaderFieldType::ContentType && !cgi::IsMediaType(field.value)) ||
+          (field.type == HeaderFieldType::Location && !cgi::IsLocation(field.value)) ||
+          ((field.type == HeaderFieldType::Protocol || field.type == HeaderFieldType::Extension) &&
+           !cgi::IsFieldContent(field.value)))
+      {
+        return false;
+      }
+      else if (field.type == HeaderFieldType::Status)
+      {
+        auto status = ParseStatus(field.value);
+        if (!status.has_value())
+        {
+          return false;
+        }
+        status_ = status.value();
+      }
+      else
+      {
+        auto [it, inserted] = headers_.emplace(String::CanonicalizeHeader(field.header), std::string{field.value});
+        if (!inserted)
+        {
+          it->second.append(", ").append(field.value);
+        }
+      }
+      has_field |= field.type;
+    }
 
-    cgi_field.type = DetectHeaderField(cgi_field.header);
-    if (!cgi_field.IsValid())
-      return CGIResponseType::kInvalidResponse;
-
-    if (cgi_field.type == HeaderFieldType::ContentType)
-      return ParseDocumentResponse(raw_response, cgi_field);
-    // else if (cgi_field.type == HeaderFieldType::Location)
-    //   return CGIResponseType::kInvalidResponse;  // TODO: Add support for Location response types
-    return CGIResponseType::kInvalidResponse;
+    if ((has_field & (HeaderFieldType::Location | HeaderFieldType::Status)) == HeaderFieldType::Location)
+    {
+      status_ = {302, "Found"};
+    }
+    return has_empty_line &&
+           (has_field & (HeaderFieldType::ContentType | HeaderFieldType::Location)) != HeaderFieldType::None;
   }
 
   /*
@@ -118,7 +166,6 @@ namespace cgi
    * extension-code = 3digit
    * reason-phrase  = *TEXT
    */
-
   std::optional<CGIResponse::Status> CGIResponse::ParseStatus(std::string_view status) const noexcept
   {
     if (status.length() < 3)
@@ -137,103 +184,6 @@ namespace cgi
     if (!cgi::IsText(reason))
       return std::nullopt;
     return Status{static_cast<int>(status_code), std::string(reason)};
-  }
-
-  CGIResponse::CGIResponseType CGIResponse::ParseDocumentResponse(RawResponse& raw_response,
-                                                                  const HeaderField& content_type) noexcept
-  {
-    if (!cgi::IsMediaType(content_type.value))
-      return CGIResponseType::kInvalidResponse;
-    headers_.emplace(std::string{content_type.header}, std::string{content_type.value});
-
-    HeaderField field;
-    HeaderFieldType mask = HeaderFieldType::ContentType;
-    bool has_empty_new_line = false;
-    while (raw_response.NextLine())
-    {
-      if (raw_response.current_line.empty())
-      {
-        has_empty_new_line = true;
-        break;
-      }
-
-      if (!SplitHeaderValue(raw_response.current_line, field))
-        return CGIResponseType::kInvalidResponse;
-
-      HeaderFieldType current_type = DetectHeaderField(field.header);
-      if (current_type == HeaderFieldType::Invalid || ((current_type & mask) != HeaderFieldType::Invalid))
-      {
-        return CGIResponseType::kInvalidResponse;
-      }
-      else if (current_type == HeaderFieldType::Status)
-      {
-        std::optional<Status> status = ParseStatus(field.value);
-        if (!status.has_value())
-          return CGIResponseType::kInvalidResponse;
-        status_ = std::move(status.value());
-      }
-      else if (current_type == HeaderFieldType::Location)
-      {
-        // TODO: Location parsing needed
-        headers_.emplace(std::string{field.header}, std::string{field.value});
-        mask |= current_type;
-      }
-      else
-      {
-        auto [it, inserted] = headers_.emplace(String::CanonicalizeHeader(field.header), std::string{field.value});
-        if (!inserted)
-          it->second.append(", ").append(field.value);
-      }
-      mask |= HeaderFieldType::Status;
-    }
-
-    body_ = std::string{raw_response.SubstrRemaining()};
-    if (!has_empty_new_line)
-      return CGIResponseType::kInvalidResponse;
-    return CGIResponseType::kDocumentResponse;
-  }
-
-  CGIResponse::CGIResponseType CGIResponse::Parse(RawResponse& raw_response) noexcept
-  {
-    HeaderField field;
-    bool has_empty_line = false;
-    while (!raw_response.IsEndOfString() && raw_response.NextLine())
-    {
-      if (raw_response.current_line.empty())
-      {
-        body_ = raw_response.SubstrRemaining();
-        has_empty_line = true;
-        break;
-      }
-
-      field.ExtractHeaderField(raw_response.current_line);
-      if (field.type == HeaderFieldType::Invalid ||
-          (field.type == HeaderFieldType::ContentType && !cgi::IsMediaType(field.value)) ||
-          (field.type == HeaderFieldType::Location && !cgi::IsToken(field.value)) ||
-          ((field.type == HeaderFieldType::Protocol || field.type == HeaderFieldType::Extension) &&
-           !cgi::IsFieldContent(field.value)))
-      {
-        return CGIResponseType::kInvalidResponse;
-      }
-      else if (field.type == HeaderFieldType::Status)
-      {
-        auto status = ParseStatus(field.value);
-        if (!status.has_value())
-        {
-          return CGIResponseType::kInvalidResponse;
-        }
-        status_ = status.value();
-      }
-      else
-      {
-        auto [it, inserted] = headers_.emplace(String::CanonicalizeHeader(field.header), std::string{field.value});
-        if (!inserted)
-        {
-          it->second.append(", ").append(field.value);
-        }
-      }
-    }
-    return CGIResponseType::kInvalidResponse;
   }
 
   /* ============================        ===================================== */
@@ -267,28 +217,7 @@ namespace cgi
 
   std::ostream& operator<<(std::ostream& out, const CGIResponse& response)
   {
-    std::string buffer;
-
-    if (response.type_ == CGIResponse::CGIResponseType::kDocumentResponse)
-      buffer.append("CGI Document Reponse");
-    else if (response.type_ == CGIResponse::CGIResponseType::kLocalRedirectResponse)
-      buffer.append("CGI Local Redirect Response");
-    else if (response.type_ == CGIResponse::CGIResponseType::kClientRedirectResponse)
-      buffer.append("CGI Client Redirect Response");
-    else if (response.type_ == CGIResponse::CGIResponseType::kClientRedirectDocumentResponse)
-      buffer.append("CGI Client Redirect Document Response");
-    else
-      buffer.append("CGI Invalid Response");
-
-    buffer.append(" ").append(std::to_string(response.status_.status_code));
-    buffer.append(" ").append(response.status_.reason).append("\n");
-
-    for (const auto& [key, value] : response.headers_)
-      buffer.append(key).append(":").append(value).append("\n");
-
-    buffer.append(response.body_);
-
-    return out << buffer;
+    return out << response.SerializeAsHttp();
   }
 
   CGIResponse::HeaderFieldType operator|(CGIResponse::HeaderFieldType lhs, CGIResponse::HeaderFieldType rhs)
@@ -299,6 +228,11 @@ namespace cgi
   CGIResponse::HeaderFieldType operator&(CGIResponse::HeaderFieldType lhs, CGIResponse::HeaderFieldType rhs)
   {
     return static_cast<CGIResponse::HeaderFieldType>(static_cast<int>(lhs) & static_cast<int>(rhs));
+  }
+
+  CGIResponse::HeaderFieldType operator~(CGIResponse::HeaderFieldType type)
+  {
+    return static_cast<CGIResponse::HeaderFieldType>(~static_cast<int>(type));
   }
 
   CGIResponse::HeaderFieldType& operator|=(CGIResponse::HeaderFieldType& lhs, CGIResponse::HeaderFieldType rhs)

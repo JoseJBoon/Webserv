@@ -23,5 +23,6 @@ namespace cgi
   bool IsParameter(std::string_view parameter);
   bool IsMediaType(std::string_view media_type);
   bool IsFieldContent(std::string_view field);
+  bool IsLocation(std::string_view location);
 }  // namespace cgi
 #endif

@@ -122,4 +122,68 @@ namespace cgi
     }
     return (quote_count & 1) == 0;
   }
+
+  /*
+   * Location        = local-Location | client-Location
+   * client-Location = "Location:" fragment-URI NL
+   * local-Location  = "Location:" local-pathquery NL
+   * fragment-URI    = absoluteURI [ "#" fragment ]
+   * fragment        = *uric
+   * local-pathquery = abs-path [ "?" query-string ]
+   * abs-path        = "/" path-segments
+   * path-segments   = segment *( "/" segment )
+   * segment         = *pchar
+   * pchar           = unreserved | escaped | extra
+   * extra           = ":" | "@" | "&" | "=" | "+" | "$" | ","
+   * hex             = digit | "A" | "B" | "C" | "D" | "E" | "F" | "a" | "b"
+   *                   | "c" | "d" | "e" | "f"
+   * escaped         = "%" hex hex
+   * unreserved      = alpha | digit | mark
+   * mark            = "-" | "_" | "." | "!" | "~" | "*" | "'" | "(" | ")"
+   *
+   * @note: The validating is simplified and therefor not as strict as the rfc
+   */
+  bool IsLocation(std::string_view location)
+  {
+    std::string_view allowed_chars{};
+    int hex_count{0};
+
+    if (location.compare(0, 8, "https://") || location.compare(0, 7, "http://"))
+    {
+      allowed_chars = "-_.~:/?#[]@!$&'()*+,;=%<>\\^`{}";
+      location.remove_prefix(8 - (location[7] != '/'));
+    }
+    else if (location[0] == '/')
+    {
+      allowed_chars = "-_.!~*'()%:@&=+$,";
+      location.remove_prefix(1);
+    }
+    else
+    {
+      return false;
+    }
+
+    for (unsigned char uc : location)
+    {
+      if (!std::isalnum(uc) || !allowed_chars.find(uc))
+      {
+        return false;
+      }
+
+      if (hex_count > 0)
+      {
+        if (!std::isxdigit(uc) || hex_count > 3)
+        {
+          return false;
+        }
+        hex_count = ++hex_count == 3 ? 0 : hex_count;
+      }
+
+      if (uc == '%')
+      {
+        hex_count = 1;
+      }
+    }
+    return true;
+  }
 }  // namespace cgi
