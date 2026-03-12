@@ -203,54 +203,101 @@ TEST_CASE("listen", "[Builder]")
   REQUIRE(serverView.ipPortList.at(5).second == 80);
 }
 
-// TEST_CASE("cgi_extension", "[Builder]")
-// {
-//   std::string raw = "\n"
-//                     "http {\n"
-//                     "\n"
-//                     "  server {\n"
-//                     "    listen 8080;\n"
-//                     "    server_name example0.com;\n"
-//                     "  }\n"
-//                     "\n"
-//                     "}\n";
+TEST_CASE("GetRouteView", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com ex0.com;\n"
+                    "\n"
+                    "    client_max_body_size 2m;\n"
+                    "\n"
+                    "    location /test {\n"
+                    "\n"
+                    "    }\n"
+                    "\n"
+                    "    location /teeest/test {\n"
+                    "\n"
+                    "    }\n"
+                    "\n"
+                    "    location /tessst/test/test {\n"
+                    "\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example1.com ex1.com;\n"
+                    "\n"
+                    "    client_max_body_size 2m;\n"
+                    "\n"
+                    "    location / {\n"
+                    "      root ./www;\n"
+                    "      index index.html;\n"
+                    "      autoindex off;\n"
+                    "    }\n"
+                    "\n"
+                    "    location /test1 {\n"
+                    "\n"
+                    "    }\n"
+                    "\n"
+                    "    location /teeest1/test {\n"
+                    "\n"
+                    "    }\n"
+                    "\n"
+                    "    location /tessst1/test/test {\n"
+                    "\n"
+                    "    }\n"
+                    "  }\n"
+                    "}\n";
 
-//   std::stringstream buffer;
-//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-//   Lexer lexer;
-//   lexer.Lex(raw);
-//   Parser parser(lexer);
-//   parser.Parse();
-//   Validator validator(lexer, parser);
-//   validator.ValidateAst();
-//   lexer.PrintErrorMessages();
-//   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
-//   REQUIRE(output.empty());
-//   REQUIRE(lexer.GetError() == false);
-//   REQUIRE(parser.GetError() == false);
-//   REQUIRE(validator.GetError() == false);
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
 
-//   Builder builder(parser);
-//   builder.Build();
+  Builder builder(parser);
+  builder.Build();
 
-//   REQUIRE(builder.GetServerCount() == 1);
+  REQUIRE(builder.GetServerCount() == 2);
 
-//   ServerView& serverView(builder.GetServerView(0));
+  const RouteView* routeView = builder.GetRouteView("ex.com", "/test");
 
-//   REQUIRE(serverView.ipPortList.at(0).first == "0.0.0.0");
-//   REQUIRE(serverView.ipPortList.at(0).second == 8080);
-//   REQUIRE(serverView.ipPortList.at(1).first == "0.0.0.0");
-//   REQUIRE(serverView.ipPortList.at(1).second == 9090);
-//   REQUIRE(serverView.ipPortList.at(2).first == "120.0.0.64");
-//   REQUIRE(serverView.ipPortList.at(2).second == 8081);
-//   REQUIRE(serverView.ipPortList.at(3).first == "120.0.0.64");
-//   REQUIRE(serverView.ipPortList.at(3).second == 80);
-//   REQUIRE(serverView.ipPortList.at(4).first == "120::120");
-//   REQUIRE(serverView.ipPortList.at(4).second == 8082);
-//   REQUIRE(serverView.ipPortList.at(5).first == "120::120");
-//   REQUIRE(serverView.ipPortList.at(5).second == 80);
-// }
+  REQUIRE(routeView == nullptr);
+
+  routeView = builder.GetRouteView("ex0.com", "nope, not today");
+
+  REQUIRE(routeView == nullptr);
+  
+  routeView = builder.GetRouteView("ex0.com", "/tessst/test/test");
+
+  REQUIRE(routeView->locationPrefix == "/tessst/test/test");
+
+  routeView = builder.GetRouteView("ex0.com", "/tessst/test/test/test/test");
+
+  REQUIRE(routeView->locationPrefix == "/tessst/test/test");
+
+  routeView = builder.GetRouteView("ex0.com", "/testtest");
+
+  REQUIRE(routeView == nullptr);
+
+  routeView = builder.GetRouteView("ex1.com", "/abc");
+
+  REQUIRE(routeView->locationPrefix == "/");
+}
 
 TEST_CASE("one server, four locations", "[Builder]")
 {

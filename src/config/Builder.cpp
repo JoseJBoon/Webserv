@@ -40,6 +40,7 @@ void Builder::Build()
   RouteView routeView;
   ExtractHttpData(serverView, routeView);
   PopulateRouteViewMap();
+  // PrintRouteViewMap();
 }
 
 std::size_t Builder::GetServerCount() const
@@ -58,19 +59,39 @@ const RouteView* Builder::GetRouteView(const std::string& hostName, const std::s
   {
     return nullptr;
   }
-  int longestMatch = 0;
+  std::size_t longestMatch = 0;
   RouteView* routeView = nullptr;
   for (auto it = routeViewMap_.at(hostName).begin(); it != routeViewMap_.at(hostName).end(); ++it)
   {
-    if (locationPrefix.compare(it->first) > longestMatch)
+    std::size_t currentMatch = CommonPrefixLen(locationPrefix, it->first);
+    if (currentMatch > longestMatch)
     {
       routeView = it->second;
+      longestMatch = currentMatch;
     }
   }
   return routeView;
 }
 
 //////////////////// PRIVATE ////////////////////
+
+std::size_t Builder::CommonPrefixLen(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const
+{
+  if (locationPrefixRouteView.size() > locationPrefix.size())
+  {
+    return 0;
+  }
+  if (locationPrefix.substr(0, locationPrefixRouteView.size()) != locationPrefixRouteView)
+  {
+    return 0;
+  }
+  char firstAfterPrefix = locationPrefix[locationPrefixRouteView.size()];
+  if (firstAfterPrefix != '/' && firstAfterPrefix != '\0' && locationPrefixRouteView.back() != '/')
+  {
+    return 0;
+  }
+  return locationPrefixRouteView.size();
+}
 
 void Builder::PopulateRouteViewMap()
 {
