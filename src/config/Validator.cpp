@@ -47,13 +47,6 @@ Validator::Validator(Lexer& lexer, Parser& parser)
     supportedReturnCodesStr_.append(" ");
     supportedReturnCodesStr_.append(s);
   }
-
-  supportedCgiScriptTypesStr_.append(" supported cgi script types:");
-  for (std::string_view s : supportedCgiScriptTypesSet_)
-  {
-  	supportedCgiScriptTypesStr_.append(" ");
-  	supportedCgiScriptTypesStr_.append(s);
-  }
 }
 
 //////////////////// PUBLIC ////////////////////
@@ -1103,13 +1096,8 @@ void Validator::ValidateCgi_extension(Node& dir)
   {
     return;
   }
-  if (supportedCgiScriptTypesSet_.count(dir.params[0].lexeme) == 0)
-  {
-  	Error("unknown cgi script type", supportedCgiScriptTypesStr_, dir.params[0], dir.params[0].idxTokenListStart);
-  }
   if (dir.params.size() == 1)
   {
-  	// std::cout << "size is 1\n";
   	Error("unexpected token", " expected: PATH", dir.params[0], dir.params[0].idxTokenListStart + 1);
   	return;
   }

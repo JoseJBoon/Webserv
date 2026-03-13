@@ -124,13 +124,6 @@ class Validator
 
     std::string supportedReturnCodesStr_;
 
-    const std::set<std::string_view> supportedCgiScriptTypesSet_{
-    	"py",
-    	"php"
-    };
-
-    std::string supportedCgiScriptTypesStr_;
-
     const std::set<Identifier> duplicatesIllegal_{
       Identifier::Cgi,
       Identifier::Index,

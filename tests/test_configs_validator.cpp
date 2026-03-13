@@ -1266,8 +1266,8 @@ TEST_CASE("errors cgi_extension", "[Validator]")
 										"			 cgi_extension py;\n"
 										"			 cgi_extension php;\n"
 										"			 cgi_extension py py py;\n"
-										"			 cgi_extension pyp /path 1 2 3 4;\n"
-										"			 cgi_extension error /path/path;\n"
+										"			 cgi_extension php /path 1 2 3 4;\n"
+										"			 cgi_extension unknown /path/path;\n"
 										"\n"
 										"		}\n"
 										"	}\n"
@@ -1290,7 +1290,7 @@ TEST_CASE("errors cgi_extension", "[Validator]")
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{16, 19, 22, 26, 29, 31, 32, 33, 34, 37};
+  std::set<std::size_t> errorsIdx{16, 19, 22, 26, 31, 32, 33, 34};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
