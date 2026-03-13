@@ -11,6 +11,7 @@
 /* ************************************************************************** */
 
 #include "catch_amalgamated.hpp"
+#include "cgi/CGI.hpp"
 #include "cgi/CGIRequest.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
@@ -18,42 +19,59 @@
 namespace FileSystem = std::filesystem;
 using namespace cgi;
 
-std::string CGIRequestEnvpToString(const CGIRequest& request)
+namespace
 {
-  std::string buffer;
-  buffer.reserve(1024);
-
-  const auto& envp = request.GetEnvp();
-  for (const auto& item : envp)
-    buffer.append(item).append("\n");
-  return buffer;
-}
-
-HTTPRequest CreateHTTPRequest(std::string_view message)
-{
-  HTTPParser parser;
-
-  parser.Parse(message);
-  const HTTPRequest& request = parser.GetRequest();
-  if (parser.NeedsBodyDecision())
+  std::string CGIRequestEnvpToString(const CGIRequest& request)
   {
-    if (request.HasHeader("transfer-encoding"))
-      parser.SetChunked();
-    else if (request.GetContentLength())
-      parser.SetContentLength(request.GetContentLength().value());
-    else
-      parser.SetNoBody();
-    parser.Parse("");
+    std::string buffer;
+    buffer.reserve(1024);
+
+    const auto& envp = request.GetEnvp();
+    for (const auto& item : envp)
+      buffer.append(item).append("\n");
+    return buffer;
   }
 
-  REQUIRE(parser.ExitResult() == HTTPParser::ParseResult::Done);
-  return request;
-}
+  HTTPRequest CreateHTTPRequest(std::string_view message)
+  {
+    HTTPParser parser;
+
+    parser.Parse(message);
+    const HTTPRequest& request = parser.GetRequest();
+    if (parser.NeedsBodyDecision())
+    {
+      if (request.HasHeader("transfer-encoding"))
+        parser.SetChunked();
+      else if (request.GetContentLength())
+        parser.SetContentLength(request.GetContentLength().value());
+      else
+        parser.SetNoBody();
+      parser.Parse("");
+    }
+
+    REQUIRE(parser.ExitResult() == HTTPParser::ParseResult::Done);
+    return request;
+  }
+
+  Path GetRoot(void)
+  {
+    try
+    {
+      return {FileSystem::current_path() / "tests/cgi-bin"};
+    }
+    catch (...)
+    {
+    }
+    FAIL("Failed to retrieve root directory");
+  }
+
+}  // namespace
 
 TEST_CASE("cgi request", "[cgi]")
 {
+  const FileSystem::path root{GetRoot()};
   const FileSystem::path script{"cgi-bin/hello_world.sh"};
-  const FileSystem::path full_path{"root/of" / script};
+  const FileSystem::path full_path{root / "hello_world.sh"};
   constexpr std::string_view server_info{"127.0.0.1:8080"};
   constexpr std::string_view client_info{"127.0.0.2:9000"};
 
@@ -85,7 +103,12 @@ TEST_CASE("cgi request", "[cgi]")
         "HTTP_CONNECTION=keep-alive\n"};
 
     const HTTPRequest& http_request{CreateHTTPRequest(client_message)};
-    CGIRequest cgi_request{http_request, script, full_path, server_info, client_info};
+    auto cgi_route{cgi::SetupCGIRoute(http_request.GetPath(), root, "/cgi-bin")};
+
+    CAPTURE(http_request.GetPath(), root, cgi_route.GetError());
+    REQUIRE(cgi_route.HasValue());
+
+    CGIRequest cgi_request{http_request, cgi_route.GetValue(), server_info, client_info};
 
     REQUIRE(cgi_request.GetArgv().size() == 1);
     REQUIRE(cgi_request.GetArgv().at(0) == full_path.string());
@@ -142,7 +165,10 @@ TEST_CASE("cgi request", "[cgi]")
         "in, dapibus morbi."};
 
     const HTTPRequest& http_request{CreateHTTPRequest(client_message)};
-    CGIRequest cgi_request{http_request, script, full_path, server_info, client_info};
+    auto cgi_route{cgi::SetupCGIRoute(http_request.GetPath(), root, "/cgi-bin")};
+    REQUIRE(cgi_route.HasValue());
+
+    CGIRequest cgi_request{http_request, cgi_route.GetValue(), server_info, client_info};
 
     REQUIRE(cgi_request.GetArgv().size() == 1);
     REQUIRE(cgi_request.GetArgv().at(0) == full_path.string());
@@ -183,7 +209,10 @@ TEST_CASE("cgi request", "[cgi]")
         "HTTP_CONNECTION=keep-alive\n"};
 
     const HTTPRequest& http_request{CreateHTTPRequest(client_message)};
-    CGIRequest cgi_request{http_request, script, full_path, server_info, client_info};
+    auto cgi_route{cgi::SetupCGIRoute(http_request.GetPath(), root, "/cgi-bin")};
+    REQUIRE(cgi_route.HasValue());
+
+    CGIRequest cgi_request{http_request, cgi_route.GetValue(), server_info, client_info};
 
     REQUIRE(cgi_request.GetArgv().size() == 1);
     REQUIRE(cgi_request.GetArgv().at(0) == full_path.string());  // TODO: Argv[0] should be full path to script...
@@ -245,10 +274,13 @@ TEST_CASE("cgi request", "[cgi]")
         "ante. Nam lobortis, risus non tincidunt."};
 
     const HTTPRequest& http_request{CreateHTTPRequest(client_message)};
-    CGIRequest cgi_request{http_request, script, full_path, server_info, client_info};
+    auto cgi_route{cgi::SetupCGIRoute(http_request.GetPath(), root, "/cgi-bin")};
+    REQUIRE(cgi_route.HasValue());
+
+    CGIRequest cgi_request{http_request, cgi_route.GetValue(), server_info, client_info};
 
     REQUIRE(cgi_request.GetArgv().size() == 1);
-    REQUIRE(cgi_request.GetArgv().at(0) == full_path.string());  // TODO: Argv[0] should be full path to script...
+    REQUIRE(cgi_request.GetArgv().at(0) == full_path.string());
 
     REQUIRE(cgi_request.GetEnvp().size() == 16);
     REQUIRE(CGIRequestEnvpToString(cgi_request) == cgi_request_sv);

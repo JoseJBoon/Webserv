@@ -107,10 +107,12 @@ namespace cgi
    */
   bool CGIResponse::Parse(RawResponse& raw_response) noexcept
   {
+    using namespace std::string_view_literals;
+
     const HeaderFieldType mask = ~(HeaderFieldType::Protocol | HeaderFieldType::Extension);
     bool has_empty_line = false;
     HeaderField field;
-    HeaderFieldType has_field;
+    HeaderFieldType has_field{HeaderFieldType::None};
 
     while (!raw_response.IsEndOfString() && raw_response.NextLine())
     {
@@ -142,7 +144,7 @@ namespace cgi
       }
       else
       {
-        auto [it, inserted] = headers_.emplace(String::CanonicalizeHeader(field.header), std::string{field.value});
+        auto [it, inserted] = headers_.emplace(field.GetCanonicalizeHeader(), std::string{field.value});
         if (!inserted)
         {
           it->second.append(", ").append(field.value);
@@ -155,6 +157,7 @@ namespace cgi
     {
       status_ = {302, "Found"};
     }
+
     return has_empty_line &&
            (has_field & (HeaderFieldType::ContentType | HeaderFieldType::Location)) != HeaderFieldType::None;
   }
@@ -211,6 +214,17 @@ namespace cgi
       type = HeaderFieldType::Protocol;
     else
       type = HeaderFieldType::Invalid;
+  }
+
+  std::string CGIResponse::HeaderField::GetCanonicalizeHeader(void)
+  {
+    const HeaderFieldType mask{HeaderFieldType::ContentType | HeaderFieldType::Status | HeaderFieldType::Location |
+                               HeaderFieldType::Extension};
+    if ((type & mask) != HeaderFieldType::None)
+    {
+      return std::string(header);
+    }
+    return String::CanonicalizeHeader(header);
   }
 
   /* ============================ FRIEND ===================================== */

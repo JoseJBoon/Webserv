@@ -19,92 +19,120 @@
 using namespace cgi;
 using CGIHeaders = std::unordered_map<std::string, std::string>;
 
-TEST_CASE("cgi document response", "[cgi]")
+namespace
 {
-  auto has_header_entry = [](const CGIHeaders& headers, const char* key, const char* value) -> bool
+  bool HasHeaderEntry(const CGIHeaders& headers, const char* key, const char* value)
   {
     return headers.count(key) == 1 && headers.at(key) == value;
-  };
-
-  std::string_view content_type = "text/plain; charset=utf-8";
-  std::string_view raw_response;
-  std::string_view raw_body;
-  int status_code = -1;
-  std::string_view reason;
-
-  SECTION("Without Status")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Server: webserve/cgi\n"
-        "Connection: Keep-Alive\n"
-        "X-CGI-Type: Some custom data here\n"
-        "\n"
-        "hello, world! What a beautiful day it is for some unit tests!";
-
-    raw_body = "hello, world! What a beautiful day it is for some unit tests!";
-    reason = "OK";
-    status_code = 200;
   }
+}  // namespace
 
-  SECTION("With status")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 404 Page not found\n"
-        "Server: webserve/cgi\n"
-        "Connection: Keep-Alive\n"
-        "X-CGI-Type: Some custom data here\n"
-        "\n"
-        "hello, world! What a beautiful day it is for some unit tests!";
-    raw_body = "hello, world! What a beautiful day it is for some unit tests!";
-    status_code = 404;
-    reason = "Page not found";
-  }
+TEST_CASE("CGI document response without status field", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Server: webserve/cgi\n"
+      "Connection: Keep-Alive\n"
+      "X-CGI-Type: Some custom data here\n"
+      "\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
 
-  SECTION("Status without reason")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 403\n"
-        "Server: webserve/cgi\n"
-        "Connection: Keep-Alive\n"
-        "X-CGI-Type: Some custom data here\n"
-        "\n"
-        "hello, world! What a beautiful day it is for some unit tests!";
-
-    raw_body = "hello, world! What a beautiful day it is for some unit tests!";
-    status_code = 403;
-  }
-
-  SECTION("Valid but weirdly formatted")
-  {
-    raw_response =
-        "Content-Type:\ttext/plain;     \t   charset=utf-8\t\t\n"
-        "Status:  302 Redirect Me                 \n"
-        "Server: \t   webserve/cgi\n"
-        "Connection: Keep-Alive  \n"
-        "X-CGI-Type:   Some custom data here \t\t\t\t\n"
-        "\n";
-    raw_body = "";
-    status_code = 302;
-    reason = "Redirect Me";
-    content_type = "text/plain;     \t   charset=utf-8";
-  }
+  std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
 
   CGIResponse cgi_response{raw_response};
 
   REQUIRE(cgi_response.IsValid());
-  REQUIRE(cgi_response.GetStatus().status_code == status_code);
-  REQUIRE(cgi_response.GetStatus().reason == reason);
+  REQUIRE(cgi_response.GetStatus().status_code == 200);
+  REQUIRE(cgi_response.GetStatus().reason == "OK");
   REQUIRE(cgi_response.GetBody() == raw_body);
 
   const auto& headers = cgi_response.GetHeaders();
-  REQUIRE(has_header_entry(headers, "Content-Type", content_type.data()));
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
-  REQUIRE(has_header_entry(headers, "Server", "webserve/cgi"));
-  REQUIRE(has_header_entry(headers, "Connection", "Keep-Alive"));
-  REQUIRE(has_header_entry(headers, "X-CGI-Type", "Some custom data here"));
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+}
+
+TEST_CASE("CGI document response with status field", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 404 Page not found\n"
+      "Server: webserve/cgi\n"
+      "Connection: Keep-Alive\n"
+      "X-CGI-Type: Some custom data here\n"
+      "\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
+
+  std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
+
+  CGIResponse cgi_response{raw_response};
+
+  REQUIRE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetStatus().status_code == 404);
+  REQUIRE(cgi_response.GetStatus().reason == "Page not found");
+  REQUIRE(cgi_response.GetBody() == raw_body);
+
+  const auto& headers = cgi_response.GetHeaders();
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+}
+
+TEST_CASE("CGI document response with status (code, no reason) field", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 403\n"
+      "Server: webserve/cgi\n"
+      "Connection: Keep-Alive\n"
+      "X-CGI-Type: Some custom data here\n"
+      "\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
+
+  std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
+
+  CGIResponse cgi_response{raw_response};
+
+  REQUIRE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetStatus().status_code == 403);
+  REQUIRE(cgi_response.GetStatus().reason == "");
+  REQUIRE(cgi_response.GetBody() == raw_body);
+
+  const auto& headers = cgi_response.GetHeaders();
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+}
+
+TEST_CASE("CGI document response weirdly formatted", "[cgi]")
+{
+  std::string_view raw_response{
+      "Server: \t   webserve/cgi\n"
+      "Status:  302 Redirect Me                 \n"
+      "Connection: Keep-Alive  \n"
+      "Content-Type:\ttext/plain;     \t   charset=utf-8\t\t\n"
+      "X-CGI-Type:   Some custom data here \t\t\t\t\n"
+      "\n"};
+
+  CGIResponse cgi_response{raw_response};
+
+  REQUIRE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetStatus().status_code == 302);
+  REQUIRE(cgi_response.GetStatus().reason == "Redirect Me");
+  REQUIRE(cgi_response.GetBody() == "");
+
+  const auto& headers = cgi_response.GetHeaders();
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain;     \t   charset=utf-8"));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
 }
 
 TEST_CASE("cgi response with multi value", "[cgi]")
@@ -139,322 +167,523 @@ TEST_CASE("cgi empty raw response", "[cgi]")
   REQUIRE_FALSE(cgi_response.IsValid());
 }
 
-TEST_CASE("Status header field checks", "[cgi]")
+TEST_CASE("Status header mispelled", "[cgi]")
 {
-  std::string_view raw_response;
-  bool is_valid = true;
-
-  SECTION("Status mispelled")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Stetus: 404 Page not found\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Status lowercase")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "status: 404 Page not found\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Status uppercase")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "STATUS: 404 Page not found\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Status not followed after Content-Type")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Server: webserve/cgi\n"
-        "Status: 404 Page not found\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-    is_valid = false;
-  }
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Stetus: 404 Page not found\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
 
   CGIResponse cgi_response{raw_response};
 
   CAPTURE(cgi_response.IsValid(), raw_response);
-  REQUIRE(cgi_response.IsValid() == is_valid);
+  REQUIRE(cgi_response.IsValid() == true);
   REQUIRE_FALSE(cgi_response.GetStatus().status_code == 404);
   REQUIRE_FALSE(cgi_response.GetStatus().reason == "Page not found");
 }
 
-TEST_CASE("Document Response ill formed", "[cgi]")
+TEST_CASE("Status header lowercase", "[cgi]")
 {
-  std::string_view raw_response{};
-
-  SECTION("lower-case content-type")
-  {
-    raw_response =
-        "content-type: text/plain; charset=utf-8\n"
-        "Status: 200 KO\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("t no capitilized")
-  {
-    raw_response =
-        "Content-type: text/plain; charset=utf-8\n"
-        "Status: 200 KO\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Content-Type misspelled")
-  {
-    raw_response =
-        "C0ntent-type: text/plain; charset=utf-8\n"
-        "Status: 200 KO\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Content- header")
-  {
-    raw_response =
-        "Content-: text/plain; charset=utf-8\n"
-        "Status: 200 KO\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("leading whitespace in header")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 200 KO\n"
-        "   Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("trailing whitespace in header")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 200 KO\n"
-        "Server   : webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("no newlines as seperators")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8 Status: 200 KO Server   : webserve/cgi SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Status with no digits")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: xxx KO\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Status missing digits")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: KO\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Status 1 digit")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 3 KO\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Status 2 digits")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 30 KO\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Status with invalid code")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 30x KO\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Status non printable in reason")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 400 B\ad Reqr\x06ue\ast\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Status as third header")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Server: webserve/cgi\n"
-        "Status: 300 KO\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("missing : in header")
-  {
-    raw_response =
-        "Content-type text/plain; charset=utf-8\n"
-        "Status: 200 KO\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("missing newline seperator for header")
-  {
-    raw_response =
-        "Content-type text/plain; charset=utf-8\n"
-        "Status: 200 KO"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("no Content-Type header")
-  {
-    raw_response =
-        "Status: 200 KO\n\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Content-Type after Status")
-  {
-    raw_response =
-        "Status: 200 KO\n"
-        "Content-type text/plain; charset=utf-8\n"
-        "Server: webserve/cgi\n"
-        "\n"
-        "SOMEBODY ONCE TOLD ME ...";
-  }
-
-  SECTION("Duplicate Content-Type")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Server: webserve/cgi\n"
-        "Connection: Keep-Alive\n"
-        "Content-Type: text/plain; charset=utf-8\n"
-        "X-CGI-Type: Some custom data here\n"
-        "\n";
-  }
-
-  SECTION("Duplicate Status")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 200 OK\n"
-        "Server: webserve/cgi\n"
-        "Connection: Keep-Alive\n"
-        "Status: 200 KO\n"
-        "X-CGI-Type: Some custom data here\n"
-        "\n";
-  }
-
-  SECTION("Duplicate Location")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 200 OK\n"
-        "Server: webserve/cgi\n"
-        "Location: http://localhost\n"
-        "Connection: Keep-Alive\n"
-        "X-CGI-Type: Some custom data here\n"
-        "Location: http://localhost\n"
-        "\n";
-  }
-
-  SECTION("missing new line seperator")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 400 Bad Request\n"
-        "Server: webserve/cgi\n"
-        "Connection: Keep-Alive\n"
-        "X-CGI-Type: Some custom data here\n";
-  }
-
-  SECTION("leading space before newline seperator")
-  {
-    raw_response =
-        "Content-Type: text/plain; charset=utf-8\n"
-        "Status: 400 Bad Request\n"
-        "Server: webserve/cgi\n"
-        "Connection: Keep-Alive\n"
-        "X-CGI-Type: Some custom data here\n"
-        " \n";
-  }
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "status: 404 Page not found\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
 
   CGIResponse cgi_response{raw_response};
 
-  INFO(raw_response);
+  CAPTURE(cgi_response.IsValid(), raw_response);
+  REQUIRE(cgi_response.IsValid() == true);
+  REQUIRE_FALSE(cgi_response.GetStatus().status_code == 404);
+  REQUIRE_FALSE(cgi_response.GetStatus().reason == "Page not found");
+}
+
+TEST_CASE("Status header uppercase", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "STATUS: 404 Page not found\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(cgi_response.IsValid(), raw_response);
+  REQUIRE(cgi_response.IsValid() == true);
+  REQUIRE_FALSE(cgi_response.GetStatus().status_code == 404);
+  REQUIRE_FALSE(cgi_response.GetStatus().reason == "Page not found");
+}
+
+TEST_CASE("Status header as final header field", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Server: webserve/cgi\n"
+      "Status: 404 Page not found\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(cgi_response.IsValid(), raw_response);
+  REQUIRE(cgi_response.IsValid() == true);
+  REQUIRE(cgi_response.GetStatus().status_code == 404);
+  REQUIRE(cgi_response.GetStatus().reason == "Page not found");
+}
+
+TEST_CASE("Status header as first header field", "[cgi]")
+{
+  std::string_view raw_response{
+      "Status: 404 Page not found\n"
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(cgi_response.IsValid(), raw_response);
+  REQUIRE(cgi_response.IsValid() == true);
+  REQUIRE(cgi_response.GetStatus().status_code == 404);
+  REQUIRE(cgi_response.GetStatus().reason == "Page not found");
+}
+
+TEST_CASE("Document Response ill formed - Lowercase content-type", "[cgi]")
+{
+  std::string_view raw_response{
+      "content-type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE_FALSE(cgi_response.GetBody().empty());
+}
+
+TEST_CASE("Document Response ill formed - Content-[t]ype", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE_FALSE(cgi_response.GetBody().empty());
+}
+
+TEST_CASE("Document Response ill formed - Content-Type misspelled", "[cgi]")
+{
+  std::string_view raw_response{
+      "C0ntent-type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE_FALSE(cgi_response.GetBody().empty());
+  REQUIRE_FALSE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+}
+
+TEST_CASE("Document Response ill formed - Content-[type]:", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE_FALSE(cgi_response.GetBody().empty());
+  REQUIRE_FALSE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+}
+
+TEST_CASE("Document Response ill formed - Leading whitespace at header", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "   Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
   REQUIRE_FALSE(cgi_response.IsValid());
   REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - Trailing whitespace at header", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "Server   : webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - No newline between headers", "[cgi]")
+{
+  std::string_view raw_response{
+      "Server: webserve/cgi "
+      "Content-Type: text/plain; charset=utf-8 "
+      "Status: 204 KO"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE_FALSE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE_FALSE(HasHeaderEntry(cgi_response.GetHeaders(), "Server", "webserve/cgi"));
+  REQUIRE_FALSE(cgi_response.GetStatus().status_code == 204);
+  REQUIRE_FALSE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - Status with no digits", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: xxx KO\n"
+      "Server   : webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE_FALSE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - Missing digits for status", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE_FALSE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - Single digit for status", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 4 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+}
+
+TEST_CASE("Document Response ill formed - double digit for status", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 40 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+}
+
+TEST_CASE("Document Response ill formed - quad digits for status", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 4044 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+}
+
+TEST_CASE("Document Response ill formed - Status without separator", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 404KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+}
+
+TEST_CASE("Document Response ill formed - Status with non-printables", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 400 B\ad Reqr\x06ue\ast\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+}
+
+TEST_CASE("Document Response ill formed - No header-value separator", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "Server webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE_FALSE(HasHeaderEntry(cgi_response.GetHeaders(), "Server", "webserve/cgi"));
+  REQUIRE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - Missing newline separator", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8"
+      "Status: 204 KO\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE_FALSE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE_FALSE(HasHeaderEntry(cgi_response.GetHeaders(), "Server", "webserve/cgi"));
+  REQUIRE_FALSE(cgi_response.GetStatus().status_code == 204);
+  REQUIRE_FALSE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - No Content-Type or Location header", "[cgi]")
+{
+  std::string_view raw_response{
+      "Status: 201 KO\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE_FALSE(cgi_response.GetBody().empty());
+  REQUIRE_FALSE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Server", "webserve/cgi"));
+  REQUIRE(cgi_response.GetStatus().status_code == 201);
+  REQUIRE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - Duplicate Content-Type", "[cgi]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 201 KO\n"
+      "Server: webserve/cgi\n"
+      "Content-Type: text/plain; charset=utf-8\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Server", "webserve/cgi"));
+  REQUIRE(cgi_response.GetStatus().status_code == 201);
+  REQUIRE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - Duplicate Status", "[cgi]")
+{
+  std::string_view raw_response{
+      "Status: 201 KO\n"
+      "Server: webserve/cgi\n"
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 404 Page not found\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Server", "webserve/cgi"));
+  REQUIRE(cgi_response.GetStatus().status_code == 201);
+  REQUIRE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - Duplicate Location", "[cgi]")
+{
+  std::string_view raw_response{
+      "Status: 201 KO\n"
+      "Location: /index.html\n"
+      "Server: webserve/cgi\n"
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Location: http://localhost\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Location", "/index.html"));
+  REQUIRE(cgi_response.GetStatus().status_code == 201);
+  REQUIRE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - Missing ending newline", "[cgi]")
+{
+  std::string_view raw_response{
+      "Status: 201 KO\n"
+      "Location: /index.html\n"
+      "Server: webserve/cgi\n"
+      "Content-Type: text/plain; charset=utf-8\n"};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Location", "/index.html"));
+  REQUIRE(cgi_response.GetStatus().status_code == 201);
+  REQUIRE(cgi_response.GetStatus().reason == "KO");
+}
+
+TEST_CASE("Document Response ill formed - Ending newline is not empty", "[cgi]")
+{
+  std::string_view raw_response{
+      "Status: 201 KO\n"
+      "Location: /index.html\n"
+      "Server: webserve/cgi\n"
+      "Content-Type: text/plain; charset=utf-8\n"
+      " \n"};
+
+  CGIResponse cgi_response{raw_response};
+
+  CAPTURE(raw_response);
+  REQUIRE_FALSE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Location", "/index.html"));
+  REQUIRE(cgi_response.GetStatus().status_code == 201);
+  REQUIRE(cgi_response.GetStatus().reason == "KO");
 }
 
 TEST_CASE("Document Response with empty body")
 {
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
-      "Status: 200 Awesome\n"
+      "Status: 202 Awesome\n"
       "\n"};
 
   CGIResponse cgi_response{raw_response};
   REQUIRE(cgi_response.IsValid());
   REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(cgi_response.GetStatus().status_code == 202);
+  REQUIRE(cgi_response.GetStatus().reason == "Awesome");
 }
 
-TEST_CASE("Local Redirect Response", "[cgi][!mayfail]")
+TEST_CASE("Document Response with relative Location")
 {
-  FAIL("Not implemented!");
+  std::string_view raw_response{
+      "Location: /index.html\n"
+      "\n"};
+
+  CGIResponse cgi_response{raw_response};
+  REQUIRE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Location", "/index.html"));
+  REQUIRE(cgi_response.GetStatus().status_code == 302);
+  REQUIRE(cgi_response.GetStatus().reason == "Found");
+  REQUIRE(cgi_response.IsLocalRedirect());
+  REQUIRE(cgi_response.LocalTarget() == "/index.html");
 }
 
-TEST_CASE("Client Redirect Response", "[cgi][!mayfail]")
+TEST_CASE("Document Response with absolute-uri Location")
 {
-  FAIL("Not implemented!");
-}
+  std::string_view raw_response{
+      "Location: https://google.com\n"
+      "\n"};
 
-TEST_CASE("Client Redirect Response with Document", "[cgi][!mayfail]")
-{
-  FAIL("Not implemented!");
+  CGIResponse cgi_response{raw_response};
+  REQUIRE(cgi_response.IsValid());
+  REQUIRE(cgi_response.GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response.GetHeaders(), "Location", "https://google.com"));
+  REQUIRE(cgi_response.GetStatus().status_code == 302);
+  REQUIRE(cgi_response.GetStatus().reason == "Found");
+  REQUIRE_FALSE(cgi_response.IsLocalRedirect());
 }

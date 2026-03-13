@@ -119,8 +119,8 @@ namespace cgi
         continue;
       }
 
-      if (uc == ' ' || uc == '\t' || (is_open_quote && std::isprint(uc)) ||
-          (!is_open_quote && (std::isalnum(uc) || "!#$%&'*+-.`^_{|}~"sv.find(uc) != std::string_view::npos)))
+      if ((!is_open_quote && (std::isalnum(uc) || "!#$%&'*+-.`^_{|}~"sv.find(uc) != std::string_view::npos)) ||
+          (is_open_quote && std::isprint(uc)) || ("()<>@,;:\\/[]?={} \t"sv.find(uc) != std::string_view::npos))
       {
         continue;
       }

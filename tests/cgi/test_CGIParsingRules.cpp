@@ -152,11 +152,12 @@ TEST_CASE("Valid MediaType", "[cgi]")
                "audio/mpeg", "audio/ogg", "image/avif", "image/jpeg", "image/png", "image/svg+xml", "image/tiff",
                "model/obj", "multipart/form-data", "text/plain", "text/css", "text/csv", "text/html", "text/javascrip",
                "text/xml", "video/x-ms-wm", "x-conference/x-cooltalk", "application/vnd.fujitsu.oasys3");
-  auto parameter = GENERATE(
-      as<std::string_view>{}, "", ";charset=us-ascii", ";charset=UTF-8", ";charset=iso-8859-x",
-      ";name=\"myFile\"; filename=\"img.jpg\"", "; boundary=---------------------------8721656041911415653955004498",
-      "; header=value; header=value; header=value; header=value; header=value",
-      ";header=value;header=value;header=value", ";\t\theader=value; header=value\t;header=value   ");
+  auto parameter = GENERATE(as<std::string_view>{}, "", ";charset=us-ascii", ";charset=UTF-8", ";charset=iso-8859-x",
+                            ";name=\"myFile\"; filename=\"img.jpg\"",
+                            "; boundary=---------------------------8721656041911415653955004498",
+                            "; header=value; header=value; header=value; header=value; header=value",
+                            ";header=value;header=value;header=value",
+                            ";\t\theader=value; header=value\t;header=value   ", ";\tcharset=utf-8");
   media_type.append(parameter);
 
   CAPTURE(media_type);
@@ -198,45 +199,51 @@ TEST_CASE("Invalid MediaType parameters", "[cgi]")
 TEST_CASE("Valid IsFieldContent", "[cgi]")
 {
   auto field_content = GENERATE(
-      as<std::string_view>{}, "", " ", "\t", " \t", "a", "adf045ias", "hello, world!", "hello,\tTab!",
-      "t45AYzA4}S{F}-{quGd\\", "40i.Q*Ku9+'2dO|0£ljp", "sPP#NYiP!0QC}{*A+Jb8mt$C1p\t\t\t\t\tkdYt9}FYKY+|jkWMuwh#zb4\t",
+      as<std::string_view>{}, "", " ", "\t", " \t", "a", "adf045ias", "hello world!", "hello\tTab!", "\",\"",
+      "40i.Q*Ku9+'2dO|0$ljp", "sPP#NYiP!0QC}{*A+Jb8mt$C1p\t\t\t\t\tkdYt9}FYKY+|jkWMuwh#zb4\t",
       "\"sP]PNY/iP0?QC](*A[Jb.mt$C1pkd^Yt9}FYKY+]jkWMuwh#zb4\"", "\"\"", "\"\"\"\"", "\"value\"\"value\"",
       "\"value\" token \"value\"", "token \"value\" token \"value\"", "token \"value\" token \"value\" token",
-      "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"", "'', ", "!#$%&'*+-.`^_{|}~", "\"?\"",
-      "   \t token    token \"quote\"\"quote\" \"quote\" token\"quote\"token\"quote\"   \t token \"quote\"");
+      "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"", "'' ", "!#$%&'*+-.`^_{|}~", "\"?\"", "'', ", "','", ")(", ">", "<",
+      "?", "   \t token    token \"quote\"\"quote\" \"quote\" token\"quote\"token\"quote\"   \t token \"quote\"",
+      "t45AYzA4}S{F}-{quGd\\");
+
+  CAPTURE(field_content);
   REQUIRE(cgi::IsFieldContent(field_content));
 }
 
 TEST_CASE("Invalid IsFieldContent", "[cgi]")
 {
   auto field_content =
-      GENERATE(as<std::string_view>{}, "\x1", "\x3", "\x7", "\x19",
-               "Hello, \a!"
-               "hello,\x7Fworld!",
-               ")(", ">", "<", "?", "sP]PNY/iP0?QC](*A[Jb\x7mt$C1pkdYt9}FYKY+]jkWMuwh#zb4", "\"", "\"\"\"",
-               "\"value\"value\"token",
+      GENERATE(as<std::string_view>{}, "\x1", "\x3", "\x7", "\x19", "Hello, \a!", "t45AYzA4}S{F}-{quGd\\\x11",
+               "hello,\x7Fworld!", "sP]PNY/iP0?QC](*A[Jb\x7mt$C1pkdYt9}FYKY+]jkWMuwh#zb4", "\"", "\"\"\"",
+               "\"value\"value\"token", "40i.Q*Ku9+'2dO|0£ljp",
                "   \t token    token \"quote\"\"quote\" \"quote\" token\"quote\"token\"quote\"  \a\t token \"quote\"");
+
+  CAPTURE(field_content);
   REQUIRE_FALSE(cgi::IsFieldContent(field_content));
 }
 
 TEST_CASE("Valid IsLocation", "[cgi]")
 {
-  auto location =
-      GENERATE(as<std::string_view>{}, "https://", "http://", "http://hello.world.com", "https://google.com",
-               "https://www.google.com", "https://hello-world.com?key=value&key1=value1", "/", "/path",
-               "https://%20%20google.com", "https://google%20google.com", "https://google%FFgoogle.com",
-               "https://google%00google.com", "https://google%00google.com", "https://localhost",
-               "https://local%1A%1A%1A%1A%1A%1A%1Ahost", "https://local%1A333host", "/path/to/file.txt", "/./current",
-               "/../parent", "/some-path/path*path/", "/index.html");
+  auto location = GENERATE(as<std::string_view>{}, "http://hello.world.com", "https://google.com",
+                           "https://www.google.com", "https://hello-world.com?key=value&key1=value1", "/", "/path",
+                           "https://%20%20google.com", "https://google%20google.com", "https://google%FFgoogle.com",
+                           "https://google%00google.com", "https://google%00google.com", "https://localhost",
+                           "https://local%1A%1A%1A%1A%1A%1A%1Ahost", "https://local%1A333host", "/path/to/file.txt",
+                           "/./current", "/../parent", "/some-path/path*path/", "/index.html", "/%20");
+
+  CAPTURE(location);
   REQUIRE(cgi::IsLocation(location));
 }
 
 TEST_CASE("Invalid IsLocation", "[cgi]")
 {
   auto location =
-      GENERATE(as<std::string_view>{}, "https:/", "http:/", "http:/hello.world.com", "https:/google.com", "://",
-               "ftp://", "https:/\a/", "\ahttps://", "https://\a", "http:/\a/", "\ahttp://", "http://\a", "%20",
-               "https://%2localhost", "http://local%", "http://localhost%20%2", "https://localhost%7xF", "",
-               "/\a/index.html", "./current/index.html", ".", "..", "fdsa", ",/", "/%20");
+      GENERATE(as<std::string_view>{}, "https://", "http://", "https:/", "http:/", "http:/hello.world.com",
+               "https:/google.com", "://", "ftp://", "https:/\a/", "\ahttps://", "https://\a", "http:/\a/", "\ahttp://",
+               "http://\a", "%20", "https://%2localhost", "http://local%", "http://localhost%20%2",
+               "https://localhost%7xF", "/\a/index.html", "./current/index.html", ".", "..", "fdsa", ",/");
+
+  CAPTURE(location);
   REQUIRE_FALSE(cgi::IsLocation(location));
 }

@@ -59,6 +59,7 @@ namespace cgi
           HeaderFieldType type = HeaderFieldType::Invalid;
 
           void ExtractHeaderField(std::string_view line);
+          std::string GetCanonicalizeHeader(void);
       };
 
       struct Status
@@ -71,7 +72,7 @@ namespace cgi
       {
           std::string_view data;
           std::string_view current_line;
-          std::size_t last_pos;
+          std::size_t last_pos{0};
 
           bool NextLine(void)
           {
