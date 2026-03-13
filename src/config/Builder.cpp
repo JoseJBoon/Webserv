@@ -108,8 +108,8 @@ void Builder::PopulateRouteViewMap()
 
 void Builder::ExtractListen(const Node& dir, ServerView& serverView)
 {
-  std::string_view ip;
-  std::string_view portNum;
+  std::string ip;
+  std::string portNum;
   std::uint16_t portInt;
 
   if (dir.params[0].lexeme[0] == '[')
