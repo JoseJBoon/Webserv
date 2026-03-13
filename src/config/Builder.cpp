@@ -30,7 +30,8 @@
 
 Builder::Builder(Parser& parser)
   : parser_(parser)
-  , defaultPort_("80") {}
+  , defaultPort_("80")
+  {}
 
 //////////////////// PUBLIC ////////////////////
 
