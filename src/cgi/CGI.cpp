@@ -106,7 +106,6 @@ namespace cgi
         }
       }
 
-      Logger::Log(LogLevel::LDEBUG, "{}", script);
       script = script.parent_path();
     }
     return CGIErrorCode::kScriptNotFoundError;
