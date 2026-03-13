@@ -311,6 +311,103 @@ TEST_CASE("listen", "[Builder]")
   REQUIRE(serverView.ipPortList.at(5).second == 80);
 }
 
+TEST_CASE("server_name", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0 name1 name2;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name3 name4 name5;\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 2);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+
+  REQUIRE(serverView0.hostNames.at(0) == "name0");
+  REQUIRE(serverView0.hostNames.at(1) == "name1");
+  REQUIRE(serverView0.hostNames.at(2) == "name2");
+  REQUIRE(serverView1.hostNames.at(0) == "name3");
+  REQUIRE(serverView1.hostNames.at(1) == "name4");
+  REQUIRE(serverView1.hostNames.at(2) == "name5");
+}
+
+// TEST_CASE("root", "[Builder]")
+// {
+//   std::string raw = "\n"
+//                     "http {\n"
+//                     "\n"
+//                     "  server {\n"
+//                     "    listen 8080;\n"
+//                     "    server_name name0 name1 name2;\n"
+                    
+//                     "  }\n"
+//                     "  server {\n"
+//                     "    listen 8080;\n"
+//                     "    server_name name3 name4 name5;\n"
+//                     "  }\n"
+//                     "\n"
+//                     "}\n";
+
+//   std::stringstream buffer;
+//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+//   Lexer lexer;
+//   lexer.Lex(raw);
+//   Parser parser(lexer);
+//   parser.Parse();
+//   Validator validator(lexer, parser);
+//   validator.ValidateAst();
+//   lexer.PrintErrorMessages();
+//   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+//   REQUIRE(output.empty());
+//   REQUIRE(lexer.GetError() == false);
+//   REQUIRE(parser.GetError() == false);
+//   REQUIRE(validator.GetError() == false);
+
+//   Builder builder(parser);
+//   builder.Build();
+
+//   REQUIRE(builder.GetServerCount() == 2);
+
+//   const ServerView& serverView0(builder.GetServerView(0));
+//   const ServerView& serverView1(builder.GetServerView(1));
+
+//   REQUIRE(serverView0.hostNames.at(0) == "name0");
+//   REQUIRE(serverView0.hostNames.at(1) == "name1");
+//   REQUIRE(serverView0.hostNames.at(2) == "name2");
+//   REQUIRE(serverView1.hostNames.at(0) == "name3");
+//   REQUIRE(serverView1.hostNames.at(1) == "name4");
+//   REQUIRE(serverView1.hostNames.at(2) == "name5");
+// }
+
 // SOMEWHAT REALISTIC TEST CASE
 
 TEST_CASE("one server, four locations", "[Builder]")
