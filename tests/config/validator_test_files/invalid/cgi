@@ -43,6 +43,7 @@ http {
       # invalid
 
       cgi ;
+
       cgi error;
       cgi on off;
       cgi off on;

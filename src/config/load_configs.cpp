@@ -42,6 +42,7 @@ int LoadConfigs(int argc, char* argv[])
     std::cerr << "Please provide path to config file. Valid input: ./webserv file [--config-debug]" << std::endl;
     return EXIT_FAILURE;
   }
+<<<<<<< HEAD
 
   bool printTokenList = false;
   bool printAST = false;
