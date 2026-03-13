@@ -40,7 +40,6 @@ void Builder::Build()
   RouteView routeView;
   ExtractHttpData(serverView, routeView);
   PopulateRouteViewMap();
-  // PrintRouteViewMap();
 }
 
 std::size_t Builder::GetServerCount() const

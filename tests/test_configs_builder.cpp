@@ -9,6 +9,8 @@
 #include "config/Validator.hpp"
 #include "config/Builder.hpp"
 
+// PUBLIC FUNCTIONS
+
 TEST_CASE("GetServerCount()", "[Builder]")
 {
   std::string raw = "\n"
@@ -149,60 +151,6 @@ TEST_CASE("GetServerView(), multiple servers", "[Builder]")
   REQUIRE(serverView5.ipPortList.at(0).second == 8085);
 }
 
-TEST_CASE("listen", "[Builder]")
-{
-  std::string raw = "\n"
-                    "http {\n"
-                    "\n"
-                    "  server {\n"
-                    "    listen 8080;\n"
-                    "    listen 9090;\n"
-                    "    listen 120.0.0.64:8081;\n"
-                    "    listen 120.0.0.64;\n"
-                    "    listen [120::120]:8082;\n"
-                    "    listen [120::120];\n"
-                    "    server_name example0.com;\n"
-                    "  }\n"
-                    "\n"
-                    "}\n";
-
-  std::stringstream buffer;
-  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
-  Parser parser(lexer);
-  parser.Parse();
-  Validator validator(lexer, parser);
-  validator.ValidateAst();
-  lexer.PrintErrorMessages();
-  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
-
-  REQUIRE(output.empty());
-  REQUIRE(lexer.GetError() == false);
-  REQUIRE(parser.GetError() == false);
-  REQUIRE(validator.GetError() == false);
-
-  Builder builder(parser);
-  builder.Build();
-
-  REQUIRE(builder.GetServerCount() == 1);
-
-  const ServerView& serverView(builder.GetServerView(0));
-
-  REQUIRE(serverView.ipPortList.at(0).first == "0.0.0.0");
-  REQUIRE(serverView.ipPortList.at(0).second == 8080);
-  REQUIRE(serverView.ipPortList.at(1).first == "0.0.0.0");
-  REQUIRE(serverView.ipPortList.at(1).second == 9090);
-  REQUIRE(serverView.ipPortList.at(2).first == "120.0.0.64");
-  REQUIRE(serverView.ipPortList.at(2).second == 8081);
-  REQUIRE(serverView.ipPortList.at(3).first == "120.0.0.64");
-  REQUIRE(serverView.ipPortList.at(3).second == 80);
-  REQUIRE(serverView.ipPortList.at(4).first == "120::120");
-  REQUIRE(serverView.ipPortList.at(4).second == 8082);
-  REQUIRE(serverView.ipPortList.at(5).first == "120::120");
-  REQUIRE(serverView.ipPortList.at(5).second == 80);
-}
-
 TEST_CASE("GetRouteView", "[Builder]")
 {
   std::string raw = "\n"
@@ -274,30 +222,96 @@ TEST_CASE("GetRouteView", "[Builder]")
 
   REQUIRE(builder.GetServerCount() == 2);
 
+  // unknown host name: invalid
   const RouteView* routeView = builder.GetRouteView("ex.com", "/test");
-
   REQUIRE(routeView == nullptr);
 
+  // no location prefix match: invalid
   routeView = builder.GetRouteView("ex0.com", "nope, not today");
+  REQUIRE(routeView == nullptr);
 
+  // location parameter /test is prefix of request URI /testtest, but location param is not path segment of URI: invalid
+  routeView = builder.GetRouteView("ex0.com", "/testtest");
+  REQUIRE(routeView == nullptr);
+
+  // request URI is prefix of location parameter, but not vice versa: invalid
+  routeView = builder.GetRouteView("example.com", "/tes");
   REQUIRE(routeView == nullptr);
   
+  // location parameter and request URI identical: valid
   routeView = builder.GetRouteView("ex0.com", "/tessst/test/test");
-
   REQUIRE(routeView->locationPrefix == "/tessst/test/test");
 
-  routeView = builder.GetRouteView("ex0.com", "/tessst/test/test/test/test");
+  // location parameter is prefix and path segment of request URI: valid
+  routeView = builder.GetRouteView("example1.com", "/tessst1/test/test/test/test");
+  REQUIRE(routeView->locationPrefix == "/tessst1/test/test");
 
-  REQUIRE(routeView->locationPrefix == "/tessst/test/test");
-
-  routeView = builder.GetRouteView("ex0.com", "/testtest");
-
-  REQUIRE(routeView == nullptr);
-
+  // minimal match location parameter and request URI (one char): valid
   routeView = builder.GetRouteView("ex1.com", "/abc");
+  REQUIRE(routeView->locationPrefix == "/");
 
+  // minimal match location parameter and request URI (one char): valid
+  routeView = builder.GetRouteView("ex1.com", "/");
   REQUIRE(routeView->locationPrefix == "/");
 }
+
+// INDIVIDUAL DIRECTIVES
+
+TEST_CASE("listen", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    listen 9090;\n"
+                    "    listen 120.0.0.64:8081;\n"
+                    "    listen 120.0.0.64;\n"
+                    "    listen [120::120]:8082;\n"
+                    "    listen [120::120];\n"
+                    "    server_name example0.com;\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 1);
+
+  const ServerView& serverView(builder.GetServerView(0));
+
+  REQUIRE(serverView.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView.ipPortList.at(0).second == 8080);
+  REQUIRE(serverView.ipPortList.at(1).first == "0.0.0.0");
+  REQUIRE(serverView.ipPortList.at(1).second == 9090);
+  REQUIRE(serverView.ipPortList.at(2).first == "120.0.0.64");
+  REQUIRE(serverView.ipPortList.at(2).second == 8081);
+  REQUIRE(serverView.ipPortList.at(3).first == "120.0.0.64");
+  REQUIRE(serverView.ipPortList.at(3).second == 80);
+  REQUIRE(serverView.ipPortList.at(4).first == "120::120");
+  REQUIRE(serverView.ipPortList.at(4).second == 8082);
+  REQUIRE(serverView.ipPortList.at(5).first == "120::120");
+  REQUIRE(serverView.ipPortList.at(5).second == 80);
+}
+
+// SOMEWHAT REALISTIC TEST CASE
 
 TEST_CASE("one server, four locations", "[Builder]")
 {
