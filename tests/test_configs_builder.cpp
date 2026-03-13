@@ -151,7 +151,7 @@ TEST_CASE("GetServerView(), multiple servers", "[Builder]")
   REQUIRE(serverView5.ipPortList.at(0).second == 8085);
 }
 
-TEST_CASE("GetRouteView", "[Builder]")
+TEST_CASE("GetRouteView()", "[Builder]")
 {
   std::string raw = "\n"
                     "http {\n"
