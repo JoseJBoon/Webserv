@@ -35,7 +35,7 @@ struct RouteView
 
   struct ReturnRule
   {
-    std::uint16_t code;
+    std::uint16_t code = 0;
     std::string target;
     std::string contentType = "text/plain; charset=utf-8";
   };

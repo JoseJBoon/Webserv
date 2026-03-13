@@ -229,10 +229,10 @@ void Builder::ExtractAllowed_methods(const Node& dir, RouteView& routeView)
 
 void Builder::ExtractReturn(const Node& dir, RouteView& routeView)
 {
-  routeView.ret.emplace();
+  routeView.ret.emplace(RouteView::ReturnRule{});
   if (std::isdigit(static_cast<unsigned char>(dir.params[0].lexeme.front())))
   {
-    std::from_chars(dir.params[0].lexeme.data(), dir.params[0].lexeme.data() - dir.params[0].lexeme.size(), routeView.ret->code);
+    std::from_chars(dir.params[0].lexeme.data(), dir.params[0].lexeme.data() + dir.params[0].lexeme.size(), routeView.ret->code);
     if (dir.params.size() > 1)
     {
       routeView.ret->target = dir.params[1].lexeme;
