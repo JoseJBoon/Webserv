@@ -113,13 +113,15 @@ namespace cgi
     bool is_open_quote = false;
     for (unsigned char uc : field)
     {
-      if (uc == ' ' || uc == '\t' || (is_open_quote && std::isprint(uc)) ||
-          (!is_open_quote && (std::isalnum(uc) || "!#$%&'*+-.`^_{|}~"sv.find(uc))))
+      if (uc == '"')
       {
-        if (uc == '"')
-        {
-          is_open_quote = !is_open_quote;
-        }
+        is_open_quote = !is_open_quote;
+        continue;
+      }
+
+      if (uc == ' ' || uc == '\t' || (is_open_quote && std::isprint(uc)) ||
+          (!is_open_quote && (std::isalnum(uc) || "!#$%&'*+-.`^_{|}~"sv.find(uc) != std::string_view::npos)))
+      {
         continue;
       }
       return false;
@@ -152,14 +154,18 @@ namespace cgi
     std::string_view allowed_chars{};
     int hex_count{0};
 
-    if (location.compare(0, 8, "https://") || location.compare(0, 7, "http://"))
+    if (location.compare(0, 8, "https://") == 0 || location.compare(0, 7, "http://") == 0)
     {
       allowed_chars = "-_.~:/?#[]@!$&'()*+,;=%<>\\^`{}";
-      location.remove_prefix(8 - (location[7] != '/'));
+      location.remove_prefix(7 + (location[7] == '/'));
     }
-    else if (location[0] == '/')
+    else if (!location.empty() && location[0] == '/')
     {
-      allowed_chars = "-_.!~*'()%:@&=+$,";
+      if (location.length() == 1)
+      {
+        return true;
+      }
+      allowed_chars = "-_.!~*'()%:@&=+$,/";
       location.remove_prefix(1);
     }
     else
@@ -174,7 +180,7 @@ namespace cgi
 
     for (unsigned char uc : location)
     {
-      if (!std::isalnum(uc) || !allowed_chars.find(uc))
+      if (!std::isalnum(uc) && allowed_chars.find(uc) == allowed_chars.npos)
       {
         return false;
       }

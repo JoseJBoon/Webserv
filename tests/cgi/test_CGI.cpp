@@ -18,23 +18,36 @@
 namespace FileSystem = std::filesystem;
 using namespace cgi;
 
-CGI SetupCGI(void)
+namespace
 {
-  FileSystem::path cgi_bin{FileSystem::current_path() / "tests/cgi-bin"};
+  Path GetRoot(void)
+  {
+    try
+    {
+      return {FileSystem::current_path() / "tests/cgi-bin"};
+    }
+    catch (...)
+    {
+    }
+    FAIL("Failed to retrieve root directory");
+  }
+}  // namespace
 
-  CGI cgi{cgi_bin, "cgi-bin"};
-  REQUIRE_FALSE(cgi.HasError());
+TEST_CASE("SetupCGIRoute", "[cgi]")
+{
+  Path root{GetRoot()};
+  Path target{"/cgi-bin/run.cgi"};
+  Path script_path = root / "run.cgi";
 
-  return cgi;
+  auto cgi_route = cgi::SetupCGIRoute(target, root, "/cgi-bin");
+
+  REQUIRE(cgi_route.HasValue());
+  REQUIRE(cgi_route.GetValue().script_ == script_path);
+  REQUIRE(cgi_route.GetValue().resource_ == "");
+  REQUIRE(cgi_route.GetValue().full_resource == "");
 }
 
-TEST_CASE("Initialize cgi", "[cgi][!mayfail]")
-{
-  CGI cgi{SetupCGI()};
-  auto& scripts = cgi.GetCgiScriptPaths();
-  REQUIRE(scripts.size() == 10);
-  REQUIRE(scripts.count("cgi-bin/hello_world.sh") == 1);
-  REQUIRE(scripts.count("cgi-bin/say_goodbye.sh") == 1);
-  REQUIRE(scripts.count("cgi-bin/level_1/cgi_script.sh") == 1);
-  FAIL("CGI class will be refactored later");
-}
+// "/cgi-bin/hello_world.sh"
+
+// failure
+// Path url{"/cgi-bin/exec_me.sh"};

@@ -36,13 +36,57 @@
 /* =============================== PUBLIC =================================== */
 namespace cgi
 {
-  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& url, const Path& root) noexcept
+  Path ReplaceScriptRoot(std::string_view script, std::string_view mapping, const Path& root) noexcept
+  {
+    if (!mapping.empty())
+      mapping.remove_prefix(mapping[0] == '/');
+    if (!script.empty())
+      script.remove_prefix(script[0] == '/');
+
+    if (script.compare(0, mapping.length(), mapping) != 0)
+      return {};
+
+    if (script.length() > mapping.length())
+      script.remove_prefix(mapping.length() + (script[mapping.length()] == '/'));
+    else
+      script.remove_prefix(mapping.length());
+    return root / script;
+  }
+
+  Path ExtractResourcePath(std::string_view script, std::string_view target) noexcept
+  {
+    if (script.empty() || target.empty())
+    {
+      return Path{target};
+    }
+
+    script.remove_prefix(script[0] == '/');
+    target.remove_prefix(target[0] == '/');
+    while (target.compare(0, script.length(), script) != 0 && !script.empty())
+    {
+      std::size_t slash = script.find_first_of('/');
+      if (slash == std::string_view::npos)
+      {
+        slash = script.length();
+      }
+      script.remove_prefix(slash + 1);
+    }
+
+    if (!script.empty())
+    {
+      target.remove_prefix(script.length());
+    }
+    return Path{target};
+  }
+
+  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& target, const Path& root,
+                                                 std::string_view mapping) noexcept
   {
     namespace fs = std::filesystem;
 
-    Path script{url};
+    Path script{ReplaceScriptRoot(target.native(), mapping, root)};
     std::error_code error_code;
-    while (!script.empty() && script != root)
+    while (script != "/" && !script.empty())
     {
       if (fs::is_symlink(script, error_code))
       {
@@ -56,11 +100,13 @@ namespace cgi
         {
           if ((script_status.permissions() & fs::perms::owner_exec) == fs::perms::owner_exec)
           {
-            return CGIRoute{script, fs::relative(url, script), ""};
+            return CGIRoute{script, ExtractResourcePath(script.native(), target.native()), ""};
           }
           return CGIErrorCode::kScriptMissingPermissionsError;
         }
       }
+
+      Logger::Log(LogLevel::LDEBUG, "{}", script);
       script = script.parent_path();
     }
     return CGIErrorCode::kScriptNotFoundError;
@@ -70,7 +116,8 @@ namespace cgi
   Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, Route route,
                                                 std::string_view server_info, std::string_view client_info)
   {
-    auto cgi_route = SetupCGIRoute(route.root / http_request.GetPath(), "root");
+    // TODO: ROOOOOOOT and MAPPING
+    auto cgi_route = SetupCGIRoute(http_request.GetPath(), route.root, "/cgi-bin");
     if (cgi_route.HasValue())
       return std::move(cgi_route.GetError());
 

@@ -50,8 +50,9 @@ namespace cgi
     return 1;
   }
 
-  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& url) noexcept;
-  bool ValidateScriptState(const Path& script) noexcept;
+  Path ReplaceScriptRoot(std::string_view script, std::string_view mapping, const Path& root) noexcept;
+  Path ExtractResourcePath(std::string_view script, std::string_view target) noexcept;
+  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& url, const Path& root, std::string_view mapping) noexcept;
   Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, Route route,
                                                 std::string_view server_info, std::string_view client_info);
 }  // namespace cgi
