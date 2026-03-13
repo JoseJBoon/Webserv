@@ -321,41 +321,41 @@ void Builder::ExtractServerData(const Node& http, ServerView& serverView, RouteV
     }
 
     servers_.emplace_back(serverViewCopy);
-    RouteView copy = routeView;
+    RouteView routeViewCopy = routeView;
 
     for (const Node& dir : server.directives)
     {
       switch (dir.name)
       {
         case Identifier::Allowed_methods:
-          ExtractAllowed_methods(dir, copy);
+          ExtractAllowed_methods(dir, routeViewCopy);
           break;
         case Identifier::Return:
-          ExtractReturn(dir, copy);
+          ExtractReturn(dir, routeViewCopy);
           break;
         case Identifier::Root:
-          ExtractRoot(dir, copy);
+          ExtractRoot(dir, routeViewCopy);
           break;
         case Identifier::Index:
-          ExtractIndex(dir, copy);
+          ExtractIndex(dir, routeViewCopy);
           break;
         case Identifier::Autoindex:
-          ExtractAutoindex(dir, copy);
+          ExtractAutoindex(dir, routeViewCopy);
           break;
         case Identifier::Client_max_body_size:
-          ExtractClientMaxBodySize(dir, copy);
+          ExtractClientMaxBodySize(dir, routeViewCopy);
           break;
         case Identifier::Error_page:
-          ExtractError_page(dir, copy);
+          ExtractError_page(dir, routeViewCopy);
           break;
         case Identifier::Cgi_extension:
-          ExtractCgi_extension(dir, copy);
+          ExtractCgi_extension(dir, routeViewCopy);
           break;
         default:
           break;
       }
     }
-    ExtractLocationData(server, copy, i++);
+    ExtractLocationData(server, routeViewCopy, i++);
   }
 }
 
