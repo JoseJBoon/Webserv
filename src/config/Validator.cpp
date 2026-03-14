@@ -110,7 +110,7 @@ void Validator::ValidateContextDirs(Node& block)
 {
   for (Node& dir : block.directives)
   {
-    if (!valid_dirs_.at(block.name).count(dir.name))
+    if (!validDirectives_.at(block.name).count(dir.name))
     {
       Error("invalid context", "", dir, dir.idxTokenListStart);
     }
@@ -121,7 +121,7 @@ void Validator::ValidateContextBlocks(Node& block)
 {
   for (Node& nestedBlock : block.nestedBlocks)
   {
-    if (!valid_blocks_.at(block.name).count(nestedBlock.name))
+    if (!validBlocks_.at(block.name).count(nestedBlock.name))
     {
       Error("invalid context", "", nestedBlock, nestedBlock.idxTokenListStart);
     }

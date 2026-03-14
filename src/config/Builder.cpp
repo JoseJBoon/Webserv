@@ -174,7 +174,7 @@ void Builder::ExtractCgi_extension(const Node& dir, RouteView& routeView)
   {
     routeView.cgiExePaths.emplace();
   }
-  routeView.cgiExePaths->emplace(dir.params[0].lexeme, std::filesystem::path(dir.params[1].lexeme));
+  routeView.cgiExePaths->insert_or_assign(dir.params[0].lexeme, std::filesystem::path(dir.params[1].lexeme));
 }
 
 void Builder::ExtractIndex(const Node& dir, RouteView& routeView)
@@ -241,6 +241,7 @@ void Builder::ExtractReturn(const Node& dir, RouteView& routeView)
   }
   else
   {
+    routeView.ret->code = 302;
     routeView.ret->target = dir.params[0].lexeme;
   }
 }

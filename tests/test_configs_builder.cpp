@@ -55,7 +55,7 @@ TEST_CASE("GetServerCount()", "[Builder]")
   REQUIRE(builder.GetServerCount() == 3);
 }
 
-TEST_CASE("GetServerView(), multiple servers", "[Builder]")
+TEST_CASE("GetServerView()", "[Builder]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -359,54 +359,656 @@ TEST_CASE("server_name", "[Builder]")
   REQUIRE(serverView1.hostNames.at(2) == "name5");
 }
 
-// TEST_CASE("root", "[Builder]")
-// {
-//   std::string raw = "\n"
-//                     "http {\n"
-//                     "\n"
-//                     "  server {\n"
-//                     "    listen 8080;\n"
-//                     "    server_name name0 name1 name2;\n"
-                    
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen 8080;\n"
-//                     "    server_name name3 name4 name5;\n"
-//                     "  }\n"
-//                     "\n"
-//                     "}\n";
+TEST_CASE("root", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0 name1 name2;\n"
+                    "    root serverRoot0;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        root locationRoot01;\n"
+                    "      }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name3 name4 name5;\n"
+                    "    root serverRoot1;\n"
+                    "    location locPref1 {\n"
+                    "      root locationRoot1;\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
 
-//   std::stringstream buffer;
-//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-//   Lexer lexer;
-//   lexer.Lex(raw);
-//   Parser parser(lexer);
-//   parser.Parse();
-//   Validator validator(lexer, parser);
-//   validator.ValidateAst();
-//   lexer.PrintErrorMessages();
-//   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
-//   REQUIRE(output.empty());
-//   REQUIRE(lexer.GetError() == false);
-//   REQUIRE(parser.GetError() == false);
-//   REQUIRE(validator.GetError() == false);
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
 
-//   Builder builder(parser);
-//   builder.Build();
+  Builder builder(parser);
+  builder.Build();
 
-//   REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(builder.GetServerCount() == 2);
 
-//   const ServerView& serverView0(builder.GetServerView(0));
-//   const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
 
-//   REQUIRE(serverView0.hostNames.at(0) == "name0");
-//   REQUIRE(serverView0.hostNames.at(1) == "name1");
-//   REQUIRE(serverView0.hostNames.at(2) == "name2");
-//   REQUIRE(serverView1.hostNames.at(0) == "name3");
-//   REQUIRE(serverView1.hostNames.at(1) == "name4");
-//   REQUIRE(serverView1.hostNames.at(2) == "name5");
-// }
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).root == "serverRoot0");
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).root == "locationRoot01");
+  REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref1");
+  REQUIRE(serverView1.routes.at(0).root == "locationRoot1");
+}
+
+TEST_CASE("index", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "  index httpIndex;\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0;\n"
+                    "    index serverIndex0;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        index locationIndex01;\n"
+                    "      }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name1;\n"
+                    "    location locPref1 {\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 2);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).index == "serverIndex0");
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).index == "locationIndex01");
+  REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref1");
+  REQUIRE(serverView1.routes.at(0).index == "httpIndex");
+}
+
+TEST_CASE("alias", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        alias locationAlias01;\n"
+                    "      }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 1);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).alias.has_value() == false);
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).alias == "locationAlias01");
+}
+
+TEST_CASE("client_max_body_size", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "  client_max_body_size 8m;\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0;\n"
+                    "    client_max_body_size 32K;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        client_max_body_size 1G;\n"
+                    "      }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name1;\n"
+                    "    location locPref1 {\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 2);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).clientMaxBody == 32 * 1024);
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).clientMaxBody == 1 * 1024 * 1024 * 1024);
+  REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref1");
+  REQUIRE(serverView1.routes.at(0).clientMaxBody == 8 * 1024 * 1024);
+}
+
+TEST_CASE("error_page", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "  error_page 301 /httpErrorPage;\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0;\n"
+                    "    error_page 401 /serverErrorPage;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        error_page 500 http://locationErrorPage;\n"
+                    "      }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name1;\n"
+                    "    location locPref1 {\n"
+                    "      error_page 301 https://locationErrorPage;\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 2);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).errorPages.size() == 2);
+  REQUIRE(serverView0.routes.at(0).errorPages.at(301) == "/httpErrorPage");
+  REQUIRE(serverView0.routes.at(0).errorPages.at(401) == "/serverErrorPage");
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).errorPages.size() == 3);
+  REQUIRE(serverView0.routes.at(1).errorPages.at(301) == "/httpErrorPage");
+  REQUIRE(serverView0.routes.at(1).errorPages.at(401) == "/serverErrorPage");
+  REQUIRE(serverView0.routes.at(1).errorPages.at(500) == "http://locationErrorPage");
+  REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref1");
+  REQUIRE(serverView1.routes.at(0).errorPages.size() == 1);
+  REQUIRE(serverView1.routes.at(0).errorPages.at(301) == "https://locationErrorPage");
+}
+
+TEST_CASE("return", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0;\n"
+                    "    return 301 /new.com;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        return 301 http://new01.com;\n"
+                    "      }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name1;\n"
+                    "    location locPref10 {\n"
+                    "      return http://temporary.com;\n"
+                    "    }\n"
+                    "    location locPref11 {\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 2);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).ret.has_value() == true);
+  REQUIRE(serverView0.routes.at(0).ret->code == 301);
+  REQUIRE(serverView0.routes.at(0).ret->target == "/new.com");
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).ret.has_value() == true);
+  REQUIRE(serverView0.routes.at(1).ret->code == 301);
+  REQUIRE(serverView0.routes.at(1).ret->target == "http://new01.com");
+  REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref10");
+  REQUIRE(serverView1.routes.at(0).ret.has_value() == true);
+  REQUIRE(serverView1.routes.at(0).ret->code == 302);
+  REQUIRE(serverView1.routes.at(0).ret->target == "http://temporary.com");
+  REQUIRE(serverView1.routes.at(1).locationPrefix == "locPref11");
+  REQUIRE(serverView1.routes.at(1).ret.has_value() == false);
+}
+
+TEST_CASE("allowed_methods", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0;\n"
+                    "    allowed_methods POST;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        allowed_methods DELETE;\n"
+                    "      }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name1;\n"
+                    "    location locPref10 {\n"
+                    "      allowed_methods GET POST DELETE;\n"
+                    "    }\n"
+                    "    location locPref11 {\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 2);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).allowedMask == RouteView::MethodMask::M_POST);
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).allowedMask == RouteView::MethodMask::M_DELETE);
+  REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref10");
+  REQUIRE(serverView1.routes.at(0).allowedMask == (RouteView::MethodMask::M_GET | RouteView::MethodMask::M_POST | RouteView::MethodMask::M_DELETE));
+  REQUIRE(serverView1.routes.at(1).locationPrefix == "locPref11");
+  REQUIRE(serverView1.routes.at(1).allowedMask == RouteView::MethodMask::M_GET);
+}
+
+TEST_CASE("autoindex http default (off)", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0;\n"
+                    "    autoindex on;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        autoindex off;\n"
+                    "      }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name1;\n"
+                    "    location locPref10 {\n"
+                    "    }\n"
+                    "    location locPref11 {\n"
+                    "      autoindex on;\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 2);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).autoindex == true);
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).autoindex == false);
+  REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref10");
+  REQUIRE(serverView1.routes.at(0).autoindex == false);
+  REQUIRE(serverView1.routes.at(1).locationPrefix == "locPref11");
+  REQUIRE(serverView1.routes.at(1).autoindex == true);
+}
+
+TEST_CASE("autoindex http on", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "  autoindex on;\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        autoindex off;\n"
+                    "      }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name1;\n"
+                    "    autoindex off;\n"
+                    "    location locPref10 {\n"
+                    "    }\n"
+                    "    location locPref11 {\n"
+                    "      autoindex on;\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 2);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).autoindex == true);
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).autoindex == false);
+  REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref10");
+  REQUIRE(serverView1.routes.at(0).autoindex == false);
+  REQUIRE(serverView1.routes.at(1).locationPrefix == "locPref11");
+  REQUIRE(serverView1.routes.at(1).autoindex == true);
+}
+
+TEST_CASE("cgi", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        cgi on;\n"
+                    "      }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 1);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).cgi == false);
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).cgi == true);
+}
+
+TEST_CASE("cgi_extension", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name0;\n"
+                    "      location locPref00 {\n"
+                    "      }\n"
+                    "      location locPref01 {\n"
+                    "        cgi_extension php /usr/bin/location-php-cgi;\n"
+                    "      }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name1;\n"
+                    "    cgi_extension php /usr/bin/server-php-cgi;\n"
+                    "    cgi_extension perl /usr/bin/server-perl;\n"
+                    "    location locPref10 {\n"
+                    "    }\n"
+                    "    location locPref11 {\n"
+                    "      cgi_extension py /usr/bin/location-python3;\n"
+                    "      cgi_extension php /usr/bin/location-php-cgi;\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 2);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+
+  REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
+  REQUIRE(serverView0.routes.at(0).cgiExePaths.has_value() == false);
+  REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
+  REQUIRE(serverView0.routes.at(1).cgiExePaths->size() == 1);
+  REQUIRE(serverView0.routes.at(1).cgiExePaths->at("php") == "/usr/bin/location-php-cgi");
+  REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref10");
+  REQUIRE(serverView1.routes.at(0).cgiExePaths->size() == 2);
+  REQUIRE(serverView1.routes.at(0).cgiExePaths->at("php") == "/usr/bin/server-php-cgi");
+  REQUIRE(serverView1.routes.at(0).cgiExePaths->at("perl") == "/usr/bin/server-perl");
+  REQUIRE(serverView1.routes.at(1).locationPrefix == "locPref11");
+  REQUIRE(serverView1.routes.at(1).cgiExePaths->size() == 3);
+  REQUIRE(serverView1.routes.at(1).cgiExePaths->at("perl") == "/usr/bin/server-perl");
+  REQUIRE(serverView1.routes.at(1).cgiExePaths->at("py") == "/usr/bin/location-python3");
+  REQUIRE(serverView1.routes.at(1).cgiExePaths->at("php") == "/usr/bin/location-php-cgi");
+}
 
 // SOMEWHAT REALISTIC TEST CASE
 

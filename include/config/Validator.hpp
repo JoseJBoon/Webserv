@@ -138,7 +138,7 @@ class Validator
       Identifier::Cgi_alias
     };
 
-    const std::map<Identifier, std::set<Identifier>> valid_dirs_{
+    const std::map<Identifier, std::set<Identifier>> validDirectives_{
       {
         Identifier::Main, {}
       },
@@ -191,7 +191,7 @@ class Validator
       }
     };
   
-    const std::map<Identifier, std::set<Identifier>> valid_blocks_{
+    const std::map<Identifier, std::set<Identifier>> validBlocks_{
       {
         Identifier::Main,
         {
