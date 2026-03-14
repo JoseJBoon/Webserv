@@ -101,7 +101,7 @@ class Builder
 
     Parser& parser_;
     std::string defaultPort_;
-
+    std::uint16_t defaultReturnCode_;
     std::vector<ServerView> servers_;
     std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
 };

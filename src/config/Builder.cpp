@@ -31,6 +31,7 @@
 Builder::Builder(Parser& parser)
   : parser_(parser)
   , defaultPort_("80")
+  , defaultReturnCode_(302)
   {}
 
 //////////////////// PUBLIC ////////////////////
@@ -241,7 +242,7 @@ void Builder::ExtractReturn(const Node& dir, RouteView& routeView)
   }
   else
   {
-    routeView.ret->code = 302;
+    routeView.ret->code = defaultReturnCode_;
     routeView.ret->target = dir.params[0].lexeme;
   }
 }
