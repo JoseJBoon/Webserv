@@ -94,10 +94,10 @@ class Builder
     void ExtractAlias(const Node& node, RouteView& routeView);
     void ExtractError_page(const Node& node, RouteView& routeView);
     void ExtractLocationPrefix(const Node& location, RouteView& routeView);
-    void ExtractHttpData(ServerView& serverView, RouteView& routeView);
+    void ExtractHttpData(Node& http, ServerView& serverView, RouteView& routeView);
     void ExtractServerData(const Node& http, ServerView& serverView, RouteView& routeView);
     void ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i);
-    void SetDefaultIpPort(ServerView& serverView);
+    void SetServerViewDefaults(ServerView& serverView);
 
     Parser& parser_;
     std::uint16_t defaultPort_;

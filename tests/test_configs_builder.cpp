@@ -175,7 +175,7 @@ TEST_CASE("GetRouteView()", "[Builder]")
                     "    }\n"
                     "  }\n"
                     "\n"
-                    "server {\n"
+                    "  server {\n"
                     "    listen 8080;\n"
                     "    server_name example1.com ex1.com;\n"
                     "\n"
@@ -199,6 +199,14 @@ TEST_CASE("GetRouteView()", "[Builder]")
                     "\n"
                     "    }\n"
                     "  }\n"
+                    "  server {\n"
+                    "  \n"
+                    "    location /test2{\n"
+                    "    }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    server_name example2.com;\n"
+                    "  }\n"
                     "}\n";
 
   std::stringstream buffer;
@@ -220,7 +228,7 @@ TEST_CASE("GetRouteView()", "[Builder]")
   Builder builder(parser);
   builder.Build();
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(builder.GetServerCount() == 4);
 
   // unknown host name: invalid
   const RouteView* routeView = builder.GetRouteView("ex.com", "/test");
@@ -253,6 +261,22 @@ TEST_CASE("GetRouteView()", "[Builder]")
   // minimal match location parameter and request URI (one char): valid
   routeView = builder.GetRouteView("ex1.com", "/");
   REQUIRE(routeView->locationPrefix == "/");
+
+  // anonymous server
+  routeView = builder.GetRouteView("", "/test2");
+  REQUIRE(routeView->locationPrefix == "/test2");
+
+  // anonymous server, invalid target
+  routeView = builder.GetRouteView("", "/invalid");
+  REQUIRE(routeView == nullptr);
+
+  // no location block in server, target == default location prefix
+  routeView = builder.GetRouteView("example2.com", "/");
+  REQUIRE(routeView->locationPrefix == "/");
+
+  // no location block in server, target != default location prefix
+  routeView = builder.GetRouteView("example2.com", "error");
+  REQUIRE(routeView == nullptr);
 }
 
 // INDIVIDUAL DIRECTIVES

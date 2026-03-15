@@ -38,7 +38,8 @@ void Builder::Build()
 {
   ServerView serverView;
   RouteView routeView;
-  ExtractHttpData(serverView, routeView);
+  Node& http = parser_.GetAst().nestedBlocks[0];
+  ExtractHttpData(http, serverView, routeView);
   PopulateRouteViewMap();
 }
 
@@ -153,7 +154,7 @@ void Builder::ExtractListen(const Node& dir, ServerView& serverView)
     portNum = dir.params[0].lexeme;
     std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
   }
-  serverView.ipPortList.push_back({static_cast<std::string>(ip), portInt});
+  serverView.ipPortList.emplace_back(ip, portInt);
 }
 
 void Builder::ExtractServer_name(const Node& dir, ServerView& serverView)
@@ -276,9 +277,8 @@ void Builder::ExtractLocationPrefix(const Node& location, RouteView& routeView)
   routeView.locationPrefix = location.params[0].lexeme;
 }
 
-void Builder::ExtractHttpData(ServerView& serverView, RouteView& routeView)
+void Builder::ExtractHttpData(Node& http, ServerView& serverView, RouteView& routeView)
 {
-  Node& http = parser_.GetAst().nestedBlocks[0];
   for (const Node& dir : http.directives)
   {
     switch (dir.name)
@@ -307,7 +307,7 @@ void Builder::ExtractServerData(const Node& http, ServerView& serverView, RouteV
   std::size_t i = 0;
   for (const Node& server : http.nestedBlocks)
   {
-    ServerView serverViewCopy = serverView;
+    ServerView serverViewCopy(serverView);
     for (const Node& dir : server.directives)
     {
       switch (dir.name)
@@ -322,11 +322,9 @@ void Builder::ExtractServerData(const Node& http, ServerView& serverView, RouteV
           break;
       }
     }
-
-    SetDefaultIpPort(serverViewCopy);
+    SetServerViewDefaults(serverViewCopy);
     servers_.emplace_back(serverViewCopy);
-    RouteView routeViewCopy = routeView;
-
+    RouteView routeViewCopy(routeView);
     for (const Node& dir : server.directives)
     {
       switch (dir.name)
@@ -365,9 +363,14 @@ void Builder::ExtractServerData(const Node& http, ServerView& serverView, RouteV
 
 void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i)
 {
+  if (server.nestedBlocks.empty())
+  {
+    servers_[i].routes.emplace_back(routeView);
+    return;
+  }
   for (const Node& location : server.nestedBlocks)
   {
-    RouteView copy = routeView;
+    RouteView copy(routeView);
     ExtractLocationPrefix(location, copy);
     for (const Node& dir : location.directives)
     {
@@ -411,10 +414,14 @@ void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std:
   }
 }
 
-void Builder::SetDefaultIpPort(ServerView& serverView)
+void Builder::SetServerViewDefaults(ServerView& serverView)
 {
+  if (serverView.hostNames.empty())
+  {
+    serverView.hostNames.emplace_back("");
+  }
   if (serverView.ipPortList.empty())
   {
-    serverView.ipPortList.push_back({defaultIp_, defaultPort_});
+    serverView.ipPortList.emplace_back(defaultIp_, defaultPort_);
   }
 }
