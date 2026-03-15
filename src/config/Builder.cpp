@@ -28,6 +28,7 @@
 Builder::Builder(Parser& parser)
   : parser_(parser)
   , defaultPort_("80")
+  , defaultIp_("0.0.0.0")
   , defaultReturnCode_(302)
   {}
 
@@ -146,7 +147,7 @@ void Builder::ExtractListen(const Node& dir, ServerView& serverView)
   }
   else
   {
-    ip = "0.0.0.0";
+    ip = defaultIp_;
     portNum = dir.params[0].lexeme;
   }
   std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
