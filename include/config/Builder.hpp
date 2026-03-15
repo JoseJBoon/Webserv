@@ -25,11 +25,13 @@
 
 struct RouteView
 {
-  enum MethodMask : unsigned
+  enum class MethodMask : unsigned
   {
-    M_GET = 1u << 0,
-    M_POST = 1u << 1,
-    M_DELETE = 1u << 2
+    None = 0,
+    Get = 1u << 0,
+    Post = 1u << 1,
+    Delete = 1u << 2,
+    All = Get | Post | Delete,
   };
 
   struct ReturnRule
@@ -47,7 +49,7 @@ struct RouteView
 
   bool autoindex = false;
   std::size_t clientMaxBody = 1u << 20;
-  unsigned allowedMask = M_GET;
+  MethodMask allowedMask = MethodMask::Get;
 
   std::optional<ReturnRule> ret;
   std::map<std::uint16_t, std::string> errorPages;
@@ -106,5 +108,17 @@ class Builder
     std::vector<ServerView> servers_;
     std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
 };
+
+// The following two functions can be removed after all branches are merged
+
+constexpr RouteView::MethodMask operator|(RouteView::MethodMask a, RouteView::MethodMask b)
+{
+  return static_cast<RouteView::MethodMask>(static_cast<unsigned>(a) | static_cast<unsigned>(b));
+}
+
+constexpr bool Has(RouteView::MethodMask set, RouteView::MethodMask bit)
+{
+  return (static_cast<unsigned>(set) & static_cast<unsigned>(bit)) != 0;
+}
 
 #endif

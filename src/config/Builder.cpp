@@ -212,20 +212,20 @@ void Builder::ExtractClientMaxBodySize(const Node& dir, RouteView& routeView)
 
 void Builder::ExtractAllowed_methods(const Node& dir, RouteView& routeView)
 {
-  routeView.allowedMask = 0;
+  routeView.allowedMask = RouteView::MethodMask::None;
   for (const Node& param : dir.params)
   {
     if (param.lexeme == "GET")
     {
-      routeView.allowedMask = routeView.allowedMask | RouteView::M_GET;
+      routeView.allowedMask = routeView.allowedMask | RouteView::MethodMask::Get;
     }
     else if (param.lexeme == "POST")
     {
-      routeView.allowedMask = routeView.allowedMask | RouteView::M_POST;
+      routeView.allowedMask = routeView.allowedMask | RouteView::MethodMask::Post;
     }
     else if (param.lexeme == "DELETE")
     {
-      routeView.allowedMask = routeView.allowedMask | RouteView::M_DELETE;
+      routeView.allowedMask = routeView.allowedMask | RouteView::MethodMask::Delete;
     }
   }
 }
