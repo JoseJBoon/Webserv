@@ -52,7 +52,7 @@ const ServerView& Builder::GetServerView(std::size_t i) const
   return servers_[i];
 }
 
-const RouteView* Builder::GetRouteView(const std::string& hostName, const std::string& locationPrefix) const
+const RouteView* Builder::GetRouteView(const std::string& hostName, const std::string& targetPath) const
 {
   if (routeViewMap_.count(hostName) == 0)
   {
@@ -62,7 +62,7 @@ const RouteView* Builder::GetRouteView(const std::string& hostName, const std::s
   RouteView* routeView = nullptr;
   for (auto it = routeViewMap_.at(hostName).begin(); it != routeViewMap_.at(hostName).end(); ++it)
   {
-    std::size_t currentMatch = GetLenMatch(locationPrefix, it->first);
+    std::size_t currentMatch = GetLenMatch(targetPath, it->first);
     if (currentMatch > longestMatch)
     {
       routeView = it->second;
@@ -74,17 +74,17 @@ const RouteView* Builder::GetRouteView(const std::string& hostName, const std::s
 
 //////////////////// PRIVATE ////////////////////
 
-std::size_t Builder::GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const
+std::size_t Builder::GetLenMatch(const std::string& targetPath, const std::string& locationPrefixRouteView) const
 {
-  if (locationPrefixRouteView.size() > locationPrefix.size())
+  if (locationPrefixRouteView.size() > targetPath.size())
   {
     return 0;
   }
-  if (locationPrefix.substr(0, locationPrefixRouteView.size()) != locationPrefixRouteView)
+  if (targetPath.substr(0, locationPrefixRouteView.size()) != locationPrefixRouteView)
   {
     return 0;
   }
-  char firstAfterPrefix = locationPrefix[locationPrefixRouteView.size()];
+  char firstAfterPrefix = targetPath[locationPrefixRouteView.size()];
   if (firstAfterPrefix != '/' && firstAfterPrefix != '\0' && locationPrefixRouteView.back() != '/')
   {
     return 0;
