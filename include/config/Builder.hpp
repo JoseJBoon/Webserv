@@ -97,9 +97,10 @@ class Builder
     void ExtractHttpData(ServerView& serverView, RouteView& routeView);
     void ExtractServerData(const Node& http, ServerView& serverView, RouteView& routeView);
     void ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i);
+    void SetDefaultIpPort(ServerView& serverView);
 
     Parser& parser_;
-    std::string defaultPort_;
+    std::uint16_t defaultPort_;
     std::string defaultIp_;
     std::uint16_t defaultReturnCode_;
     std::vector<ServerView> servers_;

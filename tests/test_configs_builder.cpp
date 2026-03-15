@@ -271,6 +271,9 @@ TEST_CASE("listen", "[Builder]")
                     "    listen [120::120];\n"
                     "    server_name example0.com;\n"
                     "  }\n"
+                    "  server {\n"
+                    "    server_name example1.com;\n"
+                    "  }\n"
                     "\n"
                     "}\n";
 
@@ -293,22 +296,25 @@ TEST_CASE("listen", "[Builder]")
   Builder builder(parser);
   builder.Build();
 
-  REQUIRE(builder.GetServerCount() == 1);
+  REQUIRE(builder.GetServerCount() == 2);
 
-  const ServerView& serverView(builder.GetServerView(0));
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
 
-  REQUIRE(serverView.ipPortList.at(0).first == "0.0.0.0");
-  REQUIRE(serverView.ipPortList.at(0).second == 8080);
-  REQUIRE(serverView.ipPortList.at(1).first == "0.0.0.0");
-  REQUIRE(serverView.ipPortList.at(1).second == 9090);
-  REQUIRE(serverView.ipPortList.at(2).first == "120.0.0.64");
-  REQUIRE(serverView.ipPortList.at(2).second == 8081);
-  REQUIRE(serverView.ipPortList.at(3).first == "120.0.0.64");
-  REQUIRE(serverView.ipPortList.at(3).second == 80);
-  REQUIRE(serverView.ipPortList.at(4).first == "120::120");
-  REQUIRE(serverView.ipPortList.at(4).second == 8082);
-  REQUIRE(serverView.ipPortList.at(5).first == "120::120");
-  REQUIRE(serverView.ipPortList.at(5).second == 80);
+  REQUIRE(serverView0.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView0.ipPortList.at(0).second == 8080);
+  REQUIRE(serverView0.ipPortList.at(1).first == "0.0.0.0");
+  REQUIRE(serverView0.ipPortList.at(1).second == 9090);
+  REQUIRE(serverView0.ipPortList.at(2).first == "120.0.0.64");
+  REQUIRE(serverView0.ipPortList.at(2).second == 8081);
+  REQUIRE(serverView0.ipPortList.at(3).first == "120.0.0.64");
+  REQUIRE(serverView0.ipPortList.at(3).second == 80);
+  REQUIRE(serverView0.ipPortList.at(4).first == "120::120");
+  REQUIRE(serverView0.ipPortList.at(4).second == 8082);
+  REQUIRE(serverView0.ipPortList.at(5).first == "120::120");
+  REQUIRE(serverView0.ipPortList.at(5).second == 80);
+  REQUIRE(serverView1.ipPortList.at(0).first == "0.0.0.0");
+  REQUIRE(serverView1.ipPortList.at(0).second == 80);
 }
 
 TEST_CASE("server_name", "[Builder]")

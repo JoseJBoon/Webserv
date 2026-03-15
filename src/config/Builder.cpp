@@ -27,7 +27,7 @@
 
 Builder::Builder(Parser& parser)
   : parser_(parser)
-  , defaultPort_("80")
+  , defaultPort_(80)
   , defaultIp_("0.0.0.0")
   , defaultReturnCode_(302)
   {}
@@ -122,10 +122,11 @@ void Builder::ExtractListen(const Node& dir, ServerView& serverView)
       std::size_t startPortNum = lenIp + 3;
       std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
       portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
+      std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
     }
     else
     {
-      portNum = defaultPort_;
+      portInt = defaultPort_;
     }
   }
   else if (dir.params[0].lexeme.find('.') != std::string::npos)
@@ -133,7 +134,7 @@ void Builder::ExtractListen(const Node& dir, ServerView& serverView)
     if (dir.params[0].lexeme.find(':') == std::string::npos)
     {
       ip = dir.params[0].lexeme.substr(0, dir.params[0].lexeme.size());
-      portNum = defaultPort_;
+      portInt = defaultPort_;
     }
     else
     {
@@ -143,14 +144,15 @@ void Builder::ExtractListen(const Node& dir, ServerView& serverView)
       std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
       ip = dir.params[0].lexeme.substr(startIp, lenIp);
       portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
+      std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
     }
   }
   else
   {
     ip = defaultIp_;
     portNum = dir.params[0].lexeme;
+    std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
   }
-  std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
   serverView.ipPortList.push_back({static_cast<std::string>(ip), portInt});
 }
 
@@ -321,6 +323,7 @@ void Builder::ExtractServerData(const Node& http, ServerView& serverView, RouteV
       }
     }
 
+    SetDefaultIpPort(serverViewCopy);
     servers_.emplace_back(serverViewCopy);
     RouteView routeViewCopy = routeView;
 
@@ -405,5 +408,13 @@ void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std:
       }
     }
     servers_[i].routes.emplace_back(copy);
+  }
+}
+
+void Builder::SetDefaultIpPort(ServerView& serverView)
+{
+  if (serverView.ipPortList.empty())
+  {
+    serverView.ipPortList.push_back({defaultIp_, defaultPort_});
   }
 }
