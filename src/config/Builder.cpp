@@ -22,9 +22,6 @@
 #include <cctype>
 #include <string_view>
 
-#include <iostream>
-
-#include "config/Lexer.hpp"
 #include "config/Parser.hpp"
 #include "config/Builder.hpp"
 

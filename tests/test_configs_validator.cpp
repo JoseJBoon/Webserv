@@ -629,7 +629,82 @@ TEST_CASE("errors incorrectly nested blocks", "[Validator]")
 
 TEST_CASE("errors incorrectly nested dirs", "[Validator]")
 {
-  std::string raw = "listen 8080;server_name name;root /path;index file;alias /path;client_max_body_size 1G;error_page 401 http://path;allowed_methods DELETE;return 100;client_body_temp_path /path;events {  listen 8080;  server_name name;  root /path;  index file;  alias /path;  client_max_body_size 1G;  error_page 401 http://path;  allowed_methods DELETE;  return 100;  client_body_temp_path /path;}http {  listen 8080;  server_name name;  root /path;  index file;  alias /path;  client_max_body_size 1G;  error_page 401 http://path;  allowed_methods DELETE;  return 100;  client_body_temp_path /path;  server {    listen 8080;    server_name name;    root /path;    index file;    alias /path;    client_max_body_size 1G;    error_page 401 http://path;    allowed_methods DELETE;    return 100;    client_body_temp_path /path;        location /path/ {      listen 8080;      server_name name;      root /path;      index file;      alias /path;      client_max_body_size 1G;      error_page 401 http://path;      allowed_methods DELETE;      return 100;      client_body_temp_path /path;    }  }  location /path/ {    listen 8080;    server_name name;    root /path;    index file;    alias /path;    client_max_body_size 1G;    error_page 401 http://path;    allowed_methods DELETE;    return 100;    client_body_temp_path /path;  }}";
+  std::string raw = "listen 8080;\n"
+                    "server_name name;\n"
+                    "root /path;\n"
+                    "index file;\n"
+                    "alias /path;\n"
+                    "client_max_body_size 1G;\n"
+                    "error_page 401 http://path;\n"
+                    "allowed_methods DELETE;\n"
+                    "return 100;\n"
+                    "client_body_temp_path /path;\n"
+                    "\n"
+                    "events {\n"
+                    "  listen 8080;\n"
+                    "  server_name name;\n"
+                    "  root /path;\n"
+                    "  index file;\n"
+                    "  alias /path;\n"
+                    "  client_max_body_size 1G;\n"
+                    "  error_page 401 http://path;\n"
+                    "  allowed_methods DELETE;\n"
+                    "  return 100;\n"
+                    "  client_body_temp_path /path;\n"
+                    "}\n"
+                    "\n"
+                    "http {\n"
+                    "\n"
+                    "  listen 8080;\n"
+                    "  server_name name;\n"
+                    "  root /path;\n"
+                    "  index file;\n"
+                    "  alias /path;\n"
+                    "  client_max_body_size 1G;\n"
+                    "  error_page 401 http://path;\n"
+                    "  allowed_methods DELETE;\n"
+                    "  return 100;\n"
+                    "  client_body_temp_path /path;\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name name;\n"
+                    "    root /path;\n"
+                    "    index file;\n"
+                    "    alias /path;\n"
+                    "    client_max_body_size 1G;\n"
+                    "    error_page 401 http://path;\n"
+                    "    allowed_methods DELETE;\n"
+                    "    return 100;\n"
+                    "    client_body_temp_path /path;\n"
+                    "    \n"
+                    "    location /path/ {\n"
+                    "      listen 8080;\n"
+                    "      server_name name;\n"
+                    "      root /path;\n"
+                    "      index file;\n"
+                    "      alias /path;\n"
+                    "      client_max_body_size 1G;\n"
+                    "      error_page 401 http://path;\n"
+                    "      allowed_methods DELETE;\n"
+                    "      return 100;\n"
+                    "      client_body_temp_path /path;\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "  location /path/ {\n"
+                    "    listen 8080;\n"
+                    "    server_name name;\n"
+                    "    root /path;\n"
+                    "    index file;\n"
+                    "    alias /path;\n"
+                    "    client_max_body_size 1G;\n"
+                    "    error_page 401 http://path;\n"
+                    "    allowed_methods DELETE;\n"
+                    "    return 100;\n"
+                    "    client_body_temp_path /path;\n"
+                    "  }\n"
+                    "}\n";
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
@@ -646,7 +721,7 @@ TEST_CASE("errors incorrectly nested dirs", "[Validator]")
 
   REQUIRE(output.empty() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{0,3,6,9,12,15,18,22,25,28,33,36,39,42,45,48,51,55,58,61,67,70,73,79,89,92,112,134,137,167,170,173};
+  std::set<std::size_t> errorsIdx{0, 3, 6, 9, 12, 15, 18, 22, 25, 28, 33, 36, 39, 42, 45, 48, 51, 55, 58, 61, 67, 70, 73, 79, 89, 92, 112, 134, 137, 146, 167, 170, 173, 182};
 
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {

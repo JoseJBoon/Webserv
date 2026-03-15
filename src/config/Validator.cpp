@@ -130,15 +130,23 @@ void Validator::ValidateContextBlocks(Node& block)
 
 void Validator::ValidateNumDirs(Node& block)
 {
-  std::set<Identifier> dirsSet;
+  std::set<Identifier> directivesSet;
   for (Node& dir : block.directives)
   {
     if (duplicatesIllegal_.count(dir.name) != 0)
     {
-      auto result = dirsSet.insert(dir.name);
+      auto result = directivesSet.insert(dir.name);
       if (result.second == false)
       {
         Error("invalid duplicate", "", dir, dir.idxTokenListStart);
+      }
+    }
+    if (block.name == Identifier::Location)
+    {
+      if ((dir.name == Identifier::Root && directivesSet.count(Identifier::Alias)) ||
+          (dir.name == Identifier::Alias && directivesSet.count(Identifier::Root)))
+      {
+        Error("unexpected token", " location block must not contain both `alias` and `root`", dir, dir.idxTokenListStart);
       }
     }
   }
