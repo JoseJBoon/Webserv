@@ -1085,7 +1085,7 @@ TEST_CASE("errors error_page", "[Validator]")
                     "\n"
                     "      error_page ;\n"
                     "      error_page 400 100 401 402 404 path;\n"
-                    "      error_page 400 500 600 401 402 403 path;\n"
+                    "      error_page 400 500 600 401 402 999 path;\n"
                     "      error_page /path 401;\n"
                     "      error_page 504 301 503 400 502 401 500 404 /path /path /path;\n"
                     "      error_page 504 301 503 400 502 401 500 404 http://path http://path;\n"
