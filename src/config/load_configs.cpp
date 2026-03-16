@@ -83,6 +83,7 @@ int LoadConfigs(int argc, char* argv[])
 
   if (lexer.GetError() || parser.GetError() || validator.GetError())
   {
+    lexer.PrintErrorMessages();
     return EXIT_FAILURE;
   }
 

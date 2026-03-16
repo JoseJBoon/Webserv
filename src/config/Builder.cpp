@@ -187,11 +187,6 @@ void Builder::ValidateIpPortDuplicate(Node& dir, const std::string& ip, const st
   }
 }
 
-std::string Builder::ExpandIpv6(const std::string& ip)
-{
-  
-}
-
 void Builder::ExtractListen(Node& dir, ServerView& serverView)
 {
   std::string ip;
