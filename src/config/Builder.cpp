@@ -78,10 +78,17 @@ const RouteView* Builder::GetRouteView(const std::string& hostName, const std::s
 
 const RouteView* Builder::GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const
 {
-  (void)ip;
-  (void)port;
-  (void)hostName;
-  (void)targetPath;
+  if (routeViewMapIp_.count({ip, port}) == 0)
+  {
+    return nullptr;
+  }
+  for (auto it = routeViewMapIp_.at({ip, port}).begin(); it != routeViewMapIp_.at({ip, port}).end(); ++it)
+  {
+    if (it->first == hostName)
+    {
+      return GetRouteView(hostName, targetPath);
+    }
+  }
   return nullptr;
 }
 

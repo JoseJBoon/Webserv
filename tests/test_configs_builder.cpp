@@ -151,7 +151,7 @@ TEST_CASE("GetServerView()", "[Builder]")
   REQUIRE(serverView5.ipPortList.at(0).second == 8085);
 }
 
-TEST_CASE("GetRouteView()", "[Builder]")
+TEST_CASE("GetRouteView(hostname, targetPath)", "[Builder]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -324,6 +324,202 @@ TEST_CASE("GetRouteView()", "[Builder]")
 
   // no location block in server, target != default location prefix: invalid
   routeView = builder.GetRouteView("example2.com", "error");
+  REQUIRE(routeView == nullptr);
+}
+
+TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com ex0.com;\n"
+                    "\n"
+                    "    client_max_body_size 2m;\n"
+                    "\n"
+                    "    location /test {\n"
+                    "\n"
+                    "    }\n"
+                    "    location /test/ {\n"
+                    "\n"
+                    "    }\n"
+                    "\n"
+                    "    location /teeest/test {\n"
+                    "\n"
+                    "    }\n"
+                    "\n"
+                    "    location /tessst/test/test {\n"
+                    "\n"
+                    "    }\n"
+                    "  }\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 127.0.0.35:8084;\n"
+                    "    server_name example1.com ex1.com;\n"
+                    "\n"
+                    "    client_max_body_size 2m;\n"
+                    "\n"
+                    "    location / {\n"
+                    "      root ./www;\n"
+                    "      index index.html;\n"
+                    "      autoindex off;\n"
+                    "    }\n"
+                    "    location t {\n"
+                    "\n"
+                    "    }\n"
+                    "\n"
+                    "    location /test1 {\n"
+                    "\n"
+                    "    }\n"
+                    "\n"
+                    "    location /teeest1/test {\n"
+                    "\n"
+                    "    }\n"
+                    "\n"
+                    "    location /tessst1/test/test {\n"
+                    "\n"
+                    "    }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "  \n"
+                    "    location /test2{\n"
+                    "    }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    server_name example2.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "  \n"
+                    "    location /test3{\n"
+                    "    }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    server_name example2.com;\n"
+                    "    location /not-default {\n"
+                    "    }\n"
+                    "  }\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+
+  Builder builder(parser);
+  builder.Build();
+
+  REQUIRE(builder.GetServerCount() == 6);
+
+  // unknown host name: invalid
+  const RouteView* routeView = builder.GetRouteView("0.0.0.0", 8080, "ex.com", "/test");
+  REQUIRE(routeView == nullptr);
+
+  // no location prefix match: invalid
+  routeView = builder.GetRouteView("0.0.0.0", 8080, "ex0.com", "nope, not today");
+  REQUIRE(routeView == nullptr);
+
+  // location parameter /test is prefix of request URI /testtest, but location param is not path segment of URI: invalid
+  routeView = builder.GetRouteView("0.0.0.0", 8080, "ex0.com", "/testtest");
+  REQUIRE(routeView == nullptr);
+
+  // request URI is prefix of location parameter, but not vice versa: invalid
+  routeView = builder.GetRouteView("0.0.0.0", 8080, "example.com", "/tes");
+  REQUIRE(routeView == nullptr);
+
+  // request URI empty string: invalid
+  routeView = builder.GetRouteView("0.0.0.0", 8080, "example.com", "");
+  REQUIRE(routeView == nullptr);
+
+  // unknown ip: invalid
+  routeView = builder.GetRouteView("128.0.0.64", 8080, "example.com", "");
+  REQUIRE(routeView == nullptr);
+
+  // ip address invalid: invalid
+  routeView = builder.GetRouteView("", 8081, "example.com", "");
+  REQUIRE(routeView == nullptr);
+
+  // ip address invalid: invalid
+  routeView = builder.GetRouteView("lkajsdfopiuaewrl;h", 8081, "example.com", "");
+  REQUIRE(routeView == nullptr);
+
+  // unknown port num: invalid
+  routeView = builder.GetRouteView("0.0.0.0", 8081, "example.com", "");
+  REQUIRE(routeView == nullptr);
+
+  // invalid port num: invalid
+  routeView = builder.GetRouteView("0.0.0.0", -8081, "example.com", "");
+  REQUIRE(routeView == nullptr);
+  
+  // location parameter and request URI identical: valid
+  routeView = builder.GetRouteView("0.0.0.0", 8080, "ex0.com", "/tessst/test/test");
+  REQUIRE(routeView->locationPrefix == "/tessst/test/test");
+
+  // location parameter and request URI identical, both ending in '/': valid
+  routeView = builder.GetRouteView("0.0.0.0", 8080, "ex0.com", "/test/");
+  REQUIRE(routeView->locationPrefix == "/test/");
+
+  // location parameter and request URI identical, neither ending in '/': valid
+  routeView = builder.GetRouteView("0.0.0.0", 8080,"ex0.com", "/test");
+  REQUIRE(routeView->locationPrefix == "/test");
+
+  // location parameter is prefix of request URI, location parameter ending in '/': valid
+  routeView = builder.GetRouteView("0.0.0.0", 8080, "ex0.com", "/test/test");
+  REQUIRE(routeView->locationPrefix == "/test/");
+
+  // location parameter is prefix and path segment of request URI: valid
+  routeView = builder.GetRouteView("127.0.0.35", 8084, "example1.com", "/tessst1/test/test/test/test");
+  REQUIRE(routeView->locationPrefix == "/tessst1/test/test");
+
+  // minimal match location parameter and request URI (location param is one char): '/': valid
+  routeView = builder.GetRouteView("127.0.0.35", 8084, "ex1.com", "/abc");
+  REQUIRE(routeView->locationPrefix == "/");
+
+  // minimal match location parameter and request URI (both one char): '/': valid
+  routeView = builder.GetRouteView("127.0.0.35", 8084, "ex1.com", "/");
+  REQUIRE(routeView->locationPrefix == "/");
+
+  // minimal match location parameter and request URI (one char): 't': valid
+  routeView = builder.GetRouteView("127.0.0.35", 8084, "ex1.com", "t/test");
+  REQUIRE(routeView->locationPrefix == "t");
+
+  // minimal match location parameter and request URI (both one char): 't': valid
+  routeView = builder.GetRouteView("127.0.0.35", 8084, "ex1.com", "t");
+  REQUIRE(routeView->locationPrefix == "t");
+
+  // anonymous server, match in first anonymous server: valid
+  routeView = builder.GetRouteView("0.0.0.0", 80, "", "/test2");
+  REQUIRE(routeView->locationPrefix == "/test2");
+
+  // anonymous server, match in second anonymous server: valid
+  routeView = builder.GetRouteView("0.0.0.0", 80, "", "/test3");
+  REQUIRE(routeView->locationPrefix == "/test3");
+
+  // anonymous server, invalid target
+  routeView = builder.GetRouteView("0.0.0.0", 80, "", "/invalid");
+  REQUIRE(routeView == nullptr);
+
+  // no location block in server, target == default location prefix
+  routeView = builder.GetRouteView("0.0.0.0", 80, "example2.com", "/");
+  REQUIRE(routeView->locationPrefix == "/");
+
+  // two homonymous servers, match in second server: valid
+  routeView = builder.GetRouteView("0.0.0.0", 80, "example2.com", "/not-default");
+  REQUIRE(routeView->locationPrefix == "/not-default");
+
+  // no location block in server, target != default location prefix: invalid
+  routeView = builder.GetRouteView("0.0.0.0", 80, "example2.com", "error");
   REQUIRE(routeView == nullptr);
 }
 
