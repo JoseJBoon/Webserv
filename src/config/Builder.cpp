@@ -75,6 +75,15 @@ const RouteView* Builder::GetRouteView(const std::string& hostName, const std::s
   return routeView;
 }
 
+const RouteView* Builder::GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const
+{
+  (void)ip;
+  (void)port;
+  (void)hostName;
+  (void)targetPath;
+  return nullptr;
+}
+
 //////////////////// PRIVATE ////////////////////
 
 std::size_t Builder::GetLenMatch(const std::string& targetPath, const std::string& locationPrefix) const

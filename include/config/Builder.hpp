@@ -78,7 +78,8 @@ class Builder
     void Build();
     std::size_t GetServerCount() const;
     const ServerView& GetServerView(std::size_t i) const;
-    const RouteView* GetRouteView(const std::string& hostname, const std::string& locPref) const;
+    const RouteView* GetRouteView(const std::string& hostname, const std::string& targetPath) const;
+    const RouteView* GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const;
 
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
@@ -107,6 +108,7 @@ class Builder
     std::uint16_t defaultReturnCode_;
     std::vector<ServerView> servers_;
     std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
+    std::map<std::pair<std::string, uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
 };
 
 // The following two functions can be removed after all branches are merged
