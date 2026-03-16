@@ -57,26 +57,31 @@ namespace cgi
   {
     if (script.empty() || target.empty())
     {
-      return Path{target};
+      return {};
     }
 
     script.remove_prefix(script[0] == '/');
     target.remove_prefix(target[0] == '/');
-    while (target.compare(0, script.length(), script) != 0 && !script.empty())
+    while (!script.empty() && target.compare(0, script.length(), script) != 0)
     {
       std::size_t slash = script.find_first_of('/');
       if (slash == std::string_view::npos)
       {
         slash = script.length();
       }
-      script.remove_prefix(slash + 1);
+      else
+      {
+        slash += 1;
+      }
+      script.remove_prefix(slash);
     }
 
     if (!script.empty())
     {
       target.remove_prefix(script.length());
+      return Path{target};
     }
-    return Path{target};
+    return {};
   }
 
   Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& target, const Path& root,

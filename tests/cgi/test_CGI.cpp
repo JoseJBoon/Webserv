@@ -96,3 +96,163 @@ TEST_CASE("SetupCGIRoute - Script not found", "[cgi]")
   REQUIRE_FALSE(cgi_route.HasValue());
   REQUIRE(cgi_route.GetError() == CGIErrorCode::kScriptNotFoundError);
 }
+
+TEST_CASE("ReplaceScriptRoot - default", "[cgi]")
+{
+  Path root{"/data/www/"};
+  std::string_view script{"/cgi-bin/script.cgi"};
+
+  Path result = ReplaceScriptRoot(script, "cgi-bin", root);
+  CAPTURE(root, script);
+  REQUIRE(result == "/data/www/script.cgi");
+}
+
+TEST_CASE("ReplaceScriptRoot - extended root path", "[cgi]")
+{
+  Path root{"/data/www/extra/directory/cgi-bin"};
+  std::string_view script{"/cgi-bin/script.cgi"};
+
+  Path result = ReplaceScriptRoot(script, "cgi-bin", root);
+  CAPTURE(root, script);
+  REQUIRE(result == "/data/www/extra/directory/cgi-bin/script.cgi");
+}
+
+TEST_CASE("ReplaceScriptRoot - map onto /", "[cgi]")
+{
+  Path root{"/data/www/cgi-bin"};
+  std::string_view script{"/script.cgi"};
+
+  Path result = ReplaceScriptRoot(script, "/", root);
+  CAPTURE(root, script);
+  REQUIRE(result == "/data/www/cgi-bin/script.cgi");
+}
+
+TEST_CASE("ReplaceScriptRoot - mapping too large", "[cgi]")
+{
+  Path root{"/data/www/cgi-bin"};
+  std::string_view script{"/cgi-bin/script.cgi"};
+
+  Path result = ReplaceScriptRoot(script, "/data/www/cgi-bin/", root);
+  CAPTURE(root, script);
+  REQUIRE(result == "");
+}
+
+TEST_CASE("ReplaceScriptRoot - partial mapping", "[cgi]")
+{
+  Path root{"/data/www/cgi-bin"};
+  std::string_view script{"/cgi-bin/level01/level02/level03/script.cgi"};
+
+  Path result = ReplaceScriptRoot(script, "/cgi-bin/", root);
+  CAPTURE(root, script);
+  REQUIRE(result == "/data/www/cgi-bin/level01/level02/level03/script.cgi");
+}
+
+TEST_CASE("ReplaceScriptRoot - complete mapping", "[cgi]")
+{
+  Path root{"/data/www/cgi-bin"};
+  std::string_view script{"/cgi-bin/level01/level02/level03/script.cgi"};
+
+  Path result = ReplaceScriptRoot(script, "/cgi-bin/level01/level02/level03", root);
+  CAPTURE(root, script);
+  REQUIRE(result == "/data/www/cgi-bin/script.cgi");
+}
+
+TEST_CASE("ReplaceScriptRoot - full mapping", "[cgi]")
+{
+  Path root{"/data/www/cgi-bin"};
+  std::string_view script{"/cgi-bin/level01/level02/level03/script.cgi"};
+
+  Path result = ReplaceScriptRoot(script, "/cgi-bin/level01/level02/level03/script.cgi", root);
+  CAPTURE(root, script);
+  REQUIRE(result == "/data/www/cgi-bin/");
+}
+
+TEST_CASE("ReplaceScriptRoot - mapping larger than script", "[cgi]")
+{
+  Path root{"/data/www/cgi-bin"};
+  std::string_view script{"/cgi-bin/script.cgi"};
+
+  Path result = ReplaceScriptRoot(script, "/cgi-bin/level01/level02/level03/", root);
+  CAPTURE(root, script);
+  REQUIRE(result == "");
+}
+
+TEST_CASE("ReplaceScriptRoot - unmatch mapping", "[cgi]")
+{
+  Path root{"/data/www/cgi-bin"};
+  std::string_view script{"/cgi-bin/script.cgi"};
+
+  Path result = ReplaceScriptRoot(script, "/cgi-bin-bin/", root);
+  CAPTURE(root, script);
+  REQUIRE(result == "");
+}
+
+TEST_CASE("ExtractResourcePath - no resource", "[cgi]")
+{
+  std::string_view script{"/data/www/cgi-bin/script.cgi"};
+  std::string_view target{"/cgi-bin/script.cgi"};
+
+  Path resource = ExtractResourcePath(script, target);
+  CAPTURE(script, target);
+  REQUIRE(resource == "");
+}
+
+TEST_CASE("ExtractResourcePath - with resource", "[cgi]")
+{
+  std::string_view script{"/data/www/cgi-bin/script.cgi"};
+  std::string_view target{"/cgi-bin/script.cgi/book/pages/index.html"};
+
+  Path resource = ExtractResourcePath(script, target);
+  CAPTURE(script, target);
+  REQUIRE(resource == "/book/pages/index.html");
+}
+
+TEST_CASE("ExtractResourcePath - empty script", "[cgi]")
+{
+  std::string_view script{""};
+  std::string_view target{"/cgi-bin/script.cgi/book/pages/index.html"};
+
+  Path resource = ExtractResourcePath(script, target);
+  CAPTURE(script, target);
+  REQUIRE(resource == "");
+}
+
+TEST_CASE("ExtractResourcePath - empty target", "[cgi]")
+{
+  std::string_view script{"/data/www/cgi-bin/script.cgi"};
+  std::string_view target{""};
+
+  Path resource = ExtractResourcePath(script, target);
+  CAPTURE(script, target);
+  REQUIRE(resource == "");
+}
+
+TEST_CASE("ExtractResourcePath - non-matching script part", "[cgi]")
+{
+  std::string_view script{"/this/is/sparta.cgi"};
+  std::string_view target{"/cgi-bin/script.cgi/book/pages/index.html"};
+
+  Path resource = ExtractResourcePath(script, target);
+  CAPTURE(script, target);
+  REQUIRE(resource == "");
+}
+
+TEST_CASE("ExtractResourcePath - script exceeds target", "[cgi]")
+{
+  std::string_view script{"/data/www/cgi-bin/script.cgi/website/pages/paragraphs/index.html"};
+  std::string_view target{"/cgi-bin/script.cgi/book/pages/index.html"};
+
+  Path resource = ExtractResourcePath(script, target);
+  CAPTURE(script, target);
+  REQUIRE(resource == "");
+}
+
+TEST_CASE("ExtractResourcePath - target prefix not matching", "[cgi]")
+{
+  std::string_view script{"/data/www/cgi-bin/script.cgi"};
+  std::string_view target{"/uuu/cgi-bin/script.cgi/book/pages/index.html"};
+
+  Path resource = ExtractResourcePath(script, target);
+  CAPTURE(script, target);
+  REQUIRE(resource == "");
+}
