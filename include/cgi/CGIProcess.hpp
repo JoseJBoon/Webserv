@@ -18,8 +18,6 @@
 
 #include <utility>
 
-#include "Expected.hpp"
-#include "cgi/CGIError.hpp"
 #include "cgi/CGIRequest.hpp"
 #include "cgi/CGIResponse.hpp"
 #include "io/Socket.hpp"
@@ -29,6 +27,7 @@ namespace cgi
   class CGIProcess
   {
     public:
+      CGIProcess(pid_t child_pid, CGIRequest&& request, std::pair<Socket, Socket>&& sockets) noexcept;
       CGIProcess(void) = delete;
       CGIProcess(const CGIProcess& other) = delete;
       CGIProcess(CGIProcess&& other) noexcept;
@@ -36,9 +35,6 @@ namespace cgi
 
       CGIProcess& operator=(const CGIProcess& rhs) = delete;
       CGIProcess& operator=(CGIProcess&& rhs) noexcept;
-
-      static std::pair<SharedFD, SharedFD> RedirectStandardIO(const Socket& socket);
-      static Expected<CGIProcess, CGIErrorCode> Fork(CGIRequest&& request) noexcept;
 
       enum class CGIState
       {
@@ -48,6 +44,7 @@ namespace cgi
         kWaitPid,
         kComplete,
         kError,
+        kIsChild,
       };
 
       bool IsParent(void) const noexcept;
@@ -57,7 +54,7 @@ namespace cgi
       CGIProcess::CGIState Update(void) noexcept;
       CGIState SendRequest(void) noexcept;
       CGIState AwaitResponse(void) noexcept;
-      CGIState WaitPid(bool wait_for_child = false) noexcept;  // Use a non-blocking way for wait
+      CGIState WaitPid(bool wait_for_child = false) noexcept;
       bool KillChild(void) noexcept;
 
       const Socket& GetSocket(void) const noexcept;
@@ -67,15 +64,13 @@ namespace cgi
       int GetWaitStatus(void) const noexcept;
 
     private:
-      CGIProcess(pid_t child_pid, CGIRequest&& request) noexcept;
-
       CGIState state_{CGIState::kNone};
       pid_t child_pid_{-1};
       int wait_status_{-1};
       Socket socket_;
-      CGIRequest request_;
-      std::string raw_response_;
+      std::string body_;
       CGIResponse response_;
+      CGIRequest request_;
   };
 }  // namespace cgi
 

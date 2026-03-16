@@ -36,6 +36,40 @@
 /* =============================== PUBLIC =================================== */
 namespace cgi
 {
+  namespace
+  {
+    std::pair<SharedFD, SharedFD> RedirectStandardIO(const Socket& socket)
+    {
+      try
+      {
+        return {SharedFD::Dup2(socket, STDIN_FILENO), SharedFD::Dup2(socket, STDOUT_FILENO)};
+      }
+      catch (const std::exception& ex)
+      {
+        Logger::Log(LogLevel::ERROR, "Failed to redirect {} to stdin and stdout", socket);
+      }
+      return {};
+    }
+
+    Expected<CGIProcess, CGIErrorCode> Fork(CGIRequest&& cgi_request) noexcept
+    {
+      std::pair<Socket, Socket> pair;
+      try
+      {
+        pair = Socket::SocketPair(AF_UNIX, SOCK_STREAM, 0);
+      }
+      catch (const std::exception& ex)
+      {
+        return CGIErrorCode::kSocketPairError;
+      }
+
+      CGIProcess process{::fork(), std::move(cgi_request), std::move(pair)};
+      if (process.IsError())
+        return CGIErrorCode::kForkError;
+      return process;
+    }
+  }  // namespace
+
   Path ReplaceScriptRoot(std::string_view script, std::string_view mapping, const Path& root) noexcept
   {
     if (!mapping.empty())
@@ -127,13 +161,13 @@ namespace cgi
 
     // TODO: Find resource location block here or before ExecuteCGI is called
 
-    auto process = CGIProcess::Fork(CGIRequest{http_request, cgi_route.GetValue(), server_info, client_info});
+    auto process = Fork(CGIRequest{http_request, cgi_route.GetValue(), server_info, client_info});
     if (!process.HasValue())
       return std::move(process.GetError());
     if (process->IsParent())
       return std::move(process.GetValue());
 
-    auto std_io = CGIProcess::RedirectStandardIO(process->GetSocket());
+    auto std_io = RedirectStandardIO(process->GetSocket());
     if (std_io.first.GetFD() < 0 || std_io.second.GetFD() < 0)
       return CGIErrorCode::kRedirectionError;
 
