@@ -68,7 +68,7 @@ struct ServerView
 class Builder
 {
   public:
-    Builder(Parser& parser);
+    Builder(Parser& parser, Lexer& lexer);
     Builder(const Builder& other) = delete;
     Builder(Builder&& other) = delete;
     Builder& operator=(const Builder& other) = delete;
@@ -80,12 +80,15 @@ class Builder
     const ServerView& GetServerView(std::size_t i) const;
     const RouteView* GetRouteView(const std::string& hostname, const std::string& targetPath) const;
     const RouteView* GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const;
+    bool GetError() const;
 
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
     void PopulateRouteViewMap();
     void PopulateRouteViewMapIp();
-    void ExtractListen(const Node& serverBlock, ServerView& serverView);
+    void Error(Node& dir, std::string_view errorType, std::string_view message);
+    void ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::uint16_t port, const ServerView& serverView);
+    void ExtractListen(Node& serverBlock, ServerView& serverView);
     void ExtractServer_name(const Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);
     void ExtractCgi_extension(const Node& httpBlock, RouteView& routeView);
@@ -99,17 +102,22 @@ class Builder
     void ExtractError_page(const Node& node, RouteView& routeView);
     void ExtractLocationPrefix(const Node& location, RouteView& routeView);
     void ExtractHttpData(Node& http, ServerView& serverView, RouteView& routeView);
-    void ExtractServerData(const Node& http, ServerView& serverView, RouteView& routeView);
+    void ExtractServerData(Node& http, ServerView& serverView, RouteView& routeView);
     void ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i);
     void SetServerViewDefaults(ServerView& serverView);
 
+    Lexer& lexer_;
     Parser& parser_;
+    bool error_;
     std::uint16_t defaultPort_;
     std::string defaultIp_;
     std::uint16_t defaultReturnCode_;
     std::vector<ServerView> servers_;
     std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
-    std::map<std::pair<std::string, uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
+    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
+
+    static constexpr std::string_view kRed_ = "\033[31m";
+    static constexpr std::string_view kReset_ = "\033[0m";
 };
 
 // The following two functions can be removed after all branches are merged

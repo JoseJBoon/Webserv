@@ -21,14 +21,17 @@
 #include <charconv>
 #include <cctype>
 #include <string_view>
+#include <sstream>
 
 #include <iostream>
 
 #include "config/Parser.hpp"
 #include "config/Builder.hpp"
 
-Builder::Builder(Parser& parser)
-  : parser_(parser)
+Builder::Builder(Parser& parser, Lexer& lexer)
+  : lexer_(lexer)
+  , parser_(parser)
+  , error_(false)
   , defaultPort_(80)
   , defaultIp_("0.0.0.0")
   , defaultReturnCode_(302)
@@ -92,6 +95,11 @@ const RouteView* Builder::GetRouteView(const std::string& ip, const uint16_t por
   return nullptr;
 }
 
+bool Builder::GetError() const
+{
+  return error_;
+}
+
 //////////////////// PRIVATE ////////////////////
 
 std::size_t Builder::GetLenMatch(const std::string& targetPath, const std::string& locationPrefix) const
@@ -146,7 +154,40 @@ void Builder::PopulateRouteViewMapIp()
   }
 }
 
-void Builder::ExtractListen(const Node& dir, ServerView& serverView)
+void Builder::Error(Node& dir, std::string_view errorType, std::string_view message)
+{
+  std::stringstream ss;
+
+  ss << lexer_.GetLine(dir.params[0].idxTokenListStart) << ":" << lexer_.GetCol(dir.params[0].idxTokenListStart) << ": " << kRed_ << "error:"
+    << kReset_ << " " << errorType << ": " << "`" << kRed_ << dir.params[0].lexeme << kReset_ << "`" << message << "\n";
+  lexer_.SetTokenErrorMessage(dir.params[0].idxTokenListStart, ss.str());
+  lexer_.SetTokenErrorTrue(dir.params[0].idxTokenListStart);
+  dir.error = true;
+  error_ = true;
+}
+
+void Builder::ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::uint16_t port, const ServerView& currentServerView)
+{
+  for (const ServerView& serverView : servers_)
+  {
+    for (const std::pair<std::string, std::uint16_t>& ipPort : serverView.ipPortList)
+    {
+      if (ipPort.first == ip && ipPort.second == port)
+      {
+        Error(dir, "unexpected token", " identical IP-port pair in different servers");
+      }
+    }
+  }
+  for (const std::pair<std::string, std::uint16_t>& ipPort : currentServerView.ipPortList)
+  {
+    if (ipPort.first == ip && ipPort.second == port)
+    {
+      Error(dir, "unexpected token", " duplicate IP-port pair in server");
+    }
+  }
+}
+
+void Builder::ExtractListen(Node& dir, ServerView& serverView)
 {
   std::string ip;
   std::string portNum;
@@ -193,6 +234,7 @@ void Builder::ExtractListen(const Node& dir, ServerView& serverView)
     portNum = dir.params[0].lexeme;
     std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
   }
+  ValidateIpPortDuplicate(dir, ip, portInt, serverView);
   serverView.ipPortList.emplace_back(ip, portInt);
 }
 
@@ -318,7 +360,7 @@ void Builder::ExtractLocationPrefix(const Node& location, RouteView& routeView)
 
 void Builder::ExtractHttpData(Node& http, ServerView& serverView, RouteView& routeView)
 {
-  for (const Node& dir : http.directives)
+  for (Node& dir : http.directives)
   {
     switch (dir.name)
     {
@@ -341,13 +383,13 @@ void Builder::ExtractHttpData(Node& http, ServerView& serverView, RouteView& rou
   ExtractServerData(http, serverView, routeView);
 }
 
-void Builder::ExtractServerData(const Node& http, ServerView& serverView, RouteView& routeView)
+void Builder::ExtractServerData(Node& http, ServerView& serverView, RouteView& routeView)
 {
   std::size_t i = 0;
-  for (const Node& server : http.nestedBlocks)
+  for (Node& server : http.nestedBlocks)
   {
     ServerView serverViewCopy(serverView);
-    for (const Node& dir : server.directives)
+    for (Node& dir : server.directives)
     {
       switch (dir.name)
       {

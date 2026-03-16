@@ -49,7 +49,7 @@ TEST_CASE("GetServerCount()", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 3);
@@ -108,7 +108,7 @@ TEST_CASE("GetServerView()", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 6);
@@ -241,7 +241,7 @@ TEST_CASE("GetRouteView(hostname, targetPath)", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 6);
@@ -417,7 +417,7 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 6);
@@ -561,7 +561,7 @@ TEST_CASE("listen", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -583,6 +583,70 @@ TEST_CASE("listen", "[Builder]")
   REQUIRE(serverView0.ipPortList.at(5).second == 80);
   REQUIRE(serverView1.ipPortList.at(0).first == "0.0.0.0");
   REQUIRE(serverView1.ipPortList.at(0).second == 80);
+}
+
+TEST_CASE("listen invalid", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen [120::120]:8082;\n"
+                    "    listen 8080;\n"
+                    "    listen 9090;\n"
+                    "    listen 120.0.0.64:8081;\n"
+                    "    listen 120.0.0.64;\n"
+                    "    listen [120::120]:8082;\n"
+                    "    listen [120::120];\n"
+                    "    server_name example0.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 120.0.0.64:8081;\n"
+                    "    server_name example1.com;\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  Builder builder(parser, lexer);
+  builder.Build();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == true);
+
+  REQUIRE(builder.GetServerCount() == 2);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+
+  REQUIRE(serverView0.ipPortList.at(0).first == "120::120");
+  REQUIRE(serverView0.ipPortList.at(0).second == 8082);
+  REQUIRE(serverView0.ipPortList.at(1).first == "0.0.0.0");
+  REQUIRE(serverView0.ipPortList.at(1).second == 8080);
+  REQUIRE(serverView0.ipPortList.at(2).first == "0.0.0.0");
+  REQUIRE(serverView0.ipPortList.at(2).second == 9090);
+  REQUIRE(serverView0.ipPortList.at(3).first == "120.0.0.64");
+  REQUIRE(serverView0.ipPortList.at(3).second == 8081);
+  REQUIRE(serverView0.ipPortList.at(4).first == "120.0.0.64");
+  REQUIRE(serverView0.ipPortList.at(4).second == 80);
+  REQUIRE(serverView0.ipPortList.at(5).first == "120::120");
+  REQUIRE(serverView0.ipPortList.at(5).second == 8082);
+  REQUIRE(serverView0.ipPortList.at(6).first == "120::120");
+  REQUIRE(serverView0.ipPortList.at(6).second == 80);
+  REQUIRE(serverView1.ipPortList.at(0).first == "120.0.0.64");
+  REQUIRE(serverView1.ipPortList.at(0).second == 8081);
 }
 
 TEST_CASE("server_name", "[Builder]")
@@ -617,7 +681,7 @@ TEST_CASE("server_name", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 3);
@@ -680,7 +744,7 @@ TEST_CASE("root", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -737,7 +801,7 @@ TEST_CASE("index", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -786,7 +850,7 @@ TEST_CASE("alias", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 1);
@@ -840,7 +904,7 @@ TEST_CASE("client_max_body_size", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -898,7 +962,7 @@ TEST_CASE("error_page", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -964,7 +1028,7 @@ TEST_CASE("return", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1032,7 +1096,7 @@ TEST_CASE("allowed_methods", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1094,7 +1158,7 @@ TEST_CASE("autoindex http default (off)", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1156,7 +1220,7 @@ TEST_CASE("autoindex http on", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1207,7 +1271,7 @@ TEST_CASE("cgi", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 1);
@@ -1265,7 +1329,7 @@ TEST_CASE("cgi_extension", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1349,7 +1413,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser);
+  Builder builder(parser, lexer);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 1);

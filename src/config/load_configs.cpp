@@ -80,6 +80,14 @@ int LoadConfigs(int argc, char* argv[])
   lexer.Lex(buffer);
   parser.Parse();
   validator.ValidateAst();
+
+  if (lexer.GetError() || parser.GetError() || validator.GetError())
+  {
+    return EXIT_FAILURE;
+  }
+
+  Builder builder(parser, lexer);
+  builder.Build();
   lexer.PrintErrorMessages();
 
   // lexer.PrintTokenList();
@@ -91,13 +99,10 @@ int LoadConfigs(int argc, char* argv[])
   if (printAST) parser.PrintDetailedAST();
   if (printConfigsDebug) lexer.PrintConfigsDebug();
 
-  if (lexer.GetError() || parser.GetError() || validator.GetError())
+  if (builder.GetError())
   {
     return EXIT_FAILURE;
   }
-
-  Builder builder(parser);
-  builder.Build();
 
   return EXIT_SUCCESS;
 }
