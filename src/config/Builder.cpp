@@ -22,6 +22,8 @@
 #include <cctype>
 #include <string_view>
 
+#include <iostream>
+
 #include "config/Parser.hpp"
 #include "config/Builder.hpp"
 
@@ -75,22 +77,25 @@ const RouteView* Builder::GetRouteView(const std::string& hostName, const std::s
 
 //////////////////// PRIVATE ////////////////////
 
-std::size_t Builder::GetLenMatch(const std::string& targetPath, const std::string& locationPrefixRouteView) const
+std::size_t Builder::GetLenMatch(const std::string& targetPath, const std::string& locationPrefix) const
 {
-  if (locationPrefixRouteView.size() > targetPath.size())
+  if (locationPrefix.size() > targetPath.size())
   {
     return 0;
   }
-  if (targetPath.substr(0, locationPrefixRouteView.size()) != locationPrefixRouteView)
+  if (targetPath.substr(0, locationPrefix.size()) != locationPrefix)
   {
     return 0;
   }
-  char firstAfterPrefix = targetPath[locationPrefixRouteView.size()];
-  if (firstAfterPrefix != '/' && firstAfterPrefix != '\0' && locationPrefixRouteView.back() != '/')
+  if (locationPrefix.back() == '/' && targetPath[locationPrefix.size() - 1] == '/')
+  {
+    return locationPrefix.size();
+  }
+  if (targetPath[locationPrefix.size()] != '/' && targetPath[locationPrefix.size()] != '\0')
   {
     return 0;
   }
-  return locationPrefixRouteView.size();
+  return locationPrefix.size();
 }
 
 void Builder::PopulateRouteViewMap()

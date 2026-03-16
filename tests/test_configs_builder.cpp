@@ -165,6 +165,9 @@ TEST_CASE("GetRouteView()", "[Builder]")
                     "    location /test {\n"
                     "\n"
                     "    }\n"
+                    "    location /test/ {\n"
+                    "\n"
+                    "    }\n"
                     "\n"
                     "    location /teeest/test {\n"
                     "\n"
@@ -185,6 +188,9 @@ TEST_CASE("GetRouteView()", "[Builder]")
                     "      root ./www;\n"
                     "      index index.html;\n"
                     "      autoindex off;\n"
+                    "    }\n"
+                    "    location t {\n"
+                    "\n"
                     "    }\n"
                     "\n"
                     "    location /test1 {\n"
@@ -250,17 +256,37 @@ TEST_CASE("GetRouteView()", "[Builder]")
   routeView = builder.GetRouteView("ex0.com", "/tessst/test/test");
   REQUIRE(routeView->locationPrefix == "/tessst/test/test");
 
+  // location parameter and request URI identical, both ending in '/': valid
+  routeView = builder.GetRouteView("ex0.com", "/test/");
+  REQUIRE(routeView->locationPrefix == "/test/");
+
+  // location parameter and request URI identical, neither ending in '/': valid
+  routeView = builder.GetRouteView("ex0.com", "/test");
+  REQUIRE(routeView->locationPrefix == "/test");
+
+  // location parameter is prefix of request URI, location parameter ending in '/': valid
+  routeView = builder.GetRouteView("ex0.com", "/test/test");
+  REQUIRE(routeView->locationPrefix == "/test/");
+
   // location parameter is prefix and path segment of request URI: valid
   routeView = builder.GetRouteView("example1.com", "/tessst1/test/test/test/test");
   REQUIRE(routeView->locationPrefix == "/tessst1/test/test");
 
-  // minimal match location parameter and request URI (one char): valid
+  // minimal match location parameter and request URI (one char): '/': valid
   routeView = builder.GetRouteView("ex1.com", "/abc");
   REQUIRE(routeView->locationPrefix == "/");
 
-  // minimal match location parameter and request URI (one char): valid
+  // minimal match location parameter and request URI (both one char): '/': valid
   routeView = builder.GetRouteView("ex1.com", "/");
   REQUIRE(routeView->locationPrefix == "/");
+
+  // minimal match location parameter and request URI (one char): 't': valid
+  routeView = builder.GetRouteView("ex1.com", "t/test");
+  REQUIRE(routeView->locationPrefix == "t");
+
+  // minimal match location parameter and request URI (both one char): 't': valid
+  routeView = builder.GetRouteView("ex1.com", "t");
+  REQUIRE(routeView->locationPrefix == "t");
 
   // anonymous server
   routeView = builder.GetRouteView("", "/test2");
