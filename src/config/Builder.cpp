@@ -33,7 +33,7 @@ Builder::Builder(Parser& parser, Lexer& lexer)
   , parser_(parser)
   , error_(false)
   , defaultPort_(80)
-  , defaultIp_("0.0.0.0")
+  , defaultIp_("0:0:0:0:0:0:0:0")
   , defaultReturnCode_(302)
   {}
 
@@ -185,6 +185,11 @@ void Builder::ValidateIpPortDuplicate(Node& dir, const std::string& ip, const st
       Error(dir, "unexpected token", " duplicate IP-port pair in server");
     }
   }
+}
+
+std::string Builder::ExpandIpv6(const std::string& ip)
+{
+  
 }
 
 void Builder::ExtractListen(Node& dir, ServerView& serverView)
