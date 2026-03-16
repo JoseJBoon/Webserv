@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:01 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/13 22:36:13 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/17 00:15:41 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <utility>
 
+#include "cgi/CGIParsingRules.hpp"
 #include "cgi/CGIRequest.hpp"
 #include "cgi/CGIResponse.hpp"
 #include "io/Socket.hpp"
@@ -197,7 +198,7 @@ namespace cgi
     }
     else
     {
-      response_ = CGIResponse{body_};
+      response_ = CGIParser::Parse(body_);
       state_ = CGIState::kWaitPid;
     }
     return state_;

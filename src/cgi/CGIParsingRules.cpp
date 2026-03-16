@@ -205,13 +205,192 @@ namespace cgi
     return hex_count == 0;
   }
 
-  std::optional<CGIResponse::Status> ParseStatus(std::string_view status)
+  /*
+   * Status Rule:
+   * Status         = "Status:" status-code SP reason-phrase NL
+   * status-code    = "200" | "302" | "400" | "501" | extension-code
+   * extension-code = 3digit
+   * reason-phrase  = *TEXT
+   */
+  std::optional<Status> CGIParser::ParseStatus(std::string_view status)
   {
-    return {};
+    std::size_t status_code;
+    if (status.length() < 3 || !String::ConvertToNumber(status.substr(0, 3), status_code))
+      return std::nullopt;
+
+    if (status.length() == 3)
+      return Status{static_cast<int>(status_code), ""};
+
+    if (status.length() == 4 || status[3] != ' ' || std::isspace(status[4]))
+      return std::nullopt;
+
+    std::string_view reason{status.substr(4)};
+    if (!IsText(reason))
+      return std::nullopt;
+    return Status{static_cast<int>(status_code), std::string(reason)};
   }
 
-  std::optional<CGIResponse> Parse(std::string_view raw_response)
+  /*
+   * header-field    = CGI-field | other-field
+   * CGI-field       = Content-Type | Location | Status
+   * other-field     = protocol-field | extension-field
+   * protocol-field  = generic-field
+   * extension-field = generic-field
+   * generic-field   = field-name ":" [ field-value ] NL
+   * field-name      = token
+   * field-value     = *( field-content | LWSP )
+   * field-content   = *( token | separator | quoted-string )
+   */
+  std::optional<CGIResponse> CGIParser::Parse(std::string_view raw_response)
   {
-    return {};
+    using namespace std::string_view_literals;
+
+    const HeaderFieldType mask = ~(HeaderFieldType::Protocol | HeaderFieldType::Extension);
+    HeaderField field;
+    HeaderFieldType has_field{HeaderFieldType::None};
+
+    CGIResponse response;
+    Parser parser{raw_response, {}, 0};
+    bool has_empty_line = false;
+
+    while (!parser.IsEndOfString() && parser.NextLine())
+    {
+      if (parser.current_line.empty())
+      {
+        response.SetBody(parser.SubstrRemaining());
+        has_empty_line = true;
+        break;
+      }
+
+      field.ExtractHeaderField(parser.current_line);
+      bool is_duplicate_cgi_field = ((has_field & mask) & field.type) != HeaderFieldType::None;
+      if (field.type == HeaderFieldType::Invalid || is_duplicate_cgi_field ||
+          (field.type == HeaderFieldType::ContentType && !IsMediaType(field.value)) ||
+          (field.type == HeaderFieldType::Location && !IsLocation(field.value)) ||
+          ((field.type == HeaderFieldType::Protocol || field.type == HeaderFieldType::Extension) &&
+           !IsFieldContent(field.value)))
+      {
+        return std::nullopt;
+      }
+      else if (field.type == HeaderFieldType::Status)
+      {
+        auto status = ParseStatus(field.value);
+        if (!status.has_value())
+        {
+          return std::nullopt;
+        }
+        response.SetStatus(status.value());
+      }
+      else
+      {
+        response.EmplaceHeader(field.GetCanonicalizeHeader(), std::string(field.value));
+      }
+      has_field |= field.type;
+    }
+
+    if ((has_field & (HeaderFieldType::Location | HeaderFieldType::Status)) == HeaderFieldType::Location)
+    {
+      response.SetStatus({302, "Found"});
+    }
+
+    if (!has_empty_line ||
+        (has_field & (HeaderFieldType::ContentType | HeaderFieldType::Location)) == HeaderFieldType::None)
+    {
+      return std::nullopt;
+    }
+
+    return response;
+  }
+
+  /* ===============================  PRIVATE =============================== */
+
+  bool CGIParser::Parser::NextLine(void)
+  {
+    std::size_t nl_pos = data.find_first_of('\n', last_pos);
+    if (nl_pos == std::string_view::npos)
+    {
+      last_pos = data.length();
+      return false;
+    }
+    current_line = data.substr(last_pos, nl_pos - last_pos);
+    last_pos = nl_pos + 1;
+    return true;
+  }
+
+  bool CGIParser::Parser::IsEndOfString(void)
+  {
+    return last_pos >= data.length();
+  }
+
+  std::string_view CGIParser::Parser::SubstrRemaining(void)
+  {
+    size_t pos = last_pos;
+    last_pos = data.length();
+    return data.substr(pos);
+  }
+
+  void CGIParser::HeaderField::ExtractHeaderField(std::string_view line)
+  {
+    using namespace std::string_view_literals;
+
+    std::size_t delimiter{line.find_first_of(':')};
+    if (delimiter == std::string_view::npos)
+      return;
+
+    header = line.substr(0, delimiter);
+    value = String::Trim(line.substr(delimiter + 1));
+
+    if (header == "Content-Type")
+      type = HeaderFieldType::ContentType;
+    else if (header == "Location")
+      type = HeaderFieldType::Location;
+    else if (header == "Status")
+      type = HeaderFieldType::Status;
+    else if (header.compare(0, "X-CGI-"sv.length(), "X-CGI-") == 0 && CGIParser::IsToken(header))
+      type = HeaderFieldType::Extension;
+    else if (CGIParser::IsToken(header))
+      type = HeaderFieldType::Protocol;
+    else
+      type = HeaderFieldType::Invalid;
+  }
+
+  std::string CGIParser::HeaderField::GetCanonicalizeHeader(void)
+  {
+    const HeaderFieldType mask{HeaderFieldType::ContentType | HeaderFieldType::Status | HeaderFieldType::Location |
+                               HeaderFieldType::Extension};
+    if ((type & mask) != HeaderFieldType::None)
+    {
+      return std::string(header);
+    }
+    return String::CanonicalizeHeader(header);
+  }
+
+  /* ===============================  FRIEND  =============================== */
+
+  CGIParser::HeaderFieldType operator|(CGIParser::HeaderFieldType lhs, CGIParser::HeaderFieldType rhs)
+  {
+    return static_cast<CGIParser::HeaderFieldType>(static_cast<int>(lhs) | static_cast<int>(rhs));
+  }
+
+  CGIParser::HeaderFieldType operator&(CGIParser::HeaderFieldType lhs, CGIParser::HeaderFieldType rhs)
+  {
+    return static_cast<CGIParser::HeaderFieldType>(static_cast<int>(lhs) & static_cast<int>(rhs));
+  }
+
+  CGIParser::HeaderFieldType operator~(CGIParser::HeaderFieldType type)
+  {
+    return static_cast<CGIParser::HeaderFieldType>(~static_cast<int>(type));
+  }
+
+  CGIParser::HeaderFieldType& operator|=(CGIParser::HeaderFieldType& lhs, CGIParser::HeaderFieldType rhs)
+  {
+    lhs = lhs | rhs;
+    return lhs;
+  }
+
+  CGIParser::HeaderFieldType& operator&=(CGIParser::HeaderFieldType& lhs, CGIParser::HeaderFieldType rhs)
+  {
+    lhs = lhs & rhs;
+    return lhs;
   }
 }  // namespace cgi

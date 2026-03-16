@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:24 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/20 15:28:31 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/17 00:04:04 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,11 +21,16 @@
 
 namespace cgi
 {
+  struct Status
+  {
+      int status_code;
+      std::string reason;
+  };
+
   class CGIResponse
   {
     public:
       CGIResponse(void) = default;
-      CGIResponse(std::string_view raw_response) noexcept;
       CGIResponse(const CGIResponse&) = default;
       CGIResponse(CGIResponse&&) = default;
 
@@ -36,80 +41,14 @@ namespace cgi
       bool IsLocalRedirect(void) const noexcept;
       const std::string& LocalTarget(void) const noexcept;
       std::string SerializeAsHttp(void) const;
+      void EmplaceHeader(std::string&& key, std::string&& value) noexcept;
+      void SetBody(std::string_view body);
+      void SetStatus(const Status& status);
 
       friend std::ostream& operator<<(std::ostream& out, const CGIResponse& response);
 
     private:
-      enum class HeaderFieldType
-      {
-        None = 0x00,         // None
-        Invalid = 0x00,      // Invalid (same as None)
-        Protocol = 0x01,     // any generic field that fits token will be considered a protocol field
-        Extension = 0x02,    // X-CGI- prefix
-        ContentType = 0x04,  // Content-Type: media-type NL
-        Location = 0x08,     // Location: local-location | location NL
-        Status = 0x10,       // Status: status-code SP reason-phrase NL
-        CGIField = ContentType | Location | Status
-      };
-
-      struct HeaderField
-      {
-          std::string_view header;
-          std::string_view value;
-          HeaderFieldType type = HeaderFieldType::Invalid;
-
-          void ExtractHeaderField(std::string_view line);
-          std::string GetCanonicalizeHeader(void);
-      };
-
-      struct Status
-      {
-          int status_code;
-          std::string reason;
-      };
-
-      struct RawResponse
-      {
-          std::string_view data;
-          std::string_view current_line;
-          std::size_t last_pos{0};
-
-          bool NextLine(void)
-          {
-            std::size_t nl_pos = data.find_first_of('\n', last_pos);
-            if (nl_pos == std::string_view::npos)
-            {
-              last_pos = data.length();
-              return false;
-            }
-            current_line = data.substr(last_pos, nl_pos - last_pos);
-            last_pos = nl_pos + 1;
-            return true;
-          }
-
-          std::string_view SubstrRemaining(void)
-          {
-            size_t pos = last_pos;
-            last_pos = data.length();
-            return data.substr(pos);
-          }
-
-          bool IsEndOfString(void)
-          {
-            return last_pos >= data.length();
-          }
-      };
-
       using CGIHeaders = std::unordered_map<std::string, std::string>;
-
-      bool Parse(RawResponse& raw_response) noexcept;
-      std::optional<Status> ParseStatus(std::string_view status) const noexcept;
-
-      friend HeaderFieldType operator|(HeaderFieldType lhs, HeaderFieldType rhs);
-      friend HeaderFieldType operator&(HeaderFieldType lhs, HeaderFieldType rhs);
-      friend HeaderFieldType operator~(HeaderFieldType type);
-      friend HeaderFieldType& operator|=(HeaderFieldType& lhs, HeaderFieldType rhs);
-      friend HeaderFieldType& operator&=(HeaderFieldType& lhs, HeaderFieldType rhs);
 
       static const std::string kEmpty_;
 

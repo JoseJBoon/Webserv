@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/29 14:09:49 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/29 14:09:50 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/16 23:45:10 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,10 +36,22 @@ namespace cgi
       static bool IsFieldContent(std::string_view field);
       static bool IsLocation(std::string_view location);
 
-      static std::optional<CGIResponse::Status> ParseStatus(std::string_view status);
+      static std::optional<Status> ParseStatus(std::string_view status);
       static std::optional<CGIResponse> Parse(std::string_view raw_response);
 
     private:
+      enum class HeaderFieldType
+      {
+        None = 0x00,         // None
+        Invalid = 0x00,      // Invalid (same as None)
+        Protocol = 0x01,     // any generic field that fits token will be considered a protocol field
+        Extension = 0x02,    // X-CGI- prefix
+        ContentType = 0x04,  // Content-Type: media-type NL
+        Location = 0x08,     // Location: local-location | location NL
+        Status = 0x10,       // Status: status-code SP reason-phrase NL
+        CGIField = ContentType | Location | Status
+      };
+
       struct Parser
       {
           bool NextLine(void);
@@ -47,6 +59,7 @@ namespace cgi
           std::string_view SubstrRemaining(void);
 
           std::string_view data;
+          std::string_view current_line;
           std::size_t last_pos{0};
       };
 
@@ -57,7 +70,14 @@ namespace cgi
 
           std::string_view header;
           std::string_view value;
+          HeaderFieldType type = HeaderFieldType::Invalid;
       };
+
+      friend HeaderFieldType operator|(HeaderFieldType lhs, HeaderFieldType rhs);
+      friend HeaderFieldType operator&(HeaderFieldType lhs, HeaderFieldType rhs);
+      friend HeaderFieldType operator~(HeaderFieldType type);
+      friend HeaderFieldType& operator|=(HeaderFieldType& lhs, HeaderFieldType rhs);
+      friend HeaderFieldType& operator&=(HeaderFieldType& lhs, HeaderFieldType rhs);
   };
 
 }  // namespace cgi
