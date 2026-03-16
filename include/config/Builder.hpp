@@ -84,6 +84,7 @@ class Builder
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
     void PopulateRouteViewMap();
+    void PopulateRouteViewMapIp();
     void ExtractListen(const Node& serverBlock, ServerView& serverView);
     void ExtractServer_name(const Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);

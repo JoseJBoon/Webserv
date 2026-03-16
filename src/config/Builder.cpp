@@ -43,6 +43,7 @@ void Builder::Build()
   Node& http = parser_.GetAst().nestedBlocks[0];
   ExtractHttpData(http, serverView, routeView);
   PopulateRouteViewMap();
+  PopulateRouteViewMapIp();
 }
 
 std::size_t Builder::GetServerCount() const
@@ -116,6 +117,23 @@ void Builder::PopulateRouteViewMap()
       for (RouteView& routeView : serverView.routes)
       {
         routeViewMap_[hostName].emplace(routeView.locationPrefix, &routeView);
+      }
+    }
+  }
+}
+
+void Builder::PopulateRouteViewMapIp()
+{
+  for (ServerView& serverView : servers_)
+  {
+    for (std::pair<std::string, std::uint16_t>& ipPort : serverView.ipPortList)
+    {
+      for (std::string& hostName : serverView.hostNames)
+      {
+        for (RouteView& routeView : serverView.routes)
+        {
+          routeViewMapIp_[ipPort][hostName].emplace(routeView.locationPrefix, &routeView);
+        }
       }
     }
   }
