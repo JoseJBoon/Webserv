@@ -213,6 +213,16 @@ TEST_CASE("GetRouteView()", "[Builder]")
                     "  server {\n"
                     "    server_name example2.com;\n"
                     "  }\n"
+                    "  server {\n"
+                    "  \n"
+                    "    location /test3{\n"
+                    "    }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    server_name example2.com;\n"
+                    "    location /not-default {\n"
+                    "    }\n"
+                    "  }\n"
                     "}\n";
 
   std::stringstream buffer;
@@ -234,7 +244,7 @@ TEST_CASE("GetRouteView()", "[Builder]")
   Builder builder(parser);
   builder.Build();
 
-  REQUIRE(builder.GetServerCount() == 4);
+  REQUIRE(builder.GetServerCount() == 6);
 
   // unknown host name: invalid
   const RouteView* routeView = builder.GetRouteView("ex.com", "/test");
@@ -250,6 +260,10 @@ TEST_CASE("GetRouteView()", "[Builder]")
 
   // request URI is prefix of location parameter, but not vice versa: invalid
   routeView = builder.GetRouteView("example.com", "/tes");
+  REQUIRE(routeView == nullptr);
+
+  // request URI empty string: invalid
+  routeView = builder.GetRouteView("example.com", "");
   REQUIRE(routeView == nullptr);
   
   // location parameter and request URI identical: valid
@@ -272,7 +286,7 @@ TEST_CASE("GetRouteView()", "[Builder]")
   routeView = builder.GetRouteView("example1.com", "/tessst1/test/test/test/test");
   REQUIRE(routeView->locationPrefix == "/tessst1/test/test");
 
-  // minimal match location parameter and request URI (one char): '/': valid
+  // minimal match location parameter and request URI (location param is one char): '/': valid
   routeView = builder.GetRouteView("ex1.com", "/abc");
   REQUIRE(routeView->locationPrefix == "/");
 
@@ -288,9 +302,13 @@ TEST_CASE("GetRouteView()", "[Builder]")
   routeView = builder.GetRouteView("ex1.com", "t");
   REQUIRE(routeView->locationPrefix == "t");
 
-  // anonymous server
+  // anonymous server, match in first anonymous server: valid
   routeView = builder.GetRouteView("", "/test2");
   REQUIRE(routeView->locationPrefix == "/test2");
+
+  // anonymous server, match in second anonymous server: valid
+  routeView = builder.GetRouteView("", "/test3");
+  REQUIRE(routeView->locationPrefix == "/test3");
 
   // anonymous server, invalid target
   routeView = builder.GetRouteView("", "/invalid");
@@ -300,7 +318,11 @@ TEST_CASE("GetRouteView()", "[Builder]")
   routeView = builder.GetRouteView("example2.com", "/");
   REQUIRE(routeView->locationPrefix == "/");
 
-  // no location block in server, target != default location prefix
+  // two homonymous servers, match in second server: valid
+  routeView = builder.GetRouteView("example2.com", "/not-default");
+  REQUIRE(routeView->locationPrefix == "/not-default");
+
+  // no location block in server, target != default location prefix: invalid
   routeView = builder.GetRouteView("example2.com", "error");
   REQUIRE(routeView == nullptr);
 }
@@ -373,12 +395,12 @@ TEST_CASE("server_name", "[Builder]")
                     "http {\n"
                     "\n"
                     "  server {\n"
-                    "    listen 8080;\n"
                     "    server_name name0 name1 name2;\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8080;\n"
                     "    server_name name3 name4 name5;\n"
+                    "  }\n"
+                    "  server {\n"
                     "  }\n"
                     "\n"
                     "}\n";
@@ -402,17 +424,22 @@ TEST_CASE("server_name", "[Builder]")
   Builder builder(parser);
   builder.Build();
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(builder.GetServerCount() == 3);
 
   const ServerView& serverView0(builder.GetServerView(0));
   const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView2(builder.GetServerView(2));
 
+  REQUIRE(serverView0.hostNames.size() == 3);
   REQUIRE(serverView0.hostNames.at(0) == "name0");
   REQUIRE(serverView0.hostNames.at(1) == "name1");
   REQUIRE(serverView0.hostNames.at(2) == "name2");
+  REQUIRE(serverView1.hostNames.size() == 3);
   REQUIRE(serverView1.hostNames.at(0) == "name3");
   REQUIRE(serverView1.hostNames.at(1) == "name4");
   REQUIRE(serverView1.hostNames.at(2) == "name5");
+  REQUIRE(serverView2.hostNames.size() == 1);
+  REQUIRE(serverView2.hostNames.at(0) == "");
 }
 
 TEST_CASE("root", "[Builder]")
