@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <cctype>
+#include <optional>
 #include <string_view>
 
+#include "cgi/CGIResponse.hpp"
 #include "string.hpp"
 
 namespace cgi
@@ -16,7 +18,7 @@ namespace cgi
   // CTL           = <any control character>
   // separator     = "(" | ")" | "<" | ">" | "@" | "," | ";" | ":" | "\" | <"> | "/" | "[" | "]" | "?" | "=" | "{" | "}"
   //                 | SP | HT
-  bool IsToken(std::string_view token)
+  bool CGIParser::IsToken(std::string_view token)
   {
     using namespace std::string_view_literals;
     return !token.empty() && std::all_of(token.begin(), token.end(),
@@ -32,7 +34,7 @@ namespace cgi
   // CTL           = <any control character>
   // LWSP          = SP | HT | NL
   // @Note: NL is excluded in this function to make parsing easier
-  bool IsQuotedString(std::string_view quoted_string)
+  bool CGIParser::IsQuotedString(std::string_view quoted_string)
   {
     return quoted_string.length() > 1 && quoted_string[0] == '"' && quoted_string[quoted_string.length() - 1] == '"' &&
            std::all_of(quoted_string.begin() + 1, quoted_string.end() - 1,
@@ -43,7 +45,7 @@ namespace cgi
   }
 
   // TEXT          = <any printable character>
-  bool IsText(std::string_view text)
+  bool CGIParser::IsText(std::string_view text)
   {
     return !text.empty() && std::all_of(text.begin(), text.end(),
                                         [](unsigned char uc)
@@ -55,7 +57,7 @@ namespace cgi
   // parameter    = attribute "=" value
   // attribute    = token
   // value        = token | quoted-string
-  bool IsParameter(std::string_view parameter)
+  bool CGIParser::IsParameter(std::string_view parameter)
   {
     parameter = String::Trim(parameter);
     std::size_t equal_sign = parameter.find_first_of('=');
@@ -71,7 +73,7 @@ namespace cgi
   // type         = token
   // subtype      = token
   // parameter    = attribute "=" value
-  bool IsMediaType(std::string_view media_type)
+  bool CGIParser::IsMediaType(std::string_view media_type)
   {
     if (media_type.empty())
       return true;
@@ -106,7 +108,7 @@ namespace cgi
 
   // NL is excluded from this to keep parsing simple
   // field-content   = *( token | separator | quoted-string )
-  bool IsFieldContent(std::string_view field)
+  bool CGIParser::IsFieldContent(std::string_view field)
   {
     using namespace std::string_view_literals;
 
@@ -149,7 +151,7 @@ namespace cgi
    *
    * @note: The validating is simplified and therefor not as strict as the rfc
    */
-  bool IsLocation(std::string_view location)
+  bool CGIParser::IsLocation(std::string_view location)
   {
     std::string_view allowed_chars{};
     int hex_count{0};
@@ -201,5 +203,15 @@ namespace cgi
     }
 
     return hex_count == 0;
+  }
+
+  std::optional<CGIResponse::Status> ParseStatus(std::string_view status)
+  {
+    return {};
+  }
+
+  std::optional<CGIResponse> Parse(std::string_view raw_response)
+  {
+    return {};
   }
 }  // namespace cgi
