@@ -1,17 +1,17 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
-/*   CGIParsingRules.hpp                                :+:    :+:            */
+/*   CGIParser.hpp                                      :+:    :+:            */
 /*                                                     +:+                    */
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/29 14:09:49 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/16 23:45:10 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/17 00:27:25 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef CGIPARSINGRULES_H_
-#define CGIPARSINGRULES_H_
+#ifndef CGIParser_H_
+#define CGIParser_H_
 
 #include <optional>
 #include <string_view>

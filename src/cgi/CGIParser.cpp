@@ -1,4 +1,16 @@
-#include "cgi/CGIParsingRules.hpp"
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        ::::::::            */
+/*   CGIParser.cpp                                      :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/03/17 00:27:10 by jboon         #+#    #+#                 */
+/*   Updated: 2026/03/17 00:27:13 by jboon         ########   odam.nl         */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "cgi/CGIParser.hpp"
 
 #include <algorithm>
 #include <cctype>

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:01 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/17 00:15:41 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/17 00:24:35 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,7 +22,7 @@
 #include <cstdlib>
 #include <utility>
 
-#include "cgi/CGIParsingRules.hpp"
+#include "cgi/CGIParser.hpp"
 #include "cgi/CGIRequest.hpp"
 #include "cgi/CGIResponse.hpp"
 #include "io/Socket.hpp"

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:16 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/17 00:12:54 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/17 00:24:35 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,7 +17,7 @@
 #include <string>
 #include <string_view>
 
-#include "cgi/CGIParsingRules.hpp"
+#include "cgi/CGIParser.hpp"
 #include "string.hpp"
 
 namespace cgi

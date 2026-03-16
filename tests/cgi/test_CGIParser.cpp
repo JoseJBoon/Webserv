@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
-/*   test_CGIParsingRules.cpp                           :+:    :+:            */
+/*   test_CGIParser.cpp                                 :+:    :+:            */
 /*                                                     +:+                    */
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/24 17:21:57 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/02 09:43:37 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/17 00:26:53 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,7 +14,7 @@
 #include <string_view>
 
 #include "catch_amalgamated.hpp"
-#include "cgi/CGIParsingRules.hpp"
+#include "cgi/CGIParser.hpp"
 
 TEST_CASE("Valid IsToken", "[cgi]")
 {
@@ -24,7 +24,7 @@ TEST_CASE("Valid IsToken", "[cgi]")
                         "a", "token.without.spaces");
 
   CAPTURE(token);
-  REQUIRE(cgi::IsToken(token));
+  REQUIRE(cgi::CGIParser::IsToken(token));
 }
 
 TEST_CASE("Invalid IsToken", "[cgi]")
@@ -35,7 +35,7 @@ TEST_CASE("Invalid IsToken", "[cgi]")
                "token\ttoken", "token token", "token?token", "token=token");
 
   CAPTURE(token);
-  REQUIRE_FALSE(cgi::IsToken(token));
+  REQUIRE_FALSE(cgi::CGIParser::IsToken(token));
 }
 
 TEST_CASE("Valid IsQuotedString", "[cgi]")
@@ -44,7 +44,7 @@ TEST_CASE("Valid IsQuotedString", "[cgi]")
                                 "\"             \"", "\"\t\t\t\"", "\"HelloWorld\"");
 
   CAPTURE(quoted_string);
-  REQUIRE(cgi::IsQuotedString(quoted_string));
+  REQUIRE(cgi::CGIParser::IsQuotedString(quoted_string));
 }
 
 TEST_CASE("Invalid IsQuotedString", "[cgi]")
@@ -55,7 +55,7 @@ TEST_CASE("Invalid IsQuotedString", "[cgi]")
                "\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"", "\"\"\"\"\"\"\"\"\"\"", "Hello\aWorld");
 
   CAPTURE(quoted_string);
-  REQUIRE_FALSE(cgi::IsQuotedString(quoted_string));
+  REQUIRE_FALSE(cgi::CGIParser::IsQuotedString(quoted_string));
 }
 
 TEST_CASE("Valid IsText", "[cgi]")
@@ -67,7 +67,7 @@ TEST_CASE("Valid IsText", "[cgi]")
                " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~");
 
   CAPTURE(text);
-  REQUIRE(cgi::IsText(text));
+  REQUIRE(cgi::CGIParser::IsText(text));
 }
 
 TEST_CASE("Invalid IsText", "[cgi]")
@@ -79,7 +79,7 @@ TEST_CASE("Invalid IsText", "[cgi]")
                        "\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x7f");
 
   CAPTURE(text);
-  REQUIRE_FALSE(cgi::IsText(text));
+  REQUIRE_FALSE(cgi::CGIParser::IsText(text));
 }
 
 TEST_CASE("Valid IsParameter", "[cgi]")
@@ -89,7 +89,7 @@ TEST_CASE("Valid IsParameter", "[cgi]")
                             "header=\"quo te d\t-string\"", "header=\" 'header=value ' \"", "'header'=value");
 
   CAPTURE(parameter);
-  REQUIRE(cgi::IsParameter(parameter));
+  REQUIRE(cgi::CGIParser::IsParameter(parameter));
 }
 
 TEST_CASE("Invalid IsParameter", "[cgi]")
@@ -102,7 +102,7 @@ TEST_CASE("Invalid IsParameter", "[cgi]")
                             "hi=how=are=you=doing", "hi=h\"ow=are=you=doing\"", "header=v\alue");
 
   CAPTURE(parameter);
-  REQUIRE_FALSE(cgi::IsParameter(parameter));
+  REQUIRE_FALSE(cgi::CGIParser::IsParameter(parameter));
 }
 
 TEST_CASE("Null byte checks", "[cgi]")
@@ -110,33 +110,33 @@ TEST_CASE("Null byte checks", "[cgi]")
   std::string s;
   s.resize(20);
 
-  REQUIRE_FALSE(cgi::IsText(s));
-  REQUIRE_FALSE(cgi::IsToken(s));
-  REQUIRE_FALSE(cgi::IsQuotedString(s));
-  REQUIRE_FALSE(cgi::IsParameter(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsText(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsToken(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsQuotedString(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsParameter(s));
 
   s = "Hello, World!";
   s.insert(s.begin() + 3, '\0');
-  REQUIRE_FALSE(cgi::IsText(s));
-  REQUIRE_FALSE(cgi::IsToken(s));
-  REQUIRE_FALSE(cgi::IsQuotedString(s));
-  REQUIRE_FALSE(cgi::IsParameter(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsText(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsToken(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsQuotedString(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsParameter(s));
 
   s = "header=value";
   s.insert(s.find_first_of('='), 1, '\0');
-  REQUIRE_FALSE(cgi::IsParameter(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsParameter(s));
 
   s = "header=value";
   s.insert(s.find_first_of('=') + 1, 1, '\0');
-  REQUIRE_FALSE(cgi::IsParameter(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsParameter(s));
 
   s = "\"\"";
   s.insert(s.find_first_of('\"') + 1, 1, '\0');
-  REQUIRE_FALSE(cgi::IsQuotedString(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsQuotedString(s));
 
   s = "\"Some text inside here\"";
   s.insert(s.begin() + 8, '\0');
-  REQUIRE_FALSE(cgi::IsQuotedString(s));
+  REQUIRE_FALSE(cgi::CGIParser::IsQuotedString(s));
 }
 
 TEST_CASE("Valid MediaType", "[cgi]")
@@ -161,7 +161,7 @@ TEST_CASE("Valid MediaType", "[cgi]")
   media_type.append(parameter);
 
   CAPTURE(media_type);
-  REQUIRE(cgi::IsMediaType(media_type));
+  REQUIRE(cgi::CGIParser::IsMediaType(media_type));
 }
 
 TEST_CASE("Invalid MediaType", "[cgi]")
@@ -179,7 +179,7 @@ TEST_CASE("Invalid MediaType", "[cgi]")
   media_type.append(parameter);
 
   CAPTURE(media_type);
-  REQUIRE_FALSE(cgi::IsMediaType(media_type));
+  REQUIRE_FALSE(cgi::CGIParser::IsMediaType(media_type));
 }
 
 TEST_CASE("Invalid MediaType parameters", "[cgi]")
@@ -193,7 +193,7 @@ TEST_CASE("Invalid MediaType parameters", "[cgi]")
   media_type.append(parameter);
 
   CAPTURE(media_type);
-  REQUIRE_FALSE(cgi::IsMediaType(media_type));
+  REQUIRE_FALSE(cgi::CGIParser::IsMediaType(media_type));
 }
 
 TEST_CASE("Valid IsFieldContent", "[cgi]")
@@ -208,7 +208,7 @@ TEST_CASE("Valid IsFieldContent", "[cgi]")
       "t45AYzA4}S{F}-{quGd\\");
 
   CAPTURE(field_content);
-  REQUIRE(cgi::IsFieldContent(field_content));
+  REQUIRE(cgi::CGIParser::IsFieldContent(field_content));
 }
 
 TEST_CASE("Invalid IsFieldContent", "[cgi]")
@@ -220,7 +220,7 @@ TEST_CASE("Invalid IsFieldContent", "[cgi]")
                "   \t token    token \"quote\"\"quote\" \"quote\" token\"quote\"token\"quote\"  \a\t token \"quote\"");
 
   CAPTURE(field_content);
-  REQUIRE_FALSE(cgi::IsFieldContent(field_content));
+  REQUIRE_FALSE(cgi::CGIParser::IsFieldContent(field_content));
 }
 
 TEST_CASE("Valid IsLocation", "[cgi]")
@@ -233,7 +233,7 @@ TEST_CASE("Valid IsLocation", "[cgi]")
                            "/./current", "/../parent", "/some-path/path*path/", "/index.html", "/%20");
 
   CAPTURE(location);
-  REQUIRE(cgi::IsLocation(location));
+  REQUIRE(cgi::CGIParser::IsLocation(location));
 }
 
 TEST_CASE("Invalid IsLocation", "[cgi]")
@@ -245,5 +245,5 @@ TEST_CASE("Invalid IsLocation", "[cgi]")
                "https://localhost%7xF", "/\a/index.html", "./current/index.html", ".", "..", "fdsa", ",/");
 
   CAPTURE(location);
-  REQUIRE_FALSE(cgi::IsLocation(location));
+  REQUIRE_FALSE(cgi::CGIParser::IsLocation(location));
 }
