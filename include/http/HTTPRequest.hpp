@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPRequest.hpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/12 12:12:54 by bewong        #+#    #+#                 */
-/*   Updated: 2026/03/17 10:04:04 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPRequest.hpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/12 12:12:54 by bewong            #+#    #+#             */
+/*   Updated: 2026/03/17 21:49:53 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,6 +15,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <map>
 #include <string>
 #include <string_view>
 
@@ -26,6 +27,8 @@ namespace fs = std::filesystem;
 class HTTPRequest : public HTTPMessage
 {
   public:
+    using CookieMap = std::map<std::string, std::string, std::less<>>;
+
     HTTPRequest(void) = default;
     HTTPRequest(const HTTPRequest&) = default;
     HTTPRequest& operator=(const HTTPRequest&) = default;
@@ -43,6 +46,11 @@ class HTTPRequest : public HTTPMessage
     const std::optional<fs::path>& GetBodyFilePath(void) const;
 
     void SetBodyFilePath(fs::path p);
+    const CookieMap& GetCookies(void) const;
+    bool HasCookie(std::string_view name) const;
+    std::string_view GetCookieOr(std::string_view name, std::string_view def) const;
+
+    void SetCookies(CookieMap&& cookies);
     void SetMethod(HTTP::Method method);
     bool SetTarget(std::string_view target);
     void SetMethod(std::string_view method);
@@ -62,6 +70,7 @@ class HTTPRequest : public HTTPMessage
     std::string query_;   // "x=1&y=2"
     bool isComplete_ = false;
     std::string path_;
+    CookieMap cookies_;
 };
 
 #endif  // HTTPREQUEST_HPP

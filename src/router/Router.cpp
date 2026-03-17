@@ -121,7 +121,11 @@ HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& r
 
   auto it = route.errorPages.find(origCode);
   if (it == route.errorPages.end())
-    return res;
+  {
+    it = serverRoute_.errorPages.find(origCode);
+    if (it == serverRoute_.errorPages.end())
+      return res;
+  }
 
   const std::string& target = it->second;
 

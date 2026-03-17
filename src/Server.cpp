@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.cpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/23 17:44:38 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.cpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/13 19:08:02 by bewong            #+#    #+#             */
+/*   Updated: 2026/03/17 21:49:29 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,6 +28,8 @@
 #include "http/HTTPStatus.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
+#include "http/SessionManager.hpp"
+#include "http/HTTPCookie.hpp"
 #include "io/Socket.hpp"
 #include "string.hpp"
 
@@ -41,6 +43,7 @@ namespace
     fs::create_directories(dir, ec);
     return dir / ("up_" + std::to_string(client_fd) + "_" + std::to_string(++counter) + ".tmp");
   }
+
 }  // namespace
 
 /******************************************** Server Lifecycle ********************************************************/
@@ -186,7 +189,7 @@ void Server::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
 */
 void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Connection& connection, int client_fd)
 {
-  const HTTPRequest& partial = connection.parser.GetRequest();
+  HTTPRequest& partial = connection.parser.GetRequestMutable();
   const ValidationResult vr = ValidateRequest(partial);
 
   if (vr != ValidationResult::OK)
@@ -214,6 +217,14 @@ void Server::HandleHeadersDone(EpollManager& manager, ConnectionIterator it, Con
   }
   else
     connection.parser.SetBodySink(std::make_unique<MemorySink>(reqMut));
+  
+  if (!HTTP::cookie::AttachCookies(partial))
+  {
+    QueueError(manager, it, ValidationResult::BadRequest);
+    connection.closeAfterSend = true;
+    connection.parser.ResetNextRequest();
+    return;
+  }
   InitBodyParser(connection.parser, partial);
 }
 

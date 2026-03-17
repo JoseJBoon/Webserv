@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPTypes.hpp                                      :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/11 14:54:12 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/28 10:31:09 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPTypes.hpp                                      :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/11 14:54:12 by bewong            #+#    #+#             */
+/*   Updated: 2026/03/17 21:49:44 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
+#include <ctime>
 
 namespace HTTP
 {
@@ -33,6 +34,7 @@ namespace HTTP
   inline constexpr std::size_t kMaxHeaderSize = 8192;
   inline constexpr std::size_t kMaxBodySize = 1024 * 1024;  // 1 MB (example)
   inline constexpr std::size_t kMemoryThreshold = 64 * 1024; //64KB
+  inline constexpr std::time_t kTTL = 1800;
   inline constexpr std::string_view HTTP_TCHAR =
       "!#$%&'*+-.^_`|~"
       "ABCDEFGHIJKLMNOPQRSTUVWXYZ"

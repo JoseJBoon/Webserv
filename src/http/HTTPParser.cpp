@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPParser.cpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/09 17:14:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/06 17:46:11 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPParser.cpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/09 17:14:02 by bewong            #+#    #+#             */
+/*   Updated: 2026/03/17 21:48:53 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,14 +62,8 @@ bool HTTPParser::HasError(void) const
   return state_ == ParserState::Error;
 }
 
-ValidationResult HTTPParser::GetError(void) const
-{
-  return error_;
-}
-
 void HTTPParser::Fail(ValidationResult vr)
 {
-  Logger::Log(LogLevel::LDEBUG, "Parser failed in state {} (vr={})", static_cast<int>(state_), static_cast<int>(vr));
   error_ = vr;
   state_ = ParserState::Error;
 }
@@ -79,6 +73,11 @@ void HTTPParser::Fail(ValidationResult vr)
 const HTTPRequest& HTTPParser::GetRequest(void) const
 {
   return req_;
+}
+
+ValidationResult HTTPParser::GetError(void) const
+{
+  return error_;
 }
 
 HTTPRequest& HTTPParser::GetRequestMutable(void)

@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPRequest.cpp                                    :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/12 12:14:12 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/10 17:32:30 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPRequest.cpp                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/12 12:14:12 by bewong            #+#    #+#             */
+/*   Updated: 2026/03/17 21:48:43 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -103,7 +103,7 @@ std::string_view HTTPRequest::GetPath(void) const
   return path_;
 }
 
-std::string_view HTTPRequest::GetHost() const
+std::string_view HTTPRequest::GetHost(void) const
 {
   std::string_view host = GetFirstHeaderValueOf("host");
   if (host.empty())
@@ -116,6 +116,16 @@ std::string_view HTTPRequest::GetHost() const
 const std::optional<fs::path>& HTTPRequest::GetBodyFilePath(void) const
 {
   return bodyFilePath_;
+}
+const HTTPRequest::CookieMap& HTTPRequest::GetCookies(void) const
+{
+  return cookies_;
+}
+
+std::string_view HTTPRequest::GetCookieOr(std::string_view name, std::string_view def) const
+{
+  auto it = cookies_.find(name);
+  return it == cookies_.end() ? def : std::string_view(it->second);
 }
 /************************************************** Setter ***********************************************************/
 
@@ -162,9 +172,19 @@ void HTTPRequest::SetBodyFilePath(fs::path p)
   bodyFilePath_ = std::move(p);
 }
 
+void HTTPRequest::SetCookies(CookieMap&& cookies)
+{
+  cookies_ = std::move(cookies);
+}
+
 bool HTTPRequest::IsComplete(void) const
 {
   return isComplete_;
+}
+
+bool HTTPRequest::HasCookie(std::string_view name) const
+{
+  return cookies_.find(name) != cookies_.end();
 }
 
 void HTTPRequest::Clear(void)

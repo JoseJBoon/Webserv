@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPParser.hpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/02 15:28:21 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/06 17:44:31 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPParser.hpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/02 15:28:21 by bewong            #+#    #+#             */
+/*   Updated: 2026/03/17 21:50:29 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -78,8 +78,8 @@ class HTTPParser
     bool NeedsBodyDecision() const;
 
     const HTTPRequest& GetRequest(void) const;
-    ValidationResult GetError(void) const;
     HTTPRequest& GetRequestMutable(void);
+    ValidationResult GetError(void) const;
     HTTPRequest TakeRequest(void);
     void ResetNextRequest(void);
     void Reset(void);
@@ -100,6 +100,7 @@ class HTTPParser
     bool ParseRequestLine(const size_t lineStart, size_t lineEnd);
     bool ParseHeaderLine(const size_t lineStart, size_t lineEnd);
     bool WriteBodyChunk(std::string_view chunk);
+
     void Fail(ValidationResult vr = ValidationResult::BadRequest);
 
     HTTPRequest req_;
