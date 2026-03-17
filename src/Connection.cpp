@@ -76,7 +76,6 @@ Connection::State Connection::HandleRequest(SessionManager& session_manager)
   std::string msg;
   const ReadResult rr = ReadOnce(msg);
 
-  Logger::Log(LogLevel::LDEBUG, "read state: {} {}", static_cast<int>(rr), msg.length());
   if (rr == ReadResult::Closed)
   {
     peerClosed_ = true;
