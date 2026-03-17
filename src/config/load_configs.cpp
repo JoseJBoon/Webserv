@@ -17,6 +17,7 @@
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
 #include "config/Validator.hpp"
+#include "config/ValidatorIpPort.hpp"
 #include "config/Builder.hpp"
 #include "webserv.hpp"
 
@@ -75,7 +76,8 @@ int LoadConfigs(int argc, char* argv[])
 
   Lexer lexer;
   Parser parser(lexer);
-  Validator validator(lexer, parser);
+  ValidatorIpPort validatorIpPort(lexer);
+  Validator validator(lexer, parser, validatorIpPort);
 
   lexer.Lex(buffer);
   parser.Parse();
@@ -84,6 +86,9 @@ int LoadConfigs(int argc, char* argv[])
   if (lexer.GetError() || parser.GetError() || validator.GetError())
   {
     lexer.PrintErrorMessages();
+    if (printTokenList) lexer.PrintTokenList();
+    if (printAST) parser.PrintDetailedAST();
+    if (printConfigsDebug) lexer.PrintConfigsDebug();
     return EXIT_FAILURE;
   }
 

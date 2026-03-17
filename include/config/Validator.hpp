@@ -22,11 +22,12 @@
 
 #include "Lexer.hpp"
 #include "Parser.hpp"
+#include "ValidatorIpPort.hpp"
 
 class Validator
 {
   public:
-    Validator(Lexer& lexer, Parser& parser);
+    Validator(Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort);
     Validator(const Validator& other) = delete;
     Validator(Validator&& other) = delete;
     Validator& operator=(const Validator& other) = delete;
@@ -35,6 +36,7 @@ class Validator
 
     void ValidateAst();
     bool GetError() const;
+    void SetErrorTrue();
     std::optional<std::string> GetNormalizedIpv6(const std::string& ipv6) const;
 
   private:
@@ -55,20 +57,20 @@ class Validator
     void ValidateBlock(Node& block);
 
     // validation individual directives
-    void ValidateIpv4(Node& param, const std::string& ipv4);
-    bool ValidateDoubleColon(Node& param, const std::string& ipv6);
-    bool ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
-                        std::size_t& numQuartets, bool hasZeroCompression);
-    bool ExpandIpv6Right(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
-                         std::size_t& numQuartets, bool hasZeroCompression);
-    bool ExpandIpv6(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets);
-    void ValidateQuartets(Node& param, std::array<std::string, 8>& quartets);
-    void NormalizeIpv6(std::array<std::string, 8>& quartets, const std::string& ipv6, std::string& expandedIpv6);
-    void ValidateIpv6(Node& param, const std::string& ipv6, std::string& expandedIpv6);
-    void ValidatePortNum(Node& param, const std::string& portNum);
-    bool ExtractIpv4(Node& param, std::string& ipv4);
-    bool ExtractIpv6(Node& param, std::string& ipv6);
-    bool ExtractPortNum(Node& param, std::string& portNum);
+    // void ValidateIpv4(Node& param, const std::string& ipv4);
+    // bool ValidateDoubleColon(Node& param, const std::string& ipv6);
+    // bool ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
+    //                     std::size_t& numQuartets, bool hasZeroCompression);
+    // bool ExpandIpv6Right(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
+    //                      std::size_t& numQuartets, bool hasZeroCompression);
+    // bool ExpandIpv6(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets);
+    // void ValidateQuartets(Node& param, std::array<std::string, 8>& quartets);
+    // void NormalizeIpv6(std::array<std::string, 8>& quartets, const std::string& ipv6, std::string& expandedIpv6);
+    // void ValidateIpv6(Node& param, const std::string& ipv6, std::string& expandedIpv6);
+    // void ValidatePortNum(Node& param, const std::string& portNum);
+    // bool ExtractIpv4(Node& param, std::string& ipv4);
+    // bool ExtractIpv6(Node& param, std::string& ipv6);
+    // bool ExtractPortNum(Node& param, std::string& portNum);
     void ValidateListen(Node& dir);
     void ValidateName(Node& param);
     void ValidateServer_name(Node& dir);
@@ -96,6 +98,7 @@ class Validator
 
     Lexer& lexer_;
     Parser& parser_;
+    ValidatorIpPort& validatorIpPort_;
     bool error_;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
