@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include "catch_amalgamated.hpp"
+#include "cgi/CGIParser.hpp"
 #include "cgi/CGIResponse.hpp"
 
 using namespace cgi;
@@ -39,14 +40,13 @@ TEST_CASE("CGI document response without status field", "[cgi]")
 
   std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
 
-  CGIResponse cgi_response{raw_response};
+  auto cgi_response = CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 200);
+  REQUIRE(cgi_response->GetStatus().reason == "OK");
+  REQUIRE(cgi_response->GetBody() == raw_body);
 
-  REQUIRE(cgi_response.IsValid());
-  REQUIRE(cgi_response.GetStatus().status_code == 200);
-  REQUIRE(cgi_response.GetStatus().reason == "OK");
-  REQUIRE(cgi_response.GetBody() == raw_body);
-
-  const auto& headers = cgi_response.GetHeaders();
+  const auto& headers = cgi_response->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
   REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
@@ -67,14 +67,13 @@ TEST_CASE("CGI document response with status field", "[cgi]")
 
   std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
 
-  CGIResponse cgi_response{raw_response};
+  auto cgi_response = CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 404);
+  REQUIRE(cgi_response->GetStatus().reason == "Page not found");
+  REQUIRE(cgi_response->GetBody() == raw_body);
 
-  REQUIRE(cgi_response.IsValid());
-  REQUIRE(cgi_response.GetStatus().status_code == 404);
-  REQUIRE(cgi_response.GetStatus().reason == "Page not found");
-  REQUIRE(cgi_response.GetBody() == raw_body);
-
-  const auto& headers = cgi_response.GetHeaders();
+  const auto& headers = cgi_response->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
   REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
@@ -95,14 +94,13 @@ TEST_CASE("CGI document response with status (code, no reason) field", "[cgi]")
 
   std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
 
-  CGIResponse cgi_response{raw_response};
+  auto cgi_response = CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 403);
+  REQUIRE(cgi_response->GetStatus().reason == "");
+  REQUIRE(cgi_response->GetBody() == raw_body);
 
-  REQUIRE(cgi_response.IsValid());
-  REQUIRE(cgi_response.GetStatus().status_code == 403);
-  REQUIRE(cgi_response.GetStatus().reason == "");
-  REQUIRE(cgi_response.GetBody() == raw_body);
-
-  const auto& headers = cgi_response.GetHeaders();
+  const auto& headers = cgi_response->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
   REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
@@ -120,14 +118,13 @@ TEST_CASE("CGI document response weirdly formatted", "[cgi]")
       "X-CGI-Type:   Some custom data here \t\t\t\t\n"
       "\n"};
 
-  CGIResponse cgi_response{raw_response};
+  auto cgi_response = CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 302);
+  REQUIRE(cgi_response->GetStatus().reason == "Redirect Me");
+  REQUIRE(cgi_response->GetBody() == "");
 
-  REQUIRE(cgi_response.IsValid());
-  REQUIRE(cgi_response.GetStatus().status_code == 302);
-  REQUIRE(cgi_response.GetStatus().reason == "Redirect Me");
-  REQUIRE(cgi_response.GetBody() == "");
-
-  const auto& headers = cgi_response.GetHeaders();
+  const auto& headers = cgi_response->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain;     \t   charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
   REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
@@ -151,10 +148,13 @@ TEST_CASE("cgi response with multi value", "[cgi]")
       "\n"
       "hello, world! What a beautiful day it is for some unit tests!"};
 
-  CGIResponse cgi_response{raw_response};
-  REQUIRE(cgi_response.IsValid());
+  auto cgi_response = CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 200);
+  REQUIRE(cgi_response->GetStatus().reason == "OK");
+  REQUIRE(cgi_response->GetBody() == "hello, world! What a beautiful day it is for some unit tests!");
 
-  const auto& headers = cgi_response.GetHeaders();
+  const auto& headers = cgi_response->GetHeaders();
   REQUIRE(has_header_entry(headers, "Server", "webserve/cgi, webserve/cgi"));
 }
 
@@ -162,9 +162,9 @@ TEST_CASE("cgi empty raw response", "[cgi]")
 {
   auto raw_response =
       GENERATE(as<std::string_view>{}, "", "\n", "\n\n  \n                \n", " ", "                            ");
-  CGIResponse cgi_response{raw_response};
 
-  REQUIRE_FALSE(cgi_response.IsValid());
+  auto cgi_response = CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
 }
 
 TEST_CASE("Status header mispelled", "[cgi]")
@@ -176,12 +176,10 @@ TEST_CASE("Status header mispelled", "[cgi]")
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
-  CGIResponse cgi_response{raw_response};
-
-  CAPTURE(cgi_response.IsValid(), raw_response);
-  REQUIRE(cgi_response.IsValid() == true);
-  REQUIRE_FALSE(cgi_response.GetStatus().status_code == 404);
-  REQUIRE_FALSE(cgi_response.GetStatus().reason == "Page not found");
+  auto cgi_response = CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE_FALSE(cgi_response->GetStatus().status_code == 404);
+  REQUIRE_FALSE(cgi_response->GetStatus().reason == "Page not found");
 }
 
 TEST_CASE("Status header lowercase", "[cgi]")
@@ -193,12 +191,10 @@ TEST_CASE("Status header lowercase", "[cgi]")
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
-  CGIResponse cgi_response{raw_response};
-
-  CAPTURE(cgi_response.IsValid(), raw_response);
-  REQUIRE(cgi_response.IsValid() == true);
-  REQUIRE_FALSE(cgi_response.GetStatus().status_code == 404);
-  REQUIRE_FALSE(cgi_response.GetStatus().reason == "Page not found");
+  auto cgi_response = CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE_FALSE(cgi_response->GetStatus().status_code == 404);
+  REQUIRE_FALSE(cgi_response->GetStatus().reason == "Page not found");
 }
 
 TEST_CASE("Status header uppercase", "[cgi]")
