@@ -21,6 +21,7 @@
 #include <set>
 #include <sstream>
 #include <vector>
+#include <optional>
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
@@ -59,6 +60,15 @@ void Validator::ValidateAst()
 bool Validator::GetError() const
 {
   return error_;
+}
+
+std::optional<std::string> Validator::GetNormalizedIpv6(const std::string& ipv6) const
+{
+  if (normalizedIpv6Adresses_.count(ipv6) != 0)
+  {
+    return normalizedIpv6Adresses_.at(ipv6);
+  }
+  return {};
 }
 
 //////////////////// PRIVATE ////////////////////
@@ -471,7 +481,20 @@ void Validator::ValidateQuartets(Node& param, std::array<std::string, 8>& quarte
   }
 }
 
-void Validator::ValidateIpv6(Node& param, const std::string& ipv6)
+void Validator::NormalizeIpv6(std::array<std::string, 8>& quartets, const std::string& ipv6, std::string& normalizedIpv6)
+{
+  for (std::size_t i = 0; i < quartets.size(); ++i)
+  {
+    if (i > 0)
+    {
+      normalizedIpv6.append(":");
+    }
+    normalizedIpv6.append(quartets[i]);
+  }
+  normalizedIpv6Adresses_.emplace(ipv6, normalizedIpv6);
+}
+
+void Validator::ValidateIpv6(Node& param, const std::string& ipv6, std::string& normalizedIpv6)
 {
   if (ipv6.empty())
   {
@@ -485,13 +508,14 @@ void Validator::ValidateIpv6(Node& param, const std::string& ipv6)
   std::array<std::string, 8> quartets;
   for (std::string& q : quartets)
   {
-    q = "0000";
+    q = "0";
   }
   if (!ExpandIpv6(param, ipv6, quartets))
   {
     return;
   }
   ValidateQuartets(param, quartets);
+  NormalizeIpv6(quartets, ipv6, normalizedIpv6);
 }
 
 void Validator::ValidatePortNum(Node& param, const std::string& portNum)
@@ -607,6 +631,7 @@ void Validator::ValidateListen(Node& dir)
   }
   std::string ipv4;
   std::string ipv6;
+  std::string normalizedIpv6;
   std::string portNum;
   if (ExtractIpv4(dir.params.front(), ipv4))
   {
@@ -614,7 +639,7 @@ void Validator::ValidateListen(Node& dir)
   }
   else if (ExtractIpv6(dir.params.front(), ipv6))
   {
-    ValidateIpv6(dir.params.front(), ipv6);
+    ValidateIpv6(dir.params.front(), ipv6, normalizedIpv6);
   }
   if (ExtractPortNum(dir.params.front(), portNum))
   {

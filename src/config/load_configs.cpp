@@ -87,7 +87,7 @@ int LoadConfigs(int argc, char* argv[])
     return EXIT_FAILURE;
   }
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
   lexer.PrintErrorMessages();
 

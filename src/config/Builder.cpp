@@ -25,15 +25,18 @@
 
 #include <iostream>
 
+#include "config/Lexer.hpp"
 #include "config/Parser.hpp"
+#include "config/Validator.hpp"
 #include "config/Builder.hpp"
 
-Builder::Builder(Parser& parser, Lexer& lexer)
+Builder::Builder( Lexer& lexer, Parser& parser, Validator& validator)
   : lexer_(lexer)
   , parser_(parser)
+  , validator_(validator)
   , error_(false)
   , defaultPort_(80)
-  , defaultIp_("::")
+  , defaultIp_("0:0:0:0:0:0:0:0")
   , defaultReturnCode_(302)
   {}
 
@@ -197,7 +200,9 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
   {
     std::size_t startIp = 1;
     std::size_t lenIp = dir.params[0].lexeme.find(']') - startIp;
-    ip = dir.params[0].lexeme.substr(startIp, lenIp);
+    // std::cout << "ipv6: " << dir.params[0].lexeme.substr(startIp, lenIp) << "\n";
+    ip = validator_.GetNormalizedIpv6(dir.params[0].lexeme.substr(startIp, lenIp)).value();
+    // std::cout << "normalized ipv6: " << ip << "\n";
     if (dir.params[0].lexeme[lenIp + 2] == ':')
     {
       std::size_t startPortNum = lenIp + 3;

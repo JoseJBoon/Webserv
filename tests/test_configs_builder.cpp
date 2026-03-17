@@ -49,7 +49,7 @@ TEST_CASE("GetServerCount()", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 3);
@@ -108,7 +108,7 @@ TEST_CASE("GetServerView()", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 6);
@@ -122,32 +122,32 @@ TEST_CASE("GetServerView()", "[Builder]")
 
   REQUIRE(serverView0.hostNames.size() == 1);
   REQUIRE(serverView0.hostNames.at(0) == "example0.com");
-  REQUIRE(serverView0.ipPortList.at(0).first == "::");
+  REQUIRE(serverView0.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView0.ipPortList.at(0).second == 8080);
 
   REQUIRE(serverView1.hostNames.size() == 1);
   REQUIRE(serverView1.hostNames.at(0) == "example1.com");
-  REQUIRE(serverView1.ipPortList.at(0).first == "::");
+  REQUIRE(serverView1.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView1.ipPortList.at(0).second == 8081);
   
   REQUIRE(serverView2.hostNames.size() == 1);
   REQUIRE(serverView2.hostNames.at(0) == "example2.com");
-  REQUIRE(serverView2.ipPortList.at(0).first == "::");
+  REQUIRE(serverView2.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView2.ipPortList.at(0).second == 8082);
   
   REQUIRE(serverView3.hostNames.size() == 1);
   REQUIRE(serverView3.hostNames.at(0) == "example3.com");
-  REQUIRE(serverView3.ipPortList.at(0).first == "::");
+  REQUIRE(serverView3.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView3.ipPortList.at(0).second == 8083);
   
   REQUIRE(serverView4.hostNames.size() == 1);
   REQUIRE(serverView4.hostNames.at(0) == "example4.com");
-  REQUIRE(serverView4.ipPortList.at(0).first == "::");
+  REQUIRE(serverView4.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView4.ipPortList.at(0).second == 8084);
   
   REQUIRE(serverView5.hostNames.size() == 1);
   REQUIRE(serverView5.hostNames.at(0) == "example5.com");
-  REQUIRE(serverView5.ipPortList.at(0).first == "::");
+  REQUIRE(serverView5.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView5.ipPortList.at(0).second == 8085);
 }
 
@@ -241,7 +241,7 @@ TEST_CASE("GetRouteView(hostname, targetPath)", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 6);
@@ -417,29 +417,29 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 6);
 
   // unknown host name: invalid
-  const RouteView* routeView = builder.GetRouteView("::", 8080, "ex.com", "/test");
+  const RouteView* routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 8080, "ex.com", "/test");
   REQUIRE(routeView == nullptr);
 
   // no location prefix match: invalid
-  routeView = builder.GetRouteView("::", 8080, "ex0.com", "nope, not today");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 8080, "ex0.com", "nope, not today");
   REQUIRE(routeView == nullptr);
 
   // location parameter /test is prefix of request URI /testtest, but location param is not path segment of URI: invalid
-  routeView = builder.GetRouteView("::", 8080, "ex0.com", "/testtest");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 8080, "ex0.com", "/testtest");
   REQUIRE(routeView == nullptr);
 
   // request URI is prefix of location parameter, but not vice versa: invalid
-  routeView = builder.GetRouteView("::", 8080, "example.com", "/tes");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 8080, "example.com", "/tes");
   REQUIRE(routeView == nullptr);
 
   // request URI empty string: invalid
-  routeView = builder.GetRouteView("::", 8080, "example.com", "");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 8080, "example.com", "");
   REQUIRE(routeView == nullptr);
 
   // unknown ip: invalid
@@ -455,27 +455,27 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
   REQUIRE(routeView == nullptr);
 
   // unknown port num: invalid
-  routeView = builder.GetRouteView("::", 8081, "example.com", "");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 8081, "example.com", "");
   REQUIRE(routeView == nullptr);
 
   // invalid port num: invalid
-  routeView = builder.GetRouteView("::", -8081, "example.com", "");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", -8081, "example.com", "");
   REQUIRE(routeView == nullptr);
   
   // location parameter and request URI identical: valid
-  routeView = builder.GetRouteView("::", 8080, "ex0.com", "/tessst/test/test");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 8080, "ex0.com", "/tessst/test/test");
   REQUIRE(routeView->locationPrefix == "/tessst/test/test");
 
   // location parameter and request URI identical, both ending in '/': valid
-  routeView = builder.GetRouteView("::", 8080, "ex0.com", "/test/");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 8080, "ex0.com", "/test/");
   REQUIRE(routeView->locationPrefix == "/test/");
 
   // location parameter and request URI identical, neither ending in '/': valid
-  routeView = builder.GetRouteView("::", 8080,"ex0.com", "/test");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 8080,"ex0.com", "/test");
   REQUIRE(routeView->locationPrefix == "/test");
 
   // location parameter is prefix of request URI, location parameter ending in '/': valid
-  routeView = builder.GetRouteView("::", 8080, "ex0.com", "/test/test");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 8080, "ex0.com", "/test/test");
   REQUIRE(routeView->locationPrefix == "/test/");
 
   // location parameter is prefix and path segment of request URI: valid
@@ -499,27 +499,27 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
   REQUIRE(routeView->locationPrefix == "t");
 
   // anonymous server, match in first anonymous server: valid
-  routeView = builder.GetRouteView("::", 80, "", "/test2");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 80, "", "/test2");
   REQUIRE(routeView->locationPrefix == "/test2");
 
   // anonymous server, match in second anonymous server: valid
-  routeView = builder.GetRouteView("::", 80, "", "/test3");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 80, "", "/test3");
   REQUIRE(routeView->locationPrefix == "/test3");
 
   // anonymous server, invalid target
-  routeView = builder.GetRouteView("::", 80, "", "/invalid");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 80, "", "/invalid");
   REQUIRE(routeView == nullptr);
 
   // no location block in server, target == default location prefix
-  routeView = builder.GetRouteView("::", 80, "example2.com", "/");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 80, "example2.com", "/");
   REQUIRE(routeView->locationPrefix == "/");
 
   // two homonymous servers, match in second server: valid
-  routeView = builder.GetRouteView("::", 80, "example2.com", "/not-default");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 80, "example2.com", "/not-default");
   REQUIRE(routeView->locationPrefix == "/not-default");
 
   // no location block in server, target != default location prefix: invalid
-  routeView = builder.GetRouteView("::", 80, "example2.com", "error");
+  routeView = builder.GetRouteView("0:0:0:0:0:0:0:0", 80, "example2.com", "error");
   REQUIRE(routeView == nullptr);
 }
 
@@ -561,7 +561,7 @@ TEST_CASE("listen", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -569,23 +569,23 @@ TEST_CASE("listen", "[Builder]")
   const ServerView& serverView0(builder.GetServerView(0));
   const ServerView& serverView1(builder.GetServerView(1));
 
-  REQUIRE(serverView0.ipPortList.at(0).first == "::");
+  REQUIRE(serverView0.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView0.ipPortList.at(0).second == 8080);
-  REQUIRE(serverView0.ipPortList.at(1).first == "::");
+  REQUIRE(serverView0.ipPortList.at(1).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView0.ipPortList.at(1).second == 9090);
   REQUIRE(serverView0.ipPortList.at(2).first == "120.0.0.64");
   REQUIRE(serverView0.ipPortList.at(2).second == 8081);
   REQUIRE(serverView0.ipPortList.at(3).first == "120.0.0.64");
   REQUIRE(serverView0.ipPortList.at(3).second == 80);
-  REQUIRE(serverView0.ipPortList.at(4).first == "120::120");
+  REQUIRE(serverView0.ipPortList.at(4).first == "120:0:0:0:0:0:0:120");
   REQUIRE(serverView0.ipPortList.at(4).second == 8082);
-  REQUIRE(serverView0.ipPortList.at(5).first == "120::120");
+  REQUIRE(serverView0.ipPortList.at(5).first == "120:0:0:0:0:0:0:120");
   REQUIRE(serverView0.ipPortList.at(5).second == 80);
-  REQUIRE(serverView1.ipPortList.at(0).first == "::");
+  REQUIRE(serverView1.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView1.ipPortList.at(0).second == 80);
 }
 
-TEST_CASE("listen invalid", "[Builder]")
+TEST_CASE("listen invalid 1", "[Builder]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -615,7 +615,7 @@ TEST_CASE("listen invalid", "[Builder]")
   parser.Parse();
   Validator validator(lexer, parser);
   validator.ValidateAst();
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
@@ -631,24 +631,118 @@ TEST_CASE("listen invalid", "[Builder]")
   const ServerView& serverView0(builder.GetServerView(0));
   const ServerView& serverView1(builder.GetServerView(1));
 
-  REQUIRE(serverView0.ipPortList.at(0).first == "120::120");
+  REQUIRE(serverView0.ipPortList.at(0).first == "120:0:0:0:0:0:0:120");
   REQUIRE(serverView0.ipPortList.at(0).second == 8082);
-  REQUIRE(serverView0.ipPortList.at(1).first == "::");
+  REQUIRE(serverView0.ipPortList.at(1).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView0.ipPortList.at(1).second == 8080);
-  REQUIRE(serverView0.ipPortList.at(2).first == "::");
+  REQUIRE(serverView0.ipPortList.at(2).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView0.ipPortList.at(2).second == 9090);
   REQUIRE(serverView0.ipPortList.at(3).first == "120.0.0.64");
   REQUIRE(serverView0.ipPortList.at(3).second == 8081);
   REQUIRE(serverView0.ipPortList.at(4).first == "120.0.0.64");
   REQUIRE(serverView0.ipPortList.at(4).second == 80);
-  REQUIRE(serverView0.ipPortList.at(5).first == "120::120");
+  REQUIRE(serverView0.ipPortList.at(5).first == "120:0:0:0:0:0:0:120");
   REQUIRE(serverView0.ipPortList.at(5).second == 8082);
-  REQUIRE(serverView0.ipPortList.at(6).first == "120::120");
+  REQUIRE(serverView0.ipPortList.at(6).first == "120:0:0:0:0:0:0:120");
   REQUIRE(serverView0.ipPortList.at(6).second == 80);
   REQUIRE(serverView1.ipPortList.at(0).first == "120.0.0.64");
   REQUIRE(serverView1.ipPortList.at(0).second == 8081);
 
   std::set<std::size_t> errorsIdx{20,32};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
+    }
+  }
+}
+
+TEST_CASE("listen invalid 2", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen [120::120]:8082;\n"
+                    "    server_name example0.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:0:0:0:0:0:0:120]:8082;\n"
+                    "    server_name example1.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120::120]:8082;\n"
+                    "    server_name example2.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:0:0:0:120]:8082;\n"
+                    "    server_name example3.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:120:120::120]:8082;\n"
+                    "    server_name example2.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:120:120:0:120]:8082;\n"
+                    "    server_name example3.com;\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer;
+  lexer.Lex(raw);
+  Parser parser(lexer);
+  parser.Parse();
+  Validator validator(lexer, parser);
+  validator.ValidateAst();
+  Builder builder(lexer, parser, validator);
+  builder.Build();
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == true);
+
+  REQUIRE(builder.GetServerCount() == 6);
+
+  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView2(builder.GetServerView(2));
+  const ServerView& serverView3(builder.GetServerView(3));
+  const ServerView& serverView4(builder.GetServerView(4));
+  const ServerView& serverView5(builder.GetServerView(5));
+
+  REQUIRE(serverView0.ipPortList.at(0).first == "120:0:0:0:0:0:0:120");
+  REQUIRE(serverView0.ipPortList.at(0).second == 8082);
+  REQUIRE(serverView1.ipPortList.at(0).first == "120:0:0:0:0:0:0:120");
+  REQUIRE(serverView1.ipPortList.at(0).second == 8082);
+  REQUIRE(serverView2.ipPortList.at(0).first == "120:120:120:120:0:0:0:120");
+  REQUIRE(serverView2.ipPortList.at(0).second == 8082);
+  REQUIRE(serverView3.ipPortList.at(0).first == "120:120:120:120:0:0:0:120");
+  REQUIRE(serverView3.ipPortList.at(0).second == 8082);
+  REQUIRE(serverView4.ipPortList.at(0).first == "120:120:120:120:120:120:0:120");
+  REQUIRE(serverView4.ipPortList.at(0).second == 8082);
+  REQUIRE(serverView5.ipPortList.at(0).first == "120:120:120:120:120:120:0:120");
+  REQUIRE(serverView5.ipPortList.at(0).second == 8082);
+
+lexer.PrintErrorIdxs();
+lexer.PrintConfigsDebug();
+
+  std::set<std::size_t> errorsIdx{14,32,50};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -698,7 +792,7 @@ TEST_CASE("server_name", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 3);
@@ -761,7 +855,7 @@ TEST_CASE("root", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -818,7 +912,7 @@ TEST_CASE("index", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -867,7 +961,7 @@ TEST_CASE("alias", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 1);
@@ -921,7 +1015,7 @@ TEST_CASE("client_max_body_size", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -979,7 +1073,7 @@ TEST_CASE("error_page", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1045,7 +1139,7 @@ TEST_CASE("return", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1113,7 +1207,7 @@ TEST_CASE("allowed_methods", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1175,7 +1269,7 @@ TEST_CASE("autoindex http default (off)", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1237,7 +1331,7 @@ TEST_CASE("autoindex http on", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1288,7 +1382,7 @@ TEST_CASE("cgi", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 1);
@@ -1346,7 +1440,7 @@ TEST_CASE("cgi_extension", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1430,7 +1524,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(parser, lexer);
+  Builder builder(lexer, parser, validator);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 1);
@@ -1439,7 +1533,7 @@ TEST_CASE("one server, four locations", "[Builder]")
 
   REQUIRE(serverView.hostNames[0] == "example.com");
   REQUIRE(serverView.ipPortList.size() == 1);
-  REQUIRE(serverView.ipPortList.at(0).first == "::");
+  REQUIRE(serverView.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView.ipPortList.at(0).second == static_cast<std::uint16_t>(8080));
   REQUIRE(serverView.routes.size() == 4);
 

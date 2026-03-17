@@ -6,7 +6,7 @@ http {
     listen 9090;
     listen 120.0.0.64:8081;
     listen 120.0.0.64;
-    listen [120::120]:8082;
+    listen [120:0:0:0:0::0:120]:8082;
     listen [120::120];
     server_name example0.com;
   }

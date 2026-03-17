@@ -68,7 +68,7 @@ struct ServerView
 class Builder
 {
   public:
-    Builder(Parser& parser, Lexer& lexer);
+    Builder(Lexer& lexer, Parser& parser, Validator& validator);
     Builder(const Builder& other) = delete;
     Builder(Builder&& other) = delete;
     Builder& operator=(const Builder& other) = delete;
@@ -108,6 +108,7 @@ class Builder
 
     Lexer& lexer_;
     Parser& parser_;
+    Validator& validator_;
     bool error_;
     std::uint16_t defaultPort_;
     std::string defaultIp_;

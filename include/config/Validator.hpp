@@ -18,6 +18,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <optional>
 
 #include "Lexer.hpp"
 #include "Parser.hpp"
@@ -34,6 +35,7 @@ class Validator
 
     void ValidateAst();
     bool GetError() const;
+    std::optional<std::string> GetNormalizedIpv6(const std::string& ipv6) const;
 
   private:
     // helper functions
@@ -61,7 +63,8 @@ class Validator
                          std::size_t& numQuartets, bool hasZeroCompression);
     bool ExpandIpv6(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets);
     void ValidateQuartets(Node& param, std::array<std::string, 8>& quartets);
-    void ValidateIpv6(Node& param, const std::string& ipv6);
+    void NormalizeIpv6(std::array<std::string, 8>& quartets, const std::string& ipv6, std::string& expandedIpv6);
+    void ValidateIpv6(Node& param, const std::string& ipv6, std::string& expandedIpv6);
     void ValidatePortNum(Node& param, const std::string& portNum);
     bool ExtractIpv4(Node& param, std::string& ipv4);
     bool ExtractIpv6(Node& param, std::string& ipv6);
@@ -220,6 +223,8 @@ class Validator
         Identifier::Location, {}
       }
     };
+
+    std::map<std::string, std::string> normalizedIpv6Adresses_;
 };
 
 #endif
