@@ -647,6 +647,23 @@ TEST_CASE("listen invalid", "[Builder]")
   REQUIRE(serverView0.ipPortList.at(6).second == 80);
   REQUIRE(serverView1.ipPortList.at(0).first == "120.0.0.64");
   REQUIRE(serverView1.ipPortList.at(0).second == 8081);
+
+  std::set<std::size_t> errorsIdx{20,32};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
+    }
+  }
 }
 
 TEST_CASE("server_name", "[Builder]")
