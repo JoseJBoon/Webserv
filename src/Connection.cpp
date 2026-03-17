@@ -11,15 +11,16 @@
 /* ************************************************************************** */
 
 #include "Connection.hpp"
-#include "EpollManager.hpp"
+
 #include <sys/epoll.h>
+
 #include "Logger.hpp"
-#include "http/HTTPResponse.hpp"
-#include "http/HTTPRequest.hpp"
-#include "http/HTTPUtils.hpp"
-#include "string.hpp"
-#include "http/SessionManager.hpp"
 #include "http/HTTPCookie.hpp"
+#include "http/HTTPRequest.hpp"
+#include "http/HTTPResponse.hpp"
+#include "http/HTTPUtils.hpp"
+#include "http/SessionManager.hpp"
+#include "string.hpp"
 
 void Connection::SetPeerClosed(bool close)
 {
@@ -102,7 +103,7 @@ Connection::State Connection::HandleRequest(SessionManager& session_manager)
 
     if (result == HTTPParser::ParseResult::NeedMoreData)
     {
-      break ;
+      break;
     }
     if (result == HTTPParser::ParseResult::Error)
     {
@@ -150,7 +151,7 @@ Connection::State Connection::HandleResponse(void)
   const ssize_t ret = socket_.Send(out, remaining_);
   if (ret < 0)
   {
-	  return State::Close;
+    return State::Close;
   }
   if (ret == 0)
   {
@@ -212,8 +213,8 @@ void Connection::HandleHeadersDone(void)
 
   if (vr != ValidationResult::OK)
   {
-    Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on req [{} {}] from client {}", static_cast<int>(vr),
-                partial.GetMethodString(), partial.GetTarget(), socket_.GetFD());
+    Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on req [{} {}] from client {}",
+                static_cast<int>(vr), partial.GetMethodString(), partial.GetTarget(), socket_.GetFD());
     QueueError(vr);
     closeAfterSend_ = true;
     parser_.ResetNextRequest();

@@ -74,9 +74,10 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
     auto [it, inserted] = connections_.emplace(client.GetFD(), Connection{client});
     if (!inserted)
     {
-      Logger::Log(LogLevel::CRITICAL, "Server <{}>: duplicate client <{}> found! Dropped the connection...", socket_, client);
+      Logger::Log(LogLevel::CRITICAL, "Server <{}>: duplicate client <{}> found! Dropped the connection...", socket_,
+                  client);
       connections_.erase(it);
-      continue ;
+      continue;
     }
 
     try

@@ -15,10 +15,10 @@
 
 #include <netdb.h>
 
+#include "Connection.hpp"
 #include "EpollManager.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
-#include "Connection.hpp"
 
 class Server
 {

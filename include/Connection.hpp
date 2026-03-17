@@ -11,16 +11,15 @@
 /* ************************************************************************** */
 
 #ifndef CONNECTION_H_
-# define CONNECTION_H_
+#define CONNECTION_H_
 
 #include <deque>
 
-#include "EpollManager.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "io/Socket.hpp"
 #include "http/SessionManager.hpp"
+#include "io/Socket.hpp"
 
 class Connection
 {
@@ -45,14 +44,14 @@ class Connection
     State HandleRequest(SessionManager& session_manager);
     State HandleResponse(void);
 
-    private:
-      enum class ReadResult
-      {
-        Ok,
-        Empty,
-        Closed,
-        Fatal
-      };
+  private:
+    enum class ReadResult
+    {
+      Ok,
+      Empty,
+      Closed,
+      Fatal
+    };
 
     ReadResult ReadOnce(std::string& out);
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
@@ -70,4 +69,4 @@ class Connection
     bool peerClosed_ = false;
 };
 
-#endif // CONNECTION_H_
+#endif  // CONNECTION_H_
