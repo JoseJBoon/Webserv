@@ -672,11 +672,11 @@ TEST_CASE("listen invalid 2", "[Builder]")
                     "http {\n"
                     "\n"
                     "  server {\n"
-                    "    listen [120::120]:8082;\n"
+                    "    listen [::]:8082;\n"
                     "    server_name example0.com;\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen [120:0:0:0:0:0:0:120]:8082;\n"
+                    "    listen [0:0:0:0:0:0:0:0]:8082;\n"
                     "    server_name example1.com;\n"
                     "  }\n"
                     "  server {\n"
@@ -693,6 +693,14 @@ TEST_CASE("listen invalid 2", "[Builder]")
                     "  }\n"
                     "  server {\n"
                     "    listen [120:120:120:120:120:120:0:120]:8082;\n"
+                    "    server_name example3.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:120:120::]:8082;\n"
+                    "    server_name example2.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:120:120:0:0]:8082;\n"
                     "    server_name example3.com;\n"
                     "  }\n"
                     "\n"
@@ -717,7 +725,7 @@ TEST_CASE("listen invalid 2", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == true);
 
-  REQUIRE(builder.GetServerCount() == 6);
+  REQUIRE(builder.GetServerCount() == 8);
 
   const ServerView& serverView0(builder.GetServerView(0));
   const ServerView& serverView1(builder.GetServerView(1));
@@ -726,9 +734,9 @@ TEST_CASE("listen invalid 2", "[Builder]")
   const ServerView& serverView4(builder.GetServerView(4));
   const ServerView& serverView5(builder.GetServerView(5));
 
-  REQUIRE(serverView0.ipPortList.at(0).first == "120:0:0:0:0:0:0:120");
+  REQUIRE(serverView0.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView0.ipPortList.at(0).second == 8082);
-  REQUIRE(serverView1.ipPortList.at(0).first == "120:0:0:0:0:0:0:120");
+  REQUIRE(serverView1.ipPortList.at(0).first == "0:0:0:0:0:0:0:0");
   REQUIRE(serverView1.ipPortList.at(0).second == 8082);
   REQUIRE(serverView2.ipPortList.at(0).first == "120:120:120:120:0:0:0:120");
   REQUIRE(serverView2.ipPortList.at(0).second == 8082);
@@ -739,10 +747,7 @@ TEST_CASE("listen invalid 2", "[Builder]")
   REQUIRE(serverView5.ipPortList.at(0).first == "120:120:120:120:120:120:0:120");
   REQUIRE(serverView5.ipPortList.at(0).second == 8082);
 
-lexer.PrintErrorIdxs();
-lexer.PrintConfigsDebug();
-
-  std::set<std::size_t> errorsIdx{14,32,50};
+  std::set<std::size_t> errorsIdx{14,32,50, 68};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
