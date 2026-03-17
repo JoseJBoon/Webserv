@@ -33,7 +33,7 @@ Builder::Builder(Parser& parser, Lexer& lexer)
   , parser_(parser)
   , error_(false)
   , defaultPort_(80)
-  , defaultIp_("0:0:0:0:0:0:0:0")
+  , defaultIp_("::")
   , defaultReturnCode_(302)
   {}
 
