@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/17 16:04:17 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/17 16:41:39 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -123,7 +123,6 @@ Connection::State Connection::HandleRequest(SessionManager& session_manager)
     session_manager.UseOrCreateSession(req, resp);
     const bool closeAfter = CheckConnectionClose(&req, resp);
 
-    Logger::Log(LogLevel::LDEBUG, "Got the Request and will closeAfter{}", closeAfter);
     if (closeAfter)
     {
       resp.SetHeader("Connection", "close");
@@ -140,7 +139,9 @@ Connection::State Connection::HandleRequest(SessionManager& session_manager)
 Connection::State Connection::HandleResponse(void)
 {
   if (outputQueue_.empty())
+  {
     return (closeAfterSend_ || peerClosed_) ? State::Close : State::Open;
+  }
 
   const std::string& out = outputQueue_.front();
   if (remaining_ == 0)

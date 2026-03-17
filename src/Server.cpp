@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/03/17 15:46:37 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/17 16:41:30 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -109,7 +109,7 @@ void Server::HandleConnection(EpollManager& manager, const struct epoll_event& e
   auto& [fd, connection] = *it;
 
   Connection::State connection_state = Connection::State::Open;
-  if (event.events & (EPOLLHUP | EPOLLRDHUP))
+  if ((event.events & EPOLLHUP) != 0)
   {
     connection.SetPeerClosed(true);
   }
@@ -117,12 +117,10 @@ void Server::HandleConnection(EpollManager& manager, const struct epoll_event& e
   if (event.events & EPOLLIN)
   {
     connection_state = connection.HandleRequest(sessionManager_);
-    Logger::Log(LogLevel::LDEBUG, "state after read: {}", static_cast<int>(connection_state));
   }
   if (event.events & EPOLLOUT)
   {
     connection_state = connection.HandleResponse();
-    Logger::Log(LogLevel::LDEBUG, "state after send: {}", static_cast<int>(connection_state));
   }
 
   if (event.events == EPOLLERR || connection_state == Connection::State::Close)
