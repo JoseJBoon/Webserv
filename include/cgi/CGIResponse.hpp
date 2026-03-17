@@ -13,7 +13,6 @@
 #ifndef CGIRESPONSE_H_
 #define CGIRESPONSE_H_
 
-#include <optional>
 #include <ostream>
 #include <string>
 #include <string_view>
@@ -37,7 +36,6 @@ namespace cgi
       CGIResponse& operator=(const CGIResponse&) = default;
       CGIResponse& operator=(CGIResponse&&) = default;
 
-      bool IsValid(void) const noexcept;
       bool IsLocalRedirect(void) const noexcept;
       const std::string& LocalTarget(void) const noexcept;
       std::string SerializeAsHttp(void) const;

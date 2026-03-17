@@ -23,13 +23,13 @@ print $cgi->header(
  -status => '200 OK',
  -Server => 'cgi',
  -type => 'text/html',
+ -cookie => [$cookie, ],
  );
 #print $cgi->header(
 #    -cookie => [$cookie, ],
 #    -type => 'adf',
 #);
 #
-exit;
 
 my $env_entries = join("\n",
 map { "<tr><td>$_</td><td>$ENV{$_}</td></tr>" }

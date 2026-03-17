@@ -198,7 +198,16 @@ namespace cgi
     }
     else
     {
-      response_ = CGIParser::Parse(body_);
+      std::optional<CGIResponse> response = CGIParser::Parse(body_);
+      if (response.has_value())
+      {
+        response_ = std::move(response.value());
+      }
+      else
+      {
+        response_.SetStatus({500, "Internal Server Error"});
+      }
+
       state_ = CGIState::kWaitPid;
     }
     return state_;

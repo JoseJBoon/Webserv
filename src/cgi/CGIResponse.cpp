@@ -12,22 +12,14 @@
 
 #include "cgi/CGIResponse.hpp"
 
-#include <optional>
-#include <ostream>
 #include <string>
 #include <string_view>
 
-#include "cgi/CGIParser.hpp"
 #include "string.hpp"
 
 namespace cgi
 {
   /* ============================ PUBLIC  ===================================== */
-
-  bool CGIResponse::IsValid(void) const noexcept
-  {
-    return is_valid_;
-  }
 
   /* A Local redirect must be handled by the server as it was a regular HTTP request from the client */
   bool CGIResponse::IsLocalRedirect(void) const noexcept
@@ -84,7 +76,7 @@ namespace cgi
     return message;
   }
 
-  void CGIResponse::EmplaceHeader(std::string&& key, std::string&& value)
+  void CGIResponse::EmplaceHeader(std::string&& key, std::string&& value) noexcept
   {
     auto [it, inserted] = headers_.emplace(key, value);
     if (!inserted)
