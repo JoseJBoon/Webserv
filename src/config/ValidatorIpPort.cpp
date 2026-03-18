@@ -47,7 +47,6 @@ bool ValidatorIpPort::ValidateIpv4(const std::string& ipv4, std::string& errorMe
   octetts.emplace_back(ipv4.substr(start));
   if (octetts.size() != 4)
   {
-    // Error("ipv4 address must have four octetts", "", param, param.idxTokenListStart);
     errorMessage = "ipv4 address must have four octetts";
     return false;
   }
@@ -55,13 +54,11 @@ bool ValidatorIpPort::ValidateIpv4(const std::string& ipv4, std::string& errorMe
   {
     if (octett.empty())
     {
-      // Error("empty octett in ipv4 address", "", param, param.idxTokenListStart);
       errorMessage = "empty octett in ipv4 address";
       return false;
     }
     if (octett[0] == '0' && std::isdigit(static_cast<unsigned char>(octett[1])))
     {
-      // Error("leading zero", "", param, param.idxTokenListStart);
       errorMessage = "leading zero";
       return false;
     }
@@ -69,19 +66,16 @@ bool ValidatorIpPort::ValidateIpv4(const std::string& ipv4, std::string& errorMe
     auto [ptr, ec] = std::from_chars(octett.data(), octett.data() + octett.size(), octettNum);
     if (ptr != octett.data() + octett.size())
     {
-      // Error("illegal character", "", param, param.idxTokenListStart);
       errorMessage = "illegal character";
       return false;
     }
     if (ec == std::errc::result_out_of_range)
     {
-      // Error("overflow", "", param, param.idxTokenListStart);
       errorMessage = "overflow";
       return false;
     }
     if (octettNum > 255)
     {
-      // Error("number too large", "", param, param.idxTokenListStart);
       errorMessage = "number too large";
       return false;
     }
@@ -101,7 +95,6 @@ bool ValidatorIpPort::ValidateDoubleColon(const std::string& ipv6, std::string& 
   {
     return true;
   }
-  // Error("unexpected `::`", "", param, param.idxTokenListStart);
   errorMessage = "unexpected `::`";
   return false;
 }
@@ -122,7 +115,6 @@ bool ValidatorIpPort::ExpandIpv6Left(const std::string& ipv6, std::array<std::st
   }
   if (ipv6Left.front() == ':' || ipv6Left.back() == ':')
   {
-    // Error("empty quartet in ipv6 address", "", param, param.idxTokenListStart);
     errorMessage = "empty quartet in ipv6 address";
     return false;
   }
@@ -137,7 +129,6 @@ bool ValidatorIpPort::ExpandIpv6Left(const std::string& ipv6, std::array<std::st
     ++numQuartets;
     if (numQuartets > 8 || (hasZeroCompression && numQuartets > 7))
     {
-      // Error("too many quartets in ipv6 address", "", param, param.idxTokenListStart);
       errorMessage = "too many quartets in ipv6 address";
       return false;
     }
@@ -169,7 +160,6 @@ bool ValidatorIpPort::ExpandIpv6Right(const std::string& ipv6, std::array<std::s
   }
   if (ipv6Right.front() == ':' || ipv6Right.back() == ':')
   {
-    // Error("empty quartet in ipv6 address", "", param, param.idxTokenListStart);
     errorMessage = "empty quartet in ipv6 address";
     return false;
   }
@@ -186,7 +176,6 @@ bool ValidatorIpPort::ExpandIpv6Right(const std::string& ipv6, std::array<std::s
     ++numQuartets;
     if (numQuartets > 8 || (hasZeroCompression && numQuartets > 7))
     {
-      // Error("too many quartets in ipv6 address", "", param, param.idxTokenListStart);
       errorMessage = "too many quartets in ipv6 address";
       return false;
     }
@@ -208,7 +197,6 @@ bool ValidatorIpPort::ExpandIpv6(const std::string& ipv6, std::array<std::string
   std::string::size_type end = ipv6.find(':');
   if (end == std::string::npos)
   {
-    // Error("invalid ipv6 address", "", param, param.idxTokenListStart);
     errorMessage = "invalid ipv6 address";
     return false;
   }
@@ -221,7 +209,6 @@ bool ValidatorIpPort::ExpandIpv6(const std::string& ipv6, std::array<std::string
   }
   if (!hasZeroCompression && numQuartets < 8)
   {
-    // Error("too few quartets in ipv6 address", "", param, param.idxTokenListStart);
     errorMessage = "too few quartets in ipv6 address";
     return false;
   }
@@ -234,7 +221,6 @@ bool ValidatorIpPort::ValidateQuartets(const std::array<std::string, 8>& quartet
   {
     if (q.size() > 4)
     {
-      // Error("ipv6 quartet too long", "", param, param.idxTokenListStart);
       errorMessage = "ipv6 quartet too long";
       return false;
     }
@@ -242,7 +228,6 @@ bool ValidatorIpPort::ValidateQuartets(const std::array<std::string, 8>& quartet
     {
       if (!std::isxdigit(static_cast<unsigned char>(c)))
       {
-        // Error("illegal character in ipv6 quartet", "", param, param.idxTokenListStart);
         errorMessage = "illegal character in ipv6 quartet";
         return false;
       }
@@ -269,7 +254,6 @@ bool ValidatorIpPort::ValidateIpv6(const std::string& ipv6, std::string& errorMe
 {
   if (ipv6.empty())
   {
-    // Error("empty ipv6 address", "", param, param.idxTokenListStart);
     errorMessage = "empy ipv6 address";
     return false;
   }
@@ -298,7 +282,6 @@ bool ValidatorIpPort::ValidatePortNum(const std::string& portNum, std::string& e
 {
   if (portNum.size() > 1 && portNum[0] == '0')
   {
-    // Error("leading zero", "", param, param.idxTokenListStart);
     errorMessage = "leading zero";
     return false;
   }
@@ -306,19 +289,16 @@ bool ValidatorIpPort::ValidatePortNum(const std::string& portNum, std::string& e
   auto [ptr, ec] = std::from_chars(portNum.data(), portNum.data() + portNum.size(), num);
   if (ptr != portNum.data() + portNum.size())
   {
-    // Error("illegal character", "", param, param.idxTokenListStart);
     errorMessage = "illegal character";
     return false;
   }
   if (ec == std::errc::result_out_of_range)
   {
-    // Error("overflow", "", param, param.idxTokenListStart);
     errorMessage = "overflow";
     return false;
   }
   if (num > 65535)
   {
-    // Error("port number out of range", "", param, param.idxTokenListStart);
     errorMessage = "port number out of range";
     return false;
   }
@@ -350,7 +330,6 @@ bool ValidatorIpPort::ExtractIpv6(const std::string& lexeme, std::string& ipv6, 
   std::string::size_type end = lexeme.find(']');
   if (end == std::string::npos)
   {
-    // Error("missing `]`", "", param, param.idxTokenListStart);
     errorMessage = "missing `]`";
     return false;
   }
@@ -369,7 +348,6 @@ bool ValidatorIpPort::ExtractPortNum(const std::string& lexeme, std::string& por
     }
     if (posRBrace + 1 != lexeme.size() && lexeme[posRBrace + 1] != ':')
     {
-      // Error("illegal character", "", param, param.idxTokenListStart);
       errorMessage = "illegal character";
       return false;
     }
