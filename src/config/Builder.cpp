@@ -30,10 +30,11 @@
 #include "config/Validator.hpp"
 #include "config/Builder.hpp"
 
-Builder::Builder( Lexer& lexer, Parser& parser, Validator& validator)
+Builder::Builder( Lexer& lexer, Parser& parser, Validator& validator, ValidatorIpPort& validatorIpPort)
   : lexer_(lexer)
   , parser_(parser)
   , validator_(validator)
+  , validatorIpPort_(validatorIpPort)
   , error_(false)
   , defaultPort_(80)
   , defaultIp_("0:0:0:0:0:0:0:0")
@@ -200,7 +201,7 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
   {
     std::size_t startIp = 1;
     std::size_t lenIp = dir.params[0].lexeme.find(']') - startIp;
-    ip = validator_.GetNormalizedIpv6(dir.params[0].lexeme.substr(startIp, lenIp)).value();
+    ip = validatorIpPort_.GetNormalizedIpv6(dir.params[0].lexeme.substr(startIp, lenIp)).value();
     if (dir.params[0].lexeme[lenIp + 2] == ':')
     {
       std::size_t startPortNum = lenIp + 3;

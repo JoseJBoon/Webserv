@@ -37,7 +37,6 @@ class Validator
     void ValidateAst();
     bool GetError() const;
     void SetErrorTrue();
-    std::optional<std::string> GetNormalizedIpv6(const std::string& ipv6) const;
 
   private:
     // helper functions
@@ -55,22 +54,9 @@ class Validator
     void ValidateNumDirs(Node& block);
     void ValidateNumBlocks(Node& block);
     void ValidateBlock(Node& block);
-
-    // validation individual directives
-    // void ValidateIpv4(Node& param, const std::string& ipv4);
-    // bool ValidateDoubleColon(Node& param, const std::string& ipv6);
-    // bool ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
-    //                     std::size_t& numQuartets, bool hasZeroCompression);
-    // bool ExpandIpv6Right(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
-    //                      std::size_t& numQuartets, bool hasZeroCompression);
-    // bool ExpandIpv6(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets);
-    // void ValidateQuartets(Node& param, std::array<std::string, 8>& quartets);
-    // void NormalizeIpv6(std::array<std::string, 8>& quartets, const std::string& ipv6, std::string& expandedIpv6);
-    // void ValidateIpv6(Node& param, const std::string& ipv6, std::string& expandedIpv6);
-    // void ValidatePortNum(Node& param, const std::string& portNum);
-    // bool ExtractIpv4(Node& param, std::string& ipv4);
-    // bool ExtractIpv6(Node& param, std::string& ipv6);
-    // bool ExtractPortNum(Node& param, std::string& portNum);
+    bool HandleIpv4(Node& dir);
+    void HandleIpv6(Node& dir);
+    void HandlePortNum(Node& dir);
     void ValidateListen(Node& dir);
     void ValidateName(Node& param);
     void ValidateServer_name(Node& dir);
@@ -226,8 +212,6 @@ class Validator
         Identifier::Location, {}
       }
     };
-
-    std::map<std::string, std::string> normalizedIpv6Adresses_;
 };
 
 #endif

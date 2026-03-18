@@ -31,26 +31,22 @@ class ValidatorIpPort
     ~ValidatorIpPort() = default;
 
     std::optional<std::string> GetNormalizedIpv6(const std::string& ipv6) const;
-
-
-    void ValidateIpv4(Node& param, const std::string& ipv4);
-    bool ValidateDoubleColon(Node& param, const std::string& ipv6);
-    bool ExpandIpv6Left(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
-                        std::size_t& numQuartets, bool hasZeroCompression);
-    bool ExpandIpv6Right(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets,
-                         std::size_t& numQuartets, bool hasZeroCompression);
-    bool ExpandIpv6(Node& param, const std::string& ipv6, std::array<std::string, 8>& quartets);
-    void ValidateQuartets(Node& param, std::array<std::string, 8>& quartets);
-    void NormalizeIpv6(std::array<std::string, 8>& quartets, const std::string& ipv6, std::string& expandedIpv6);
-    void ValidateIpv6(Node& param, const std::string& ipv6, std::string& expandedIpv6);
-    void ValidatePortNum(Node& param, const std::string& portNum);
-    bool ExtractIpv4(Node& param, std::string& ipv4);
-    bool ExtractIpv6(Node& param, std::string& ipv6);
-    bool ExtractPortNum(Node& param, std::string& portNum);
+    bool ValidateIpv4(const std::string& ipv4, std::string& errorMessage);
+    bool ValidateIpv6(const std::string& ipv6, std::string& errorMessage);
+    bool ValidatePortNum(const std::string& portNum, std::string& errorMessage);
+    bool ExtractIpv4(const std::string& lexeme, std::string& ipv4);
+    bool ExtractIpv6(const std::string& lexeme, std::string& ipv6, std::string& errorMessage);
+    bool ExtractPortNum(const std::string& lexeme, std::string& portNum, std::string& errorMessage);
 
   private:
-    std::string BuildErrorMessage(std::string_view errorType, std::string_view message, std::size_t idx);
-    void Error(std::string_view error_type, std::string_view message, Node& node, std::size_t idx);
+    bool ValidateQuartets(const std::array<std::string, 8>& quartets, std::string& errorMessage);
+    void NormalizeIpv6(const std::array<std::string, 8>& quartets, const std::string& ipv6);
+    bool ValidateDoubleColon(const std::string& ipv6, std::string& errorMessage);
+    bool ExpandIpv6Left(const std::string& ipv6, std::array<std::string, 8>& quartets,
+                        std::size_t& numQuartets, bool hasZeroCompression, std::string& errorMessage);
+    bool ExpandIpv6Right(const std::string& ipv6, std::array<std::string, 8>& quartets,
+                         std::size_t& numQuartets, bool hasZeroCompression, std::string& errorMessage);
+    bool ExpandIpv6(const std::string& ipv6, std::array<std::string, 8>& quartets, std::string& errorMessage);
     Lexer& lexer_;
     bool error_;
     std::map<std::string, std::string> normalizedIpv6Adresses_;
