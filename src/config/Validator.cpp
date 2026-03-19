@@ -299,7 +299,7 @@ void Validator::HandleIpv6(Node& dir)
   std::string errorMessage;
   if (validatorIpPort_.ExtractIpv6(dir.params[0].lexeme, ipv6, errorMessage))
   {
-    if (!validatorIpPort_.ValidateIpv6(ipv6, errorMessage))
+    if (!validatorIpPort_.ValidateIpv6(ipv6, &errorMessage))
     {
       Error(errorMessage, "", dir.params[0], dir.params[0].idxTokenListStart);
     }

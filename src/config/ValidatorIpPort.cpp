@@ -14,6 +14,8 @@
 #include <charconv>
 #include <array>
 #include <sstream>
+#include <limits>
+#include <iostream>
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
@@ -83,7 +85,7 @@ bool ValidatorIpPort::ValidateIpv4(const std::string& ipv4, std::string& errorMe
   return true;
 }
 
-bool ValidatorIpPort::ValidateDoubleColon(const std::string& ipv6, std::string& errorMessage)
+bool ValidatorIpPort::ValidateDoubleColon(const std::string& ipv6, std::string* errorMessage)
 {
   std::string::size_type posDoubleColon = ipv6.find("::");
   if (posDoubleColon == std::string::npos)
@@ -95,12 +97,15 @@ bool ValidatorIpPort::ValidateDoubleColon(const std::string& ipv6, std::string& 
   {
     return true;
   }
-  errorMessage = "unexpected `::`";
+  if (errorMessage)
+  {
+    *errorMessage = "unexpected `::`";
+  }
   return false;
 }
 
 bool ValidatorIpPort::ExpandIpv6Left(const std::string& ipv6, std::array<std::string, 8>& quartets,
-                               std::size_t& numQuartets, bool hasZeroCompression, std::string& errorMessage)
+                               std::size_t& numQuartets, bool hasZeroCompression, std::string* errorMessage)
 {
   std::string::size_type start = 0;
   std::string::size_type end = ipv6.find("::");
@@ -115,7 +120,10 @@ bool ValidatorIpPort::ExpandIpv6Left(const std::string& ipv6, std::array<std::st
   }
   if (ipv6Left.front() == ':' || ipv6Left.back() == ':')
   {
-    errorMessage = "empty quartet in ipv6 address";
+    if (errorMessage)
+    {
+      *errorMessage = "empty quartet in ipv6 address";
+    }
     return false;
   }
   end = ipv6Left.find(':');
@@ -129,7 +137,10 @@ bool ValidatorIpPort::ExpandIpv6Left(const std::string& ipv6, std::array<std::st
     ++numQuartets;
     if (numQuartets > 8 || (hasZeroCompression && numQuartets > 7))
     {
-      errorMessage = "too many quartets in ipv6 address";
+      if (errorMessage)
+      {
+        *errorMessage = "too many quartets in ipv6 address";
+      }
       return false;
     }
     quartets[i] = ipv6Left.substr(start, end - start);
@@ -145,7 +156,7 @@ bool ValidatorIpPort::ExpandIpv6Left(const std::string& ipv6, std::array<std::st
 }
 
 bool ValidatorIpPort::ExpandIpv6Right(const std::string& ipv6, std::array<std::string, 8>& quartets,
-                                std::size_t& numQuartets, bool hasZeroCompression, std::string& errorMessage)
+                                std::size_t& numQuartets, bool hasZeroCompression, std::string* errorMessage)
 {
   if (ipv6.find("::") == std::string::npos)
   {
@@ -160,7 +171,10 @@ bool ValidatorIpPort::ExpandIpv6Right(const std::string& ipv6, std::array<std::s
   }
   if (ipv6Right.front() == ':' || ipv6Right.back() == ':')
   {
-    errorMessage = "empty quartet in ipv6 address";
+    if (errorMessage)
+    {
+      *errorMessage = "empty quartet in ipv6 address";
+    }
     return false;
   }
   std::string::size_type colon = ipv6Right.find_last_of(':');
@@ -176,7 +190,10 @@ bool ValidatorIpPort::ExpandIpv6Right(const std::string& ipv6, std::array<std::s
     ++numQuartets;
     if (numQuartets > 8 || (hasZeroCompression && numQuartets > 7))
     {
-      errorMessage = "too many quartets in ipv6 address";
+      if (errorMessage)
+      {
+        *errorMessage = "too many quartets in ipv6 address";
+      }
       return false;
     }
     quartets[i] = ipv6Right.substr(start, end - start);
@@ -192,12 +209,15 @@ bool ValidatorIpPort::ExpandIpv6Right(const std::string& ipv6, std::array<std::s
   return true;
 }
 
-bool ValidatorIpPort::ExpandIpv6(const std::string& ipv6, std::array<std::string, 8>& quartets, std::string& errorMessage)
+bool ValidatorIpPort::ExpandIpv6(const std::string& ipv6, std::array<std::string, 8>& quartets, std::string* errorMessage)
 {
   std::string::size_type end = ipv6.find(':');
   if (end == std::string::npos)
   {
-    errorMessage = "invalid ipv6 address";
+    if (errorMessage)
+    {
+      *errorMessage = "invalid ipv6 address";
+    }
     return false;
   }
   std::size_t numQuartets = 0;
@@ -209,26 +229,35 @@ bool ValidatorIpPort::ExpandIpv6(const std::string& ipv6, std::array<std::string
   }
   if (!hasZeroCompression && numQuartets < 8)
   {
-    errorMessage = "too few quartets in ipv6 address";
+    if (errorMessage)
+    {
+      *errorMessage = "too few quartets in ipv6 address";
+    }
     return false;
   }
   return true;
 }
 
-bool ValidatorIpPort::ValidateQuartets(const std::array<std::string, 8>& quartets, std::string& errorMessage)
+bool ValidatorIpPort::ValidateQuartets(const std::array<std::string, 8>& quartets, std::string* errorMessage)
 {
   for (const std::string& q : quartets)
   {
     if (q.size() > 4)
     {
-      errorMessage = "ipv6 quartet too long";
+      if (errorMessage)
+      {
+        *errorMessage = "ipv6 quartet too long";
+      }
       return false;
     }
     for (const char c : q)
     {
       if (!std::isxdigit(static_cast<unsigned char>(c)))
       {
-        errorMessage = "illegal character in ipv6 quartet";
+        if (errorMessage)
+        {
+          *errorMessage = "illegal character in ipv6 quartet";
+        }
         return false;
       }
     }
@@ -236,25 +265,125 @@ bool ValidatorIpPort::ValidateQuartets(const std::array<std::string, 8>& quartet
   return true;
 }
 
-void ValidatorIpPort::NormalizeIpv6(const std::array<std::string, 8>& quartets, const std::string& ipv6)
+bool ValidatorIpPort::IsZero(const std::string& quartet)
+{
+  for (const char c : quartet)
+  {
+    if (c != '0')
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool ValidatorIpPort::LongestConsecutiveZeros(const std::array<std::string, 8>& quartets, std::size_t& lenZeros, std::size_t& startZeros)
+{
+  std::size_t currentLen = 0;
+  std::size_t startCurrent = 0;
+  std::size_t longestLen = 0;
+  std::size_t longestStart = 0;
+  bool inZeroSequence = false;
+  for (std::size_t i = 0; i < quartets.size(); ++i)
+  {
+    if (IsZero(quartets[i]))
+    {
+      if (inZeroSequence == true)
+      {
+        ++currentLen;
+      }
+      else
+      {
+        inZeroSequence = true;
+        startCurrent = i;
+        currentLen = 1;
+      }
+    }
+    else
+    {
+      if (inZeroSequence == true)
+      {
+        if (currentLen > 1 && currentLen > longestLen)
+        {
+          longestStart = startCurrent;
+          longestLen = currentLen;
+        }
+        inZeroSequence = false;
+      }
+    }
+  }
+  if (currentLen > 1 && currentLen > longestLen)
+  {
+    longestStart = startCurrent;
+    longestLen = currentLen;
+  }
+  if (longestLen > 1)
+  {
+    lenZeros = longestLen;
+    startZeros = longestStart;
+    return true;
+  } 
+  return false;
+}
+
+void ValidatorIpPort::NormalizeQuartet(std::string& quartet)
+{
+  std::string normalizedQuartet;
+  std::size_t offset = 0;
+  while (quartet[offset] == '0' && offset < quartet.size() - 1)
+  {
+    ++offset;
+  }
+  while (offset < quartet.size())
+  {
+    normalizedQuartet.push_back(std::tolower(static_cast<unsigned char>(quartet[offset++])));
+  }
+  quartet = normalizedQuartet;
+}
+
+const std::string ValidatorIpPort::NormalizeIpv6(std::array<std::string, 8>& quartets)
 {
   std::string normalizedIpv6;
-  for (std::size_t i = 0; i < quartets.size(); ++i)
+  std::size_t lenZeros = 0;
+  std::size_t startZeros = std::numeric_limits<size_t>::max();
+  bool hasConsecutiveZeros = LongestConsecutiveZeros(quartets, lenZeros, startZeros);
+  std::size_t i = 0;
+  while (i < quartets.size() && i < startZeros)
   {
     if (i > 0)
     {
       normalizedIpv6.append(":");
     }
+    NormalizeQuartet(quartets[i]);
     normalizedIpv6.append(quartets[i]);
+    ++i;
   }
-  normalizedIpv6Adresses_.emplace(ipv6, normalizedIpv6);
+  if (hasConsecutiveZeros)
+  {
+    normalizedIpv6.append("::");
+    i += lenZeros;
+    while (i < quartets.size())
+    {
+      NormalizeQuartet(quartets[i]);
+      normalizedIpv6.append(quartets[i]);
+      if (i < quartets.size() - 1)
+      {
+        normalizedIpv6.append(":");
+      }
+      ++i;
+    }
+  }
+  return normalizedIpv6;
 }
 
-bool ValidatorIpPort::ValidateIpv6(const std::string& ipv6, std::string& errorMessage)
+bool ValidatorIpPort::ValidateIpv6(const std::string& ipv6, std::string* errorMessage, std::string* normalizedIpv6)
 {
   if (ipv6.empty())
   {
-    errorMessage = "empy ipv6 address";
+    if (errorMessage)
+    {
+      *errorMessage = "empy ipv6 address";
+    }
     return false;
   }
   if (!ValidateDoubleColon(ipv6, errorMessage))
@@ -274,7 +403,14 @@ bool ValidatorIpPort::ValidateIpv6(const std::string& ipv6, std::string& errorMe
   {
     return false;
   }
-  NormalizeIpv6(quartets, ipv6);
+  if (normalizedIpv6)
+  {
+    *normalizedIpv6 = NormalizeIpv6(quartets);
+  }
+  else
+  {
+    normalizedIpv6Adresses_.emplace(ipv6, NormalizeIpv6(quartets));
+  }
   return true;
 }
 

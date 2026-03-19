@@ -37,7 +37,7 @@ Builder::Builder( Lexer& lexer, Parser& parser, Validator& validator, ValidatorI
   , validatorIpPort_(validatorIpPort)
   , error_(false)
   , defaultPort_(80)
-  , defaultIp_("0:0:0:0:0:0:0:0")
+  , defaultIp_("::")
   , defaultReturnCode_(302)
   {}
 
