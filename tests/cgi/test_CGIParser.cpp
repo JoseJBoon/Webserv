@@ -16,7 +16,17 @@
 #include "catch_amalgamated.hpp"
 #include "cgi/CGIParser.hpp"
 
-TEST_CASE("Valid IsToken", "[cgi]")
+namespace
+{
+  using CGIHeaders = std::unordered_map<std::string, std::string>;
+
+  bool HasHeaderEntry(const CGIHeaders& headers, const char* key, const char* value)
+  {
+    return headers.count(key) == 1 && headers.at(key) == value;
+  }
+}  // namespace
+
+TEST_CASE("Valid IsToken", "[cgi][CGIParser]")
 {
   auto token = GENERATE(as<std::string_view>{},
                         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -27,7 +37,7 @@ TEST_CASE("Valid IsToken", "[cgi]")
   REQUIRE(cgi::CGIParser::IsToken(token));
 }
 
-TEST_CASE("Invalid IsToken", "[cgi]")
+TEST_CASE("Invalid IsToken", "[cgi][CGIParser]")
 {
   auto token =
       GENERATE(as<std::string_view>{}, "", " ", "          ", "\n", "a\x02hello", "token with spaces", "token         ",
@@ -38,7 +48,7 @@ TEST_CASE("Invalid IsToken", "[cgi]")
   REQUIRE_FALSE(cgi::CGIParser::IsToken(token));
 }
 
-TEST_CASE("Valid IsQuotedString", "[cgi]")
+TEST_CASE("Valid IsQuotedString", "[cgi][CGIParser]")
 {
   auto quoted_string = GENERATE(as<std::string_view>{}, "\"\"", "\"hello world\"", "\"\t\"", "\" \"", "\"''\"",
                                 "\"             \"", "\"\t\t\t\"", "\"HelloWorld\"");
@@ -47,7 +57,7 @@ TEST_CASE("Valid IsQuotedString", "[cgi]")
   REQUIRE(cgi::CGIParser::IsQuotedString(quoted_string));
 }
 
-TEST_CASE("Invalid IsQuotedString", "[cgi]")
+TEST_CASE("Invalid IsQuotedString", "[cgi][CGIParser]")
 {
   auto quoted_string =
       GENERATE(as<std::string_view>{}, "", "hello, world", "\"hello world", "hello world\"", "\"", "\"\"\"", "\"\"\"\"",
@@ -58,7 +68,7 @@ TEST_CASE("Invalid IsQuotedString", "[cgi]")
   REQUIRE_FALSE(cgi::CGIParser::IsQuotedString(quoted_string));
 }
 
-TEST_CASE("Valid IsText", "[cgi]")
+TEST_CASE("Valid IsText", "[cgi][CGIParser]")
 {
   auto text =
       GENERATE(as<std::string_view>{}, "a", "hello world", " ", "'\"~,./<>?[]}{-=_", " hello",
@@ -70,7 +80,7 @@ TEST_CASE("Valid IsText", "[cgi]")
   REQUIRE(cgi::CGIParser::IsText(text));
 }
 
-TEST_CASE("Invalid IsText", "[cgi]")
+TEST_CASE("Invalid IsText", "[cgi][CGIParser]")
 {
   auto text = GENERATE(as<std::string_view>{}, "", "Hello\nWorld", "\t", "\n", "\nJohn Doe", "Test this string\t",
                        "Test this\tstring",
@@ -82,7 +92,7 @@ TEST_CASE("Invalid IsText", "[cgi]")
   REQUIRE_FALSE(cgi::CGIParser::IsText(text));
 }
 
-TEST_CASE("Valid IsParameter", "[cgi]")
+TEST_CASE("Valid IsParameter", "[cgi][CGIParser]")
 {
   auto parameter = GENERATE(as<std::string_view>{}, "h=hello", "hi=hello ", "hi=\"how=are=you=doing\"",
                             "header=\"quoted-string\"", "h=\" hello\"", "h=\"hello \"", "h=\" hello \"",
@@ -92,7 +102,7 @@ TEST_CASE("Valid IsParameter", "[cgi]")
   REQUIRE(cgi::CGIParser::IsParameter(parameter));
 }
 
-TEST_CASE("Invalid IsParameter", "[cgi]")
+TEST_CASE("Invalid IsParameter", "[cgi][CGIParser]")
 {
   auto parameter = GENERATE(as<std::string_view>{}, "", "\n",
                             "\t"
@@ -105,7 +115,7 @@ TEST_CASE("Invalid IsParameter", "[cgi]")
   REQUIRE_FALSE(cgi::CGIParser::IsParameter(parameter));
 }
 
-TEST_CASE("Null byte checks", "[cgi]")
+TEST_CASE("Null byte checks", "[cgi][CGIParser]")
 {
   std::string s;
   s.resize(20);
@@ -139,7 +149,7 @@ TEST_CASE("Null byte checks", "[cgi]")
   REQUIRE_FALSE(cgi::CGIParser::IsQuotedString(s));
 }
 
-TEST_CASE("Valid MediaType", "[cgi]")
+TEST_CASE("Valid MediaType", "[cgi][CGIParser]")
 {
   auto media_type =
       GENERATE(as<std::string>{}, "application/json", "application/ld+json", "application/msword", "application/pdf",
@@ -164,7 +174,7 @@ TEST_CASE("Valid MediaType", "[cgi]")
   REQUIRE(cgi::CGIParser::IsMediaType(media_type));
 }
 
-TEST_CASE("Invalid MediaType", "[cgi]")
+TEST_CASE("Invalid MediaType", "[cgi][CGIParser]")
 {
   auto media_type = GENERATE(
       as<std::string>{}, "application/ json", "application /ld+json", "application/msword/msword",
@@ -182,7 +192,7 @@ TEST_CASE("Invalid MediaType", "[cgi]")
   REQUIRE_FALSE(cgi::CGIParser::IsMediaType(media_type));
 }
 
-TEST_CASE("Invalid MediaType parameters", "[cgi]")
+TEST_CASE("Invalid MediaType parameters", "[cgi][CGIParser]")
 {
   auto media_type = GENERATE(as<std::string>{}, "text/plain", "application/json", "text/html", "image/png",
                              "application/vnd.ms-powerpoint");
@@ -196,7 +206,7 @@ TEST_CASE("Invalid MediaType parameters", "[cgi]")
   REQUIRE_FALSE(cgi::CGIParser::IsMediaType(media_type));
 }
 
-TEST_CASE("Valid IsFieldContent", "[cgi]")
+TEST_CASE("Valid IsFieldContent", "[cgi][CGIParser]")
 {
   auto field_content = GENERATE(
       as<std::string_view>{}, "", " ", "\t", " \t", "a", "adf045ias", "hello world!", "hello\tTab!", "\",\"",
@@ -211,7 +221,7 @@ TEST_CASE("Valid IsFieldContent", "[cgi]")
   REQUIRE(cgi::CGIParser::IsFieldContent(field_content));
 }
 
-TEST_CASE("Invalid IsFieldContent", "[cgi]")
+TEST_CASE("Invalid IsFieldContent", "[cgi][CGIParser]")
 {
   auto field_content =
       GENERATE(as<std::string_view>{}, "\x1", "\x3", "\x7", "\x19", "Hello, \a!", "t45AYzA4}S{F}-{quGd\\\x11",
@@ -223,7 +233,7 @@ TEST_CASE("Invalid IsFieldContent", "[cgi]")
   REQUIRE_FALSE(cgi::CGIParser::IsFieldContent(field_content));
 }
 
-TEST_CASE("Valid IsLocation", "[cgi]")
+TEST_CASE("Valid IsLocation", "[cgi][CGIParser]")
 {
   auto location = GENERATE(as<std::string_view>{}, "http://hello.world.com", "https://google.com",
                            "https://www.google.com", "https://hello-world.com?key=value&key1=value1", "/", "/path",
@@ -236,7 +246,7 @@ TEST_CASE("Valid IsLocation", "[cgi]")
   REQUIRE(cgi::CGIParser::IsLocation(location));
 }
 
-TEST_CASE("Invalid IsLocation", "[cgi]")
+TEST_CASE("Invalid IsLocation", "[cgi][CGIParser]")
 {
   auto location =
       GENERATE(as<std::string_view>{}, "https://", "http://", "https:/", "http:/", "http:/hello.world.com",
@@ -246,4 +256,542 @@ TEST_CASE("Invalid IsLocation", "[cgi]")
 
   CAPTURE(location);
   REQUIRE_FALSE(cgi::CGIParser::IsLocation(location));
+}
+
+TEST_CASE("CGI parse without status field", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Server: webserve/cgi\n"
+      "Connection: Keep-Alive\n"
+      "X-CGI-Type: Some custom data here\n"
+      "\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
+
+  std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 200);
+  REQUIRE(cgi_response->GetStatus().reason == "OK");
+  REQUIRE(cgi_response->GetBody() == raw_body);
+
+  const auto& headers = cgi_response->GetHeaders();
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+}
+
+TEST_CASE("CGI parse with status field", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 404 Page not found\n"
+      "Server: webserve/cgi\n"
+      "Connection: Keep-Alive\n"
+      "X-CGI-Type: Some custom data here\n"
+      "\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
+
+  std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 404);
+  REQUIRE(cgi_response->GetStatus().reason == "Page not found");
+  REQUIRE(cgi_response->GetBody() == raw_body);
+
+  const auto& headers = cgi_response->GetHeaders();
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+}
+
+TEST_CASE("CGI parse with status (code, no reason) field", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 403\n"
+      "Server: webserve/cgi\n"
+      "Connection: Keep-Alive\n"
+      "X-CGI-Type: Some custom data here\n"
+      "\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
+
+  std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 403);
+  REQUIRE(cgi_response->GetStatus().reason == "");
+  REQUIRE(cgi_response->GetBody() == raw_body);
+
+  const auto& headers = cgi_response->GetHeaders();
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+}
+
+TEST_CASE("CGI parse weirdly formatted", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Server: \t   webserve/cgi\n"
+      "Status:  302 Redirect Me                 \n"
+      "Connection: Keep-Alive  \n"
+      "Content-Type:\ttext/plain;     \t   charset=utf-8\t\t\n"
+      "X-CGI-Type:   Some custom data here \t\t\t\t\n"
+      "\n"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 302);
+  REQUIRE(cgi_response->GetStatus().reason == "Redirect Me");
+  REQUIRE(cgi_response->GetBody() == "");
+
+  const auto& headers = cgi_response->GetHeaders();
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain;     \t   charset=utf-8"));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+}
+
+TEST_CASE("CGI parse response with multi value", "[cgi][CGIParser]")
+{
+  auto has_header_entry = [](const CGIHeaders& headers, const char* key, const char* value) -> bool
+  {
+    return headers.count(key) == 1 && headers.at(key) == value;
+  };
+
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Server: webserve/cgi\n"
+      "Connection: Keep-Alive\n"
+      "Server: webserve/cgi\n"
+      "X-CGI-Type: Some custom data here\n"
+      "\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 200);
+  REQUIRE(cgi_response->GetStatus().reason == "OK");
+  REQUIRE(cgi_response->GetBody() == "hello, world! What a beautiful day it is for some unit tests!");
+
+  const auto& headers = cgi_response->GetHeaders();
+  REQUIRE(has_header_entry(headers, "Server", "webserve/cgi, webserve/cgi"));
+}
+
+TEST_CASE("CGI parse empty raw response", "[cgi][CGIParser]")
+{
+  auto raw_response =
+      GENERATE(as<std::string_view>{}, "", "\n", "\n\n  \n                \n", " ", "                            ");
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("Status header mispelled", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Stetus: 404 Page not found\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE_FALSE(cgi_response->GetStatus().status_code == 404);
+  REQUIRE_FALSE(cgi_response->GetStatus().reason == "Page not found");
+}
+
+TEST_CASE("Status header lowercase", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "status: 404 Page not found\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE_FALSE(cgi_response->GetStatus().status_code == 404);
+  REQUIRE_FALSE(cgi_response->GetStatus().reason == "Page not found");
+}
+
+TEST_CASE("Status header uppercase", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "STATUS: 404 Page not found\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE_FALSE(cgi_response->GetStatus().status_code == 404);
+  REQUIRE_FALSE(cgi_response->GetStatus().reason == "Page not found");
+}
+
+TEST_CASE("Status header as final header field", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Server: webserve/cgi\n"
+      "Status: 404 Page not found\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 404);
+  REQUIRE(cgi_response->GetStatus().reason == "Page not found");
+}
+
+TEST_CASE("Status header as first header field", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Status: 404 Page not found\n"
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 404);
+  REQUIRE(cgi_response->GetStatus().reason == "Page not found");
+}
+
+TEST_CASE("CGI parse ill formed - Lowercase content-type", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "content-type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Content-[t]ype", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Content-Type misspelled", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "C0ntent-type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Content-[type]:", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Leading whitespace at header", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "   Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Trailing whitespace at header", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "Server   : webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - No newline between headers", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Server: webserve/cgi "
+      "Content-Type: text/plain; charset=utf-8 "
+      "Status: 204 KO"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Status with no digits", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: xxx KO\n"
+      "Server   : webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Missing digits for status", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Single digit for status", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 4 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - double digit for status", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 40 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - quad digits for status", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 4044 KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Status without separator", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 404KO\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Status with non-printables", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-: text/plain; charset=utf-8\n"
+      "Status: 400 B\ad Reqr\x06ue\ast\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - No header-value separator", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 200 KO\n"
+      "Server webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Missing newline separator", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8"
+      "Status: 204 KO\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - No Content-Type or Location header", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Status: 201 KO\n"
+      "Server: webserve/cgi\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Duplicate Content-Type", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 201 KO\n"
+      "Server: webserve/cgi\n"
+      "Content-Type: text/plain; charset=utf-8\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Duplicate Status", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Status: 201 KO\n"
+      "Server: webserve/cgi\n"
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 404 Page not found\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Duplicate Location", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Status: 201 KO\n"
+      "Location: /index.html\n"
+      "Server: webserve/cgi\n"
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Location: http://localhost\n"
+      "\n"
+      "SOMEBODY ONCE TOLD ME ..."};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Missing ending newline", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Status: 201 KO\n"
+      "Location: /index.html\n"
+      "Server: webserve/cgi\n"
+      "Content-Type: text/plain; charset=utf-8\n"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse ill formed - Ending newline is not empty", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Status: 201 KO\n"
+      "Location: /index.html\n"
+      "Server: webserve/cgi\n"
+      "Content-Type: text/plain; charset=utf-8\n"
+      " \n"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE_FALSE(cgi_response.has_value());
+}
+
+TEST_CASE("CGI parse with empty body", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Status: 202 Awesome\n"
+      "\n"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response->GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(cgi_response->GetStatus().status_code == 202);
+  REQUIRE(cgi_response->GetStatus().reason == "Awesome");
+}
+
+TEST_CASE("CGI parse with relative Location", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Location: /index.html\n"
+      "\n"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response->GetHeaders(), "Location", "/index.html"));
+  REQUIRE(cgi_response->GetStatus().status_code == 302);
+  REQUIRE(cgi_response->GetStatus().reason == "Found");
+  REQUIRE(cgi_response->IsLocalRedirect());
+  REQUIRE(cgi_response->LocalTarget() == "/index.html");
+}
+
+TEST_CASE("CGI parse with absolute-uri Location", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Location: https://google.com\n"
+      "\n"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetBody().empty());
+  REQUIRE(HasHeaderEntry(cgi_response->GetHeaders(), "Location", "https://google.com"));
+  REQUIRE(cgi_response->GetStatus().status_code == 302);
+  REQUIRE(cgi_response->GetStatus().reason == "Found");
+  REQUIRE_FALSE(cgi_response->IsLocalRedirect());
 }
