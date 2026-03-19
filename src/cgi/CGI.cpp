@@ -156,7 +156,7 @@ namespace cgi
   {
     // TODO: ROOOOOOOT and MAPPING
     auto cgi_route = SetupCGIRoute(http_request.GetPath(), route.root, "/cgi-bin");
-    if (cgi_route.HasValue())
+    if (!cgi_route.HasValue())
       return std::move(cgi_route.GetError());
 
     // TODO: Find resource location block here or before ExecuteCGI is called
@@ -175,6 +175,7 @@ namespace cgi
     const std::vector<char*> envp{ConvertToCstrVector(process->GetRequest().GetEnvp())};
 
     const char* path{*argv.data()};
+    setpgid(0, 0);  // Create own process group for cgi script
     execve(path, argv.data(), envp.data());
     Logger::Log(LogLevel::ERROR, "execve({}) failed: {}", path, errno);
 

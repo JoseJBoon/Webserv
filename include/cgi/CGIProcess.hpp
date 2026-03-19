@@ -51,7 +51,6 @@ namespace cgi
       bool IsError(void) const noexcept;
       bool IsCompleted(void) const noexcept;
       void CloseSocket(void) noexcept;
-      CGIProcess::CGIState Update(void) noexcept;
       CGIState SendRequest(void) noexcept;
       CGIState AwaitResponse(void) noexcept;
       CGIState WaitPid(bool wait_for_child = false) noexcept;

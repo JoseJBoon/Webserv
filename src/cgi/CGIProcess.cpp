@@ -44,10 +44,7 @@ namespace cgi
     else
     {
       socket_ = std::move(sockets.first);
-      if (request.GetLeftover() > 0)
-      {
-        state_ = CGIState::kAwaitResponse;
-      }
+      state_ = request.GetLeftover() > 0 ? CGIState::kSendRequest : CGIState::kAwaitResponse;
     }
   }
 
@@ -131,7 +128,7 @@ namespace cgi
   {
     if (child_pid_ == -1)
       return false;
-    return kill(child_pid_, SIGKILL) == 0;
+    return kill(-child_pid_, SIGKILL) == 0;
   }
 
   const Socket& CGIProcess::GetSocket(void) const noexcept

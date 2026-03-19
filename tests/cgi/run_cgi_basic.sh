@@ -115,31 +115,44 @@ test_case_with_body()
 
 # ALL TEST CASE
 
+GOOD=0
+NOSCRIPT=4
+ISSYM=5
+ISDIR=6
+NOPERMS=7
+NOFORK=8
+NOREDIR=9
+NOEXEC=10
+NOPAIR=11
+TIMEOUT=12
+INVALID=13
+CUSTOM=99
+
 clean_cgi && make_cgi 10 10 10
 printf "${BLD}CGI Integration Tests: ${CLR}\n"
-test_case_get "valid target"			0	"/cgi-bin/cgi_direct_response.sh"
-test_case_get "with querystring"		0	"/cgi-bin/cgi_direct_response.sh?hello=world&john=doe"
-test_case_get "with resource"			0	"/cgi-bin/cgi_direct_response.sh/some/random/page.html"
-test_case_get "all combined"			0	"/cgi-bin/cgi_direct_response.sh/some/random/page.html?hello=world&john=doe"
-test_case_get "script not found"		6	"/cgi-bin/do-not-add-me-as-a-file-please.sh"
-test_case_get "no exec perms"			7	"/cgi-bin/no_exec_perms.sh"
-test_case_get "script timed out"		12	"/cgi-bin/put_in_timeout.sh"
-test_case_get "invalid repsonse"		13	"/cgi-bin/invalid_response.sh"
-test_case_get "execute directory"		6	"/cgi-bin/exec_me.sh"
-test_case_get "execute symlink"			6	"/cgi-bin/exec_me.sh/sym_direct_response"
-test_case_get "script exit non zero"	99	"/cgi-bin/exit_non_zero.sh"
+test_case_get "valid target"					$GOOD				"/cgi-bin/cgi_direct_response.sh"
+test_case_get "with querystring"			$GOOD				"/cgi-bin/cgi_direct_response.sh?hello=world&john=doe"
+test_case_get "with resource"					$GOOD				"/cgi-bin/cgi_direct_response.sh/some/random/page.html"
+test_case_get "all combined"					$GOOD				"/cgi-bin/cgi_direct_response.sh/some/random/page.html?hello=world&john=doe"
+test_case_get "script not found"			$NOSCRIPT		"/cgi-bin/do-not-add-me-as-a-file-please.sh"
+test_case_get "no exec perms"					$NOPERMS		"/cgi-bin/no_exec_perms.sh"
+test_case_get "script timed out"			$TIMEOUT		"/cgi-bin/put_in_timeout.sh"
+test_case_get "invalid repsonse"			$INVALID		"/cgi-bin/invalid_response.sh"
+test_case_get "execute directory"			$NOSCRIPT		"/cgi-bin/exec_me.sh"
+test_case_get "execute symlink"				$ISSYM			"/cgi-bin/exec_me.sh/sym_direct_response"
+test_case_get "script exit non zero"	$CUSTOM			"/cgi-bin/exit_non_zero.sh"
 
 printf "\n${BLD}CGI body and response Tests: ${CLR}\n"
-test_case_with_body "valid cgi post"	0	"/cgi-bin/run.cgi"
+test_case_with_body "valid cgi post"	$GOOD				"/cgi-bin/run.cgi"
 
 printf "\n${BLD}Specialized Tests: ${CLR}\n"
 clean_cgi && make_cgi 0 10 10
-test_case_get "unable to fork"			8	"/cgi-bin/cgi_direct_response.sh"
+test_case_get "unable to fork"				$NOFORK			"/cgi-bin/cgi_direct_response.sh"
 
 clean_cgi && make_cgi 10 0 10
-test_case_get "unable to socketpair"	11	"/cgi-bin/cgi_direct_response.sh"
+test_case_get "unable to socketpair"	$NOPAIR			"/cgi-bin/cgi_direct_response.sh"
 
 clean_cgi && make_cgi 10 10 0
-test_case_get "unable to dup2"			9	"/cgi-bin/cgi_direct_response.sh"
+test_case_get "unable to dup2"				$NOREDIR		"/cgi-bin/cgi_direct_response.sh"
 
 exit $EXIT_FAILURE

@@ -53,7 +53,6 @@ namespace cgi
       CGIHeaders headers_;
       std::string body_;
       Status status_{200, "OK"};
-      bool is_valid_{false};
 
 #ifdef UNIT_TEST
     public:

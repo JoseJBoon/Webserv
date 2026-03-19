@@ -33,10 +33,10 @@ enum ExitCode
 {
   kSuccess = EXIT_SUCCESS,
   kFailure = EXIT_FAILURE,
-  kFailedToInitCGI = 3,  // safe range is from 3-125
-  kFailedToCreateHTTPRequest,
-  kEmptyCGICache,
-  kCGIScriptNotFound,
+  kFailedToCreateHTTPRequest = 3,  // safe exit code range is from 3-125
+  kCGIScriptNotFound = 4,
+  kCGIScriptIsSymlink,
+  kCGIScriptIsDirectory,
   kCGIScriptMissingPermission,
   kCGIForkFailure,
   kCGIRedirectionFailure,
@@ -44,7 +44,6 @@ enum ExitCode
   kCGISocketPairFailure,
   kCGIScriptTimeOut,
   kCGIInvalidResponse,
-  kCGIChildProcessTimedOut,
 };
 
 class StopWatch
@@ -77,6 +76,11 @@ class StopWatch
     clock start_;
     bool timed_out;
 };
+
+FileSystem::path GetRootPathTo(std::string_view dir)
+{
+  return {FileSystem::current_path() / dir};
+}
 
 std::string GetRawRequest(void)
 {
@@ -121,7 +125,21 @@ int HandleProcess(cgi::CGIProcess& process)
   stop_watch.Start(2000ms);
   while (stop_watch.Tick() && !process.IsError() && !process.IsCompleted())
   {
-    process.Update();
+    switch (process.GetState())
+    {
+      case cgi::CGIProcess::CGIState::kSendRequest:
+        process.SendRequest();
+        break;
+      case cgi::CGIProcess::CGIState::kAwaitResponse:
+        process.AwaitResponse();
+        break;
+      case cgi::CGIProcess::CGIState::kWaitPid:
+        process.WaitPid();
+        break;
+      default:
+        return ExitCode::kCGIScriptTimeOut;
+        break;
+    }
     std::this_thread::sleep_for(50ms);
   }
 
@@ -137,11 +155,14 @@ int HandleProcess(cgi::CGIProcess& process)
 
   if (process.GetWaitStatus() == 0)
   {
-    if (!process.GetResponse().IsValid())
+    if (process.GetResponse().GetStatus().status_code >= 500)
+    {
       return ExitCode::kCGIInvalidResponse;
+    }
     std::cout << process.GetResponse() << std::endl;
     return 0;
   }
+
   return process.GetWaitStatus();
 }
 
@@ -152,23 +173,18 @@ int main(void)
   if (raw_request.empty() || std::cin.fail())
     return ExitCode::kFailure;
 
-  // Initialize CGI
-  cgi::CGI cgi{(FileSystem::current_path() / "tests/cgi-bin"), "cgi-bin"};
-  if (cgi.HasError())
-    return ExitCode::kFailedToInitCGI;
-
-  if (cgi.GetCgiScriptPaths().empty())
-    return ExitCode::kEmptyCGICache;
-
   // Parse the request
   auto http_request = CreateHTTPRequest(raw_request);
   if (!http_request.has_value())
     return ExitCode::kFailedToCreateHTTPRequest;
 
   // Start up the CGI process
-  auto process = cgi.ExecuteCGIScript(http_request.value(), "127.0.0.1:8080", "127.0.0.2:8080");
+  auto process =
+      cgi::ExecuteCGI(http_request.value(), {GetRootPathTo("tests/cgi-bin")}, "127.0.0.1:8080", "127.0.0.2:8080");
   if (!process.HasValue())
+  {
     return ExitCode::kCGIScriptNotFound + (static_cast<int>(process.GetError()) - 1);
+  }
 
   // Process the cgi
   std::signal(SIGPIPE, SIG_IGN);

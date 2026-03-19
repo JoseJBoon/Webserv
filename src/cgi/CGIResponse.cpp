@@ -12,6 +12,7 @@
 
 #include "cgi/CGIResponse.hpp"
 
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -93,6 +94,11 @@ namespace cgi
   void CGIResponse::SetStatus(const Status& status)
   {
     status_ = status;
+  }
+
+  std::ostream& operator<<(std::ostream& out, const CGIResponse& response)
+  {
+    return out << response.SerializeAsHttp();
   }
 
   /* ============================ PRIVATE ===================================== */
