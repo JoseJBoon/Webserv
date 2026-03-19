@@ -15,11 +15,11 @@
 #include "catch_amalgamated.hpp"
 #include "cgi/CGI.hpp"
 
-namespace FileSystem = std::filesystem;
-using namespace cgi;
-
 namespace
 {
+  namespace FileSystem = std::filesystem;
+  using namespace cgi;
+
   Path GetRoot(void)
   {
     try
@@ -33,7 +33,7 @@ namespace
   }
 }  // namespace
 
-TEST_CASE("SetupCGIRoute - Script only", "[cgi]")
+TEST_CASE("SetupCGIRoute - Script only", "[cgi][Helper-CGI]")
 {
   Path root{GetRoot()};
   Path target{"/cgi-bin/run.cgi"};
@@ -47,7 +47,7 @@ TEST_CASE("SetupCGIRoute - Script only", "[cgi]")
   REQUIRE(cgi_route.GetValue().full_resource == "");
 }
 
-TEST_CASE("SetupCGIRoute - Script /w resource", "[cgi]")
+TEST_CASE("SetupCGIRoute - Script /w resource", "[cgi][Helper-CGI]")
 {
   Path root{GetRoot()};
   Path target{"/cgi-bin/run.cgi/web/page/index.html"};
@@ -61,7 +61,7 @@ TEST_CASE("SetupCGIRoute - Script /w resource", "[cgi]")
   REQUIRE(cgi_route.GetValue().full_resource == "");
 }
 
-TEST_CASE("SetupCGIRoute - Script soft link", "[cgi]")
+TEST_CASE("SetupCGIRoute - Script soft link", "[cgi][Helper-CGI]")
 {
   Path root{GetRoot()};
   Path target{"/cgi-bin/exec_me.sh/sym_direct_response"};
@@ -73,7 +73,7 @@ TEST_CASE("SetupCGIRoute - Script soft link", "[cgi]")
   REQUIRE(cgi_route.GetError() == CGIErrorCode::kScriptIsSymlinkError);
 }
 
-TEST_CASE("SetupCGIRoute - Script No Perms", "[cgi]")
+TEST_CASE("SetupCGIRoute - Script No Perms", "[cgi][Helper-CGI]")
 {
   Path root{GetRoot()};
   Path target{"/cgi-bin/no_exec_perms.sh"};
@@ -85,7 +85,7 @@ TEST_CASE("SetupCGIRoute - Script No Perms", "[cgi]")
   REQUIRE(cgi_route.GetError() == CGIErrorCode::kScriptMissingPermissionsError);
 }
 
-TEST_CASE("SetupCGIRoute - Script not found", "[cgi]")
+TEST_CASE("SetupCGIRoute - Script not found", "[cgi][Helper-CGI]")
 {
   Path root{GetRoot()};
   Path target{"/cgi-bin/lalallalalalalala/lalalalal/allalalalalalallaal/llalalala/lalalala.cgi"};
@@ -97,7 +97,7 @@ TEST_CASE("SetupCGIRoute - Script not found", "[cgi]")
   REQUIRE(cgi_route.GetError() == CGIErrorCode::kScriptNotFoundError);
 }
 
-TEST_CASE("ReplaceScriptRoot - default", "[cgi]")
+TEST_CASE("ReplaceScriptRoot - default", "[cgi][Helper-CGI]")
 {
   Path root{"/data/www/"};
   std::string_view script{"/cgi-bin/script.cgi"};
@@ -107,7 +107,7 @@ TEST_CASE("ReplaceScriptRoot - default", "[cgi]")
   REQUIRE(result == "/data/www/script.cgi");
 }
 
-TEST_CASE("ReplaceScriptRoot - extended root path", "[cgi]")
+TEST_CASE("ReplaceScriptRoot - extended root path", "[cgi][Helper-CGI]")
 {
   Path root{"/data/www/extra/directory/cgi-bin"};
   std::string_view script{"/cgi-bin/script.cgi"};
@@ -117,7 +117,7 @@ TEST_CASE("ReplaceScriptRoot - extended root path", "[cgi]")
   REQUIRE(result == "/data/www/extra/directory/cgi-bin/script.cgi");
 }
 
-TEST_CASE("ReplaceScriptRoot - map onto /", "[cgi]")
+TEST_CASE("ReplaceScriptRoot - map onto /", "[cgi][Helper-CGI]")
 {
   Path root{"/data/www/cgi-bin"};
   std::string_view script{"/script.cgi"};
@@ -127,7 +127,7 @@ TEST_CASE("ReplaceScriptRoot - map onto /", "[cgi]")
   REQUIRE(result == "/data/www/cgi-bin/script.cgi");
 }
 
-TEST_CASE("ReplaceScriptRoot - mapping too large", "[cgi]")
+TEST_CASE("ReplaceScriptRoot - mapping too large", "[cgi][Helper-CGI]")
 {
   Path root{"/data/www/cgi-bin"};
   std::string_view script{"/cgi-bin/script.cgi"};
@@ -137,7 +137,7 @@ TEST_CASE("ReplaceScriptRoot - mapping too large", "[cgi]")
   REQUIRE(result == "");
 }
 
-TEST_CASE("ReplaceScriptRoot - partial mapping", "[cgi]")
+TEST_CASE("ReplaceScriptRoot - partial mapping", "[cgi][Helper-CGI]")
 {
   Path root{"/data/www/cgi-bin"};
   std::string_view script{"/cgi-bin/level01/level02/level03/script.cgi"};
@@ -147,7 +147,7 @@ TEST_CASE("ReplaceScriptRoot - partial mapping", "[cgi]")
   REQUIRE(result == "/data/www/cgi-bin/level01/level02/level03/script.cgi");
 }
 
-TEST_CASE("ReplaceScriptRoot - complete mapping", "[cgi]")
+TEST_CASE("ReplaceScriptRoot - complete mapping", "[cgi][Helper-CGI]")
 {
   Path root{"/data/www/cgi-bin"};
   std::string_view script{"/cgi-bin/level01/level02/level03/script.cgi"};
@@ -157,7 +157,7 @@ TEST_CASE("ReplaceScriptRoot - complete mapping", "[cgi]")
   REQUIRE(result == "/data/www/cgi-bin/script.cgi");
 }
 
-TEST_CASE("ReplaceScriptRoot - full mapping", "[cgi]")
+TEST_CASE("ReplaceScriptRoot - full mapping", "[cgi][Helper-CGI]")
 {
   Path root{"/data/www/cgi-bin"};
   std::string_view script{"/cgi-bin/level01/level02/level03/script.cgi"};
@@ -167,7 +167,7 @@ TEST_CASE("ReplaceScriptRoot - full mapping", "[cgi]")
   REQUIRE(result == "/data/www/cgi-bin/");
 }
 
-TEST_CASE("ReplaceScriptRoot - mapping larger than script", "[cgi]")
+TEST_CASE("ReplaceScriptRoot - mapping larger than script", "[cgi][Helper-CGI]")
 {
   Path root{"/data/www/cgi-bin"};
   std::string_view script{"/cgi-bin/script.cgi"};
@@ -177,7 +177,7 @@ TEST_CASE("ReplaceScriptRoot - mapping larger than script", "[cgi]")
   REQUIRE(result == "");
 }
 
-TEST_CASE("ReplaceScriptRoot - unmatch mapping", "[cgi]")
+TEST_CASE("ReplaceScriptRoot - unmatch mapping", "[cgi][Helper-CGI]")
 {
   Path root{"/data/www/cgi-bin"};
   std::string_view script{"/cgi-bin/script.cgi"};
@@ -187,7 +187,7 @@ TEST_CASE("ReplaceScriptRoot - unmatch mapping", "[cgi]")
   REQUIRE(result == "");
 }
 
-TEST_CASE("ExtractResourcePath - no resource", "[cgi]")
+TEST_CASE("ExtractResourcePath - no resource", "[cgi][Helper-CGI]")
 {
   std::string_view script{"/data/www/cgi-bin/script.cgi"};
   std::string_view target{"/cgi-bin/script.cgi"};
@@ -197,7 +197,7 @@ TEST_CASE("ExtractResourcePath - no resource", "[cgi]")
   REQUIRE(resource == "");
 }
 
-TEST_CASE("ExtractResourcePath - with resource", "[cgi]")
+TEST_CASE("ExtractResourcePath - with resource", "[cgi][Helper-CGI]")
 {
   std::string_view script{"/data/www/cgi-bin/script.cgi"};
   std::string_view target{"/cgi-bin/script.cgi/book/pages/index.html"};
@@ -207,7 +207,7 @@ TEST_CASE("ExtractResourcePath - with resource", "[cgi]")
   REQUIRE(resource == "/book/pages/index.html");
 }
 
-TEST_CASE("ExtractResourcePath - empty script", "[cgi]")
+TEST_CASE("ExtractResourcePath - empty script", "[cgi][Helper-CGI]")
 {
   std::string_view script{""};
   std::string_view target{"/cgi-bin/script.cgi/book/pages/index.html"};
@@ -217,7 +217,7 @@ TEST_CASE("ExtractResourcePath - empty script", "[cgi]")
   REQUIRE(resource == "");
 }
 
-TEST_CASE("ExtractResourcePath - empty target", "[cgi]")
+TEST_CASE("ExtractResourcePath - empty target", "[cgi][Helper-CGI]")
 {
   std::string_view script{"/data/www/cgi-bin/script.cgi"};
   std::string_view target{""};
@@ -227,7 +227,7 @@ TEST_CASE("ExtractResourcePath - empty target", "[cgi]")
   REQUIRE(resource == "");
 }
 
-TEST_CASE("ExtractResourcePath - non-matching script part", "[cgi]")
+TEST_CASE("ExtractResourcePath - non-matching script part", "[cgi][Helper-CGI]")
 {
   std::string_view script{"/this/is/sparta.cgi"};
   std::string_view target{"/cgi-bin/script.cgi/book/pages/index.html"};
@@ -237,7 +237,7 @@ TEST_CASE("ExtractResourcePath - non-matching script part", "[cgi]")
   REQUIRE(resource == "");
 }
 
-TEST_CASE("ExtractResourcePath - script exceeds target", "[cgi]")
+TEST_CASE("ExtractResourcePath - script exceeds target", "[cgi][Helper-CGI]")
 {
   std::string_view script{"/data/www/cgi-bin/script.cgi/website/pages/paragraphs/index.html"};
   std::string_view target{"/cgi-bin/script.cgi/book/pages/index.html"};
@@ -247,7 +247,7 @@ TEST_CASE("ExtractResourcePath - script exceeds target", "[cgi]")
   REQUIRE(resource == "");
 }
 
-TEST_CASE("ExtractResourcePath - target prefix not matching", "[cgi]")
+TEST_CASE("ExtractResourcePath - target prefix not matching", "[cgi][Helper-CGI]")
 {
   std::string_view script{"/data/www/cgi-bin/script.cgi"};
   std::string_view target{"/uuu/cgi-bin/script.cgi/book/pages/index.html"};
