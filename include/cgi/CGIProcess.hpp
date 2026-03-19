@@ -69,8 +69,8 @@ namespace cgi
       int wait_status_{-1};
       Socket socket_;
       std::string body_;
-      CGIResponse response_;
       CGIRequest request_;
+      CGIResponse response_;
   };
 }  // namespace cgi
 

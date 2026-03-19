@@ -171,8 +171,8 @@ namespace cgi
     if (std_io.first.GetFD() < 0 || std_io.second.GetFD() < 0)
       return CGIErrorCode::kRedirectionError;
 
-    std::vector<char*> argv{ConvertToCstrVector(process->GetRequest().GetArgv())};
-    std::vector<char*> envp{ConvertToCstrVector(process->GetRequest().GetEnvp())};
+    const std::vector<char*> argv{ConvertToCstrVector(process->GetRequest().GetArgv())};
+    const std::vector<char*> envp{ConvertToCstrVector(process->GetRequest().GetEnvp())};
 
     const char* path{*argv.data()};
     execve(path, argv.data(), envp.data());

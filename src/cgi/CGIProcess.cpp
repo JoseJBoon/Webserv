@@ -139,6 +139,11 @@ namespace cgi
     return socket_;
   }
 
+  const CGIRequest& CGIProcess::GetRequest(void) const noexcept
+  {
+    return request_;
+  }
+
   const CGIResponse& CGIProcess::GetResponse(void) const noexcept
   {
     return response_;
