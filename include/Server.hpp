@@ -40,6 +40,7 @@ class Server
 
     void Accept(EpollManager& manager, const struct epoll_event& event);
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
+    void CloseConnection(EpollManager& manager, ConnectionIterator connection);
 
     Socket socket_;
     // TODO: routing_table

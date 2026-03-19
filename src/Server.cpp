@@ -105,30 +105,46 @@ void Server::HandleConnection(EpollManager& manager, const struct epoll_event& e
   ConnectionIterator it = connections_.find(event.data.fd);
   if (it == connections_.end())
   {
+    Logger::Log(LogLevel::WARNING, "Server <{}>: Connection FD {} not found", socket_, event.data.fd);
+    manager.RemoveFd(event.data.fd);
     return;
   }
-  auto& [fd, connection] = *it;
 
-  Connection::State connection_state = Connection::State::Open;
-  if ((event.events & EPOLLHUP) != 0)
+  auto& [fd, connection] = *it;
+  if (event.events & EPOLLHUP)
   {
-    connection.SetPeerClosed(true);
+    Logger::Log(LogLevel::INFO, "Server <{}>: Client <{}> closed the connection", socket_, connection.GetSocket());
+    CloseConnection(manager, it);
+    return;
   }
 
-  if (event.events & EPOLLIN)
+  Connection::State connection_state =
+      (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
+  if (event.events & EPOLLIN && connection_state == Connection::State::kKeepAlive)
   {
     connection_state = connection.HandleRequest(sessionManager_);
   }
-  if (event.events & EPOLLOUT)
+  if (event.events & EPOLLOUT && connection_state == Connection::State::kKeepAlive)
   {
     connection_state = connection.HandleResponse();
   }
 
-  if (event.events == EPOLLERR || connection_state == Connection::State::Close)
+  if (connection_state == Connection::State::kError)
   {
-    Logger::Log(LogLevel::INFO, "Server <{}> closing connection <{}>", socket_, connection.GetSocket());
-    manager.RemoveFd(fd);
-    connections_.erase(it);
-    return;
+    Logger::Log(LogLevel::INFO, "Server <{}>: Internal server error: Connection closed with client <{}>", socket_,
+                connection.GetSocket());
+    CloseConnection(manager, it);
   }
+
+  if (connection_state == Connection::State::kClose)
+  {
+    Logger::Log(LogLevel::INFO, "Server <{}>: Connection closed with client <{}>", socket_, connection.GetSocket());
+    CloseConnection(manager, it);
+  }
+}
+
+void Server::CloseConnection(EpollManager& manager, ConnectionIterator connection)
+{
+  manager.RemoveFd(connection->first);
+  connections_.erase(connection);
 }

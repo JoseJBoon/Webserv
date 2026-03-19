@@ -34,8 +34,9 @@ class Connection
 
     enum class State
     {
-      Open,
-      Close
+      kKeepAlive,
+      kClose,
+      kError
     };
 
     const Socket& GetSocket(void) const;
@@ -47,10 +48,10 @@ class Connection
   private:
     enum class ReadResult
     {
-      Ok,
-      Empty,
-      Closed,
-      Fatal
+      kOk,
+      kEmpty,
+      kClosed,
+      kFatal
     };
 
     ReadResult ReadOnce(std::string& out);

@@ -76,22 +76,22 @@ Connection::State Connection::HandleRequest(SessionManager& session_manager)
   std::string msg;
   const ReadResult rr = ReadOnce(msg);
 
-  if (rr == ReadResult::Closed)
+  if (rr == ReadResult::kClosed)
   {
     peerClosed_ = true;
     if (outputQueue_.empty())
     {
-      return State::Close;
+      return State::kClose;
     }
-    return State::Open;
+    return State::kKeepAlive;
   }
-  else if (rr == ReadResult::Fatal)
+  else if (rr == ReadResult::kFatal)
   {
-    return State::Close;
+    return State::kError;
   }
-  else if (rr == ReadResult::Empty)
+  else if (rr == ReadResult::kEmpty)
   {
-    return State::Open;
+    return State::kKeepAlive;
   }
 
   std::string_view in = msg;
@@ -109,7 +109,7 @@ Connection::State Connection::HandleRequest(SessionManager& session_manager)
       Logger::Log(LogLevel::ERROR, "Connection: Bad request from client {} - Parser error", socket_);
       QueueError(parser_.GetError());
       closeAfterSend_ = true;  // parser error: close
-      return State::Open;
+      return State::kKeepAlive;
     }
     if (result == HTTPParser::ParseResult::HeadersDone)
     {
@@ -130,17 +130,17 @@ Connection::State Connection::HandleRequest(SessionManager& session_manager)
     QueueResponse(resp, closeAfter);
     if (closeAfter)
     {
-      return State::Open;  // stop processing further pipelined requests on this connection
+      return State::kKeepAlive;  // stop processing further pipelined requests on this connection
     }
   }
-  return State::Open;
+  return State::kKeepAlive;
 }
 
 Connection::State Connection::HandleResponse(void)
 {
   if (outputQueue_.empty())
   {
-    return (closeAfterSend_ || peerClosed_) ? State::Close : State::Open;
+    return (closeAfterSend_ || peerClosed_) ? State::kClose : State::kKeepAlive;
   }
 
   const std::string& out = outputQueue_.front();
@@ -150,20 +150,20 @@ Connection::State Connection::HandleResponse(void)
   const ssize_t ret = socket_.Send(out, remaining_);
   if (ret < 0)
   {
-    return State::Close;
+    return State::kError;
   }
   if (ret == 0)
   {
-    return State::Open;
+    return State::kKeepAlive;
   }
 
   // If fully sent current front item, pop and continue finishing.
   if (remaining_ == 0)
   {
     outputQueue_.pop_front();
-    return (outputQueue_.empty() && (closeAfterSend_ || peerClosed_)) ? State::Close : State::Open;
+    return (outputQueue_.empty() && (closeAfterSend_ || peerClosed_)) ? State::kClose : State::kKeepAlive;
   }
-  return State::Open;
+  return State::kKeepAlive;
 }
 
 /********************************************* Queue Response *********************************************************/
@@ -243,8 +243,8 @@ Connection::ReadResult Connection::ReadOnce(std::string& out)
   const ssize_t bytes = socket_.Recv(out);
 
   if (bytes == 0)
-    return ReadResult::Closed;
+    return ReadResult::kClosed;
   if (bytes < 0)
-    return ReadResult::Fatal;
-  return ReadResult::Ok;
+    return ReadResult::kFatal;
+  return ReadResult::kOk;
 }
