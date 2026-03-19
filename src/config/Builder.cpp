@@ -30,10 +30,9 @@
 #include "config/Validator.hpp"
 #include "config/Builder.hpp"
 
-Builder::Builder( Lexer& lexer, Parser& parser, Validator& validator, ValidatorIpPort& validatorIpPort)
+Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort)
   : lexer_(lexer)
   , parser_(parser)
-  , validator_(validator)
   , validatorIpPort_(validatorIpPort)
   , error_(false)
   , defaultPort_(80)

@@ -21,10 +21,7 @@
 #include "config/Parser.hpp"
 #include "config/ValidatorIpPort.hpp"
 
-ValidatorIpPort::ValidatorIpPort(Lexer& lexer)
-  : lexer_(lexer)
-  , error_(false)
-{}
+ValidatorIpPort::ValidatorIpPort() {}
 
 std::optional<std::string> ValidatorIpPort::GetNormalizedIpv6(const std::string& ipv6) const
 {

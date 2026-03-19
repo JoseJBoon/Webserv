@@ -76,7 +76,7 @@ int LoadConfigs(int argc, char* argv[])
 
   Lexer lexer;
   Parser parser(lexer);
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
 
   lexer.Lex(buffer);
@@ -92,7 +92,7 @@ int LoadConfigs(int argc, char* argv[])
     return EXIT_FAILURE;
   }
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
   lexer.PrintErrorMessages();
 

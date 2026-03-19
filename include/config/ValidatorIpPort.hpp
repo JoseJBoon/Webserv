@@ -14,7 +14,6 @@
 #include <string>
 #include <optional>
 
-#include "Lexer.hpp"
 #include "Parser.hpp"
 
 #ifndef VALIDATORIPPORT_HPP
@@ -23,7 +22,7 @@
 class ValidatorIpPort
 {
   public:
-    ValidatorIpPort(Lexer& lexer);
+    ValidatorIpPort();
     ValidatorIpPort(const ValidatorIpPort& other) = delete;
     ValidatorIpPort& operator=(const ValidatorIpPort& other) = delete;
     ValidatorIpPort(ValidatorIpPort&& other) = delete;
@@ -50,8 +49,6 @@ class ValidatorIpPort
     bool ExpandIpv6Right(const std::string& ipv6, std::array<std::string, 8>& quartets,
                          std::size_t& numQuartets, bool hasZeroCompression, std::string* errorMessage);
     bool ExpandIpv6(const std::string& ipv6, std::array<std::string, 8>& quartets, std::string* errorMessage);
-    Lexer& lexer_;
-    bool error_;
     std::map<const std::string, const std::string> normalizedIpv6Adresses_;
 
     static constexpr std::string_view kRed_ = "\033[31m";

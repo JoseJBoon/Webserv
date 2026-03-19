@@ -40,7 +40,7 @@ TEST_CASE("GetServerCount()", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -51,7 +51,7 @@ TEST_CASE("GetServerCount()", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 3);
@@ -100,7 +100,7 @@ TEST_CASE("GetServerView()", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -111,7 +111,7 @@ TEST_CASE("GetServerView()", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 6);
@@ -234,7 +234,7 @@ TEST_CASE("GetRouteView(hostname, targetPath)", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -245,7 +245,7 @@ TEST_CASE("GetRouteView(hostname, targetPath)", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 6);
@@ -411,7 +411,7 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -422,7 +422,7 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 6);
@@ -556,7 +556,7 @@ TEST_CASE("listen", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -567,7 +567,7 @@ TEST_CASE("listen", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -619,10 +619,10 @@ TEST_CASE("listen invalid 1", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
@@ -719,10 +719,10 @@ TEST_CASE("listen invalid 2", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
@@ -795,7 +795,7 @@ TEST_CASE("server_name", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -806,7 +806,7 @@ TEST_CASE("server_name", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 3);
@@ -859,7 +859,7 @@ TEST_CASE("root", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -870,7 +870,7 @@ TEST_CASE("root", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -917,7 +917,7 @@ TEST_CASE("index", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -928,7 +928,7 @@ TEST_CASE("index", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -967,7 +967,7 @@ TEST_CASE("alias", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -978,7 +978,7 @@ TEST_CASE("alias", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 1);
@@ -1022,7 +1022,7 @@ TEST_CASE("client_max_body_size", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1033,7 +1033,7 @@ TEST_CASE("client_max_body_size", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1081,7 +1081,7 @@ TEST_CASE("error_page", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1092,7 +1092,7 @@ TEST_CASE("error_page", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1148,7 +1148,7 @@ TEST_CASE("return", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1159,7 +1159,7 @@ TEST_CASE("return", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1217,7 +1217,7 @@ TEST_CASE("allowed_methods", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1228,7 +1228,7 @@ TEST_CASE("allowed_methods", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1280,7 +1280,7 @@ TEST_CASE("autoindex http default (off)", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1291,7 +1291,7 @@ TEST_CASE("autoindex http default (off)", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1343,7 +1343,7 @@ TEST_CASE("autoindex http on", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1354,7 +1354,7 @@ TEST_CASE("autoindex http on", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1395,7 +1395,7 @@ TEST_CASE("cgi", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1406,7 +1406,7 @@ TEST_CASE("cgi", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 1);
@@ -1454,7 +1454,7 @@ TEST_CASE("cgi_extension", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1465,7 +1465,7 @@ TEST_CASE("cgi_extension", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 2);
@@ -1539,7 +1539,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1550,7 +1550,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
 
-  Builder builder(lexer, parser, validator, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
 
   REQUIRE(builder.GetServerCount() == 1);

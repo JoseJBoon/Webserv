@@ -20,7 +20,7 @@ TEST_CASE("empty input", "[Validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -45,7 +45,7 @@ TEST_CASE("whitespace", "[Validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   validator.ValidateAst();
@@ -72,7 +72,7 @@ TEST_CASE("comments", "[Validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   validator.ValidateAst();
@@ -96,7 +96,7 @@ TEST_CASE("events", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -122,7 +122,7 @@ TEST_CASE("http", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -148,7 +148,7 @@ TEST_CASE("location", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -174,7 +174,7 @@ TEST_CASE("server", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -200,7 +200,7 @@ TEST_CASE("LBrace", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -226,7 +226,7 @@ TEST_CASE("RBrace", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -252,7 +252,7 @@ TEST_CASE("semicolon", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -278,7 +278,7 @@ TEST_CASE("non-printable character", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -304,7 +304,7 @@ TEST_CASE("string", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -331,7 +331,7 @@ TEST_CASE("missing LBrace", "[validator]")
   Parser parser(lexer);
   parser.Parse();
   lexer.PrintErrorMessages();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   std::cerr.rdbuf(oldBuf);
@@ -369,7 +369,7 @@ TEST_CASE("missing RBrace", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -408,7 +408,7 @@ TEST_CASE("missing semicolon", "[validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -448,7 +448,7 @@ TEST_CASE("all token kinds once", "[validator]")
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -489,7 +489,7 @@ TEST_CASE("validator.Validate prints no errors for correct config tree", "[Valid
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -619,7 +619,7 @@ TEST_CASE("errors incorrectly nested blocks", "[Validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -731,7 +731,7 @@ TEST_CASE("errors incorrectly nested dirs", "[Validator]")
   lexer.Lex(raw);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -773,7 +773,7 @@ TEST_CASE("errors alias", "[Validator]")
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -812,7 +812,7 @@ TEST_CASE("errors allowed_methods", "[Validator]")
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -852,7 +852,7 @@ TEST_CASE("errors autoindex", "[Validator]")
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -941,7 +941,7 @@ TEST_CASE("errors cgi", "[Validator]")
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -982,7 +982,7 @@ TEST_CASE("errors client_body_temp_path", "[Validator]")
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1067,7 +1067,7 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1129,7 +1129,7 @@ TEST_CASE("errors error_page", "[Validator]")
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1169,7 +1169,7 @@ TEST_CASE("errors index", "[Validator]")
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1208,7 +1208,7 @@ TEST_CASE("errors listen", "[Validator]")
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1247,7 +1247,7 @@ TEST_CASE("errors return", "[Validator]")
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1287,7 +1287,7 @@ TEST_CASE("errors root", "[Validator]")
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1327,7 +1327,7 @@ TEST_CASE("errors server_name", "[Validator]")
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1387,7 +1387,7 @@ TEST_CASE("errors cgi_extension", "[Validator]")
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
@@ -1429,7 +1429,7 @@ TEST_CASE("multi_error05.conf", "[validator]")
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
   parser.Parse();
-  ValidatorIpPort validatorIpPort(lexer);
+  ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
   lexer.PrintErrorMessages();
