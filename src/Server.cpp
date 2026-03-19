@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Server.cpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/03/08 23:27:12 by jboon         ########   odam.nl         */
+/*   Updated: 2026/02/06 17:42:12 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,17 +15,12 @@
 #include <sys/epoll.h>
 
 #include <cassert>
-#include <cstdint>
 #include <cstring>
-#include <exception>
 #include <string>
 #include <string_view>
 
 #include "EpollManager.hpp"
-#include "Expected.hpp"
 #include "Logger.hpp"
-#include "cgi/CGI.hpp"
-#include "cgi/CGIProcess.hpp"
 #include "exception/ServerException.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
@@ -85,7 +80,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
 
   for (int i = 0; i < max_accept; ++i)
   {
-    Socket client{socket_.Accept4(SOCK_NONBLOCK | SOCK_CLOEXEC)};
+    Socket client{socket_.Accept4(SOCK_NONBLOCK)};
     if (client.GetFD() == -1)
       break;
 
@@ -103,7 +98,6 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
     try
     {
       manager.AddFd(client.GetFD(), EPOLLIN | EPOLLRDHUP | EPOLLERR | EPOLLHUP, callback);
-      it->second.RegisterTimeout(manager);
       Logger::Log(LogLevel::INFO, "Server <{}> accepted client connection <{}>", socket_, client);
     }
     catch (const std::exception& ex)
@@ -307,26 +301,6 @@ void Server::HandleRequest(EpollManager& manager, const epoll_event& event)
 
     HTTPRequest req = connection.parser.TakeRequest();
     connection.parser.ResetNextRequest();
-
-    // Get Route
-
-    // Insert CGI here
-    if (true)
-    {
-      auto process = cgi::ExecuteCGI(req, {"./cgi-bin"}, "", "");
-      if (!process.HasValue())
-      {
-        if (cgi::IsChildProcessFailure(process.GetError()))
-          throw cgi::ChildProcessExitCode(process.GetError());
-
-        QueueError(manager, it, ValidationResult::BadRequest);  // TODO: Should be server error
-        return;
-      }
-      connection.RegisterCgi(manager, process.ExtractValue());
-      // postpone the response sending...
-      return;
-    }
-
     HTTPResponse resp = DispatchRequest(req);
     const bool closeAfter = CheckConnectionClose(&req, resp);
 
@@ -389,108 +363,13 @@ void Server::HandleResponse(EpollManager& manager, const epoll_event& event)
   }
 }
 
-/* =========================== Server::Connection =========================== */
-
 void Server::Connection::Clear(void)
 {
   outputQueue.clear();
-  cgi_processes.clear();
   remaining = 0;
   closeAfterSend = false;
   peerClosed = false;
 
   socket.Reset();
   parser.Reset();
-}
-
-bool Server::Connection::RegisterTimeout(EpollManager& manager)
-{
-  // TODO: Change the hard-coded values
-  Expected<TimerFD, int> timerfd = TimerFD::CreateRealtimeClock(2000, 1000);
-  if (!timerfd.HasValue())
-  {
-    // Logger::Log(LogLevel::CRITICAL,
-    //             "Server <{}> failed to create TimerFD for client <{}> (errno {}). Dropping the client...",
-    //             socket,timerfd.GetError());
-    return false;
-  }
-
-  manager.AddFd(timerfd->GetFD(), EPOLLIN | EPOLLERR | EPOLLHUP,
-                [this](EpollManager& man, const struct epoll_event& ev)
-                {
-                  HandleTimeout(man, ev);
-                });
-  timeout_fd = timerfd.ExtractValue();
-  return true;
-}
-
-void Server::Connection::HandleTimeout(EpollManager& manager, const struct epoll_event& event)
-{
-  // TODO:
-  // Queue timeout response and mark close connection
-
-  manager.RemoveFd(event.data.fd);
-  is_timedout = true;
-}
-
-void Server::Connection::RegisterCgi(EpollManager& manager, cgi::CGIProcess&& process)
-{
-  using CGIState = cgi::CGIProcess::CGIState;
-
-  uint32_t events = EPOLLERR | EPOLLHUP | EPOLLRDHUP;
-  if (process.GetState() == CGIState::kSendRequest)
-    events |= EPOLLOUT;
-  else
-    events |= EPOLLIN;
-
-  manager.AddFd(process.GetSocket().GetFD(), events,
-                [this](EpollManager& man, const struct epoll_event& ev)
-                {
-                  HandleCgi(man, ev);
-                });
-  cgi_processes.emplace(process.GetSocket().GetFD(), std::move(process));
-}
-
-void Server::Connection::HandleCgi(EpollManager& manager, const struct epoll_event& event)
-{
-  using CGIState = cgi::CGIProcess::CGIState;
-
-  auto it = cgi_processes.find(event.data.fd);
-  if (it == cgi_processes.end())
-    return;
-
-  auto& [fd, process] = *it;
-  CGIState state = CGIState::kError;
-  // TODO: what if no events happen (infinite loop)
-  if (event.events & EPOLLHUP)  // EOF received
-  {
-    if (event.events & EPOLLIN)
-      state = process.AwaitResponse();
-    if (state == CGIState::kWaitPid)
-      state = process.WaitPid();
-    manager.ModifyFd(fd, EPOLLHUP | EPOLLERR | EPOLLRDHUP);
-  }
-  else if (event.events & EPOLLIN)
-  {
-    state = process.AwaitResponse();
-  }
-  else if (event.events & EPOLLOUT)
-  {
-    state = process.SendRequest();
-    if (state == CGIState::kAwaitResponse)
-      manager.ModifyFd(fd, EPOLLIN);
-  }
-
-  if (state == CGIState::kError)
-  {
-    // TODO: Dispatch erorr response
-    manager.RemoveFd(fd);
-    cgi_processes.erase(fd);
-  }
-  else if (state == CGIState::kComplete)
-  {
-    // TODO: Dispatch cgi response as http response
-    manager.RemoveFd(fd);
-    cgi_processes.erase(fd);
-  }
 }

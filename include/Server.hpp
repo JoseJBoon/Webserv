@@ -19,12 +19,10 @@
 #include <unordered_map>
 
 #include "EpollManager.hpp"
-#include "cgi/CGIProcess.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "io/Socket.hpp"
-#include "io/TimerFD.hpp"
 
 class Server
 {
@@ -45,23 +43,14 @@ class Server
         Connection(const Socket& s) : socket(s) {}
 
         void Clear(void);
-        bool RegisterTimeout(EpollManager& manager);
-        void HandleTimeout(EpollManager& manager, const struct epoll_event&);
-
-        void RegisterCgi(EpollManager& manager, cgi::CGIProcess&& process);
-        void HandleCgi(EpollManager& manager, const struct epoll_event&);
 
         Socket socket;
-        TimerFD timeout_fd;
         HTTPParser parser;
         std::deque<std::string> outputQueue;  // queued responses (pipeline)
         std::size_t remaining = 0;            // number of bytes already sent
         bool closeAfterSend = false;
         bool peerClosed = false;
-        bool is_timedout = false;
-
-        std::unordered_map<int, cgi::CGIProcess> cgi_processes;
-    };
+    };  // Current size 72 bytes
 
     enum class ReadResult
     {
@@ -91,7 +80,6 @@ class Server
     HTTPResponse DispatchRequest(const HTTPRequest& req);
     void QueueResponse(EpollManager& manager, ConnectionIterator it, HTTPResponse resp, bool closeAfter);
     void QueueError(EpollManager& manager, ConnectionIterator it, ValidationResult result);
-
     Socket socket_;
     std::unordered_map<int, Connection> connections_;
 };
