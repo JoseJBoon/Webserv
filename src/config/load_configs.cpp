@@ -97,7 +97,7 @@ int LoadConfigs(int argc, char* argv[])
   lexer.PrintErrorMessages();
 
   // lexer.PrintTokenList();
-  // lexer.PrintErrorIdxs();
+  lexer.PrintErrorIdxs();
   // parser.PrintDetailedAST();
   // lexer.PrintConfigsDebug();
 
