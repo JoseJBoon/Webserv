@@ -43,6 +43,8 @@ TEST_CASE("GetServerCount()", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -50,9 +52,7 @@ TEST_CASE("GetServerCount()", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 3);
 }
@@ -103,6 +103,8 @@ TEST_CASE("GetServerView()", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -110,9 +112,7 @@ TEST_CASE("GetServerView()", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 6);
 
@@ -182,7 +182,7 @@ TEST_CASE("GetRouteView(hostname, targetPath)", "[Builder]")
                     "  }\n"
                     "\n"
                     "  server {\n"
-                    "    listen 8080;\n"
+                    "    listen 8081;\n"
                     "    server_name example1.com ex1.com;\n"
                     "\n"
                     "    client_max_body_size 2m;\n"
@@ -237,16 +237,18 @@ TEST_CASE("GetRouteView(hostname, targetPath)", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+std::cout << output << std::endl;
 
   REQUIRE(output.empty());
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 6);
 
@@ -414,6 +416,8 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -421,9 +425,7 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 6);
 
@@ -559,6 +561,8 @@ TEST_CASE("listen", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -566,9 +570,7 @@ TEST_CASE("listen", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 2);
 
@@ -806,6 +808,7 @@ TEST_CASE("listen invalid 3", "[Builder]")
                     "    listen [0000:000:00:0:0:0:0:120]:8082;\n"
                     "    listen [::];\n"
                     "    listen [0ABC:0:0:0:0:0:0:0]:8082;\n"
+                    "    listen [0ABC:DEFF:000A:A000:0:0:0:0]:8082;\n"
                     "    server_name test.com;\n"
                     "  }\n"
                     "  server {\n"
@@ -818,6 +821,7 @@ TEST_CASE("listen invalid 3", "[Builder]")
                     "    listen [::120]:8082;\n"
                     "    listen [::];\n"
                     "    listen [abc::]:8082;\n"
+                    "    listen [0abc:deff:000a:a000:0:0:0:0]:8082;\n"
                     "    server_name test.com;\n"
                     "  }\n"
                     "}\n";
@@ -865,6 +869,8 @@ TEST_CASE("listen invalid 3", "[Builder]")
   REQUIRE(serverView0.ipPortList.at(7).second == 80);
   REQUIRE(serverView0.ipPortList.at(8).first == "abc::");
   REQUIRE(serverView0.ipPortList.at(8).second == 8082);
+  REQUIRE(serverView0.ipPortList.at(9).first == "abc:deff:a:a000::");
+  REQUIRE(serverView0.ipPortList.at(9).second == 8082);
 
   REQUIRE(serverView1.ipPortList.at(0).first == "120.0.0.120");
   REQUIRE(serverView1.ipPortList.at(0).second == 8081);
@@ -884,8 +890,10 @@ TEST_CASE("listen invalid 3", "[Builder]")
   REQUIRE(serverView1.ipPortList.at(7).second == 80);
   REQUIRE(serverView1.ipPortList.at(8).first == "abc::");
   REQUIRE(serverView1.ipPortList.at(8).second == 8082);
+  REQUIRE(serverView1.ipPortList.at(9).first == "abc:deff:a:a000::");
+  REQUIRE(serverView1.ipPortList.at(9).second == 8082);
 
-  std::set<std::size_t> errorsIdx{38, 41, 44, 47, 50, 53, 56, 59, 62};
+  std::set<std::size_t> errorsIdx{41, 44, 47, 50, 53, 56, 59, 62, 65, 68};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
@@ -928,6 +936,8 @@ TEST_CASE("server_name", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -935,9 +945,8 @@ TEST_CASE("server_name", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == false);
 
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
 
   REQUIRE(builder.GetServerCount() == 3);
 
@@ -973,7 +982,7 @@ TEST_CASE("root", "[Builder]")
                     "      }\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8080;\n"
+                    "    listen 8081;\n"
                     "    server_name name3 name4 name5;\n"
                     "    root serverRoot1;\n"
                     "    location locPref1 {\n"
@@ -992,6 +1001,8 @@ TEST_CASE("root", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -999,9 +1010,7 @@ TEST_CASE("root", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 2);
 
@@ -1033,7 +1042,7 @@ TEST_CASE("index", "[Builder]")
                     "      }\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8080;\n"
+                    "    listen 8081;\n"
                     "    server_name name1;\n"
                     "    location locPref1 {\n"
                     "    }\n"
@@ -1050,6 +1059,8 @@ TEST_CASE("index", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1057,9 +1068,7 @@ TEST_CASE("index", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 2);
 
@@ -1100,6 +1109,8 @@ TEST_CASE("alias", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1107,9 +1118,7 @@ TEST_CASE("alias", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 1);
 
@@ -1138,7 +1147,7 @@ TEST_CASE("client_max_body_size", "[Builder]")
                     "      }\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8080;\n"
+                    "    listen 8081;\n"
                     "    server_name name1;\n"
                     "    location locPref1 {\n"
                     "    }\n"
@@ -1155,6 +1164,8 @@ TEST_CASE("client_max_body_size", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1162,9 +1173,7 @@ TEST_CASE("client_max_body_size", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 2);
 
@@ -1196,7 +1205,7 @@ TEST_CASE("error_page", "[Builder]")
                     "      }\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8080;\n"
+                    "    listen 8081;\n"
                     "    server_name name1;\n"
                     "    location locPref1 {\n"
                     "      error_page 301 https://locationErrorPage;\n"
@@ -1214,6 +1223,8 @@ TEST_CASE("error_page", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1221,9 +1232,7 @@ TEST_CASE("error_page", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 2);
 
@@ -1261,7 +1270,7 @@ TEST_CASE("return", "[Builder]")
                     "      }\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8080;\n"
+                    "    listen 8081;\n"
                     "    server_name name1;\n"
                     "    location locPref10 {\n"
                     "      return http://temporary.com;\n"
@@ -1281,6 +1290,8 @@ TEST_CASE("return", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1288,9 +1299,7 @@ TEST_CASE("return", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 2);
 
@@ -1330,7 +1339,7 @@ TEST_CASE("allowed_methods", "[Builder]")
                     "      }\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8080;\n"
+                    "    listen 8081;\n"
                     "    server_name name1;\n"
                     "    location locPref10 {\n"
                     "      allowed_methods GET POST DELETE;\n"
@@ -1350,6 +1359,8 @@ TEST_CASE("allowed_methods", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1357,9 +1368,7 @@ TEST_CASE("allowed_methods", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 2);
 
@@ -1393,7 +1402,7 @@ TEST_CASE("autoindex http default (off)", "[Builder]")
                     "      }\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8080;\n"
+                    "    listen 8081;\n"
                     "    server_name name1;\n"
                     "    location locPref10 {\n"
                     "    }\n"
@@ -1413,6 +1422,8 @@ TEST_CASE("autoindex http default (off)", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1420,9 +1431,7 @@ TEST_CASE("autoindex http default (off)", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 2);
 
@@ -1455,7 +1464,7 @@ TEST_CASE("autoindex http on", "[Builder]")
                     "      }\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8080;\n"
+                    "    listen 8081;\n"
                     "    server_name name1;\n"
                     "    autoindex off;\n"
                     "    location locPref10 {\n"
@@ -1476,6 +1485,8 @@ TEST_CASE("autoindex http on", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1483,9 +1494,7 @@ TEST_CASE("autoindex http on", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 2);
 
@@ -1528,6 +1537,8 @@ TEST_CASE("cgi", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1535,9 +1546,7 @@ TEST_CASE("cgi", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 1);
 
@@ -1564,7 +1573,7 @@ TEST_CASE("cgi_extension", "[Builder]")
                     "      }\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8080;\n"
+                    "    listen 8081;\n"
                     "    server_name name1;\n"
                     "    cgi_extension php /usr/bin/server-php-cgi;\n"
                     "    cgi_extension perl /usr/bin/server-perl;\n"
@@ -1587,6 +1596,8 @@ TEST_CASE("cgi_extension", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1594,9 +1605,7 @@ TEST_CASE("cgi_extension", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 2);
 
@@ -1672,6 +1681,8 @@ TEST_CASE("one server, four locations", "[Builder]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   validator.ValidateAst();
+  Builder builder(lexer, parser, validatorIpPort);
+  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1679,9 +1690,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
-
-  Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
+  REQUIRE(builder.GetError() == false);
 
   REQUIRE(builder.GetServerCount() == 1);
 
