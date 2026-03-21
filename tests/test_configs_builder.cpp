@@ -809,6 +809,8 @@ TEST_CASE("listen invalid 3", "[Builder]")
                     "    listen [::];\n"
                     "    listen [0ABC:0:0:0:0:0:0:0]:8082;\n"
                     "    listen [0ABC:DEFF:000A:A000:0:0:0:0]:8082;\n"
+                    "    listen [0ABC:0:000:A000:0:0:0:F]:8082;\n"
+                    "    listen [0ABC:0:000:0:A000:0:0:F]:8082;\n"
                     "    server_name test.com;\n"
                     "  }\n"
                     "  server {\n"
@@ -821,7 +823,9 @@ TEST_CASE("listen invalid 3", "[Builder]")
                     "    listen [::120]:8082;\n"
                     "    listen [::];\n"
                     "    listen [abc::]:8082;\n"
-                    "    listen [0abc:deff:000a:a000:0:0:0:0]:8082;\n"
+                    "    listen [0abc:deff:000a:a000:0000:000:00:0]:8082;\n"
+                    "    listen [0abC:0:000:a000:0:0:0:f]:8082;\n"
+                    "    listen [0abc:0:000:0:a000:0:0:f]:8082;\n"
                     "    server_name test.com;\n"
                     "  }\n"
                     "}\n";
@@ -871,6 +875,10 @@ TEST_CASE("listen invalid 3", "[Builder]")
   REQUIRE(serverView0.ipPortList.at(8).second == 8082);
   REQUIRE(serverView0.ipPortList.at(9).first == "abc:deff:a:a000::");
   REQUIRE(serverView0.ipPortList.at(9).second == 8082);
+  REQUIRE(serverView0.ipPortList.at(10).first == "abc:0:0:a000::f");
+  REQUIRE(serverView0.ipPortList.at(10).second == 8082);
+  REQUIRE(serverView0.ipPortList.at(11).first == "abc::a000:0:0:f");
+  REQUIRE(serverView0.ipPortList.at(11).second == 8082);
 
   REQUIRE(serverView1.ipPortList.at(0).first == "120.0.0.120");
   REQUIRE(serverView1.ipPortList.at(0).second == 8081);
@@ -892,8 +900,12 @@ TEST_CASE("listen invalid 3", "[Builder]")
   REQUIRE(serverView1.ipPortList.at(8).second == 8082);
   REQUIRE(serverView1.ipPortList.at(9).first == "abc:deff:a:a000::");
   REQUIRE(serverView1.ipPortList.at(9).second == 8082);
+  REQUIRE(serverView1.ipPortList.at(10).first == "abc:0:0:a000::f");
+  REQUIRE(serverView1.ipPortList.at(10).second == 8082);
+  REQUIRE(serverView1.ipPortList.at(11).first == "abc::a000:0:0:f");
+  REQUIRE(serverView1.ipPortList.at(11).second == 8082);
 
-  std::set<std::size_t> errorsIdx{41, 44, 47, 50, 53, 56, 59, 62, 65, 68};
+  std::set<std::size_t> errorsIdx{47, 50, 53, 56, 59, 62, 65, 68, 71, 74, 77, 80};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)
