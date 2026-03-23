@@ -171,7 +171,7 @@ namespace cgi
     if (location.compare(0, 8, "https://") == 0 || location.compare(0, 7, "http://") == 0)
     {
       allowed_chars = "-_.~:/?#[]@!$&'()*+,;=%<>\\^`{}";
-      location.remove_prefix(7 + (location[7] == '/'));
+      location.remove_prefix(location.find("//", 0) + 2);
     }
     else if (!location.empty() && location[0] == '/')
     {

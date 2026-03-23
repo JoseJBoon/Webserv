@@ -30,7 +30,7 @@ namespace cgi
     {
       return false;
     }
-    return it->second[0] == '/';
+    return it->second.front() == '/';
   }
 
   const std::string& CGIResponse::LocalTarget(void) const noexcept
