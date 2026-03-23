@@ -60,7 +60,7 @@ namespace cgi
     if (!route.resource_.empty())
     {
       envp_.emplace_back("PATH_INFO=" + route.resource_.string());
-      envp_.emplace_back("PATH_TRANSLATED=" + route.full_resource.string());
+      envp_.emplace_back("PATH_TRANSLATED=" + route.full_resource_.string());
     }
 
     const std::string_view query_string{http_request.GetQuery()};

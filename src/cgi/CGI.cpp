@@ -133,7 +133,7 @@ namespace cgi
       }
 
       fs::file_status script_status{fs::status(script, error_code)};
-      if (!error_code || !fs::exists(script_status))
+      if (!error_code && fs::exists(script_status))
       {
         if (fs::is_regular_file(script_status))
         {

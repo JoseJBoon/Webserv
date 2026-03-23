@@ -29,7 +29,7 @@ namespace cgi
   {
       Path script_;
       Path resource_;
-      Path full_resource;
+      Path full_resource_;
   };
 
   // TODO: temp struct...
@@ -38,12 +38,12 @@ namespace cgi
       Path root;
   };
 
-  bool inline IsChildProcessFailure(const CGIErrorCode& error_code)
+  bool inline IsChildProcessFailure(const CGIErrorCode error_code) noexcept
   {
     return error_code == CGIErrorCode::kRedirectionError || error_code == cgi::CGIErrorCode::kScriptExecveError;
   }
 
-  int inline ChildProcessExitCode(const CGIErrorCode& error_code)
+  int inline ChildProcessExitCode(const CGIErrorCode error_code) noexcept
   {
     if (error_code == cgi::CGIErrorCode::kScriptExecveError)
       return (errno == ENOENT) ? 127 : 126;

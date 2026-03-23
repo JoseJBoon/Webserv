@@ -44,7 +44,7 @@ TEST_CASE("SetupCGIRoute - Script only", "[cgi][Helper-CGI]")
   REQUIRE(cgi_route.HasValue());
   REQUIRE(cgi_route.GetValue().script_ == script_path);
   REQUIRE(cgi_route.GetValue().resource_ == "");
-  REQUIRE(cgi_route.GetValue().full_resource == "");
+  REQUIRE(cgi_route.GetValue().full_resource_ == "");
 }
 
 TEST_CASE("SetupCGIRoute - Script /w resource", "[cgi][Helper-CGI]")
@@ -58,7 +58,7 @@ TEST_CASE("SetupCGIRoute - Script /w resource", "[cgi][Helper-CGI]")
   REQUIRE(cgi_route.HasValue());
   REQUIRE(cgi_route.GetValue().script_ == script_path);
   REQUIRE(cgi_route.GetValue().resource_ == "/web/page/index.html");
-  REQUIRE(cgi_route.GetValue().full_resource == "");
+  REQUIRE(cgi_route.GetValue().full_resource_ == "");
 }
 
 TEST_CASE("SetupCGIRoute - Script soft link", "[cgi][Helper-CGI]")
