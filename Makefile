@@ -1,5 +1,5 @@
 NAME		:= webserv
-CXX			:= clang++ -std=c++17
+CXX			:= c++ -std=c++17
 CXXFLAGS	:= -Wall -Wextra -Werror
 CXXINC		:= -I./include
 CXXEXTRA	:=

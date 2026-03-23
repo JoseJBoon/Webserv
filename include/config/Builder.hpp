@@ -36,7 +36,7 @@ struct RouteView
 
   struct ReturnRule
   {
-    std::uint16_t code = 0;
+    std::uint16_t code;
     std::string target;
     std::string contentType = "text/plain; charset=utf-8";
   };
@@ -51,7 +51,7 @@ struct RouteView
   std::size_t clientMaxBody = 1u << 20;
   MethodMask allowedMask = MethodMask::Get;
 
-  std::optional<ReturnRule> ret;
+  std::optional<ReturnRule> returnRule;
   std::map<std::uint16_t, std::string> errorPages;
 
   bool cgi = false;
@@ -101,8 +101,8 @@ class Builder
     void ExtractAlias(const Node& node, RouteView& routeView);
     void ExtractError_page(const Node& node, RouteView& routeView);
     void ExtractLocationPrefix(const Node& location, RouteView& routeView);
-    void ExtractHttpData(Node& http, ServerView& serverView, RouteView& routeView);
-    void ExtractServerData(Node& http, ServerView& serverView, RouteView& routeView);
+    void ExtractHttpData();
+    void ExtractServerData(Node& http, const RouteView& routeView);
     void ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i);
     void SetServerViewDefaults(ServerView& serverView);
 

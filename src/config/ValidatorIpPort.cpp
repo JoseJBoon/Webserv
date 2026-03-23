@@ -379,7 +379,7 @@ bool ValidatorIpPort::ValidateIpv6(const std::string& ipv6, std::string* errorMe
   {
     if (errorMessage)
     {
-      *errorMessage = "empy ipv6 address";
+      *errorMessage = "empty ipv6 address";
     }
     return false;
   }

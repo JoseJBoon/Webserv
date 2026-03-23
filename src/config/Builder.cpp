@@ -16,14 +16,11 @@
 #include <map>
 #include <vector>
 #include <utility>
-
-#include <cstdint>
+#include <cassert>
 #include <charconv>
 #include <cctype>
 #include <string_view>
 #include <sstream>
-
-#include <iostream>
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
@@ -38,16 +35,13 @@ Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort
   , defaultPort_(80)
   , defaultIp_("::")
   , defaultReturnCode_(302)
-  {}
+{}
 
 //////////////////// PUBLIC ////////////////////
 
 void Builder::Build()
 {
-  ServerView serverView;
-  RouteView routeView;
-  Node& http = parser_.GetAst().nestedBlocks[0];
-  ExtractHttpData(http, serverView, routeView);
+  ExtractHttpData();
   PopulateRouteViewMap();
   PopulateRouteViewMapIp();
 }
@@ -59,18 +53,20 @@ std::size_t Builder::GetServerCount() const
 
 const ServerView& Builder::GetServerView(std::size_t i) const
 {
+  assert(i < servers_.size());
   return servers_[i];
 }
 
 const RouteView* Builder::GetRouteView(const std::string& hostName, const std::string& targetPath) const
 {
-  if (routeViewMap_.count(hostName) == 0)
+  auto hostIt = routeViewMap_.find(hostName);
+  if (hostIt == routeViewMap_.end())
   {
     return nullptr;
   }
   std::size_t longestMatch = 0;
   RouteView* routeView = nullptr;
-  for (auto it = routeViewMap_.at(hostName).begin(); it != routeViewMap_.at(hostName).end(); ++it)
+  for (auto it = hostIt->second.begin(); it != hostIt->second.end(); ++it)
   {
     std::size_t currentMatch = GetLenMatch(targetPath, it->first);
     if (currentMatch > longestMatch)
@@ -84,11 +80,12 @@ const RouteView* Builder::GetRouteView(const std::string& hostName, const std::s
 
 const RouteView* Builder::GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const
 {
-  if (routeViewMapIp_.count({ip, port}) == 0)
+  auto ipPortIt = routeViewMapIp_.find({ip, port});
+  if (ipPortIt == routeViewMapIp_.end())
   {
     return nullptr;
   }
-  for (auto it = routeViewMapIp_.at({ip, port}).begin(); it != routeViewMapIp_.at({ip, port}).end(); ++it)
+  for (auto it = ipPortIt->second.begin(); it != ipPortIt->second.end(); ++it)
   {
     if (it->first == hostName)
     {
@@ -111,7 +108,7 @@ std::size_t Builder::GetLenMatch(const std::string& targetPath, const std::strin
   {
     return 0;
   }
-  if (targetPath.substr(0, locationPrefix.size()) != locationPrefix)
+  if (targetPath.compare(0, locationPrefix.size(), locationPrefix) != 0)
   {
     return 0;
   }
@@ -192,20 +189,21 @@ void Builder::ValidateIpPortDuplicate(Node& dir, const std::string& ip, const st
 
 void Builder::ExtractListen(Node& dir, ServerView& serverView)
 {
+  const std::string& lexeme = dir.params[0].lexeme;
   std::string ip;
   std::string portNum;
   std::uint16_t portInt;
 
-  if (dir.params[0].lexeme[0] == '[')
+  if (lexeme[0] == '[')
   {
     std::size_t startIp = 1;
-    std::size_t lenIp = dir.params[0].lexeme.find(']') - startIp;
-    ip = validatorIpPort_.GetNormalizedIpv6(dir.params[0].lexeme.substr(startIp, lenIp)).value();
-    if (dir.params[0].lexeme[lenIp + 2] == ':')
+    std::size_t lenIp = lexeme.find(']') - startIp;
+    ip = validatorIpPort_.GetNormalizedIpv6(lexeme.substr(startIp, lenIp)).value();
+    if (lexeme[lenIp + 2] == ':')
     {
       std::size_t startPortNum = lenIp + 3;
-      std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
-      portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
+      std::size_t lenPortNum = lexeme.size() - startPortNum;
+      portNum = lexeme.substr(startPortNum, lenPortNum);
       std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
     }
     else
@@ -213,28 +211,28 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
       portInt = defaultPort_;
     }
   }
-  else if (dir.params[0].lexeme.find('.') != std::string::npos)
+  else if (lexeme.find('.') != std::string::npos)
   {
-    if (dir.params[0].lexeme.find(':') == std::string::npos)
+    if (lexeme.find(':') == std::string::npos)
     {
-      ip = dir.params[0].lexeme.substr(0, dir.params[0].lexeme.size());
+      ip = lexeme.substr(0, lexeme.size());
       portInt = defaultPort_;
     }
     else
     {
       std::size_t startIp = 0;
-      std::size_t lenIp = dir.params[0].lexeme.find(':');
+      std::size_t lenIp = lexeme.find(':');
       std::size_t startPortNum = lenIp + 1;
-      std::size_t lenPortNum = dir.params[0].lexeme.size() - startPortNum;
-      ip = dir.params[0].lexeme.substr(startIp, lenIp);
-      portNum = dir.params[0].lexeme.substr(startPortNum, lenPortNum);
+      std::size_t lenPortNum = lexeme.size() - startPortNum;
+      ip = lexeme.substr(startIp, lenIp);
+      portNum = lexeme.substr(startPortNum, lenPortNum);
       std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
     }
   }
   else
   {
     ip = defaultIp_;
-    portNum = dir.params[0].lexeme;
+    portNum = lexeme;
     std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
   }
   ValidateIpPortDuplicate(dir, ip, portInt, serverView);
@@ -275,7 +273,7 @@ void Builder::ExtractAutoindex(const Node& dir, RouteView& routeView)
 
 void Builder::ExtractClientMaxBodySize(const Node& dir, RouteView& routeView)
 {
-  std::string numberLexeme = dir.params[0].lexeme;
+  const std::string& numberLexeme = dir.params[0].lexeme;
   std::size_t number{};
   std::from_chars(numberLexeme.data(), numberLexeme.data() + numberLexeme.size(), number);
   char last = std::tolower(numberLexeme.back());
@@ -316,19 +314,19 @@ void Builder::ExtractAllowed_methods(const Node& dir, RouteView& routeView)
 
 void Builder::ExtractReturn(const Node& dir, RouteView& routeView)
 {
-  routeView.ret.emplace(RouteView::ReturnRule{});
+  routeView.returnRule.emplace(RouteView::ReturnRule{});
   if (std::isdigit(static_cast<unsigned char>(dir.params[0].lexeme.front())))
   {
-    std::from_chars(dir.params[0].lexeme.data(), dir.params[0].lexeme.data() + dir.params[0].lexeme.size(), routeView.ret->code);
+    std::from_chars(dir.params[0].lexeme.data(), dir.params[0].lexeme.data() + dir.params[0].lexeme.size(), routeView.returnRule->code);
     if (dir.params.size() > 1)
     {
-      routeView.ret->target = dir.params[1].lexeme;
+      routeView.returnRule->target = dir.params[1].lexeme;
     }
   }
   else
   {
-    routeView.ret->code = defaultReturnCode_;
-    routeView.ret->target = dir.params[0].lexeme;
+    routeView.returnRule->code = defaultReturnCode_;
+    routeView.returnRule->target = dir.params[0].lexeme;
   }
 }
 
@@ -339,11 +337,7 @@ void Builder::ExtractRoot(const Node& dir, RouteView& routeView)
 
 void Builder::ExtractAlias(const Node& dir, RouteView& routeView)
 {
-  if (!routeView.alias.has_value())
-  {
-    routeView.alias.emplace();
-  }
-  routeView.alias = std::filesystem::path(dir.params[0].lexeme);
+  routeView.alias.emplace(std::filesystem::path(dir.params[0].lexeme));
 }
 
 void Builder::ExtractError_page(const Node& dir, RouteView& routeView)
@@ -361,8 +355,10 @@ void Builder::ExtractLocationPrefix(const Node& location, RouteView& routeView)
   routeView.locationPrefix = location.params[0].lexeme;
 }
 
-void Builder::ExtractHttpData(Node& http, ServerView& serverView, RouteView& routeView)
+void Builder::ExtractHttpData()
 {
+  RouteView routeView;
+  Node& http = parser_.GetAst().nestedBlocks[0];
   for (Node& dir : http.directives)
   {
     switch (dir.name)
@@ -383,11 +379,12 @@ void Builder::ExtractHttpData(Node& http, ServerView& serverView, RouteView& rou
       break;
     }
   }
-  ExtractServerData(http, serverView, routeView);
+  ExtractServerData(http, routeView);
 }
 
-void Builder::ExtractServerData(Node& http, ServerView& serverView, RouteView& routeView)
+void Builder::ExtractServerData(Node& http, const RouteView& routeView)
 {
+  ServerView serverView;
   std::size_t i = 0;
   for (Node& server : http.nestedBlocks)
   {

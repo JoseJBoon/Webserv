@@ -1319,19 +1319,19 @@ TEST_CASE("return", "[Builder]")
   const ServerView& serverView1(builder.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
-  REQUIRE(serverView0.routes.at(0).ret.has_value() == true);
-  REQUIRE(serverView0.routes.at(0).ret->code == 301);
-  REQUIRE(serverView0.routes.at(0).ret->target == "/new.com");
+  REQUIRE(serverView0.routes.at(0).returnRule.has_value() == true);
+  REQUIRE(serverView0.routes.at(0).returnRule->code == 301);
+  REQUIRE(serverView0.routes.at(0).returnRule->target == "/new.com");
   REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
-  REQUIRE(serverView0.routes.at(1).ret.has_value() == true);
-  REQUIRE(serverView0.routes.at(1).ret->code == 301);
-  REQUIRE(serverView0.routes.at(1).ret->target == "http://new01.com");
+  REQUIRE(serverView0.routes.at(1).returnRule.has_value() == true);
+  REQUIRE(serverView0.routes.at(1).returnRule->code == 301);
+  REQUIRE(serverView0.routes.at(1).returnRule->target == "http://new01.com");
   REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref10");
-  REQUIRE(serverView1.routes.at(0).ret.has_value() == true);
-  REQUIRE(serverView1.routes.at(0).ret->code == 302);
-  REQUIRE(serverView1.routes.at(0).ret->target == "http://temporary.com");
+  REQUIRE(serverView1.routes.at(0).returnRule.has_value() == true);
+  REQUIRE(serverView1.routes.at(0).returnRule->code == 302);
+  REQUIRE(serverView1.routes.at(0).returnRule->target == "http://temporary.com");
   REQUIRE(serverView1.routes.at(1).locationPrefix == "locPref11");
-  REQUIRE(serverView1.routes.at(1).ret.has_value() == false);
+  REQUIRE(serverView1.routes.at(1).returnRule.has_value() == false);
 }
 
 TEST_CASE("allowed_methods", "[Builder]")
@@ -1722,7 +1722,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(routeView0.autoindex == false);
   REQUIRE(routeView0.clientMaxBody == std::size_t(2 * 1024 * 1024));
   REQUIRE(routeView0.allowedMask == RouteView::MethodMask::Get);
-  REQUIRE(routeView0.ret.has_value() == false);
+  REQUIRE(routeView0.returnRule.has_value() == false);
   REQUIRE(routeView0.errorPages.size() == 5);
   REQUIRE(routeView0.errorPages.at(400) == "/http");
   REQUIRE(routeView0.errorPages.at(401) == "/http");
@@ -1740,7 +1740,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(routeView1.autoindex == true);
   REQUIRE(routeView1.clientMaxBody == std::size_t(10 * 1024 * 1024));
   REQUIRE(routeView1.allowedMask == (RouteView::MethodMask::Post | RouteView::MethodMask::Delete));
-  REQUIRE(routeView1.ret.has_value() == false);
+  REQUIRE(routeView1.returnRule.has_value() == false);
   REQUIRE(routeView1.errorPages.size() == 4);
   REQUIRE(routeView1.errorPages.at(400) == "/location");
   REQUIRE(routeView1.errorPages.at(401) == "/location");
@@ -1757,9 +1757,9 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(routeView2.autoindex == true);
   REQUIRE(routeView2.clientMaxBody == std::size_t(2 * 1024 * 1024));
   REQUIRE(routeView2.allowedMask == (RouteView::MethodMask::Get));
-  REQUIRE(routeView2.ret.has_value() == true);
-  REQUIRE(routeView2.ret->code == std::uint16_t(301));
-  REQUIRE(routeView2.ret->target == "/new-page");
+  REQUIRE(routeView2.returnRule.has_value() == true);
+  REQUIRE(routeView2.returnRule->code == std::uint16_t(301));
+  REQUIRE(routeView2.returnRule->target == "/new-page");
   REQUIRE(routeView2.errorPages.size() == 4);
   REQUIRE(routeView2.errorPages.at(400) == "/http");
   REQUIRE(routeView2.errorPages.at(401) == "/http");
@@ -1776,7 +1776,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(routeView3.autoindex == true);
   REQUIRE(routeView3.clientMaxBody == std::size_t(2 * 1024 * 1024));
   REQUIRE(routeView3.allowedMask == (RouteView::MethodMask::Get | RouteView::MethodMask::Post));
-  REQUIRE(routeView3.ret.has_value() == false);
+  REQUIRE(routeView3.returnRule.has_value() == false);
   REQUIRE(routeView3.errorPages.size() == 4);
   REQUIRE(routeView3.errorPages.at(400) == "/http");
   REQUIRE(routeView3.errorPages.at(401) == "/http");
