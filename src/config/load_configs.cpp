@@ -96,9 +96,6 @@ int LoadConfigs(int argc, char* argv[])
   builder.Build();
   lexer.PrintErrorMessages();
 
-  const ServerView& serverView = builder.GetServerView(10);
-  (void)serverView;
-
   // lexer.PrintTokenList();
   // lexer.PrintErrorIdxs();
   // parser.PrintDetailedAST();
