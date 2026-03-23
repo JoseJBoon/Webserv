@@ -110,9 +110,12 @@ namespace cgi
         String::ToUpper(String::ReplaceOccurrence(env_var, '-', '_'));
         env_var.append("=");
 
-        for (const auto& value : values)
-          env_var.append(value).append(", ");
-        env_var.resize(env_var.size() - 2);
+        if (!values.empty())
+        {
+          for (const auto& value : values)
+            env_var.append(value).append(", ");
+          env_var.resize(env_var.size() - 2);
+        }
         envp_.emplace_back(std::move(env_var));
       }
     }

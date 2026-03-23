@@ -13,6 +13,7 @@
 #ifndef CGIREQUEST_H_
 #define CGIREQUEST_H_
 
+#include <array>
 #include <filesystem>
 #include <vector>
 

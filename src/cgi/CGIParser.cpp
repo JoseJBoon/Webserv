@@ -30,10 +30,10 @@ namespace cgi
   // CTL           = <any control character>
   // separator     = "(" | ")" | "<" | ">" | "@" | "," | ";" | ":" | "\" | <"> | "/" | "[" | "]" | "?" | "=" | "{" | "}"
   //                 | SP | HT
-  bool CGIParser::IsToken(std::string_view token)
+  bool CGIParser::IsToken(std::string_view input)
   {
     using namespace std::string_view_literals;
-    return !token.empty() && std::all_of(token.begin(), token.end(),
+    return !input.empty() && std::all_of(input.begin(), input.end(),
                                          [](unsigned char uc)
                                          {
                                            return std::isalnum(uc) ||
@@ -46,10 +46,10 @@ namespace cgi
   // CTL           = <any control character>
   // LWSP          = SP | HT | NL
   // @Note: NL is excluded in this function to make parsing easier
-  bool CGIParser::IsQuotedString(std::string_view quoted_string)
+  bool CGIParser::IsQuotedString(std::string_view input)
   {
-    return quoted_string.length() > 1 && quoted_string[0] == '"' && quoted_string[quoted_string.length() - 1] == '"' &&
-           std::all_of(quoted_string.begin() + 1, quoted_string.end() - 1,
+    return input.length() > 1 && input[0] == '"' && input[input.length() - 1] == '"' &&
+           std::all_of(input.begin() + 1, input.end() - 1,
                        [](unsigned char uc)
                        {
                          return uc != '"' && (uc == '\t' || std::isprint(uc));
@@ -57,27 +57,27 @@ namespace cgi
   }
 
   // TEXT          = <any printable character>
-  bool CGIParser::IsText(std::string_view text)
+  bool CGIParser::IsText(std::string_view input)
   {
-    return !text.empty() && std::all_of(text.begin(), text.end(),
-                                        [](unsigned char uc)
-                                        {
-                                          return std::isprint(uc);
-                                        });
+    return !input.empty() && std::all_of(input.begin(), input.end(),
+                                         [](unsigned char uc)
+                                         {
+                                           return std::isprint(uc);
+                                         });
   }
 
   // parameter    = attribute "=" value
   // attribute    = token
   // value        = token | quoted-string
-  bool CGIParser::IsParameter(std::string_view parameter)
+  bool CGIParser::IsParameter(std::string_view input)
   {
-    parameter = String::Trim(parameter);
-    std::size_t equal_sign = parameter.find_first_of('=');
-    if (equal_sign == parameter.npos)
+    input = String::Trim(input);
+    std::size_t equal_sign = input.find_first_of('=');
+    if (equal_sign == input.npos)
       return false;
 
-    std::string_view attribute{parameter.substr(0, equal_sign)};
-    std::string_view value{parameter.substr(equal_sign + 1)};
+    std::string_view attribute{input.substr(0, equal_sign)};
+    std::string_view value{input.substr(equal_sign + 1)};
     return IsToken(attribute) && (IsQuotedString(value) || IsToken(value));
   }
 
@@ -85,31 +85,31 @@ namespace cgi
   // type         = token
   // subtype      = token
   // parameter    = attribute "=" value
-  bool CGIParser::IsMediaType(std::string_view media_type)
+  bool CGIParser::IsMediaType(std::string_view input)
   {
-    if (media_type.empty())
+    if (input.empty())
       return true;
 
-    std::size_t slash = media_type.find_first_of('/');
+    std::size_t slash = input.find_first_of('/');
     if (slash == std::string_view::npos)
       return false;
 
-    std::size_t semicolon = media_type.find_first_of(';', slash);
+    std::size_t semicolon = input.find_first_of(';', slash);
     if (semicolon == std::string_view::npos)
-      semicolon = media_type.length();
+      semicolon = input.length();
 
-    std::string_view type{media_type.substr(0, slash)};
-    std::string_view subtype{String::RightTrim(media_type, semicolon, slash + 1)};
+    std::string_view type{input.substr(0, slash)};
+    std::string_view subtype{String::RightTrim(input, semicolon, slash + 1)};
     if (!IsToken(type) || !IsToken(subtype))
       return false;
 
-    while (semicolon != media_type.length())
+    while (semicolon != input.length())
     {
-      std::size_t end_of_parameter = media_type.find_first_of(';', semicolon + 1);
-      if (end_of_parameter == media_type.npos)
-        end_of_parameter = media_type.length();
+      std::size_t end_of_parameter = input.find_first_of(';', semicolon + 1);
+      if (end_of_parameter == input.npos)
+        end_of_parameter = input.length();
 
-      if (!IsParameter(media_type.substr(semicolon + 1, end_of_parameter - semicolon - 1)))
+      if (!IsParameter(input.substr(semicolon + 1, end_of_parameter - semicolon - 1)))
         return false;
 
       semicolon = end_of_parameter;
@@ -120,12 +120,12 @@ namespace cgi
 
   // NL is excluded from this to keep parsing simple
   // field-content   = *( token | separator | quoted-string )
-  bool CGIParser::IsFieldContent(std::string_view field)
+  bool CGIParser::IsFieldContent(std::string_view input)
   {
     using namespace std::string_view_literals;
 
     bool is_open_quote = false;
-    for (unsigned char uc : field)
+    for (unsigned char uc : input)
     {
       if (uc == '"')
       {
@@ -163,36 +163,36 @@ namespace cgi
    *
    * @note: The validating is simplified and therefor not as strict as the rfc
    */
-  bool CGIParser::IsLocation(std::string_view location)
+  bool CGIParser::IsLocation(std::string_view input)
   {
     std::string_view allowed_chars{};
     int hex_count{0};
 
-    if (location.compare(0, 8, "https://") == 0 || location.compare(0, 7, "http://") == 0)
+    if (input.compare(0, 8, "https://") == 0 || input.compare(0, 7, "http://") == 0)
     {
       allowed_chars = "-_.~:/?#[]@!$&'()*+,;=%<>\\^`{}";
-      location.remove_prefix(location.find("//", 0) + 2);
+      input.remove_prefix(input.find("//", 0) + 2);
     }
-    else if (!location.empty() && location[0] == '/')
+    else if (!input.empty() && input[0] == '/')
     {
-      if (location.length() == 1)
+      if (input.length() == 1)
       {
         return true;
       }
       allowed_chars = "-_.!~*'()%:@&=+$,/";
-      location.remove_prefix(1);
+      input.remove_prefix(1);
     }
     else
     {
       return false;
     }
 
-    if (location.empty())
+    if (input.empty())
     {
       return false;
     }
 
-    for (unsigned char uc : location)
+    for (unsigned char uc : input)
     {
       if (!std::isalnum(uc) && allowed_chars.find(uc) == allowed_chars.npos)
       {
@@ -224,19 +224,19 @@ namespace cgi
    * extension-code = 3digit
    * reason-phrase  = *TEXT
    */
-  std::optional<Status> CGIParser::ParseStatus(std::string_view status)
+  std::optional<Status> CGIParser::ParseStatus(std::string_view input)
   {
     std::size_t status_code;
-    if (status.length() < 3 || !String::ConvertToNumber(status.substr(0, 3), status_code))
+    if (input.length() < 3 || !String::ConvertToNumber(input.substr(0, 3), status_code))
       return std::nullopt;
 
-    if (status.length() == 3)
+    if (input.length() == 3)
       return Status{static_cast<int>(status_code), ""};
 
-    if (status.length() == 4 || status[3] != ' ' || std::isspace(status[4]))
+    if (input.length() == 4 || input[3] != ' ' || std::isspace(input[4]))
       return std::nullopt;
 
-    std::string_view reason{status.substr(4)};
+    std::string_view reason{input.substr(4)};
     if (!IsText(reason))
       return std::nullopt;
     return Status{static_cast<int>(status_code), std::string(reason)};
@@ -341,16 +341,16 @@ namespace cgi
     return data.substr(pos);
   }
 
-  void CGIParser::HeaderField::ExtractHeaderField(std::string_view line)
+  void CGIParser::HeaderField::ExtractHeaderField(std::string_view input)
   {
     using namespace std::string_view_literals;
 
-    std::size_t delimiter{line.find_first_of(':')};
+    std::size_t delimiter{input.find_first_of(':')};
     if (delimiter == std::string_view::npos)
       return;
 
-    header = line.substr(0, delimiter);
-    value = String::Trim(line.substr(delimiter + 1));
+    header = input.substr(0, delimiter);
+    value = String::Trim(input.substr(delimiter + 1));
 
     if (header == "Content-Type")
       type = HeaderFieldType::ContentType;
