@@ -146,3 +146,30 @@ TEST_CASE("Empty serialization of response", "[cgi][CGIResponse]")
   REQUIRE_THAT(http_message, EndsWith("\r\n"));
   REQUIRE_FALSE(response.IsLocalRedirect());
 }
+
+TEST_CASE("reponse with cookies", "[cgi][CGIResponse]")
+{
+  CGIResponse response;
+  response.EmplaceHeader("Content-Type", "text/plain; charset=utf-8");
+  response.EmplaceHeader("Server", "cgi-server");
+  response.EmplaceHeader("Location", "https://google.com");
+  response.EmplaceHeader("Random-Header", "Random-Value");
+  response.AddCookie("cookie1=value1");
+  response.AddCookie("cookie2=value2");
+  response.AddCookie("cookie3=value3");
+  std::string http_message{response.SerializeAsHttp()};
+
+  REQUIRE_FALSE(http_message.empty());
+  REQUIRE_THAT(http_message, Matches(kMessageFormat));
+  REQUIRE_THAT(http_message, StartsWith("HTTP/1.1 200 OK\r\n"));
+  REQUIRE_THAT(http_message, ContainsSubstring("Content-Type: text/plain; charset=utf-8\r\n"));
+  REQUIRE_THAT(http_message, ContainsSubstring("Server: cgi-server\r\n"));
+  REQUIRE_THAT(http_message, ContainsSubstring("Location: https://google.com\r\n"));
+  REQUIRE_THAT(http_message, ContainsSubstring("Random-Header: Random-Value\r\n"));
+  REQUIRE_THAT(http_message, ContainsSubstring("Set-Cookie: cookie1=value1\r\n"));
+  REQUIRE_THAT(http_message, ContainsSubstring("Set-Cookie: cookie2=value2\r\n"));
+  REQUIRE_THAT(http_message, ContainsSubstring("Set-Cookie: cookie3=value3\r\n"));
+  REQUIRE_THAT(http_message, Matches(kRegexDateTime));
+  REQUIRE_THAT(http_message, EndsWith("\r\n"));
+  REQUIRE_FALSE(response.IsLocalRedirect());
+}

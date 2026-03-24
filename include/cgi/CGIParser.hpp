@@ -28,6 +28,9 @@ namespace cgi
       CGIParser(CGIParser&& other) noexcept = delete;
       ~CGIParser(void) = delete;
 
+      CGIParser& operator=(const CGIParser& other) = delete;
+      CGIParser& operator=(CGIParser&& other) noexcept = delete;
+
       static bool IsToken(std::string_view token);
       static bool IsQuotedString(std::string_view quoted_string);
       static bool IsText(std::string_view text);

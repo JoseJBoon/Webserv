@@ -63,6 +63,9 @@ namespace cgi
     for (const auto& [key, value] : headers_)
       message.append(key).append(": ").append(value).append("\r\n");
 
+    for (const auto& cookie : cookies_)
+      message.append("Set-Cookie: ").append(cookie).append("\r\n");
+
     if (!body_.empty())
     {
       message.append("Content-Length: ").append(std::to_string(body_.length())).append("\r\n");
@@ -79,11 +82,20 @@ namespace cgi
 
   void CGIResponse::EmplaceHeader(std::string&& key, std::string&& value) noexcept
   {
-    auto [it, inserted] = headers_.emplace(key, value);
-    if (!inserted)
+    auto it = headers_.find(key);
+    if (it == headers_.end())
+    {
+      headers_.emplace(std::move(key), std::move(value));
+    }
+    else
     {
       it->second.append(", ").append(value);
     }
+  }
+
+  void CGIResponse::AddCookie(std::string&& cookie)
+  {
+    cookies_.emplace_back(std::move(cookie));
   }
 
   void CGIResponse::SetBody(std::string_view body)

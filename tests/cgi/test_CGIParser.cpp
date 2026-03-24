@@ -282,6 +282,7 @@ TEST_CASE("CGI parse without status field", "[cgi][CGIParser]")
   REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+  REQUIRE(cgi_response->GetCookies().empty());
 }
 
 TEST_CASE("CGI parse with status field", "[cgi][CGIParser]")
@@ -309,6 +310,7 @@ TEST_CASE("CGI parse with status field", "[cgi][CGIParser]")
   REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+  REQUIRE(cgi_response->GetCookies().empty());
 }
 
 TEST_CASE("CGI parse with status (code, no reason) field", "[cgi][CGIParser]")
@@ -336,6 +338,7 @@ TEST_CASE("CGI parse with status (code, no reason) field", "[cgi][CGIParser]")
   REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+  REQUIRE(cgi_response->GetCookies().empty());
 }
 
 TEST_CASE("CGI parse weirdly formatted", "[cgi][CGIParser]")
@@ -360,6 +363,7 @@ TEST_CASE("CGI parse weirdly formatted", "[cgi][CGIParser]")
   REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+  REQUIRE(cgi_response->GetCookies().empty());
 }
 
 TEST_CASE("CGI parse response with multi value", "[cgi][CGIParser]")
@@ -386,6 +390,7 @@ TEST_CASE("CGI parse response with multi value", "[cgi][CGIParser]")
 
   const auto& headers = cgi_response->GetHeaders();
   REQUIRE(has_header_entry(headers, "Server", "webserve/cgi, webserve/cgi"));
+  REQUIRE(cgi_response->GetCookies().empty());
 }
 
 TEST_CASE("CGI parse empty raw response", "[cgi][CGIParser]")
@@ -794,4 +799,87 @@ TEST_CASE("CGI parse with absolute-uri Location", "[cgi][CGIParser]")
   REQUIRE(cgi_response->GetStatus().status_code == 302);
   REQUIRE(cgi_response->GetStatus().reason == "Found");
   REQUIRE_FALSE(cgi_response->IsLocalRedirect());
+}
+
+TEST_CASE("CGI parse with \\r\\n", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\r\n"
+      "Server: webserve/cgi\r\n"
+      "Connection: Keep-Alive\r\n"
+      "X-CGI-Type: Some custom data here\r\n"
+      "\r\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
+
+  std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 200);
+  REQUIRE(cgi_response->GetStatus().reason == "OK");
+  REQUIRE(cgi_response->GetBody() == raw_body);
+
+  const auto& headers = cgi_response->GetHeaders();
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+}
+
+TEST_CASE("CGI parse with mixed \\r\\n", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Server: webserve/cgi\r\n"
+      "Connection: Keep-Alive\n"
+      "X-CGI-Type: Some custom data here\r\n"
+      "\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
+
+  std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 200);
+  REQUIRE(cgi_response->GetStatus().reason == "OK");
+  REQUIRE(cgi_response->GetBody() == raw_body);
+
+  const auto& headers = cgi_response->GetHeaders();
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+}
+
+TEST_CASE("CGI parse with cookies", "[cgi][CGIParser]")
+{
+  std::string_view raw_response{
+      "Content-Type: text/plain; charset=utf-8\n"
+      "Server: webserve/cgi\n"
+      "Connection: Keep-Alive\n"
+      "X-CGI-Type: Some custom data here\n"
+      "Set-Cookie: cookie1=value1\n"
+      "Set-Cookie: cookie2=value2\n"
+      "\n"
+      "hello, world! What a beautiful day it is for some unit tests!"};
+
+  std::string_view raw_body{"hello, world! What a beautiful day it is for some unit tests!"};
+
+  auto cgi_response = cgi::CGIParser::Parse(raw_response);
+  REQUIRE(cgi_response.has_value());
+  REQUIRE(cgi_response->GetStatus().status_code == 200);
+  REQUIRE(cgi_response->GetStatus().reason == "OK");
+  REQUIRE(cgi_response->GetBody() == raw_body);
+
+  const auto& headers = cgi_response->GetHeaders();
+  REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(headers.count("Status") == 0);
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
+  REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
+  REQUIRE(cgi_response->GetCookies().size() == 2);
+  REQUIRE(cgi_response->GetCookies()[0] == "cookie1=value1");
+  REQUIRE(cgi_response->GetCookies()[1] == "cookie2=value2");
 }

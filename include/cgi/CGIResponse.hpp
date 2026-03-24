@@ -17,6 +17,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace cgi
 {
@@ -32,6 +33,7 @@ namespace cgi
       CGIResponse(void) = default;
       CGIResponse(const CGIResponse&) = default;
       CGIResponse(CGIResponse&&) = default;
+      ~CGIResponse(void) = default;
 
       CGIResponse& operator=(const CGIResponse&) = default;
       CGIResponse& operator=(CGIResponse&&) = default;
@@ -40,6 +42,7 @@ namespace cgi
       const std::string& LocalTarget(void) const noexcept;
       std::string SerializeAsHttp(void) const;
       void EmplaceHeader(std::string&& key, std::string&& value) noexcept;
+      void AddCookie(std::string&& cookie);
       void SetBody(std::string_view body);
       void SetStatus(const Status& status);
 
@@ -51,6 +54,7 @@ namespace cgi
       static const std::string kEmpty_;
 
       CGIHeaders headers_;
+      std::vector<std::string> cookies_;
       std::string body_;
       Status status_{200, "OK"};
 
@@ -60,13 +64,20 @@ namespace cgi
       {
         return status_;
       }
+
       const std::string& GetBody(void) const noexcept
       {
         return body_;
       }
+
       const CGIHeaders& GetHeaders(void) const noexcept
       {
         return headers_;
+      }
+
+      const std::vector<std::string>& GetCookies(void) const noexcept
+      {
+        return cookies_;
       }
 #endif
   };

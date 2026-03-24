@@ -192,6 +192,11 @@ ssize_t Socket::Send(std::string_view message, std::size_t& leftover, int flags,
   return (bytes);
 }
 
+bool Socket::Shutdown(Socket::ShutdownState how)
+{
+  return shutdown(fd_, static_cast<int>(how)) == 0;
+}
+
 std::string_view Socket::GetSocketInfo(void) const
 {
   return (info_);

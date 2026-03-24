@@ -123,7 +123,7 @@ namespace cgi
   {
     namespace fs = std::filesystem;
 
-    Path script{ReplaceScriptRoot(target.native(), mapping, root)};
+    Path script{ReplaceScriptRoot(target.generic_string(), mapping, root)};
     std::error_code error_code;
     while (script != "/" && !script.empty())
     {
@@ -139,7 +139,7 @@ namespace cgi
         {
           if ((script_status.permissions() & fs::perms::owner_exec) == fs::perms::owner_exec)
           {
-            return CGIRoute{script, ExtractResourcePath(script.native(), target.native()), ""};
+            return CGIRoute{script, ExtractResourcePath(script.generic_string(), target.generic_string()), ""};
           }
           return CGIErrorCode::kScriptMissingPermissionsError;
         }
@@ -173,12 +173,13 @@ namespace cgi
 
     const std::vector<char*> argv{ConvertToCstrVector(process->GetRequest().GetArgv())};
     const std::vector<char*> envp{ConvertToCstrVector(process->GetRequest().GetEnvp())};
-
     const char* path{*argv.data()};
-    setpgid(0, 0);  // Create own process group for cgi script
-    execve(path, argv.data(), envp.data());
-    Logger::Log(LogLevel::ERROR, "execve({}) failed: {}", path, errno);
 
+    if (setpgid(0, 0) == 0)  // Create own process group for cgi script
+    {
+      execve(path, argv.data(), envp.data());
+    }
+    Logger::Log(LogLevel::ERROR, "execve({}) failed: {}", path, errno);
     return CGIErrorCode::kScriptExecveError;
   }
 }  // namespace cgi

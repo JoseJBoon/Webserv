@@ -30,7 +30,7 @@
 namespace cgi
 {
   CGIProcess::CGIProcess(pid_t child_pid, CGIRequest&& request, std::pair<Socket, Socket>&& sockets) noexcept
-      : child_pid_(child_pid), request_(request)
+      : child_pid_(child_pid), request_(std::move(request))
   {
     if (child_pid_ == -1)
     {
@@ -44,7 +44,15 @@ namespace cgi
     else
     {
       socket_ = std::move(sockets.first);
-      state_ = request.GetLeftover() > 0 ? CGIState::kSendRequest : CGIState::kAwaitResponse;
+      if (request.GetLeftover() > 0)
+      {
+        state_ = CGIState::kSendRequest;
+      }
+      else
+      {
+        state_ = CGIState::kAwaitResponse;
+        socket_.Shutdown(Socket::ShutdownState::kShutWr);
+      }
     }
   }
 
@@ -111,7 +119,12 @@ namespace cgi
     errno = 0;
     int options = wait_for_child ? 0 : WNOHANG;
     pid_t waited_on = waitpid(child_pid_, &wait_status_, options);
-    if (waited_on == child_pid_ || (waited_on == -1 && errno != EINTR))
+    if (waited_on == -1 && errno != EINTR)
+    {
+      child_pid_ = -1;
+      state_ = CGIState::kError;
+    }
+    else if (waited_on == child_pid_)
     {
       child_pid_ = -1;
       state_ = CGIState::kComplete;
@@ -178,6 +191,7 @@ namespace cgi
     else if (leftover == 0)
     {
       state_ = CGIState::kAwaitResponse;
+      socket_.Shutdown(Socket::ShutdownState::kShutWr);
     }
     return state_;
   }
@@ -209,7 +223,7 @@ namespace cgi
       {
         response_.SetStatus({500, "Internal Server Error"});
       }
-
+      socket_.Shutdown(Socket::ShutdownState::kShutRd);
       state_ = CGIState::kWaitPid;
     }
     return state_;

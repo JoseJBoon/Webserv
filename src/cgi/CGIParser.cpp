@@ -88,7 +88,7 @@ namespace cgi
   bool CGIParser::IsMediaType(std::string_view input)
   {
     if (input.empty())
-      return true;
+      return false;
 
     std::size_t slash = input.find_first_of('/');
     if (slash == std::string_view::npos)
@@ -293,6 +293,10 @@ namespace cgi
         }
         response.SetStatus(status.value());
       }
+      else if (field.type == HeaderFieldType::Protocol && field.header.compare("Set-Cookie") == 0)
+      {
+        response.AddCookie(std::string(field.value));
+      }
       else
       {
         response.EmplaceHeader(field.GetCanonicalizeHeader(), std::string(field.value));
@@ -324,7 +328,9 @@ namespace cgi
       last_pos = data.length();
       return false;
     }
-    current_line = data.substr(last_pos, nl_pos - last_pos);
+
+    size_t carriage = nl_pos > 0 && data[nl_pos - 1] == '\r';
+    current_line = data.substr(last_pos, nl_pos - carriage - last_pos);
     last_pos = nl_pos + 1;
     return true;
   }
