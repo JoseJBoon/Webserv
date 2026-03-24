@@ -62,35 +62,35 @@ class Expected
       if (this == &rhs)
         return *this;
 
-      if (rhs.has_value_)
-      {
+      if (has_value_)
         value_.~Val();
-        value_ = rhs.value_;
-      }
       else
-      {
         error_.~Unex();
+
+      if (rhs.has_value_)
+        value_ = rhs.value_;
+      else
         error_ = rhs.error_;
-      }
+
       has_value_ = rhs.has_value_;
       return *this;
     }
 
-    Expected&& operator=(Expected& rhs) noexcept
+    Expected& operator=(Expected&& rhs) noexcept
     {
       if (this == &rhs)
         return *this;
 
-      if (rhs.has_value_)
-      {
+      if (has_value_)
         value_.~Val();
-        value_ = std::move(rhs.value_);
-      }
       else
-      {
         error_.~Unex();
+
+      if (rhs.has_value_)
+        value_ = std::move(rhs.value_);
+      else
         error_ = std::move(rhs.error_);
-      }
+
       has_value_ = rhs.has_value_;
       return *this;
     }
