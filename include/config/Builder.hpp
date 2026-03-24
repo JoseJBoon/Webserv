@@ -77,16 +77,10 @@ class Builder
     ~Builder() = default;
 
     void Build();
-    // std::size_t GetServerCount() const;
-    // const ServerView& GetServerView(std::size_t i) const;
-    // const RouteView* GetRouteView(const std::string& hostname, const std::string& targetPath) const;
-    // const RouteView* GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const;
     bool GetError() const;
     std::vector<ServerView>&& ExtractServers();
     std::map<std::string, std::map<std::string, RouteView*>>&& ExtractRouteViewMap();
     std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& ExtractRouteViewMapIp();
-
-
 
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
