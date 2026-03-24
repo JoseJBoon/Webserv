@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                         ::::::::           */
-/*   Validator.cpp                                       :+:    :+:           */
+/*   Builder.cpp                                         :+:    :+:           */
 /*                                                      +:+                   */
 /*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
 /*                                                    +#+                     */
@@ -21,7 +21,9 @@
 #include <vector>
 #include <utility>
 
+#include "Lexer.hpp"
 #include "Parser.hpp"
+#include "ValidatorIpPort.hpp"
 
 struct RouteView
 {
@@ -80,6 +82,11 @@ class Builder
     // const RouteView* GetRouteView(const std::string& hostname, const std::string& targetPath) const;
     // const RouteView* GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const;
     bool GetError() const;
+    std::vector<ServerView>&& ExtractServers();
+    std::map<std::string, std::map<std::string, RouteView*>>&& ExtractRouteViewMap();
+    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& ExtractRouteViewMapIp();
+
+
 
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
@@ -112,9 +119,9 @@ class Builder
     std::uint16_t defaultPort_;
     std::string defaultIp_;
     std::uint16_t defaultReturnCode_;
-    // std::vector<ServerView> servers_;
-    // std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
-    // std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
+    std::vector<ServerView> servers_;
+    std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
+    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
 
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";

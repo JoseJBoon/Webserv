@@ -10,6 +10,14 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <vector>
+#include <map>
+#include <cstdint>
+#include <string>
+#include <cassert>
+
+#include "config/ServerRegistry.hpp"
+
 ServerRegistry::ServerRegistry(std::vector<ServerView>&& servers, std::map<std::string, std::map<std::string, RouteView*>>&& routeViewMap,
   std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& routeViewMapIp)
   : servers_(std::move(servers))
@@ -70,7 +78,7 @@ const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const uint1
 
 //////////////////// PRIVATE ////////////////////
 
-std::size_t Builder::GetLenMatch(const std::string& targetPath, const std::string& locationPrefix) const
+std::size_t ServerRegistry::GetLenMatch(const std::string& targetPath, const std::string& locationPrefix) const
 {
   if (locationPrefix.size() > targetPath.size())
   {

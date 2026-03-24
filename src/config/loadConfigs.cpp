@@ -19,6 +19,7 @@
 #include "config/Validator.hpp"
 #include "config/ValidatorIpPort.hpp"
 #include "config/Builder.hpp"
+#include "config/ServerRegistry.hpp"
 #include "webserv.hpp"
 
 static std::string readFile(const std::string& filename, bool* readFileError)
@@ -96,6 +97,8 @@ int LoadConfigs(int argc, char* argv[])
   builder.Build();
   lexer.PrintErrorMessages();
 
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
+
   // lexer.PrintTokenList();
   // lexer.PrintErrorIdxs();
   // parser.PrintDetailedAST();
@@ -109,6 +112,8 @@ int LoadConfigs(int argc, char* argv[])
   {
     return EXIT_FAILURE;
   }
+
+  (void)serverRegistry;
 
   return EXIT_SUCCESS;
 }

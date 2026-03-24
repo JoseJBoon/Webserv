@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                         ::::::::           */
-/*   Validator.cpp                                       :+:    :+:           */
+/*   Builder.cpp                                         :+:    :+:           */
 /*                                                      +:+                   */
 /*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
 /*                                                    +#+                     */
@@ -94,6 +94,21 @@ void Builder::Build()
 //   }
 //   return nullptr;
 // }
+
+std::vector<ServerView>&& Builder::ExtractServers()
+{
+  return std::move(servers_);
+}
+
+std::map<std::string, std::map<std::string, RouteView*>>&& Builder::ExtractRouteViewMap()
+{
+  return std::move(routeViewMap_);
+}
+
+std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& Builder::ExtractRouteViewMapIp()
+{
+  return std::move(routeViewMapIp_);
+}
 
 bool Builder::GetError() const
 {

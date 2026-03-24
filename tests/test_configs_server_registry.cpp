@@ -9,10 +9,11 @@
 #include "config/Validator.hpp"
 #include "config/ValidatorIpPort.hpp"
 #include "config/Builder.hpp"
+#include "config/ServerRegistry.hpp"
 
 // PUBLIC FUNCTIONS
 
-TEST_CASE("GetServerCount()", "[Builder]")
+TEST_CASE("GetServerCount()", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -45,6 +46,7 @@ TEST_CASE("GetServerCount()", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -54,10 +56,10 @@ TEST_CASE("GetServerCount()", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 3);
+  REQUIRE(serverRegistry.GetServerCount() == 3);
 }
 
-TEST_CASE("GetServerView()", "[Builder]")
+TEST_CASE("GetServerView()", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -105,6 +107,7 @@ TEST_CASE("GetServerView()", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -114,14 +117,14 @@ TEST_CASE("GetServerView()", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 6);
+  REQUIRE(serverRegistry.GetServerCount() == 6);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
-  const ServerView& serverView2(builder.GetServerView(2));
-  const ServerView& serverView3(builder.GetServerView(3));
-  const ServerView& serverView4(builder.GetServerView(4));
-  const ServerView& serverView5(builder.GetServerView(5));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
+  const ServerView& serverView2(serverRegistry.GetServerView(2));
+  const ServerView& serverView3(serverRegistry.GetServerView(3));
+  const ServerView& serverView4(serverRegistry.GetServerView(4));
+  const ServerView& serverView5(serverRegistry.GetServerView(5));
 
   REQUIRE(serverView0.hostNames.size() == 1);
   REQUIRE(serverView0.hostNames.at(0) == "example0.com");
@@ -154,7 +157,7 @@ TEST_CASE("GetServerView()", "[Builder]")
   REQUIRE(serverView5.ipPortList.at(0).second == 8085);
 }
 
-TEST_CASE("GetRouteView(hostname, targetPath)", "[Builder]")
+TEST_CASE("GetRouteView(hostname, targetPath)", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -239,6 +242,7 @@ TEST_CASE("GetRouteView(hostname, targetPath)", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -250,90 +254,90 @@ std::cout << output << std::endl;
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 6);
+  REQUIRE(serverRegistry.GetServerCount() == 6);
 
   // unknown host name: invalid
-  const RouteView* routeView = builder.GetRouteView("ex.com", "/test");
+  const RouteView* routeView = serverRegistry.GetRouteView("ex.com", "/test");
   REQUIRE(routeView == nullptr);
 
   // no location prefix match: invalid
-  routeView = builder.GetRouteView("ex0.com", "nope, not today");
+  routeView = serverRegistry.GetRouteView("ex0.com", "nope, not today");
   REQUIRE(routeView == nullptr);
 
   // location parameter /test is prefix of request URI /testtest, but location param is not path segment of URI: invalid
-  routeView = builder.GetRouteView("ex0.com", "/testtest");
+  routeView = serverRegistry.GetRouteView("ex0.com", "/testtest");
   REQUIRE(routeView == nullptr);
 
   // request URI is prefix of location parameter, but not vice versa: invalid
-  routeView = builder.GetRouteView("example.com", "/tes");
+  routeView = serverRegistry.GetRouteView("example.com", "/tes");
   REQUIRE(routeView == nullptr);
 
   // request URI empty string: invalid
-  routeView = builder.GetRouteView("example.com", "");
+  routeView = serverRegistry.GetRouteView("example.com", "");
   REQUIRE(routeView == nullptr);
   
   // location parameter and request URI identical: valid
-  routeView = builder.GetRouteView("ex0.com", "/tessst/test/test");
+  routeView = serverRegistry.GetRouteView("ex0.com", "/tessst/test/test");
   REQUIRE(routeView->locationPrefix == "/tessst/test/test");
 
   // location parameter and request URI identical, both ending in '/': valid
-  routeView = builder.GetRouteView("ex0.com", "/test/");
+  routeView = serverRegistry.GetRouteView("ex0.com", "/test/");
   REQUIRE(routeView->locationPrefix == "/test/");
 
   // location parameter and request URI identical, neither ending in '/': valid
-  routeView = builder.GetRouteView("ex0.com", "/test");
+  routeView = serverRegistry.GetRouteView("ex0.com", "/test");
   REQUIRE(routeView->locationPrefix == "/test");
 
   // location parameter is prefix of request URI, location parameter ending in '/': valid
-  routeView = builder.GetRouteView("ex0.com", "/test/test");
+  routeView = serverRegistry.GetRouteView("ex0.com", "/test/test");
   REQUIRE(routeView->locationPrefix == "/test/");
 
   // location parameter is prefix and path segment of request URI: valid
-  routeView = builder.GetRouteView("example1.com", "/tessst1/test/test/test/test");
+  routeView = serverRegistry.GetRouteView("example1.com", "/tessst1/test/test/test/test");
   REQUIRE(routeView->locationPrefix == "/tessst1/test/test");
 
   // minimal match location parameter and request URI (location param is one char): '/': valid
-  routeView = builder.GetRouteView("ex1.com", "/abc");
+  routeView = serverRegistry.GetRouteView("ex1.com", "/abc");
   REQUIRE(routeView->locationPrefix == "/");
 
   // minimal match location parameter and request URI (both one char): '/': valid
-  routeView = builder.GetRouteView("ex1.com", "/");
+  routeView = serverRegistry.GetRouteView("ex1.com", "/");
   REQUIRE(routeView->locationPrefix == "/");
 
   // minimal match location parameter and request URI (one char): 't': valid
-  routeView = builder.GetRouteView("ex1.com", "t/test");
+  routeView = serverRegistry.GetRouteView("ex1.com", "t/test");
   REQUIRE(routeView->locationPrefix == "t");
 
   // minimal match location parameter and request URI (both one char): 't': valid
-  routeView = builder.GetRouteView("ex1.com", "t");
+  routeView = serverRegistry.GetRouteView("ex1.com", "t");
   REQUIRE(routeView->locationPrefix == "t");
 
   // anonymous server, match in first anonymous server: valid
-  routeView = builder.GetRouteView("", "/test2");
+  routeView = serverRegistry.GetRouteView("", "/test2");
   REQUIRE(routeView->locationPrefix == "/test2");
 
   // anonymous server, match in second anonymous server: valid
-  routeView = builder.GetRouteView("", "/test3");
+  routeView = serverRegistry.GetRouteView("", "/test3");
   REQUIRE(routeView->locationPrefix == "/test3");
 
   // anonymous server, invalid target
-  routeView = builder.GetRouteView("", "/invalid");
+  routeView = serverRegistry.GetRouteView("", "/invalid");
   REQUIRE(routeView == nullptr);
 
   // no location block in server, target == default location prefix
-  routeView = builder.GetRouteView("example2.com", "/");
+  routeView = serverRegistry.GetRouteView("example2.com", "/");
   REQUIRE(routeView->locationPrefix == "/");
 
   // two homonymous servers, match in second server: valid
-  routeView = builder.GetRouteView("example2.com", "/not-default");
+  routeView = serverRegistry.GetRouteView("example2.com", "/not-default");
   REQUIRE(routeView->locationPrefix == "/not-default");
 
   // no location block in server, target != default location prefix: invalid
-  routeView = builder.GetRouteView("example2.com", "error");
+  routeView = serverRegistry.GetRouteView("example2.com", "error");
   REQUIRE(routeView == nullptr);
 }
 
-TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
+TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -418,6 +422,7 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -427,112 +432,112 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 6);
+  REQUIRE(serverRegistry.GetServerCount() == 6);
 
   // unknown host name: invalid
-  const RouteView* routeView = builder.GetRouteView("::", 8080, "ex.com", "/test");
+  const RouteView* routeView = serverRegistry.GetRouteView("::", 8080, "ex.com", "/test");
   REQUIRE(routeView == nullptr);
 
   // no location prefix match: invalid
-  routeView = builder.GetRouteView("::", 8080, "ex0.com", "nope, not today");
+  routeView = serverRegistry.GetRouteView("::", 8080, "ex0.com", "nope, not today");
   REQUIRE(routeView == nullptr);
 
   // location parameter /test is prefix of request URI /testtest, but location param is not path segment of URI: invalid
-  routeView = builder.GetRouteView("::", 8080, "ex0.com", "/testtest");
+  routeView = serverRegistry.GetRouteView("::", 8080, "ex0.com", "/testtest");
   REQUIRE(routeView == nullptr);
 
   // request URI is prefix of location parameter, but not vice versa: invalid
-  routeView = builder.GetRouteView("::", 8080, "example.com", "/tes");
+  routeView = serverRegistry.GetRouteView("::", 8080, "example.com", "/tes");
   REQUIRE(routeView == nullptr);
 
   // request URI empty string: invalid
-  routeView = builder.GetRouteView("::", 8080, "example.com", "");
+  routeView = serverRegistry.GetRouteView("::", 8080, "example.com", "");
   REQUIRE(routeView == nullptr);
 
   // unknown ip: invalid
-  routeView = builder.GetRouteView("128.0.0.64", 8080, "example.com", "");
+  routeView = serverRegistry.GetRouteView("128.0.0.64", 8080, "example.com", "");
   REQUIRE(routeView == nullptr);
 
   // ip address invalid: invalid
-  routeView = builder.GetRouteView("", 8081, "example.com", "");
+  routeView = serverRegistry.GetRouteView("", 8081, "example.com", "");
   REQUIRE(routeView == nullptr);
 
   // ip address invalid: invalid
-  routeView = builder.GetRouteView("lkajsdfopiuaewrl;h", 8081, "example.com", "");
+  routeView = serverRegistry.GetRouteView("lkajsdfopiuaewrl;h", 8081, "example.com", "");
   REQUIRE(routeView == nullptr);
 
   // unknown port num: invalid
-  routeView = builder.GetRouteView("::", 8081, "example.com", "");
+  routeView = serverRegistry.GetRouteView("::", 8081, "example.com", "");
   REQUIRE(routeView == nullptr);
 
   // invalid port num: invalid
-  routeView = builder.GetRouteView("::", -8081, "example.com", "");
+  routeView = serverRegistry.GetRouteView("::", -8081, "example.com", "");
   REQUIRE(routeView == nullptr);
   
   // location parameter and request URI identical: valid
-  routeView = builder.GetRouteView("::", 8080, "ex0.com", "/tessst/test/test");
+  routeView = serverRegistry.GetRouteView("::", 8080, "ex0.com", "/tessst/test/test");
   REQUIRE(routeView->locationPrefix == "/tessst/test/test");
 
   // location parameter and request URI identical, both ending in '/': valid
-  routeView = builder.GetRouteView("::", 8080, "ex0.com", "/test/");
+  routeView = serverRegistry.GetRouteView("::", 8080, "ex0.com", "/test/");
   REQUIRE(routeView->locationPrefix == "/test/");
 
   // location parameter and request URI identical, neither ending in '/': valid
-  routeView = builder.GetRouteView("::", 8080,"ex0.com", "/test");
+  routeView = serverRegistry.GetRouteView("::", 8080,"ex0.com", "/test");
   REQUIRE(routeView->locationPrefix == "/test");
 
   // location parameter is prefix of request URI, location parameter ending in '/': valid
-  routeView = builder.GetRouteView("::", 8080, "ex0.com", "/test/test");
+  routeView = serverRegistry.GetRouteView("::", 8080, "ex0.com", "/test/test");
   REQUIRE(routeView->locationPrefix == "/test/");
 
   // location parameter is prefix and path segment of request URI: valid
-  routeView = builder.GetRouteView("127.0.0.35", 8084, "example1.com", "/tessst1/test/test/test/test");
+  routeView = serverRegistry.GetRouteView("127.0.0.35", 8084, "example1.com", "/tessst1/test/test/test/test");
   REQUIRE(routeView->locationPrefix == "/tessst1/test/test");
 
   // minimal match location parameter and request URI (location param is one char): '/': valid
-  routeView = builder.GetRouteView("127.0.0.35", 8084, "ex1.com", "/abc");
+  routeView = serverRegistry.GetRouteView("127.0.0.35", 8084, "ex1.com", "/abc");
   REQUIRE(routeView->locationPrefix == "/");
 
   // minimal match location parameter and request URI (both one char): '/': valid
-  routeView = builder.GetRouteView("127.0.0.35", 8084, "ex1.com", "/");
+  routeView = serverRegistry.GetRouteView("127.0.0.35", 8084, "ex1.com", "/");
   REQUIRE(routeView->locationPrefix == "/");
 
   // minimal match location parameter and request URI (one char): 't': valid
-  routeView = builder.GetRouteView("127.0.0.35", 8084, "ex1.com", "t/test");
+  routeView = serverRegistry.GetRouteView("127.0.0.35", 8084, "ex1.com", "t/test");
   REQUIRE(routeView->locationPrefix == "t");
 
   // minimal match location parameter and request URI (both one char): 't': valid
-  routeView = builder.GetRouteView("127.0.0.35", 8084, "ex1.com", "t");
+  routeView = serverRegistry.GetRouteView("127.0.0.35", 8084, "ex1.com", "t");
   REQUIRE(routeView->locationPrefix == "t");
 
   // anonymous server, match in first anonymous server: valid
-  routeView = builder.GetRouteView("::", 80, "", "/test2");
+  routeView = serverRegistry.GetRouteView("::", 80, "", "/test2");
   REQUIRE(routeView->locationPrefix == "/test2");
 
   // anonymous server, match in second anonymous server: valid
-  routeView = builder.GetRouteView("::", 80, "", "/test3");
+  routeView = serverRegistry.GetRouteView("::", 80, "", "/test3");
   REQUIRE(routeView->locationPrefix == "/test3");
 
   // anonymous server, invalid target
-  routeView = builder.GetRouteView("::", 80, "", "/invalid");
+  routeView = serverRegistry.GetRouteView("::", 80, "", "/invalid");
   REQUIRE(routeView == nullptr);
 
   // no location block in server, target == default location prefix
-  routeView = builder.GetRouteView("::", 80, "example2.com", "/");
+  routeView = serverRegistry.GetRouteView("::", 80, "example2.com", "/");
   REQUIRE(routeView->locationPrefix == "/");
 
   // two homonymous servers, match in second server: valid
-  routeView = builder.GetRouteView("::", 80, "example2.com", "/not-default");
+  routeView = serverRegistry.GetRouteView("::", 80, "example2.com", "/not-default");
   REQUIRE(routeView->locationPrefix == "/not-default");
 
   // no location block in server, target != default location prefix: invalid
-  routeView = builder.GetRouteView("::", 80, "example2.com", "error");
+  routeView = serverRegistry.GetRouteView("::", 80, "example2.com", "error");
   REQUIRE(routeView == nullptr);
 }
 
 // INDIVIDUAL DIRECTIVES
 
-TEST_CASE("listen", "[Builder]")
+TEST_CASE("listen", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -563,6 +568,7 @@ TEST_CASE("listen", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -572,10 +578,10 @@ TEST_CASE("listen", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.ipPortList.at(0).first == "::");
   REQUIRE(serverView0.ipPortList.at(0).second == 8080);
@@ -593,7 +599,7 @@ TEST_CASE("listen", "[Builder]")
   REQUIRE(serverView1.ipPortList.at(0).second == 80);
 }
 
-TEST_CASE("listen invalid 1 - duplicates within one server and different servers", "[Builder]")
+TEST_CASE("listen invalid 1 - duplicates within one server and different servers", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -626,6 +632,7 @@ TEST_CASE("listen invalid 1 - duplicates within one server and different servers
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -635,10 +642,10 @@ TEST_CASE("listen invalid 1 - duplicates within one server and different servers
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == true);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.ipPortList.at(0).first == "120::abc");
   REQUIRE(serverView0.ipPortList.at(0).second == 8082);
@@ -675,7 +682,7 @@ TEST_CASE("listen invalid 1 - duplicates within one server and different servers
   }
 }
 
-TEST_CASE("listen invalid 2 - ipv6 normalization", "[Builder]")
+TEST_CASE("listen invalid 2 - ipv6 normalization", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -734,6 +741,7 @@ TEST_CASE("listen invalid 2 - ipv6 normalization", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -743,18 +751,18 @@ TEST_CASE("listen invalid 2 - ipv6 normalization", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == true);
 
-  REQUIRE(builder.GetServerCount() == 10);
+  REQUIRE(serverRegistry.GetServerCount() == 10);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
-  const ServerView& serverView2(builder.GetServerView(2));
-  const ServerView& serverView3(builder.GetServerView(3));
-  const ServerView& serverView4(builder.GetServerView(4));
-  const ServerView& serverView5(builder.GetServerView(5));
-  const ServerView& serverView6(builder.GetServerView(6));
-  const ServerView& serverView7(builder.GetServerView(7));
-  const ServerView& serverView8(builder.GetServerView(8));
-  const ServerView& serverView9(builder.GetServerView(9));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
+  const ServerView& serverView2(serverRegistry.GetServerView(2));
+  const ServerView& serverView3(serverRegistry.GetServerView(3));
+  const ServerView& serverView4(serverRegistry.GetServerView(4));
+  const ServerView& serverView5(serverRegistry.GetServerView(5));
+  const ServerView& serverView6(serverRegistry.GetServerView(6));
+  const ServerView& serverView7(serverRegistry.GetServerView(7));
+  const ServerView& serverView8(serverRegistry.GetServerView(8));
+  const ServerView& serverView9(serverRegistry.GetServerView(9));
 
   REQUIRE(serverView0.ipPortList.at(0).first == "::");
   REQUIRE(serverView0.ipPortList.at(0).second == 8082);
@@ -795,7 +803,7 @@ TEST_CASE("listen invalid 2 - ipv6 normalization", "[Builder]")
   }
 }
 
-TEST_CASE("listen invalid 3", "[Builder]")
+TEST_CASE("listen invalid 3", "[ServerRegistry]")
 {
   std::string raw = "http {\n"
                     "  server {\n"
@@ -841,6 +849,7 @@ TEST_CASE("listen invalid 3", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -850,10 +859,10 @@ TEST_CASE("listen invalid 3", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == true);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.ipPortList.at(0).first == "120.0.0.120");
   REQUIRE(serverView0.ipPortList.at(0).second == 8081);
@@ -923,7 +932,7 @@ TEST_CASE("listen invalid 3", "[Builder]")
   }
 }
 
-TEST_CASE("server_name", "[Builder]")
+TEST_CASE("server_name", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -950,6 +959,7 @@ TEST_CASE("server_name", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -960,11 +970,11 @@ TEST_CASE("server_name", "[Builder]")
   REQUIRE(builder.GetError() == false);
 
 
-  REQUIRE(builder.GetServerCount() == 3);
+  REQUIRE(serverRegistry.GetServerCount() == 3);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
-  const ServerView& serverView2(builder.GetServerView(2));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
+  const ServerView& serverView2(serverRegistry.GetServerView(2));
 
   REQUIRE(serverView0.hostNames.size() == 3);
   REQUIRE(serverView0.hostNames.at(0) == "name0");
@@ -978,7 +988,7 @@ TEST_CASE("server_name", "[Builder]")
   REQUIRE(serverView2.hostNames.at(0) == "");
 }
 
-TEST_CASE("root", "[Builder]")
+TEST_CASE("root", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1015,6 +1025,7 @@ TEST_CASE("root", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1024,10 +1035,10 @@ TEST_CASE("root", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).root == "serverRoot0");
@@ -1037,7 +1048,7 @@ TEST_CASE("root", "[Builder]")
   REQUIRE(serverView1.routes.at(0).root == "locationRoot1");
 }
 
-TEST_CASE("index", "[Builder]")
+TEST_CASE("index", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1073,6 +1084,7 @@ TEST_CASE("index", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1082,10 +1094,10 @@ TEST_CASE("index", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).index == "serverIndex0");
@@ -1095,7 +1107,7 @@ TEST_CASE("index", "[Builder]")
   REQUIRE(serverView1.routes.at(0).index == "httpIndex");
 }
 
-TEST_CASE("alias", "[Builder]")
+TEST_CASE("alias", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1123,6 +1135,7 @@ TEST_CASE("alias", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1132,9 +1145,9 @@ TEST_CASE("alias", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 1);
+  REQUIRE(serverRegistry.GetServerCount() == 1);
 
-  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).alias.has_value() == false);
@@ -1142,7 +1155,7 @@ TEST_CASE("alias", "[Builder]")
   REQUIRE(serverView0.routes.at(1).alias == "locationAlias01");
 }
 
-TEST_CASE("client_max_body_size", "[Builder]")
+TEST_CASE("client_max_body_size", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1178,6 +1191,7 @@ TEST_CASE("client_max_body_size", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1187,10 +1201,10 @@ TEST_CASE("client_max_body_size", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).clientMaxBody == 32 * 1024);
@@ -1200,7 +1214,7 @@ TEST_CASE("client_max_body_size", "[Builder]")
   REQUIRE(serverView1.routes.at(0).clientMaxBody == 8 * 1024 * 1024);
 }
 
-TEST_CASE("error_page", "[Builder]")
+TEST_CASE("error_page", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1237,6 +1251,7 @@ TEST_CASE("error_page", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1246,10 +1261,10 @@ TEST_CASE("error_page", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).errorPages.size() == 2);
@@ -1265,7 +1280,7 @@ TEST_CASE("error_page", "[Builder]")
   REQUIRE(serverView1.routes.at(0).errorPages.at(301) == "https://locationErrorPage");
 }
 
-TEST_CASE("return", "[Builder]")
+TEST_CASE("return", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1304,6 +1319,7 @@ TEST_CASE("return", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1313,10 +1329,10 @@ TEST_CASE("return", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).returnRule.has_value() == true);
@@ -1334,7 +1350,7 @@ TEST_CASE("return", "[Builder]")
   REQUIRE(serverView1.routes.at(1).returnRule.has_value() == false);
 }
 
-TEST_CASE("allowed_methods", "[Builder]")
+TEST_CASE("allowed_methods", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1373,6 +1389,7 @@ TEST_CASE("allowed_methods", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1382,10 +1399,10 @@ TEST_CASE("allowed_methods", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).allowedMask == RouteView::MethodMask::Post);
@@ -1397,7 +1414,7 @@ TEST_CASE("allowed_methods", "[Builder]")
   REQUIRE(serverView1.routes.at(1).allowedMask == RouteView::MethodMask::Get);
 }
 
-TEST_CASE("autoindex http default (off)", "[Builder]")
+TEST_CASE("autoindex http default (off)", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1436,6 +1453,7 @@ TEST_CASE("autoindex http default (off)", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1445,10 +1463,10 @@ TEST_CASE("autoindex http default (off)", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).autoindex == true);
@@ -1460,7 +1478,7 @@ TEST_CASE("autoindex http default (off)", "[Builder]")
   REQUIRE(serverView1.routes.at(1).autoindex == true);
 }
 
-TEST_CASE("autoindex http on", "[Builder]")
+TEST_CASE("autoindex http on", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1499,6 +1517,7 @@ TEST_CASE("autoindex http on", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1508,10 +1527,10 @@ TEST_CASE("autoindex http on", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).autoindex == true);
@@ -1523,7 +1542,7 @@ TEST_CASE("autoindex http on", "[Builder]")
   REQUIRE(serverView1.routes.at(1).autoindex == true);
 }
 
-TEST_CASE("cgi", "[Builder]")
+TEST_CASE("cgi", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1551,6 +1570,7 @@ TEST_CASE("cgi", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1560,9 +1580,9 @@ TEST_CASE("cgi", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 1);
+  REQUIRE(serverRegistry.GetServerCount() == 1);
 
-  const ServerView& serverView0(builder.GetServerView(0));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).cgi == false);
@@ -1570,7 +1590,7 @@ TEST_CASE("cgi", "[Builder]")
   REQUIRE(serverView0.routes.at(1).cgi == true);
 }
 
-TEST_CASE("cgi_extension", "[Builder]")
+TEST_CASE("cgi_extension", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1610,6 +1630,7 @@ TEST_CASE("cgi_extension", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1619,10 +1640,10 @@ TEST_CASE("cgi_extension", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 2);
+  REQUIRE(serverRegistry.GetServerCount() == 2);
 
-  const ServerView& serverView0(builder.GetServerView(0));
-  const ServerView& serverView1(builder.GetServerView(1));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
   REQUIRE(serverView0.routes.at(0).cgiExePaths.has_value() == false);
@@ -1642,7 +1663,7 @@ TEST_CASE("cgi_extension", "[Builder]")
 
 // SOMEWHAT REALISTIC TEST CASE
 
-TEST_CASE("one server, four locations", "[Builder]")
+TEST_CASE("one server, four locations", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1695,6 +1716,7 @@ TEST_CASE("one server, four locations", "[Builder]")
   validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
   builder.Build();
+  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1704,9 +1726,9 @@ TEST_CASE("one server, four locations", "[Builder]")
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(builder.GetServerCount() == 1);
+  REQUIRE(serverRegistry.GetServerCount() == 1);
 
-  const ServerView& serverView = builder.GetServerView(0);
+  const ServerView& serverView = serverRegistry.GetServerView(0);
 
   REQUIRE(serverView.hostNames[0] == "example.com");
   REQUIRE(serverView.ipPortList.size() == 1);
