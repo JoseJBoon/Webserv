@@ -23,8 +23,8 @@
 class ServerRegistry
 {
   public:
-    ServerRegistry(std::vector<ServerView>&& servers, std::map<std::string, std::map<std::string, RouteView*>>&& routeViewMap,
-  std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& routeViewMapIp);
+    ServerRegistry(const std::vector<ServerView>&& servers, const std::map<std::string, std::map<std::string, RouteView*>>&& routeViewMap,
+      const std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& routeViewMapIp);
     ServerRegistry(const ServerRegistry& other) = delete;
     ServerRegistry(ServerRegistry&& other) = delete;
     ServerRegistry& operator=(const ServerRegistry& other) = delete;
@@ -39,9 +39,9 @@ class ServerRegistry
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
 
-    std::vector<ServerView> servers_;
-    std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
-    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
+    const std::vector<ServerView> servers_;
+    const std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
+    const std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
 };
 
 #endif

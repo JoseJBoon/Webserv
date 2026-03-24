@@ -46,17 +46,17 @@ void Builder::Build()
   PopulateRouteViewMapIp();
 }
 
-std::vector<ServerView>&& Builder::ExtractServers()
+const std::vector<ServerView>&& Builder::ExtractServers() const
 {
   return std::move(servers_);
 }
 
-std::map<std::string, std::map<std::string, RouteView*>>&& Builder::ExtractRouteViewMap()
+const std::map<std::string, std::map<std::string, RouteView*>>&& Builder::ExtractRouteViewMap() const
 {
   return std::move(routeViewMap_);
 }
 
-std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& Builder::ExtractRouteViewMapIp()
+const std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& Builder::ExtractRouteViewMapIp() const
 {
   return std::move(routeViewMapIp_);
 }
