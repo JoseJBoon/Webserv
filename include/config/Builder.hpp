@@ -38,7 +38,6 @@ struct RouteView
   {
     std::uint16_t code;
     std::string target;
-    std::string contentType = "text/plain; charset=utf-8";
   };
 
   std::string locationPrefix = "/";

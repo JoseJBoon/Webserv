@@ -363,20 +363,20 @@ void Builder::ExtractHttpData()
   {
     switch (dir.name)
     {
-    case Identifier::Index:
-      ExtractIndex(dir, routeView);
-      break;
-    case Identifier::Client_max_body_size:
-      ExtractClientMaxBodySize(dir, routeView);
-      break;
-    case Identifier::Error_page:
-      ExtractError_page(dir, routeView);
-      break;
-    case Identifier::Autoindex:
-      ExtractAutoindex(dir, routeView);
-      break;
-    default:
-      break;
+      case Identifier::Index:
+        ExtractIndex(dir, routeView);
+        break;
+      case Identifier::Client_max_body_size:
+        ExtractClientMaxBodySize(dir, routeView);
+        break;
+      case Identifier::Error_page:
+        ExtractError_page(dir, routeView);
+        break;
+      case Identifier::Autoindex:
+        ExtractAutoindex(dir, routeView);
+        break;
+      default:
+        break;
     }
   }
   ExtractServerData(http, routeView);
@@ -384,27 +384,26 @@ void Builder::ExtractHttpData()
 
 void Builder::ExtractServerData(Node& http, const RouteView& routeView)
 {
-  ServerView serverView;
   std::size_t i = 0;
   for (Node& server : http.nestedBlocks)
   {
-    ServerView serverViewCopy(serverView);
+    ServerView serverView;
     for (Node& dir : server.directives)
     {
       switch (dir.name)
       {
         case Identifier::Listen:
-          ExtractListen(dir, serverViewCopy);
+          ExtractListen(dir, serverView);
           break;
         case Identifier::Server_name:
-          ExtractServer_name(dir, serverViewCopy);
+          ExtractServer_name(dir, serverView);
           break;
         default:
           break;
       }
     }
-    SetServerViewDefaults(serverViewCopy);
-    servers_.emplace_back(serverViewCopy);
+    SetServerViewDefaults(serverView);
+    servers_.emplace_back(serverView);
     RouteView routeViewCopy(routeView);
     for (const Node& dir : server.directives)
     {
