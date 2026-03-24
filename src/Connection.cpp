@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/17 16:41:39 by jboon         ########   odam.nl         */
+/*   Updated: 2026/03/24 18:29:42 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -196,7 +196,7 @@ void Connection::QueueError(ValidationResult result)
 // - content-length (if present) is valid and within limits
 void Connection::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
 {
-  if (req.HasHeader("transfer-encoding"))
+  if (req.IsChunked())
     return parser.SetChunked();
 
   if (auto len = req.GetContentLength())
