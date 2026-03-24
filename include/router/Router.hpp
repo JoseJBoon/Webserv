@@ -17,10 +17,11 @@
 #include <string_view>
 #include <vector>
 
+#include "HTTPRouteView.hpp"
 #include "NamespaceRequestHandler.hpp"
-#include "RouteView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
+
 
 class Router
 {
@@ -32,28 +33,28 @@ class Router
     Router& operator=(Router&& other) noexcept = delete;
     ~Router(void) = default;
 
-    void SetRoutes(std::vector<RouteView> routes, RouteView serverRoute);
+    void SetRoutes(std::vector<HTTPRouteView> routes, HTTPRouteView serverRoute);
     HTTPResponse Dispatch(const HTTPRequest& req);
-    const RouteView& MatchRoute(std::string_view path) const;
+    const HTTPRouteView& MatchRoute(std::string_view path) const;
 
   private:
-    HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule);
-    bool ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/);
-    HTTPResponse ApplyErrorPage(const RouteView& route, const HTTPRequest& req, HTTPResponse res);
-    HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
+    HTTPResponse MakeReturnResponse(const HTTPRouteView::ReturnRule& rule);
+    bool ShouldUseCgi(const HTTPRequest& req, const HTTPRouteView& /*route*/);
+    HTTPResponse ApplyErrorPage(const HTTPRouteView& route, const HTTPRequest& req, HTTPResponse res);
+    HTTPResponse DispatchHandler(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder);
 
-    std::vector<RouteView> routes_;
-    RouteView serverRoute_;
+    std::vector<HTTPRouteView> routes_;
+    HTTPRouteView serverRoute_;
 
 #ifdef UNIT_TEST
   public:
-    void SetRoutesForTest(std::vector<RouteView> routes, RouteView serverRoute)
+    void SetRoutesForTest(std::vector<HTTPRouteView> routes, HTTPRouteView serverRoute)
     {
       routes_ = std::move(routes);
       serverRoute_ = std::move(serverRoute);
     }
 
-    using DispatchHook = std::function<HTTPResponse(const HTTPRequest&, const RouteView&, std::string_view)>;
+    using DispatchHook = std::function<HTTPResponse(const HTTPRequest&, const HTTPRouteView&, std::string_view)>;
     void SetDispatchHookForTest(DispatchHook hook)
     {
       dispatchHook_ = std::move(hook);

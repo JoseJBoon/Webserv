@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
-/*   RouteView.hpp                                      :+:    :+:            */
+/*   HTTPRouteView.hpp                                      :+:    :+:            */
 /*                                                     +:+                    */
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
@@ -20,7 +20,7 @@
 #include <string>
 #include <unordered_map>
 
-struct RouteView
+struct HTTPRouteView
 {
     enum class MethodMask : unsigned
     {
@@ -51,12 +51,12 @@ struct RouteView
     std::unordered_map<std::uint16_t, std::string> errorPages;
 };
 
-constexpr RouteView::MethodMask operator|(RouteView::MethodMask a, RouteView::MethodMask b)
+constexpr HTTPRouteView::MethodMask operator|(HTTPRouteView::MethodMask a, HTTPRouteView::MethodMask b)
 {
-  return static_cast<RouteView::MethodMask>(static_cast<unsigned>(a) | static_cast<unsigned>(b));
+  return static_cast<HTTPRouteView::MethodMask>(static_cast<unsigned>(a) | static_cast<unsigned>(b));
 }
 
-constexpr bool Has(RouteView::MethodMask set, RouteView::MethodMask bit)
+constexpr bool Has(HTTPRouteView::MethodMask set, HTTPRouteView::MethodMask bit)
 {
   return (static_cast<unsigned>(set) & static_cast<unsigned>(bit)) != 0;
 }

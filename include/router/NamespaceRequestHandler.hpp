@@ -19,7 +19,7 @@
 
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "router/RouteView.hpp"
+#include "router/HTTPRouteView.hpp"
 
 /*
     - method dispatch (GET/POST/DELETE)
@@ -29,7 +29,7 @@
     - build correct HTTPResponse
 */
 namespace fs = std::filesystem;
-using Method = RouteView::MethodMask;
+using Method = HTTPRouteView::MethodMask;
 using Status = HTTP::Status;
 
 namespace RequestHandler
@@ -66,22 +66,22 @@ namespace RequestHandler
   std::optional<HTTPResponse> FsToHTTP(FsResult r);
   std::optional<HTTPResponse> FailIfStatError(const PathInfo& info);
   void CleanupTempOnFailure(const HTTPRequest& req);
-  std::string BuildAllowHeader(RouteView::MethodMask mask);
+  std::string BuildAllowHeader(HTTPRouteView::MethodMask mask);
 
-  std::optional<HTTPResponse> TryServeIndex(const RouteView& route, const fs::path& dirFsPath);
-  HTTPResponse MakeAutoIndex(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath);
-  HTTPResponse HandleDirectoryGet(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath);
+  std::optional<HTTPResponse> TryServeIndex(const HTTPRouteView& route, const fs::path& dirFsPath);
+  HTTPResponse MakeAutoIndex(const HTTPRouteView& route, const fs::path& dirFsPath, std::string_view urlPath);
+  HTTPResponse HandleDirectoryGet(const HTTPRouteView& route, const fs::path& dirFsPath, std::string_view urlPath);
 
-  HTTPResponse HandleMethods(const HTTPRequest& request, const RouteView& route, std::string_view remainder);
-  HTTPResponse HandleCgi(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
+  HTTPResponse HandleMethods(const HTTPRequest& request, const HTTPRouteView& route, std::string_view remainder);
+  HTTPResponse HandleCgi(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder);
 
-  HTTPResponse HandleGet(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
-  HTTPResponse HandlePost(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
-  HTTPResponse HandleDelete(const HTTPRequest& req, const RouteView& route, std::string_view remainder);
+  HTTPResponse HandleGet(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder);
+  HTTPResponse HandlePost(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder);
+  HTTPResponse HandleDelete(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder);
 
-  std::optional<std::filesystem::path> ResolvePath(const RouteView& route, const std::string_view path,
+  std::optional<std::filesystem::path> ResolvePath(const HTTPRouteView& route, const std::string_view path,
                                                    std::string_view remainder);
 
-};  // namespace NamespaceRequestHandler
+};  // namespace RequestHandler
 
 #endif

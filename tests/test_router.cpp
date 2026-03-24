@@ -25,13 +25,13 @@ TEST_CASE("Router - MatchRoute longest prefix + boundary", "[router][match]")
 {
   Router r;
 
-  RouteView root;
+  HTTPRouteView root;
   root.locationPrefix = "/";
 
-  RouteView images;
+  HTTPRouteView images;
   images.locationPrefix = "/images";
 
-  RouteView priv;
+  HTTPRouteView priv;
   priv.locationPrefix = "/images/private";
 
   r.SetRoutesForTest({images, priv}, root);
@@ -58,10 +58,10 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
 {
   Router r;
 
-  RouteView root;
+  HTTPRouteView root;
   root.locationPrefix = "/";
 
-  RouteView st;
+  HTTPRouteView st;
   st.locationPrefix = "/static";
 
   r.SetRoutesForTest({st}, root);
@@ -69,7 +69,7 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
   SECTION("When path equals locationPrefix, remainder becomes '/'")
   {
     r.SetDispatchHookForTest(
-        [](const HTTPRequest&, const RouteView& route, std::string_view rem) -> HTTPResponse
+        [](const HTTPRequest&, const HTTPRouteView& route, std::string_view rem) -> HTTPResponse
         {
           REQUIRE(route.locationPrefix == "/static");
           REQUIRE(rem == "/");
@@ -83,7 +83,7 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
   SECTION("Suffix remainder includes leading slash for non-root prefixes")
   {
     r.SetDispatchHookForTest(
-        [](const HTTPRequest&, const RouteView& route, std::string_view rem) -> HTTPResponse
+        [](const HTTPRequest&, const HTTPRouteView& route, std::string_view rem) -> HTTPResponse
         {
           REQUIRE(route.locationPrefix == "/static");
           REQUIRE(rem == "/a/b");
@@ -99,7 +99,7 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
     r.SetRoutesForTest({}, root);
 
     r.SetDispatchHookForTest(
-        [](const HTTPRequest&, const RouteView& route, std::string_view rem) -> HTTPResponse
+        [](const HTTPRequest&, const HTTPRouteView& route, std::string_view rem) -> HTTPResponse
         {
           REQUIRE(route.locationPrefix == "/");
           REQUIRE(rem == "static/a/b");  // because substr(1) drops the leading '/'
@@ -114,14 +114,14 @@ TEST_CASE("Router - return rules", "[router][return]")
 {
   Router r;
 
-  RouteView root;
+  HTTPRouteView root;
   root.locationPrefix = "/";
 
   SECTION("return 302 sets Location")
   {
-    RouteView rr = root;
+    HTTPRouteView rr = root;
     rr.locationPrefix = "/not-here";
-    rr.ret = RouteView::ReturnRule{302, "/"};
+    rr.ret = HTTPRouteView::ReturnRule{302, "/"};
 
     r.SetRoutesForTest({rr}, root);
 
@@ -132,9 +132,9 @@ TEST_CASE("Router - return rules", "[router][return]")
 
   SECTION("return 3xx with empty target => 500")
   {
-    RouteView rr = root;
+    HTTPRouteView rr = root;
     rr.locationPrefix = "/bad";
-    rr.ret = RouteView::ReturnRule{302, ""};
+    rr.ret = HTTPRouteView::ReturnRule{302, ""};
 
     r.SetRoutesForTest({rr}, root);
 
@@ -144,9 +144,9 @@ TEST_CASE("Router - return rules", "[router][return]")
 
   SECTION("return 404 uses MakeError body (not empty)")
   {
-    RouteView rr = root;
+    HTTPRouteView rr = root;
     rr.locationPrefix = "/missing";
-    rr.ret = RouteView::ReturnRule{404, ""};
+    rr.ret = HTTPRouteView::ReturnRule{404, ""};
 
     r.SetRoutesForTest({rr}, root);
 
@@ -160,14 +160,14 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
 {
   Router r;
 
-  RouteView root;
+  HTTPRouteView root;
   root.locationPrefix = "/";
   root.errorPages[404] = "/err.html";
   r.SetRoutesForTest({}, root);
 
   // Default hook used by most sections
   r.SetDispatchHookForTest(
-      [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
+      [](const HTTPRequest& req, const HTTPRouteView&, std::string_view) -> HTTPResponse
       {
         if (req.GetPath() == "/missing")
           return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
@@ -201,7 +201,7 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
     r.SetRoutesForTest({}, root);
 
     r.SetDispatchHookForTest(
-        [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
+        [](const HTTPRequest& req, const HTTPRouteView&, std::string_view) -> HTTPResponse
         {
           if (req.GetPath() == "/missing" || req.GetPath() == "/missing_err.html")
             return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
@@ -226,9 +226,9 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
 
   SECTION("error_page applies to return-generated errors too")
   {
-    RouteView rr = root;
+    HTTPRouteView rr = root;
     rr.locationPrefix = "/ret404";
-    rr.ret = RouteView::ReturnRule{404, ""};
+    rr.ret = HTTPRouteView::ReturnRule{404, ""};
 
     // root has errorPages[404] = /err.html
     root.errorPages.clear();
@@ -238,7 +238,7 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
 
     // hook needs to serve /err.html
     r.SetDispatchHookForTest(
-        [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
+        [](const HTTPRequest& req, const HTTPRouteView&, std::string_view) -> HTTPResponse
         {
           if (req.GetPath() == "/err.html")
             return HTTP::response::MakeText(HTTP::Status::OK, "ERRORPAGE", "text/plain");
@@ -251,4 +251,3 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
     REQUIRE(res.GetBody() == "ERRORPAGE");
   }
 }
-

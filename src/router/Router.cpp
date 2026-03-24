@@ -16,8 +16,9 @@
 #include <vector>
 
 #include "http/ResponseFactory.hpp"
+#include "router/HTTPRouteView.hpp"
 #include "router/NamespaceRequestHandler.hpp"
-#include "router/RouteView.hpp"
+
 
 namespace Response = HTTP::response;
 using Status = HTTP::Status;
@@ -56,18 +57,18 @@ namespace
   }
 }  // namespace
 
-void Router::SetRoutes(std::vector<RouteView> routes, RouteView serverRoute)
+void Router::SetRoutes(std::vector<HTTPRouteView> routes, HTTPRouteView serverRoute)
 {
   routes_ = std::move(routes);
   serverRoute_ = std::move(serverRoute);
 }
 
-const RouteView& Router::MatchRoute(std::string_view path) const
+const HTTPRouteView& Router::MatchRoute(std::string_view path) const
 {
-  const RouteView* best = &serverRoute_;
+  const HTTPRouteView* best = &serverRoute_;
   std::size_t longestLen = best->locationPrefix.size();
 
-  for (const RouteView& route : routes_)
+  for (const HTTPRouteView& route : routes_)
   {
     if (!MatchLocationPrefix(path, route.locationPrefix))
       continue;
@@ -80,7 +81,7 @@ const RouteView& Router::MatchRoute(std::string_view path) const
   return *best;
 }
 
-HTTPResponse Router::DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
+HTTPResponse Router::DispatchHandler(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder)
 {
 #ifdef UNIT_TEST
   if (dispatchHook_)
@@ -93,7 +94,7 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& req, const RouteView& ro
 
 HTTPResponse Router::Dispatch(const HTTPRequest& req)
 {
-  const RouteView& route = MatchRoute(req.GetPath());
+  const HTTPRouteView& route = MatchRoute(req.GetPath());
 
   HTTPResponse res;
   if (route.ret)
@@ -107,13 +108,13 @@ HTTPResponse Router::Dispatch(const HTTPRequest& req)
   return ApplyErrorPage(route, req, std::move(res));
 }
 
-bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/)
+bool Router::ShouldUseCgi(const HTTPRequest& req, const HTTPRouteView& /*route*/)
 {
   return MatchLocationPrefix(req.GetPath(), "/cgi-bin");
 }
 
 // If there's no matching error_page mapping for this status code, return original response.
-HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& req, HTTPResponse res)
+HTTPResponse Router::ApplyErrorPage(const HTTPRouteView& route, const HTTPRequest& req, HTTPResponse res)
 {
   const std::uint16_t origCode = static_cast<std::uint16_t>(res.GetStatusCode());
   if (origCode < 400)
@@ -141,7 +142,7 @@ HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& r
   if (internal.GetPath() == req.GetPath())
     return res;
 
-  const RouteView& secondRoute = MatchRoute(internal.GetPath());
+  const HTTPRouteView& secondRoute = MatchRoute(internal.GetPath());
   const std::string_view remainder = ComputeRemainder(internal.GetPath(), secondRoute.locationPrefix);
 
   HTTPResponse page = DispatchHandler(internal, secondRoute, remainder);
@@ -153,7 +154,7 @@ HTTPResponse Router::ApplyErrorPage(const RouteView& route, const HTTPRequest& r
   return page;
 }
 
-HTTPResponse Router::MakeReturnResponse(const RouteView::ReturnRule& rule)
+HTTPResponse Router::MakeReturnResponse(const HTTPRouteView::ReturnRule& rule)
 {
   const auto st = static_cast<Status>(rule.code);
 
