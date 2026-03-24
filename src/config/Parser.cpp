@@ -3,10 +3,10 @@
 /*                                                         ::::::::           */
 /*   Parser.cpp                                          :+:    :+:           */
 /*                                                      +:+                   */
-/*   By: jstuhrin <jstuhrin@student.ccodam.nl>          +#+                    */
+/*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
 /*                                                    +#+                     */
 /*   Created: 2025/12/02 10:37:01 by jstuhrin       #+#    #+#                */
-/*   Updated: 2025/12/02 10:37:02 by jstuhrin       ########   codam.nl        */
+/*   Updated: 2025/12/02 10:37:02 by jstuhrin      ########   codam.nl        */
 /*                                                                            */
 /* ************************************************************************** */
 

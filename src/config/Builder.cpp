@@ -46,54 +46,54 @@ void Builder::Build()
   PopulateRouteViewMapIp();
 }
 
-std::size_t Builder::GetServerCount() const
-{
-  return servers_.size();
-}
+// std::size_t Builder::GetServerCount() const
+// {
+//   return servers_.size();
+// }
 
-const ServerView& Builder::GetServerView(std::size_t i) const
-{
-  assert(i < servers_.size());
-  return servers_[i];
-}
+// const ServerView& Builder::GetServerView(std::size_t i) const
+// {
+//   assert(i < servers_.size());
+//   return servers_[i];
+// }
 
-const RouteView* Builder::GetRouteView(const std::string& hostName, const std::string& targetPath) const
-{
-  auto hostIt = routeViewMap_.find(hostName);
-  if (hostIt == routeViewMap_.end())
-  {
-    return nullptr;
-  }
-  std::size_t longestMatch = 0;
-  RouteView* routeView = nullptr;
-  for (auto it = hostIt->second.begin(); it != hostIt->second.end(); ++it)
-  {
-    std::size_t currentMatch = GetLenMatch(targetPath, it->first);
-    if (currentMatch > longestMatch)
-    {
-      routeView = it->second;
-      longestMatch = currentMatch;
-    }
-  }
-  return routeView;
-}
+// const RouteView* Builder::GetRouteView(const std::string& hostName, const std::string& targetPath) const
+// {
+//   auto hostIt = routeViewMap_.find(hostName);
+//   if (hostIt == routeViewMap_.end())
+//   {
+//     return nullptr;
+//   }
+//   std::size_t longestMatch = 0;
+//   RouteView* routeView = nullptr;
+//   for (auto it = hostIt->second.begin(); it != hostIt->second.end(); ++it)
+//   {
+//     std::size_t currentMatch = GetLenMatch(targetPath, it->first);
+//     if (currentMatch > longestMatch)
+//     {
+//       routeView = it->second;
+//       longestMatch = currentMatch;
+//     }
+//   }
+//   return routeView;
+// }
 
-const RouteView* Builder::GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const
-{
-  auto ipPortIt = routeViewMapIp_.find({ip, port});
-  if (ipPortIt == routeViewMapIp_.end())
-  {
-    return nullptr;
-  }
-  for (auto it = ipPortIt->second.begin(); it != ipPortIt->second.end(); ++it)
-  {
-    if (it->first == hostName)
-    {
-      return GetRouteView(hostName, targetPath);
-    }
-  }
-  return nullptr;
-}
+// const RouteView* Builder::GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const
+// {
+//   auto ipPortIt = routeViewMapIp_.find({ip, port});
+//   if (ipPortIt == routeViewMapIp_.end())
+//   {
+//     return nullptr;
+//   }
+//   for (auto it = ipPortIt->second.begin(); it != ipPortIt->second.end(); ++it)
+//   {
+//     if (it->first == hostName)
+//     {
+//       return GetRouteView(hostName, targetPath);
+//     }
+//   }
+//   return nullptr;
+// }
 
 bool Builder::GetError() const
 {
@@ -102,26 +102,26 @@ bool Builder::GetError() const
 
 //////////////////// PRIVATE ////////////////////
 
-std::size_t Builder::GetLenMatch(const std::string& targetPath, const std::string& locationPrefix) const
-{
-  if (locationPrefix.size() > targetPath.size())
-  {
-    return 0;
-  }
-  if (targetPath.compare(0, locationPrefix.size(), locationPrefix) != 0)
-  {
-    return 0;
-  }
-  if (locationPrefix.back() == '/' && targetPath[locationPrefix.size() - 1] == '/')
-  {
-    return locationPrefix.size();
-  }
-  if (targetPath[locationPrefix.size()] != '/' && targetPath[locationPrefix.size()] != '\0')
-  {
-    return 0;
-  }
-  return locationPrefix.size();
-}
+// std::size_t Builder::GetLenMatch(const std::string& targetPath, const std::string& locationPrefix) const
+// {
+//   if (locationPrefix.size() > targetPath.size())
+//   {
+//     return 0;
+//   }
+//   if (targetPath.compare(0, locationPrefix.size(), locationPrefix) != 0)
+//   {
+//     return 0;
+//   }
+//   if (locationPrefix.back() == '/' && targetPath[locationPrefix.size() - 1] == '/')
+//   {
+//     return locationPrefix.size();
+//   }
+//   if (targetPath[locationPrefix.size()] != '/' && targetPath[locationPrefix.size()] != '\0')
+//   {
+//     return 0;
+//   }
+//   return locationPrefix.size();
+// }
 
 void Builder::PopulateRouteViewMap()
 {

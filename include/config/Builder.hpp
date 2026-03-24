@@ -75,10 +75,10 @@ class Builder
     ~Builder() = default;
 
     void Build();
-    std::size_t GetServerCount() const;
-    const ServerView& GetServerView(std::size_t i) const;
-    const RouteView* GetRouteView(const std::string& hostname, const std::string& targetPath) const;
-    const RouteView* GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const;
+    // std::size_t GetServerCount() const;
+    // const ServerView& GetServerView(std::size_t i) const;
+    // const RouteView* GetRouteView(const std::string& hostname, const std::string& targetPath) const;
+    // const RouteView* GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const;
     bool GetError() const;
 
   private:
@@ -112,9 +112,9 @@ class Builder
     std::uint16_t defaultPort_;
     std::string defaultIp_;
     std::uint16_t defaultReturnCode_;
-    std::vector<ServerView> servers_;
-    std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
-    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
+    // std::vector<ServerView> servers_;
+    // std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
+    // std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
 
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
