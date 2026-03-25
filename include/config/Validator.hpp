@@ -35,7 +35,6 @@ class Validator
     ~Validator() = default;
 
     bool GetError() const;
-    void SetErrorTrue();
 
   private:
     // helper functions

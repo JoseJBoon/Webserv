@@ -59,11 +59,6 @@ bool Validator::GetError() const
   return error_;
 }
 
-void Validator::SetErrorTrue()
-{
-  error_ = true;
-}
-
 //////////////////// PRIVATE ////////////////////
 //////////////////// helper functions ////////////////////
 
