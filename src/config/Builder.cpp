@@ -303,7 +303,6 @@ void Builder::ExtractLocationPrefix(const Node& location, RouteView& routeView)
 void Builder::ExtractHttpData()
 {
   RouteView routeView;
-  std::cout << "ExtractHttpData made one RouteView\n";
   Node& http = parser_.GetAst().nestedBlocks[0];
   for (Node& dir : http.directives)
   {
@@ -374,28 +373,26 @@ void Builder::ExtractServerDirectives(Node& server, ServerView& serverView, Rout
 
 void Builder::ExtractServerData(Node& http, RouteView& routeView)
 {
-  std::size_t i = 0;
+  std::size_t currentServerIdx = 0;
   std::size_t current = 0;
   std::size_t last = http.nestedBlocks.size() - 1;
   for (Node& server : http.nestedBlocks)
   {
     ServerView serverView;
-    std::cout << "ExtractServerData made one ServerView\n";
     if (current == last)
     {
       ExtractServerDirectives(server, serverView, routeView);
       SetServerViewDefaults(serverView);
       servers_.emplace_back(serverView);
-      ExtractLocationData(server, routeView, i++);
+      ExtractLocationData(server, routeView, currentServerIdx++);
     }
     else
     {
       RouteView routeViewCopy(routeView);
-      std::cout << "ExtractServerData made one routeViewCopy\n";
       ExtractServerDirectives(server, serverView, routeViewCopy);
       SetServerViewDefaults(serverView);
       servers_.emplace_back(serverView);
-      ExtractLocationData(server, routeViewCopy, i++);
+      ExtractLocationData(server, routeViewCopy, currentServerIdx++);
     }
   }
 }
@@ -443,11 +440,11 @@ void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeVi
   }
 }
 
-void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i)
+void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std::size_t currentServerIdx)
 {
   if (server.nestedBlocks.empty())
   {
-    servers_[i].routes.emplace_back(routeView);
+    servers_[currentServerIdx].routes.emplace_back(routeView);
     return;
   }
   std::size_t current = 0;
@@ -458,15 +455,14 @@ void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std:
     {
       ExtractLocationPrefix(location, routeView);
       ExtractLocationDirectives(location, routeView);
-      servers_[i].routes.emplace_back(routeView);
+      servers_[currentServerIdx].routes.emplace_back(routeView);
     }
     else
     {
       RouteView routeViewCopy(routeView);
-      std::cout << "ExtractLocationData made one routeViewCopy\n";
       ExtractLocationPrefix(location, routeViewCopy);
       ExtractLocationDirectives(location, routeViewCopy);
-      servers_[i].routes.emplace_back(routeViewCopy);
+      servers_[currentServerIdx].routes.emplace_back(routeViewCopy);
     }
     ++current;
   }
