@@ -179,78 +179,78 @@ TokenKind Lexer::DetermineKind() const
   {
     case 1:
       if (Is('{'))
-        return TokenKind::LBrace;
+        return TokenKind::kLBrace;
       if (Is('}'))
-        return TokenKind::RBrace;
+        return TokenKind::kRBrace;
       if (Is(';'))
-        return TokenKind::Semicolon;
+        return TokenKind::kSemicolon;
       if (Is('\0'))
-        return TokenKind::Eof;
+        return TokenKind::kEof;
       break;
     case 3:
       if (Is("cgi"))
-        return TokenKind::Cgi;
+        return TokenKind::kCgi;
       break;
     case 4:
       if (Is("root"))
-        return TokenKind::Root;
+        return TokenKind::kRoot;
       if (Is("http"))
-        return TokenKind::Http;
+        return TokenKind::kHttp;
       break;
     case 5:
       if (Is("index"))
-        return TokenKind::Index;
+        return TokenKind::kIndex;
       if (Is("alias"))
-        return TokenKind::Alias;
+        return TokenKind::kAlias;
       break;
     case 6:
       if (Is("listen"))
-        return TokenKind::Listen;
+        return TokenKind::kListen;
       if (Is("return"))
-        return TokenKind::Return;
+        return TokenKind::kReturn;
       if (Is("events"))
-        return TokenKind::Events;
+        return TokenKind::kEvents;
       if (Is("server"))
-        return TokenKind::Server;
+        return TokenKind::kServer;
       break;
     case 8:
       if (Is("cgi_root"))
-        return TokenKind::CgiRoot;
+        return TokenKind::kCgiRoot;
       if (Is("location"))
-        return TokenKind::Location;
+        return TokenKind::kLocation;
       break;
     case 9:
       if (Is("autoindex"))
-        return TokenKind::Autoindex;
+        return TokenKind::kAutoindex;
       if (Is("cgi_alias"))
-        return TokenKind::CgiAlias;
+        return TokenKind::kCgiAlias;
       break;
     case 10:
       if (Is("error_page"))
-        return TokenKind::ErrorPage;
+        return TokenKind::kErrorPage;
       break;
     case 11:
       if (Is("server_name"))
-        return TokenKind::ServerName;
+        return TokenKind::kServerName;
       break;
     case 13:
       if (Is("cgi_extension"))
-        return TokenKind::CgiExtension;
+        return TokenKind::kCgiExtension;
       break;
     case 15:
       if (Is("allowed_methods"))
-        return TokenKind::AllowedMethods;
+        return TokenKind::kAllowedMethods;
       break;
     case 20:
       if (Is("client_max_body_size"))
-        return TokenKind::ClientMaxBodySize;
+        return TokenKind::kClientMaxBodySize;
       break;
     case 21:
       if (Is("client_body_temp_path"))
-        return TokenKind::ClientBodyTempPath;
+        return TokenKind::kClientBodyTempPath;
       break;
   }
-  return TokenKind::String;
+  return TokenKind::kString;
 }
 
 std::string Lexer::ExtractLexeme() const
@@ -299,53 +299,53 @@ std::string Lexer::TokenKindToString(TokenKind kind) const
 {
   switch (kind)
   {
-    case TokenKind::LBrace:
+    case TokenKind::kLBrace:
       return "LBrace";
-    case TokenKind::RBrace:
+    case TokenKind::kRBrace:
       return "RBrace";
-    case TokenKind::Semicolon:
+    case TokenKind::kSemicolon:
       return "Semicolon";
-    case TokenKind::Listen:
+    case TokenKind::kListen:
       return "Listen";
-    case TokenKind::ServerName:
+    case TokenKind::kServerName:
       return "Server_name";
-    case TokenKind::Root:
+    case TokenKind::kRoot:
       return "Root";
-    case TokenKind::Index:
+    case TokenKind::kIndex:
       return "Index";
-    case TokenKind::Alias:
+    case TokenKind::kAlias:
       return "Alias";
-    case TokenKind::ClientMaxBodySize:
+    case TokenKind::kClientMaxBodySize:
       return "Client_max_body_size";
-    case TokenKind::ClientBodyTempPath:
+    case TokenKind::kClientBodyTempPath:
       return "Client_body_temp_path";
-    case TokenKind::ErrorPage:
+    case TokenKind::kErrorPage:
       return "Error_page";
-    case TokenKind::Return:
+    case TokenKind::kReturn:
       return "Return";
-    case TokenKind::AllowedMethods:
+    case TokenKind::kAllowedMethods:
       return "Allowed_methods";
-    case TokenKind::Autoindex:
+    case TokenKind::kAutoindex:
       return "Autoindex";
-    case TokenKind::Cgi:
+    case TokenKind::kCgi:
       return "Cgi";
-    case TokenKind::CgiRoot:
+    case TokenKind::kCgiRoot:
       return "Cgi_root";
-    case TokenKind::CgiAlias:
+    case TokenKind::kCgiAlias:
       return "Cgi_alias";
-    case TokenKind::CgiExtension:
+    case TokenKind::kCgiExtension:
     	return "Cgi_extension";
-    case TokenKind::Http:
+    case TokenKind::kHttp:
       return "Http";
-    case TokenKind::Server:
+    case TokenKind::kServer:
       return "Server";
-    case TokenKind::Location:
+    case TokenKind::kLocation:
       return "Location";
-    case TokenKind::Events:
+    case TokenKind::kEvents:
       return "Events";
-    case TokenKind::String:
+    case TokenKind::kString:
       return "String";
-    case TokenKind::Eof:
+    case TokenKind::kEof:
       return "Eof";
   }
   assert(false && "passed invalid TokenKind");
@@ -378,11 +378,11 @@ void Lexer::MakeToken()
   std::string lexeme = ExtractLexeme();
 	Token token(kind, std::move(lexeme), std::move(leadingTrivia), line_, col_, idxCurrentToken_);
   Traverse(token.lexeme);
-  if (token.kind == TokenKind::String)
+  if (token.kind == TokenKind::kString)
   {
     ValidatePrintable(token);
   }
-  if (token.kind == TokenKind::Eof)
+  if (token.kind == TokenKind::kEof)
   {
     madeEofToken_ = true;
   }

@@ -136,117 +136,117 @@ std::string Parser::IdentifierToString(Identifier identifier) const
 //////////////////// helper functions ////////////////////
 bool Parser::IsEof() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Eof;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kEof;
 }
 
 bool Parser::IsBlockDirective() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Events ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Http ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Server ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Location;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kEvents ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kHttp ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kServer ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kLocation;
 }
 
 bool Parser::IsHttp() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Http;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kHttp;
 }
 
 bool Parser::IsEvents() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Events;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kEvents;
 }
 
 bool Parser::IsServer() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Server;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kServer;
 }
 
 bool Parser::IsLocation() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Location;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kLocation;
 }
 
 bool Parser::IsLBrace() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::LBrace;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kLBrace;
 }
 
 bool Parser::IsRBrace() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::RBrace;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kRBrace;
 }
 
 bool Parser::IsDirective() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Listen ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::ServerName ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Root ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Index ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Alias ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::ClientMaxBodySize ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::ClientBodyTempPath ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::ErrorPage ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Return ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::AllowedMethods ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Autoindex ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::CgiRoot ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::CgiAlias ||
-  			 lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::CgiExtension;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kListen ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kServerName ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kRoot ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kIndex ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kAlias ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kClientMaxBodySize ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kClientBodyTempPath ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kErrorPage ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kReturn ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kAllowedMethods ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kAutoindex ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kCgi ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kCgiRoot ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kCgiAlias ||
+  			 lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kCgiExtension;
 }
 
 bool Parser::IsSemicolon() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Semicolon;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kSemicolon;
 }
 
 bool Parser::IsParam() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::String;
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kString;
 }
 
 Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
 {
   switch (kind)
   {
-    case TokenKind::Events:
+    case TokenKind::kEvents:
       return Identifier::Events;
-    case TokenKind::Http:
+    case TokenKind::kHttp:
       return Identifier::Http;
-    case TokenKind::Server:
+    case TokenKind::kServer:
       return Identifier::Server;
-    case TokenKind::Location:
+    case TokenKind::kLocation:
       return Identifier::Location;
-    case TokenKind::Listen:
+    case TokenKind::kListen:
       return Identifier::Listen;
-    case TokenKind::ServerName:
+    case TokenKind::kServerName:
       return Identifier::ServerName;
-    case TokenKind::Root:
+    case TokenKind::kRoot:
       return Identifier::Root;
-    case TokenKind::Index:
+    case TokenKind::kIndex:
       return Identifier::Index;
-    case TokenKind::Alias:
+    case TokenKind::kAlias:
       return Identifier::Alias;
-    case TokenKind::ClientMaxBodySize:
+    case TokenKind::kClientMaxBodySize:
       return Identifier::ClientMaxBodySize;
-    case TokenKind::ClientBodyTempPath:
+    case TokenKind::kClientBodyTempPath:
       return Identifier::ClientBodyTempPath;
-    case TokenKind::ErrorPage:
+    case TokenKind::kErrorPage:
       return Identifier::ErrorPage;
-    case TokenKind::Return:
+    case TokenKind::kReturn:
       return Identifier::Return;
-    case TokenKind::AllowedMethods:
+    case TokenKind::kAllowedMethods:
       return Identifier::AllowedMethods;
-    case TokenKind::Autoindex:
+    case TokenKind::kAutoindex:
       return Identifier::Autoindex;
-    case TokenKind::Cgi:
+    case TokenKind::kCgi:
       return Identifier::Cgi;
-    case TokenKind::CgiRoot:
+    case TokenKind::kCgiRoot:
       return Identifier::CgiRoot;
-    case TokenKind::CgiAlias:
+    case TokenKind::kCgiAlias:
       return Identifier::CgiAlias;
-    case TokenKind::CgiExtension:
+    case TokenKind::kCgiExtension:
     	return Identifier::CgiExtension;
     default:
       assert(false && "Invalid TokenKind passed to TokenKindToIdentifier");
@@ -264,7 +264,7 @@ std::string Parser::BuildErrorMessage(std::string_view errorType, std::string_vi
   std::stringstream ss;
   ss << lexer_.GetLine(currentTokenIdx_) << ":" << lexer_.GetCol(currentTokenIdx_) << ": " << kRed_ << "error:" << kReset_ << " " << errorType
      << ": ";
-  if (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Eof)
+  if (lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kEof)
   {
     ss << kRed_ << "EOF" << kReset_;
   }
