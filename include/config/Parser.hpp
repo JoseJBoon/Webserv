@@ -20,27 +20,27 @@
 
 enum class Identifier
 {
-  Main,
-  Events,
-  Http,
-  Server,
-  Location,
-  Listen,
-  ServerName,
-  Root,
-  Index,
-  Alias,
-  ClientMaxBodySize,
-  ClientBodyTempPath,
-  ErrorPage,
-  Return,
-  AllowedMethods,
-  Autoindex,
-  Cgi,
-  CgiRoot,
-  CgiAlias,
-  CgiExtension,
-  Param
+  kMain,
+  kEvents,
+  kHttp,
+  kServer,
+  kLocation,
+  kListen,
+  kServerName,
+  kRoot,
+  kIndex,
+  kAlias,
+  kClientMaxBodySize,
+  kClientBodyTempPath,
+  kErrorPage,
+  kReturn,
+  kAllowedMethods,
+  kAutoindex,
+  kCgi,
+  kCgiRoot,
+  kCgiAlias,
+  kCgiExtension,
+  kParam
 };
 
 struct Node

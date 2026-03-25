@@ -25,17 +25,17 @@ Parser::Parser(Lexer& lexer)
   , currentTokenIdx_{}
   , error_(false)
 {
-  ast_.name = Identifier::Main;
-  ast_.context = Identifier::Main;
+  ast_.name = Identifier::kMain;
+  ast_.context = Identifier::kMain;
   while (!IsEof())
   {
     if (IsDirective())
     {
-      ast_.directives.emplace_back(ParseDirective(Identifier::Main));
+      ast_.directives.emplace_back(ParseDirective(Identifier::kMain));
     }
     else if (IsBlockDirective())
     {
-      ast_.nestedBlocks.emplace_back(ParseBlockDirective(Identifier::Main));
+      ast_.nestedBlocks.emplace_back(ParseBlockDirective(Identifier::kMain));
     }
     else
     {
@@ -85,47 +85,47 @@ std::string Parser::IdentifierToString(Identifier identifier) const
 {
   switch (identifier)
   {
-    case Identifier::Main:
+    case Identifier::kMain:
       return "main";
-    case Identifier::Listen:
+    case Identifier::kListen:
       return "listen";
-    case Identifier::ServerName:
+    case Identifier::kServerName:
       return "server_name";
-    case Identifier::Root:
+    case Identifier::kRoot:
       return "root";
-    case Identifier::Index:
+    case Identifier::kIndex:
       return "index";
-    case Identifier::Alias:
+    case Identifier::kAlias:
       return "alias";
-    case Identifier::ClientMaxBodySize:
+    case Identifier::kClientMaxBodySize:
       return "client_max_body_size";
-    case Identifier::ClientBodyTempPath:
+    case Identifier::kClientBodyTempPath:
       return "client_body_temp_path";
-    case Identifier::ErrorPage:
+    case Identifier::kErrorPage:
       return "error_page";
-    case Identifier::Return:
+    case Identifier::kReturn:
       return "return";
-    case Identifier::AllowedMethods:
+    case Identifier::kAllowedMethods:
       return "allowed_methods";
-    case Identifier::Autoindex:
+    case Identifier::kAutoindex:
       return "autoindex";
-    case Identifier::Cgi:
+    case Identifier::kCgi:
       return "cgi";
-    case Identifier::CgiRoot:
+    case Identifier::kCgiRoot:
       return "cgi_root";
-    case Identifier::CgiAlias:
+    case Identifier::kCgiAlias:
       return "cgi_alias";
-    case Identifier::CgiExtension:
+    case Identifier::kCgiExtension:
     	return "cgi_extension";
-    case Identifier::Events:
+    case Identifier::kEvents:
       return "events";
-    case Identifier::Http:
+    case Identifier::kHttp:
       return "http";
-    case Identifier::Server:
+    case Identifier::kServer:
       return "server";
-    case Identifier::Location:
+    case Identifier::kLocation:
       return "location";
-    case Identifier::Param:
+    case Identifier::kParam:
       return "param";
   }
   assert(false && "Invalid Identifier passed to IdentifierToString");
@@ -211,43 +211,43 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
   switch (kind)
   {
     case TokenKind::kEvents:
-      return Identifier::Events;
+      return Identifier::kEvents;
     case TokenKind::kHttp:
-      return Identifier::Http;
+      return Identifier::kHttp;
     case TokenKind::kServer:
-      return Identifier::Server;
+      return Identifier::kServer;
     case TokenKind::kLocation:
-      return Identifier::Location;
+      return Identifier::kLocation;
     case TokenKind::kListen:
-      return Identifier::Listen;
+      return Identifier::kListen;
     case TokenKind::kServerName:
-      return Identifier::ServerName;
+      return Identifier::kServerName;
     case TokenKind::kRoot:
-      return Identifier::Root;
+      return Identifier::kRoot;
     case TokenKind::kIndex:
-      return Identifier::Index;
+      return Identifier::kIndex;
     case TokenKind::kAlias:
-      return Identifier::Alias;
+      return Identifier::kAlias;
     case TokenKind::kClientMaxBodySize:
-      return Identifier::ClientMaxBodySize;
+      return Identifier::kClientMaxBodySize;
     case TokenKind::kClientBodyTempPath:
-      return Identifier::ClientBodyTempPath;
+      return Identifier::kClientBodyTempPath;
     case TokenKind::kErrorPage:
-      return Identifier::ErrorPage;
+      return Identifier::kErrorPage;
     case TokenKind::kReturn:
-      return Identifier::Return;
+      return Identifier::kReturn;
     case TokenKind::kAllowedMethods:
-      return Identifier::AllowedMethods;
+      return Identifier::kAllowedMethods;
     case TokenKind::kAutoindex:
-      return Identifier::Autoindex;
+      return Identifier::kAutoindex;
     case TokenKind::kCgi:
-      return Identifier::Cgi;
+      return Identifier::kCgi;
     case TokenKind::kCgiRoot:
-      return Identifier::CgiRoot;
+      return Identifier::kCgiRoot;
     case TokenKind::kCgiAlias:
-      return Identifier::CgiAlias;
+      return Identifier::kCgiAlias;
     case TokenKind::kCgiExtension:
-    	return Identifier::CgiExtension;
+    	return Identifier::kCgiExtension;
     default:
       assert(false && "Invalid TokenKind passed to TokenKindToIdentifier");
       __builtin_unreachable();
@@ -301,7 +301,7 @@ Node Parser::ParseDirective(Identifier context)
     }
     else
     {
-      directive.params.emplace_back(Node(Identifier::Param, directive.name, lexer_, currentTokenIdx_));
+      directive.params.emplace_back(Node(Identifier::kParam, directive.name, lexer_, currentTokenIdx_));
       Next();
     }
   }
@@ -372,7 +372,7 @@ void Parser::ParseBlock(Node& blockDirective)
 
 void Parser::ParseLocationParam(Node& blockDirective)
 {
-  if (blockDirective.name != Identifier::Location)
+  if (blockDirective.name != Identifier::kLocation)
   {
     return;
   }
@@ -387,7 +387,7 @@ void Parser::ParseLocationParam(Node& blockDirective)
   }
   if (IsParam())
   {
-    blockDirective.params.emplace_back(Node(Identifier::Param, Identifier::Location, lexer_, currentTokenIdx_));
+    blockDirective.params.emplace_back(Node(Identifier::kParam, Identifier::kLocation, lexer_, currentTokenIdx_));
     Next();
   }
 }

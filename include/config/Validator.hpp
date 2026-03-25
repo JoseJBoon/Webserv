@@ -117,97 +117,97 @@ class Validator
     std::string supportedReturnCodesStr_;
 
     const std::set<Identifier> duplicatesIllegal_{
-      Identifier::Cgi,
-      Identifier::Index,
-      Identifier::Autoindex,
-      Identifier::ClientMaxBodySize,
-      Identifier::AllowedMethods,
-      Identifier::Return,
-      Identifier::Root,
-      Identifier::Alias,
-      Identifier::ClientBodyTempPath,
-      Identifier::CgiRoot,
-      Identifier::CgiAlias
+      Identifier::kCgi,
+      Identifier::kIndex,
+      Identifier::kAutoindex,
+      Identifier::kClientMaxBodySize,
+      Identifier::kAllowedMethods,
+      Identifier::kReturn,
+      Identifier::kRoot,
+      Identifier::kAlias,
+      Identifier::kClientBodyTempPath,
+      Identifier::kCgiRoot,
+      Identifier::kCgiAlias
     };
 
     const std::map<Identifier, std::set<Identifier>> validDirectives_{
       {
-        Identifier::Main, {}
+        Identifier::kMain, {}
       },
       {
-        Identifier::Events, {}
+        Identifier::kEvents, {}
       },
       {
-        Identifier::Http,
+        Identifier::kHttp,
         {
-          Identifier::Index,
-          Identifier::ClientMaxBodySize,
-          Identifier::ClientBodyTempPath,
-          Identifier::ErrorPage,
-          Identifier::Autoindex,
-          Identifier::CgiRoot
+          Identifier::kIndex,
+          Identifier::kClientMaxBodySize,
+          Identifier::kClientBodyTempPath,
+          Identifier::kErrorPage,
+          Identifier::kAutoindex,
+          Identifier::kCgiRoot
         }
       },
       {
-        Identifier::Server,
+        Identifier::kServer,
         {
-          Identifier::Listen,
-          Identifier::ServerName,
-          Identifier::Root,
-          Identifier::Index,
-          Identifier::ClientMaxBodySize,
-          Identifier::ClientBodyTempPath,
-          Identifier::ErrorPage,
-          Identifier::Return,
-          Identifier::AllowedMethods,
-          Identifier::Autoindex,
-          Identifier::CgiRoot,
-          Identifier::CgiExtension
+          Identifier::kListen,
+          Identifier::kServerName,
+          Identifier::kRoot,
+          Identifier::kIndex,
+          Identifier::kClientMaxBodySize,
+          Identifier::kClientBodyTempPath,
+          Identifier::kErrorPage,
+          Identifier::kReturn,
+          Identifier::kAllowedMethods,
+          Identifier::kAutoindex,
+          Identifier::kCgiRoot,
+          Identifier::kCgiExtension
         }
       },
       {
-        Identifier::Location,
+        Identifier::kLocation,
         {
-          Identifier::Root,
-          Identifier::Index,
-          Identifier::Alias,
-          Identifier::ClientMaxBodySize,
-          Identifier::ClientBodyTempPath,
-          Identifier::ErrorPage,
-          Identifier::Return,
-          Identifier::AllowedMethods,
-          Identifier::Autoindex,
-          Identifier::Cgi,
-          Identifier::CgiExtension
+          Identifier::kRoot,
+          Identifier::kIndex,
+          Identifier::kAlias,
+          Identifier::kClientMaxBodySize,
+          Identifier::kClientBodyTempPath,
+          Identifier::kErrorPage,
+          Identifier::kReturn,
+          Identifier::kAllowedMethods,
+          Identifier::kAutoindex,
+          Identifier::kCgi,
+          Identifier::kCgiExtension
         }
       }
     };
   
     const std::map<Identifier, std::set<Identifier>> validBlocks_{
       {
-        Identifier::Main,
+        Identifier::kMain,
         {
-          Identifier::Events,
-          Identifier::Http
+          Identifier::kEvents,
+          Identifier::kHttp
         }
       },
       {
-        Identifier::Events, {}
+        Identifier::kEvents, {}
       },
       {
-        Identifier::Http,
+        Identifier::kHttp,
         {
-          Identifier::Server
+          Identifier::kServer
         }
       },
       {
-        Identifier::Server,
+        Identifier::kServer,
         {
-          Identifier::Location
+          Identifier::kLocation
         }
       },
       {
-        Identifier::Location, {}
+        Identifier::kLocation, {}
       }
     };
 };

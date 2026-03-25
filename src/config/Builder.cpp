@@ -308,16 +308,16 @@ void Builder::ExtractHttpData()
   {
     switch (dir.name)
     {
-      case Identifier::Index:
+      case Identifier::kIndex:
         ExtractIndex(dir, routeView);
         break;
-      case Identifier::ClientMaxBodySize:
+      case Identifier::kClientMaxBodySize:
         ExtractClientMaxBodySize(dir, routeView);
         break;
-      case Identifier::ErrorPage:
+      case Identifier::kErrorPage:
         ExtractErrorPage(dir, routeView);
         break;
-      case Identifier::Autoindex:
+      case Identifier::kAutoindex:
         ExtractAutoindex(dir, routeView);
         break;
       default:
@@ -334,34 +334,34 @@ void Builder::ExtractServerDirectives(Node& server, ServerView& serverView, Rout
     {
       switch (dir.name)
       {
-        case Identifier::Listen:
+        case Identifier::kListen:
           ExtractListen(dir, serverView);
           break;
-        case Identifier::ServerName:
+        case Identifier::kServerName:
           ExtractServerName(dir, serverView);
           break;
-        case Identifier::AllowedMethods:
+        case Identifier::kAllowedMethods:
           ExtractAllowedMethods(dir, routeView);
           break;
-        case Identifier::Return:
+        case Identifier::kReturn:
           ExtractReturn(dir, routeView);
           break;
-        case Identifier::Root:
+        case Identifier::kRoot:
           ExtractRoot(dir, routeView);
           break;
-        case Identifier::Index:
+        case Identifier::kIndex:
           ExtractIndex(dir, routeView);
           break;
-        case Identifier::Autoindex:
+        case Identifier::kAutoindex:
           ExtractAutoindex(dir, routeView);
           break;
-        case Identifier::ClientMaxBodySize:
+        case Identifier::kClientMaxBodySize:
           ExtractClientMaxBodySize(dir, routeView);
           break;
-        case Identifier::ErrorPage:
+        case Identifier::kErrorPage:
           ExtractErrorPage(dir, routeView);
           break;
-        case Identifier::CgiExtension:
+        case Identifier::kCgiExtension:
           ExtractCgiExtension(dir, routeView);
           break;
         default:
@@ -403,34 +403,34 @@ void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeVi
   {
     switch (dir.name)
     {
-      case Identifier::AllowedMethods:
+      case Identifier::kAllowedMethods:
         ExtractAllowedMethods(dir, routeView);
         break;
-      case Identifier::Return:
+      case Identifier::kReturn:
         ExtractReturn(dir, routeView);
         break;
-      case Identifier::Root:
+      case Identifier::kRoot:
         ExtractRoot(dir, routeView);
         break;
-      case Identifier::Alias:
+      case Identifier::kAlias:
         ExtractAlias(dir, routeView);
         break;
-      case Identifier::Index:
+      case Identifier::kIndex:
         ExtractIndex(dir, routeView);
         break;
-      case Identifier::Autoindex:
+      case Identifier::kAutoindex:
         ExtractAutoindex(dir, routeView);
         break;
-      case Identifier::ClientMaxBodySize:
+      case Identifier::kClientMaxBodySize:
         ExtractClientMaxBodySize(dir, routeView);
         break;
-      case Identifier::ErrorPage:
+      case Identifier::kErrorPage:
         ExtractErrorPage(dir, routeView);
         break;
-      case Identifier::Cgi:
+      case Identifier::kCgi:
         ExtractCgi(dir, routeView);
         break;
-      case Identifier::CgiExtension:
+      case Identifier::kCgiExtension:
         ExtractCgiExtension(dir, routeView);
         break;
       default:
