@@ -20,7 +20,6 @@
 #include "config/ValidatorIpPort.hpp"
 #include "config/Builder.hpp"
 #include "config/ServerRegistry.hpp"
-#include "webserv.hpp"
 
 namespace
 {
