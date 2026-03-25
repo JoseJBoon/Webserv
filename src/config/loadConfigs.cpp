@@ -64,11 +64,11 @@ namespace
         else
         {
           std::cerr << "Error: unknown parameter: " << flag << std::endl;
-          return true;
+          return false;
         }
       } 
     }
-    return false;
+    return true;
   }
 
   void print(const Lexer& lexer, const Parser& parser)
@@ -117,7 +117,7 @@ std::optional<ServerRegistry> LoadConfigs(int argc, char* argv[])
     std::cerr << "Please provide path to config file. Valid input: ./webserv file [--option]" << std::endl;
     return std::nullopt;
   }
-  if (parseOptions(argc, argv) == true)
+  if (!parseOptions(argc, argv))
   {
     return std::nullopt;
   }
