@@ -22,6 +22,8 @@
 #include <string_view>
 #include <sstream>
 
+#include <iostream>
+
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
 #include "config/Validator.hpp"
@@ -319,7 +321,8 @@ void Builder::ExtractHttpData()
         ExtractAutoindex(dir, routeView);
         break;
       default:
-        break;
+        assert(false && "invalid directive in http block");
+        __builtin_unreachable();
     }
   }
   ExtractServerData(http, routeView);
@@ -331,6 +334,7 @@ void Builder::ExtractServerData(Node& http, const RouteView& routeView)
   for (Node& server : http.nestedBlocks)
   {
     ServerView serverView;
+    RouteView routeViewCopy(routeView);
     for (Node& dir : server.directives)
     {
       switch (dir.name)
@@ -341,17 +345,6 @@ void Builder::ExtractServerData(Node& http, const RouteView& routeView)
         case Identifier::Server_name:
           ExtractServer_name(dir, serverView);
           break;
-        default:
-          break;
-      }
-    }
-    SetServerViewDefaults(serverView);
-    servers_.emplace_back(serverView);
-    RouteView routeViewCopy(routeView);
-    for (const Node& dir : server.directives)
-    {
-      switch (dir.name)
-      {
         case Identifier::Allowed_methods:
           ExtractAllowed_methods(dir, routeViewCopy);
           break;
@@ -377,9 +370,12 @@ void Builder::ExtractServerData(Node& http, const RouteView& routeView)
           ExtractCgi_extension(dir, routeViewCopy);
           break;
         default:
-          break;
+          assert(false && "invalid directive in server block");
+          __builtin_unreachable();
       }
     }
+    SetServerViewDefaults(serverView);
+    servers_.emplace_back(serverView);
     ExtractLocationData(server, routeViewCopy, i++);
   }
 }
@@ -430,7 +426,8 @@ void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std:
           ExtractCgi_extension(dir, copy);
           break;
         default:
-          break;
+          assert(false && "invalid directive in location block");
+          __builtin_unreachable();
       }
     }
     servers_[i].routes.emplace_back(copy);
