@@ -16,6 +16,7 @@
 #include <string>
 #include <cassert>
 
+#include "config/Builder.hpp"
 #include "config/ServerRegistry.hpp"
 
 ServerRegistry::ServerRegistry(const std::vector<ServerView>&& servers, const std::map<std::string, std::map<std::string, RouteView*>>&& routeViewMap,
