@@ -92,8 +92,6 @@ int LoadConfigs(int argc, char* argv[])
   Builder builder(lexer, parser, validatorIpPort);
   lexer.PrintErrorMessages();
 
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
-
   // lexer.PrintTokenList();
   // lexer.PrintErrorIdxs();
   // parser.PrintDetailedAST();
@@ -107,8 +105,6 @@ int LoadConfigs(int argc, char* argv[])
   {
     return EXIT_FAILURE;
   }
-
-  (void)serverRegistry;
 
   return EXIT_SUCCESS;
 }
