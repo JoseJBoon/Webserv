@@ -17,19 +17,15 @@
 #include <sstream>
 #include <string>
 
-Lexer::Lexer()
+Lexer::Lexer(std::string buffer)
   : line_(1)
   , col_(1)
   , posBuffer_(0)
   , idxCurrentToken_(0)
   , madeEofToken_(false)
   , error_(false)
-{}
-
-//////////////////// PUBLIC ////////////////////
-void Lexer::Lex(std::string buffer)
+  , buffer_(std::move(buffer))
 {
-  buffer_ = std::move(buffer);
   while (!madeEofToken_)
   {
     MakeToken();
@@ -37,6 +33,8 @@ void Lexer::Lex(std::string buffer)
   }
   idxCurrentToken_ = 0;
 }
+
+//////////////////// PUBLIC ////////////////////
 
 void Lexer::PrintTokenList() const
 {

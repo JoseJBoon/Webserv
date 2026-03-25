@@ -75,14 +75,10 @@ int LoadConfigs(int argc, char* argv[])
     return EXIT_FAILURE;
   }
 
-  Lexer lexer;
+  Lexer lexer(buffer);
   Parser parser(lexer);
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-
-  lexer.Lex(buffer);
-  parser.Parse();
-  validator.ValidateAst();
 
   if (lexer.GetError() || parser.GetError() || validator.GetError())
   {
@@ -94,7 +90,6 @@ int LoadConfigs(int argc, char* argv[])
   }
 
   Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
   lexer.PrintErrorMessages();
 
   ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());

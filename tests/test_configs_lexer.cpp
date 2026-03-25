@@ -12,8 +12,7 @@ TEST_CASE("lexer handles empty input correctly", "[lexer]")
 {
   std::string raw = "";
 
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
 
   REQUIRE(lexer.GetError() == false);
 
@@ -30,8 +29,7 @@ TEST_CASE("lexer handles whitespace correctly", "[lexer]")
 {
   std::string raw = "                    \f\n\r\t\v";
 
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
 
   REQUIRE(lexer.GetError() == false);
 
@@ -48,8 +46,7 @@ TEST_CASE("lexer handles comments correctly", "[lexer]")
 {
   std::string raw = "\n\n\n #comment  #comment\n#comment\v                     #this is the last comment      \n";
 
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
 
   REQUIRE(lexer.GetError() == false);
 
@@ -66,8 +63,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
 {
   std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path autoindex\ncgi cgi_extension\n";
 
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
 
   REQUIRE(lexer.GetError() == false);
 
@@ -263,8 +259,7 @@ TEST_CASE("no false positives when directive names are embedded in longer lexeme
 {
   std::string raw = "string 1234;{}#this is not a location token\n llocation httpp eevents serverserver llisten server_namee  rootroot   indexx    rreturn #this is  not   an   alias    token      \n     aliasaliasaliasalias cclient_max_body_size\nerror_pagee\nallowed_methodsallowed_methods client_body_temp_pathroot aautoindex\nccgi cgi_extensionn\n";
 
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
 
   REQUIRE(lexer.GetError() == false);
 
@@ -460,8 +455,7 @@ TEST_CASE("GetTokenError() and SetTokenErrorTrue()", "[lexer]")
 {
   std::string raw = "string";
 
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
 
   REQUIRE(lexer.GetError() == false);
 
@@ -478,8 +472,7 @@ TEST_CASE("SetTokenErrorMessage() and GetTokenErrorMessage()", "[lexer]")
 {
   std::string raw = "string";
 
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
 
   REQUIRE(lexer.GetTokenErrorMessage(0).empty() == true);
   lexer.SetTokenErrorMessage(0, "this is a test");
@@ -490,18 +483,15 @@ TEST_CASE("SetTokenErrorMessage() and GetTokenErrorMessage()", "[lexer]")
 TEST_CASE("GetSizeTokenList", "[lexer]")
 {
   std::string raw0 = "";
-  Lexer lexer0;
-  lexer0.Lex(raw0);
+  Lexer lexer0(raw0);
   REQUIRE(lexer0.GetSizeTokenList() == 1);
 
   std::string raw1 = "1";
-  Lexer lexer1;
-  lexer1.Lex(raw1);
+  Lexer lexer1(raw1);
   REQUIRE(lexer1.GetSizeTokenList() == 2);
 
   std::string raw2 = " 9 9 9 9 9 9 9 9 9 ";
-  Lexer lexer2;
-  lexer2.Lex(raw2);
+  Lexer lexer2(raw2);
   REQUIRE(lexer2.GetSizeTokenList() == 10);
 }
 
@@ -511,8 +501,7 @@ TEST_CASE("non-printable character", "[lexer]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   lexer.PrintErrorMessages();
 
   std::string output = buffer.str();

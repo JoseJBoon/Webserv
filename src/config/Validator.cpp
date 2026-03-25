@@ -41,7 +41,6 @@ Validator::Validator(Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpP
     supportedErrorPageCodesStr_.append(" ");
     supportedErrorPageCodesStr_.append(s);
   }
-
   size = 25 + (supportedReturnCodesSet_.size() * 4);
   supportedReturnCodesStr_.reserve(size);
   supportedReturnCodesStr_.append(" supported return codes:");
@@ -50,14 +49,10 @@ Validator::Validator(Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpP
     supportedReturnCodesStr_.append(" ");
     supportedReturnCodesStr_.append(s);
   }
+  ValidateBlock(parser_.GetAst());
 }
 
 //////////////////// PUBLIC ////////////////////
-
-void Validator::ValidateAst()
-{
-  ValidateBlock(parser_.GetAst());
-}
 
 bool Validator::GetError() const
 {

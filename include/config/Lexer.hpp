@@ -69,14 +69,13 @@ struct Token
 class Lexer
 {
   public:
-    Lexer();
+    Lexer(std::string buffer);
     Lexer(const Lexer& other) = delete;
     Lexer(Lexer&& other) = delete;
     Lexer& operator=(const Lexer& other) = delete;
     Lexer& operator=(Lexer&& other) = delete;
     ~Lexer() = default;
 
-    void Lex(std::string buffer);
     void PrintTokenList() const;
     void PrintConfigsDebug() const;
     void PrintErrorIdxs() const;
@@ -112,14 +111,14 @@ class Lexer
     void PrintToken(const Token& token) const;
     void PrintTriviaAndLexeme(const Token& token) const;
 
-    std::string buffer_;
-    std::vector<Token> tokenList_;
     std::size_t line_;
     std::size_t col_;
     std::size_t posBuffer_;
     std::size_t idxCurrentToken_;
     bool madeEofToken_;
     bool error_;
+    std::string buffer_;
+    std::vector<Token> tokenList_;
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
 };

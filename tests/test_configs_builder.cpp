@@ -34,15 +34,11 @@ TEST_CASE("GetError() -> false", "[ServerRegistry]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -79,15 +75,11 @@ TEST_CASE("GetError() -> true", "[ServerRegistry]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   Builder builder(lexer, parser, validatorIpPort);
-  builder.Build();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 

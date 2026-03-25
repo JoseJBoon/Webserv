@@ -81,7 +81,6 @@ class Parser
     Parser& operator=(Parser&& other) = delete;
     ~Parser() = default;
 
-    void Parse();
     void PrintDetailedAST() const;
     Node& GetAst();
     bool GetError() const;

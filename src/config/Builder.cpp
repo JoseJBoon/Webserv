@@ -35,16 +35,13 @@ Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort
   , defaultPort_(80)
   , defaultIp_("::")
   , defaultReturnCode_(302)
-{}
-
-//////////////////// PUBLIC ////////////////////
-
-void Builder::Build()
 {
   ExtractHttpData();
   PopulateRouteViewMap();
   PopulateRouteViewMapIp();
 }
+
+//////////////////// PUBLIC ////////////////////
 
 const std::vector<ServerView>&& Builder::ExtractServers() const
 {

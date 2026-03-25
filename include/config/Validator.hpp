@@ -34,7 +34,6 @@ class Validator
     Validator& operator=(Validator&& other) = delete;
     ~Validator() = default;
 
-    void ValidateAst();
     bool GetError() const;
     void SetErrorTrue();
 

@@ -24,10 +24,6 @@ Parser::Parser(Lexer& lexer)
   : lexer_(lexer)
   , currentTokenIdx_{}
   , error_(false)
-{}
-
-//////////////////// PUBLIC ////////////////////
-void Parser::Parse()
 {
   ast_.name = Identifier::Main;
   ast_.context = Identifier::Main;
@@ -48,6 +44,8 @@ void Parser::Parse()
   }
   ast_.idxTokenListEnd = currentTokenIdx_;
 }
+
+//////////////////// PUBLIC ////////////////////
 
 void Parser::PrintDetailedAST() const
 {

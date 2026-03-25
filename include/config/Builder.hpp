@@ -76,7 +76,6 @@ class Builder
     Builder& operator=(Builder&& other) = delete;
     ~Builder() = default;
 
-    void Build();
     bool GetError() const;
     const std::vector<ServerView>&& ExtractServers() const;
     const std::map<std::string, std::map<std::string, RouteView*>>&& ExtractRouteViewMap() const;

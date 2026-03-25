@@ -16,13 +16,10 @@ TEST_CASE("empty input", "[Validator]")
   std::string raw = "";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -41,14 +38,10 @@ TEST_CASE("whitespace", "[Validator]")
   std::string raw = "  \t\t\n\n\v\v\f\f\r\r";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -68,14 +61,10 @@ TEST_CASE("comments", "[Validator]")
   std::string raw = "#this\n#is\n#a\n#config file";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -92,13 +81,10 @@ TEST_CASE("events", "[validator]")
   std::string raw = "events";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -118,13 +104,10 @@ TEST_CASE("http", "[validator]")
   std::string raw = "http";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -144,13 +127,10 @@ TEST_CASE("location", "[validator]")
   std::string raw = "location";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -170,13 +150,10 @@ TEST_CASE("server", "[validator]")
   std::string raw = "server";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -196,13 +173,10 @@ TEST_CASE("LBrace", "[validator]")
   std::string raw = "{";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -222,13 +196,10 @@ TEST_CASE("RBrace", "[validator]")
   std::string raw = "}";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -248,13 +219,10 @@ TEST_CASE("semicolon", "[validator]")
   std::string raw = ";";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -274,13 +242,10 @@ TEST_CASE("non-printable character", "[validator]")
   std::string raw = "";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -300,13 +265,10 @@ TEST_CASE("string", "[validator]")
   std::string raw = "string";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -326,14 +288,11 @@ TEST_CASE("missing LBrace", "[validator]")
   std::string raw = "http index Wait, where's the left brace?};";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   lexer.PrintErrorMessages();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   std::cerr.rdbuf(oldBuf);
   std::string output = buffer.str();
 
@@ -365,13 +324,10 @@ TEST_CASE("missing RBrace", "[validator]")
   std::string raw = "http { index Wait, where's the right brace?;";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::cerr.rdbuf(oldBuf);
   std::string output = buffer.str();
@@ -404,13 +360,10 @@ TEST_CASE("missing semicolon", "[validator]")
   std::string raw = "http { client_max_body_size Wait, where's the semicolon? }";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::cerr.rdbuf(oldBuf);
   std::string output = buffer.str();
@@ -443,14 +396,11 @@ TEST_CASE("all token kinds once", "[validator]")
   std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path autoindex\n";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::cerr.rdbuf(oldBuf);
   std::string output = buffer.str();
@@ -485,13 +435,10 @@ TEST_CASE("validator.Validate prints no errors for correct config tree", "[Valid
   std::string raw = "http {    client_max_body_size 10m;    error_page 404 /errors/404.html;    error_page 500 502 503 504 /errors/50x.html;        server {        listen 8080;        listen 8443;        server_name blog.example.com;        root /var/www/blog;        error_page 404 /404.html;        error_page 500 /500.html;        index index.html index.htm;        allowed_methods GET POST;        location /admin {            root /var/www/blog;        }    }    server {        listen 3000;        server_name static.example.com;        root /var/www/static;        client_max_body_size 50m;        location / {            allowed_methods GET;        }    }    }";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -615,13 +562,10 @@ TEST_CASE("errors incorrectly nested blocks", "[Validator]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -727,13 +671,10 @@ TEST_CASE("errors incorrectly nested dirs", "[Validator]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -768,14 +709,11 @@ TEST_CASE("errors alias", "[Validator]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -807,14 +745,11 @@ TEST_CASE("errors allowed_methods", "[Validator]")
   std::string raw = "http {  server {    location path {       allowed_methods GET POST DELETE;      allowed_methods GET;      allowed_methods POST;      allowed_methods DELETE;      allowed_methods DELETE POST GET;            allowed_methods;      allowed_methods GET POST delete DELETE;      allowed_methods method;      allowed_methods METHOD;      allowed_methods POSt;      allowed_methods GET POST DELETE GET POST DELETE;      allowed_methods get post delete GET POST delete GET POST DELETE get post DELETE GET POST DELETE;    }  }}";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -847,14 +782,11 @@ TEST_CASE("errors autoindex", "[Validator]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -936,14 +868,11 @@ TEST_CASE("errors cgi", "[Validator]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -977,14 +906,11 @@ TEST_CASE("errors client_body_temp_path", "[Validator]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -1062,14 +988,11 @@ TEST_CASE("errors client_max_body_size", "[Validator]")
                     "}\n";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -1124,18 +1047,14 @@ TEST_CASE("errors error_page", "[Validator]")
 
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
 
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
-
 
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
@@ -1164,18 +1083,14 @@ TEST_CASE("errors index", "[Validator]")
   std::string raw = "http { index file file file;  index ;  index file file file;}";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
-
 
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
@@ -1203,18 +1118,14 @@ TEST_CASE("errors listen", "[Validator]")
   std::string raw = "http {  server {     listen 0;    listen 8000;    listen 65535;   listen -1;    listen 65536;    listen 018446744073709551616;    listen portNumber;    listen 65535a;    listen +65535;    listen 01;    listen 0.0.0.0;    listen 255.255.255.255;     listen ;    listen 256.0.0.0;    listen 0.256.0.0;    listen 0.0.256.0;    listen 0.0.0.256;    listen 018446744073709551616.0.0.0;    listen 00.18446744073709551616.0.0;    listen 0.0.18446744073709551616.00;    listen 0.0.0.018446744073709551616;    listen 01.1.1.1;    listen 1.01.1.1;    listen 1.1.01.1;    listen 1.1.1.00000000000000000001;    listen 1a.1.1.1;    listen 1.a1.1.1;    listen 1.1.1a.1;    listen 1.1.1.a1;    listen .1.1.1;    listen 1..1.1;    listen 1.1..1;    listen 1.1.1.;    listen -1.1.1.1;    listen 1.-1.1.1;    listen 1.1.-1.1;    listen 1.1.1.-1;    listen 1.;    listen 1.1;    listen 1.1.;    listen 1.1.1;    listen 1.1.1.;    listen 1.1.1.1.;    listen 1.1.1.1.1;    listen 1.1.1.1.1.;    listen .;    listen ..;    listen ...;    listen 255.255.255.255 1.1.1.1 1.2.3.4;    listen 255255255255;    listen ipv4address;    listen [1:1:1:1:1:1:1:1];    listen [0001:0001:0001:0001:0001:0001:0001:0001];    listen [0123:4567:89ab:cdef:fedc:ba98:7654:3210];    listen [ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff];    listen [::];    listen [::ffff];    listen [::ffff:ffff];    listen [::ffff:ffff:ffff];    listen [::ffff:ffff:ffff:ffff];    listen [::ffff:ffff:ffff:ffff:ffff];    listen [::ffff:ffff:ffff:ffff:ffff:ffff];    listen [::ffff:ffff:ffff:ffff:ffff:ffff:ffff];    listen [ffff::];    listen [ffff:ffff::];    listen [ffff:ffff:ffff::];    listen [ffff:ffff:ffff:ffff::];    listen [ffff:ffff:ffff:ffff:ffff::];    listen [ffff:ffff:ffff:ffff:ffff:ffff::];    listen [ffff:ffff:ffff:ffff:ffff:ffff:ffff::];    listen [abcd::6789];    listen [0001::0001];    listen [0001:0001::0001];    listen [0001:0001:0001::0001];    listen [0001:0001:0001:0001::0001];    listen [0001:0001:0001:0001:0001::0001];    listen [0001:0001:0001:0001:0001:0001::0001];    listen [a:0b:00d:000d:0000:001:02:3];  listen [1:1:1:1:1:1:1:1] [1:1:1:1:1:1:1:1] [1:1:1:1:1:1:1:1] ;    listen ;    listen [];    listen [;    listen ];    listen [:];    listen [:::];    listen [1];    listen [1:1];    listen [1:1:1];    listen [1:1:1:1];    listen [1:1:1:1:1];    listen [1:1:1:1:1:1];    listen [1:1:1:1:1:1:1];    listen [1:1:1:1:1:1:1:1;    listen 1:1:1:1:1:1:1:1];    listen [[1:1:1:1:1:1:1:1];    listen [[1:1:1:1:1:1:1:1]];    listen [1:1:1:1:1:1:1:1]];    listen [11111:1:1:1:1:1:1:1];    listen [0001:0001:0001:0001:0001:0001:0001:00001];    listen [0123:4567:89ab:cdef:ffedc:ba98:7654:3210];    listen [ffff:ffff:fffff:ffff:ffff:ffff:ffff:ffff];    listen [1:1:1:1:1:1:1,1];    listen [0001:00k1:0001:0001:0001:0001:0001:0001];    listen [0123:4567:89ab:cdef:fedc:ba98:7654:32?0];    listen [fff-:ffff:ffff:ffff:ffff:ffff:ffff:ffff];    listen [1:1:1:1:1:1:1:1:];    listen [0001:0001:0001:0001:0001:0001:0001:0001:];    listen [0123:4567:89ab:cdef:fedc:ba98:7654:3210:];    listen [ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff:];    listen [::ffff:];    listen [::ffff:ffff:];    listen [::ffff:ffff:ffff:];    listen [::ffff:ffff:ffff:ffff:];    listen [::ffff:ffff:ffff:ffff:ffff:];    listen [::ffff:ffff:ffff:ffff:ffff:ffff:];    listen [::ffff:ffff:ffff:ffff:ffff:ffff:ffff:];    listen [ffff:::];    listen [ffff:ffff:::];    listen [ffff:ffff:ffff:::];    listen [ffff:ffff:ffff:ffff:::];    listen [ffff:ffff:ffff:ffff:ffff:::];    listen [ffff:ffff:ffff:ffff:ffff:ffff:::];    listen [ffff:ffff:ffff:ffff:ffff:ffff:ffff:::];    listen [abcd::6789:];    listen [0001::0001:];    listen [0001:0001::0001:];    listen [0001:0001:0001::0001:];    listen [0001:0001:0001:0001::0001:];    listen [0001:0001:0001:0001:0001::0001:];    listen [0001:0001:0001:0001:0001:0001::0001:];    listen [a:0b:00d:000d:0000:001:02:3:];    listen [1:1:1:1:1:1:1:1::];    listen [0001:0001:0001:0001:0001:0001:0001:0001::];    listen [0123:4567:89ab:cdef:fedc:ba98:7654:3210::];    listen [ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff::];    listen [::ffff::];    listen [::ffff:ffff::];    listen [::ffff:ffff:ffff::];    listen [::ffff:ffff:ffff:ffff::];    listen [::ffff:ffff:ffff:ffff:ffff::];    listen [::ffff:ffff:ffff:ffff:ffff:ffff::];    listen [::ffff:ffff:ffff:ffff:ffff:ffff:ffff::];    listen [abcd::6789::];    listen [0001::0001::];    listen [0001:0001::0001::];    listen [0001:0001:0001::0001::];    listen [0001:0001:0001:0001::0001::];    listen [0001:0001:0001:0001:0001::0001::];    listen [0001:0001:0001:0001:0001:0001::0001::];    listen [a:0b:00d:000d:0000:001:02:3::];    listen [:1:1:1:1:1:1:1:1];    listen [:0001:0001:0001:0001:0001:0001:0001:0001];    listen [:0123:4567:89ab:cdef:fedc:ba98:7654:3210];    listen [:ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff];    listen [:::ffff];    listen [:::ffff:ffff];    listen [:::ffff:ffff:ffff];    listen [:::ffff:ffff:ffff:ffff];    listen [:::ffff:ffff:ffff:ffff:ffff];    listen [:::ffff:ffff:ffff:ffff:ffff:ffff];    listen [:::ffff:ffff:ffff:ffff:ffff:ffff:ffff];    listen [:ffff::];    listen [:ffff:ffff::];    listen [:ffff:ffff:ffff::];    listen [:ffff:ffff:ffff:ffff::];    listen [:ffff:ffff:ffff:ffff:ffff::];    listen [:ffff:ffff:ffff:ffff:ffff:ffff::];    listen [:ffff:ffff:ffff:ffff:ffff:ffff:ffff::];    listen [:abcd::6789];    listen [:0001::0001];    listen [:0001:0001::0001];    listen [:0001:0001:0001::0001];    listen [:0001:0001:0001:0001::0001];    listen [:0001:0001:0001:0001:0001::0001];    listen [:0001:0001:0001:0001:0001:0001::0001];    listen [:a:0b:00d:000d:0000:001:02:3];    listen [1:1:1:1:1:1:1:1:1];    listen [::1:1:1:1:1:1:1:1];    listen [::1:1:1:1:1:1:1::];    listen [1:1:1:1:1:1:1:1:1];    listen 1.1.1.1:1;    listen 1.1.1.1:65536;    listen 1.1.1.1,1;   listen [::]:1;    listen [::]:65536;    listen [::],65535;    listen 1:1:1:1:1:1:1:1:8080;    listen [::]:8080;  }}";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
-
 
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
@@ -1242,18 +1153,14 @@ TEST_CASE("errors return", "[Validator]")
   std::string raw = "http {  server {    location  /path/path {     return 100 /path;      return 100 http://someplacesomewhere;      return 100;      return /path;      return http://someplace;     return ;      return code;      return path;      return 100 path;      return code /path;      return 100 /path more more more;      return 100 /path;    }  }}";
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
-
 
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
@@ -1282,18 +1189,14 @@ TEST_CASE("errors root", "[Validator]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == true);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
-
 
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
@@ -1322,18 +1225,14 @@ TEST_CASE("errors server_name", "[Validator]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
-
 
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
@@ -1382,18 +1281,14 @@ TEST_CASE("errors cgi_extension", "[Validator]")
 
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
-
 
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == false);
@@ -1424,18 +1319,14 @@ TEST_CASE("multi_error05.conf", "[validator]")
   
   std::stringstream buffer;
   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer;
-  lexer.Lex(raw);
+  Lexer lexer(raw);
   REQUIRE(lexer.GetError() == false);
   Parser parser(lexer);
-  parser.Parse();
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
-  validator.ValidateAst();
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
-
 
   REQUIRE(output.empty() == false);
   REQUIRE(parser.GetError() == true);
