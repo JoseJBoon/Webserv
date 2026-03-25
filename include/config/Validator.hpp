@@ -57,7 +57,7 @@ class Validator
     void HandlePortNum(Node& dir);
     void ValidateListen(Node& dir);
     void ValidateName(Node& param);
-    void ValidateServer_name(Node& dir);
+    void ValidateServerName(Node& dir);
     void ValidateRoot(Node& dir);
     void ValidateIndex(Node& dir);
     void ValidateAlias(Node& dir);
@@ -65,20 +65,20 @@ class Validator
     bool ValidateNumPart(Node& param, const std::string& numPart, std::size_t& number);
     void ValidateNumTimesUnitPrefix(Node& param, const std::size_t& number, const std::string& unitPrefix);
     void ValidateSize(Node& param);
-    void ValidateClient_max_body_size(Node& dir);
-    void ValidateClient_body_temp_path(Node& dir);
-    void ValidateError_page(Node& dir);
+    void ValidateClientMaxBodySize(Node& dir);
+    void ValidateClientBodyTempPath(Node& dir);
+    void ValidateErrorPage(Node& dir);
     bool IsValidReturnCode(Node& param);
     void ValidateReturn(Node& dir);
     bool IsAllowedMethod(std::string_view lexeme);
     bool IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>& counts);
-    void ValidateAllowed_methods(Node& dir);
+    void ValidateAllowedMethods(Node& dir);
     void ValidateOnOffParam(Node& dir);
     void ValidateAutoindex(Node& dir);
     void ValidateCgi(Node& dir);
-    void ValidateCgi_root(Node& dir);
-    void ValidateCgi_alias(Node& dir);
-    void ValidateCgi_extension(Node& dir);
+    void ValidateCgiRoot(Node& dir);
+    void ValidateCgiAlias(Node& dir);
+    void ValidateCgiExtension(Node& dir);
 
     Lexer& lexer_;
     Parser& parser_;
@@ -120,14 +120,14 @@ class Validator
       Identifier::Cgi,
       Identifier::Index,
       Identifier::Autoindex,
-      Identifier::Client_max_body_size,
-      Identifier::Allowed_methods,
+      Identifier::ClientMaxBodySize,
+      Identifier::AllowedMethods,
       Identifier::Return,
       Identifier::Root,
       Identifier::Alias,
-      Identifier::Client_body_temp_path,
-      Identifier::Cgi_root,
-      Identifier::Cgi_alias
+      Identifier::ClientBodyTempPath,
+      Identifier::CgiRoot,
+      Identifier::CgiAlias
     };
 
     const std::map<Identifier, std::set<Identifier>> validDirectives_{
@@ -141,28 +141,28 @@ class Validator
         Identifier::Http,
         {
           Identifier::Index,
-          Identifier::Client_max_body_size,
-          Identifier::Client_body_temp_path,
-          Identifier::Error_page,
+          Identifier::ClientMaxBodySize,
+          Identifier::ClientBodyTempPath,
+          Identifier::ErrorPage,
           Identifier::Autoindex,
-          Identifier::Cgi_root
+          Identifier::CgiRoot
         }
       },
       {
         Identifier::Server,
         {
           Identifier::Listen,
-          Identifier::Server_name,
+          Identifier::ServerName,
           Identifier::Root,
           Identifier::Index,
-          Identifier::Client_max_body_size,
-          Identifier::Client_body_temp_path,
-          Identifier::Error_page,
+          Identifier::ClientMaxBodySize,
+          Identifier::ClientBodyTempPath,
+          Identifier::ErrorPage,
           Identifier::Return,
-          Identifier::Allowed_methods,
+          Identifier::AllowedMethods,
           Identifier::Autoindex,
-          Identifier::Cgi_root,
-          Identifier::Cgi_extension
+          Identifier::CgiRoot,
+          Identifier::CgiExtension
         }
       },
       {
@@ -171,14 +171,14 @@ class Validator
           Identifier::Root,
           Identifier::Index,
           Identifier::Alias,
-          Identifier::Client_max_body_size,
-          Identifier::Client_body_temp_path,
-          Identifier::Error_page,
+          Identifier::ClientMaxBodySize,
+          Identifier::ClientBodyTempPath,
+          Identifier::ErrorPage,
           Identifier::Return,
-          Identifier::Allowed_methods,
+          Identifier::AllowedMethods,
           Identifier::Autoindex,
           Identifier::Cgi,
-          Identifier::Cgi_extension
+          Identifier::CgiExtension
         }
       }
     };

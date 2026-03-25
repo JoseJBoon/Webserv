@@ -149,7 +149,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(lexer.GetTokenError(i) == false);
   REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   ++i;
-  REQUIRE(lexer.GetTokenKind(i) == TokenKind::Server_name);
+  REQUIRE(lexer.GetTokenKind(i) == TokenKind::ServerName);
   REQUIRE(lexer.GetLexeme(i) == "server_name");
   REQUIRE(lexer.GetTrivia(i) == " ");
   REQUIRE(lexer.GetLine(i) == 2);
@@ -189,7 +189,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(lexer.GetTokenError(i) == false);
   REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   ++i;
-  REQUIRE(lexer.GetTokenKind(i) == TokenKind::Client_max_body_size);
+  REQUIRE(lexer.GetTokenKind(i) == TokenKind::ClientMaxBodySize);
   REQUIRE(lexer.GetLexeme(i) == "client_max_body_size");
   REQUIRE(lexer.GetTrivia(i) == " ");
   REQUIRE(lexer.GetLine(i) == 3);
@@ -197,7 +197,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(lexer.GetTokenError(i) == false);
   REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   ++i;
-  REQUIRE(lexer.GetTokenKind(i) == TokenKind::Error_page);
+  REQUIRE(lexer.GetTokenKind(i) == TokenKind::ErrorPage);
   REQUIRE(lexer.GetLexeme(i) == "error_page");
   REQUIRE(lexer.GetTrivia(i) == "\n");
   REQUIRE(lexer.GetLine(i) == 4);
@@ -205,7 +205,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(lexer.GetTokenError(i) == false);
   REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   ++i;
-  REQUIRE(lexer.GetTokenKind(i) == TokenKind::Allowed_methods);
+  REQUIRE(lexer.GetTokenKind(i) == TokenKind::AllowedMethods);
   REQUIRE(lexer.GetLexeme(i) == "allowed_methods");
   REQUIRE(lexer.GetTrivia(i) == "\n");
   REQUIRE(lexer.GetLine(i) == 5);
@@ -213,7 +213,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(lexer.GetTokenError(i) == false);
   REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   ++i;
-  REQUIRE(lexer.GetTokenKind(i) == TokenKind::Client_body_temp_path);
+  REQUIRE(lexer.GetTokenKind(i) == TokenKind::ClientBodyTempPath);
   REQUIRE(lexer.GetLexeme(i) == "client_body_temp_path");
   REQUIRE(lexer.GetTrivia(i) == " ");
   REQUIRE(lexer.GetLine(i) == 5);
@@ -237,7 +237,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(lexer.GetTokenError(i) == false);
   REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   ++i;
-  REQUIRE(lexer.GetTokenKind(i) == TokenKind::Cgi_extension);
+  REQUIRE(lexer.GetTokenKind(i) == TokenKind::CgiExtension);
   REQUIRE(lexer.GetLexeme(i) == "cgi_extension");
   REQUIRE(lexer.GetTrivia(i) == " ");
   REQUIRE(lexer.GetLine(i) == 6);

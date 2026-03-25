@@ -184,7 +184,7 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
   serverView.ipPortList.emplace_back(ip, portInt);
 }
 
-void Builder::ExtractServer_name(const Node& dir, ServerView& serverView)
+void Builder::ExtractServerName(const Node& dir, ServerView& serverView)
 {
   for (const Node& param : dir.params)
   {
@@ -197,7 +197,7 @@ void Builder::ExtractCgi(const Node& dir, RouteView& routeView)
   dir.params[0].lexeme == "on" ? routeView.cgi = true : routeView.cgi = false;
 }
 
-void Builder::ExtractCgi_extension(const Node& dir, RouteView& routeView)
+void Builder::ExtractCgiExtension(const Node& dir, RouteView& routeView)
 {
   if (!routeView.cgiExePaths.has_value())
   {
@@ -237,7 +237,7 @@ void Builder::ExtractClientMaxBodySize(const Node& dir, RouteView& routeView)
   routeView.clientMaxBody = number;
 }
 
-void Builder::ExtractAllowed_methods(const Node& dir, RouteView& routeView)
+void Builder::ExtractAllowedMethods(const Node& dir, RouteView& routeView)
 {
   routeView.allowedMask = RouteView::MethodMask::None;
   for (const Node& param : dir.params)
@@ -285,7 +285,7 @@ void Builder::ExtractAlias(const Node& dir, RouteView& routeView)
   routeView.alias.emplace(std::filesystem::path(dir.params[0].lexeme));
 }
 
-void Builder::ExtractError_page(const Node& dir, RouteView& routeView)
+void Builder::ExtractErrorPage(const Node& dir, RouteView& routeView)
 {
   for (std::size_t i = 0; i < dir.params.size() - 1; ++i)
   {
@@ -311,11 +311,11 @@ void Builder::ExtractHttpData()
       case Identifier::Index:
         ExtractIndex(dir, routeView);
         break;
-      case Identifier::Client_max_body_size:
+      case Identifier::ClientMaxBodySize:
         ExtractClientMaxBodySize(dir, routeView);
         break;
-      case Identifier::Error_page:
-        ExtractError_page(dir, routeView);
+      case Identifier::ErrorPage:
+        ExtractErrorPage(dir, routeView);
         break;
       case Identifier::Autoindex:
         ExtractAutoindex(dir, routeView);
@@ -337,11 +337,11 @@ void Builder::ExtractServerDirectives(Node& server, ServerView& serverView, Rout
         case Identifier::Listen:
           ExtractListen(dir, serverView);
           break;
-        case Identifier::Server_name:
-          ExtractServer_name(dir, serverView);
+        case Identifier::ServerName:
+          ExtractServerName(dir, serverView);
           break;
-        case Identifier::Allowed_methods:
-          ExtractAllowed_methods(dir, routeView);
+        case Identifier::AllowedMethods:
+          ExtractAllowedMethods(dir, routeView);
           break;
         case Identifier::Return:
           ExtractReturn(dir, routeView);
@@ -355,14 +355,14 @@ void Builder::ExtractServerDirectives(Node& server, ServerView& serverView, Rout
         case Identifier::Autoindex:
           ExtractAutoindex(dir, routeView);
           break;
-        case Identifier::Client_max_body_size:
+        case Identifier::ClientMaxBodySize:
           ExtractClientMaxBodySize(dir, routeView);
           break;
-        case Identifier::Error_page:
-          ExtractError_page(dir, routeView);
+        case Identifier::ErrorPage:
+          ExtractErrorPage(dir, routeView);
           break;
-        case Identifier::Cgi_extension:
-          ExtractCgi_extension(dir, routeView);
+        case Identifier::CgiExtension:
+          ExtractCgiExtension(dir, routeView);
           break;
         default:
           assert(false && "invalid directive in server block");
@@ -403,8 +403,8 @@ void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeVi
   {
     switch (dir.name)
     {
-      case Identifier::Allowed_methods:
-        ExtractAllowed_methods(dir, routeView);
+      case Identifier::AllowedMethods:
+        ExtractAllowedMethods(dir, routeView);
         break;
       case Identifier::Return:
         ExtractReturn(dir, routeView);
@@ -421,17 +421,17 @@ void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeVi
       case Identifier::Autoindex:
         ExtractAutoindex(dir, routeView);
         break;
-      case Identifier::Client_max_body_size:
+      case Identifier::ClientMaxBodySize:
         ExtractClientMaxBodySize(dir, routeView);
         break;
-      case Identifier::Error_page:
-        ExtractError_page(dir, routeView);
+      case Identifier::ErrorPage:
+        ExtractErrorPage(dir, routeView);
         break;
       case Identifier::Cgi:
         ExtractCgi(dir, routeView);
         break;
-      case Identifier::Cgi_extension:
-        ExtractCgi_extension(dir, routeView);
+      case Identifier::CgiExtension:
+        ExtractCgiExtension(dir, routeView);
         break;
       default:
           assert(false && "invalid directive in location block");

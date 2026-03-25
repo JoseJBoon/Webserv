@@ -89,7 +89,7 @@ std::string Parser::IdentifierToString(Identifier identifier) const
       return "main";
     case Identifier::Listen:
       return "listen";
-    case Identifier::Server_name:
+    case Identifier::ServerName:
       return "server_name";
     case Identifier::Root:
       return "root";
@@ -97,25 +97,25 @@ std::string Parser::IdentifierToString(Identifier identifier) const
       return "index";
     case Identifier::Alias:
       return "alias";
-    case Identifier::Client_max_body_size:
+    case Identifier::ClientMaxBodySize:
       return "client_max_body_size";
-    case Identifier::Client_body_temp_path:
+    case Identifier::ClientBodyTempPath:
       return "client_body_temp_path";
-    case Identifier::Error_page:
+    case Identifier::ErrorPage:
       return "error_page";
     case Identifier::Return:
       return "return";
-    case Identifier::Allowed_methods:
+    case Identifier::AllowedMethods:
       return "allowed_methods";
     case Identifier::Autoindex:
       return "autoindex";
     case Identifier::Cgi:
       return "cgi";
-    case Identifier::Cgi_root:
+    case Identifier::CgiRoot:
       return "cgi_root";
-    case Identifier::Cgi_alias:
+    case Identifier::CgiAlias:
       return "cgi_alias";
-    case Identifier::Cgi_extension:
+    case Identifier::CgiExtension:
     	return "cgi_extension";
     case Identifier::Events:
       return "events";
@@ -180,20 +180,20 @@ bool Parser::IsRBrace() const
 bool Parser::IsDirective() const
 {
   return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Listen ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Server_name ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::ServerName ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Root ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Index ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Alias ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Client_max_body_size ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Client_body_temp_path ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Error_page ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::ClientMaxBodySize ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::ClientBodyTempPath ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::ErrorPage ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Return ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Allowed_methods ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::AllowedMethods ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Autoindex ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi_root ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi_alias ||
-  			 lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::Cgi_extension;
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::CgiRoot ||
+         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::CgiAlias ||
+  			 lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::CgiExtension;
 }
 
 bool Parser::IsSemicolon() const
@@ -220,34 +220,34 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
       return Identifier::Location;
     case TokenKind::Listen:
       return Identifier::Listen;
-    case TokenKind::Server_name:
-      return Identifier::Server_name;
+    case TokenKind::ServerName:
+      return Identifier::ServerName;
     case TokenKind::Root:
       return Identifier::Root;
     case TokenKind::Index:
       return Identifier::Index;
     case TokenKind::Alias:
       return Identifier::Alias;
-    case TokenKind::Client_max_body_size:
-      return Identifier::Client_max_body_size;
-    case TokenKind::Client_body_temp_path:
-      return Identifier::Client_body_temp_path;
-    case TokenKind::Error_page:
-      return Identifier::Error_page;
+    case TokenKind::ClientMaxBodySize:
+      return Identifier::ClientMaxBodySize;
+    case TokenKind::ClientBodyTempPath:
+      return Identifier::ClientBodyTempPath;
+    case TokenKind::ErrorPage:
+      return Identifier::ErrorPage;
     case TokenKind::Return:
       return Identifier::Return;
-    case TokenKind::Allowed_methods:
-      return Identifier::Allowed_methods;
+    case TokenKind::AllowedMethods:
+      return Identifier::AllowedMethods;
     case TokenKind::Autoindex:
       return Identifier::Autoindex;
     case TokenKind::Cgi:
       return Identifier::Cgi;
-    case TokenKind::Cgi_root:
-      return Identifier::Cgi_root;
-    case TokenKind::Cgi_alias:
-      return Identifier::Cgi_alias;
-    case TokenKind::Cgi_extension:
-    	return Identifier::Cgi_extension;
+    case TokenKind::CgiRoot:
+      return Identifier::CgiRoot;
+    case TokenKind::CgiAlias:
+      return Identifier::CgiAlias;
+    case TokenKind::CgiExtension:
+    	return Identifier::CgiExtension;
     default:
       assert(false && "Invalid TokenKind passed to TokenKindToIdentifier");
       __builtin_unreachable();

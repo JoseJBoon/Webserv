@@ -215,7 +215,7 @@ TokenKind Lexer::DetermineKind() const
       break;
     case 8:
       if (Is("cgi_root"))
-        return TokenKind::Cgi_root;
+        return TokenKind::CgiRoot;
       if (Is("location"))
         return TokenKind::Location;
       break;
@@ -223,31 +223,31 @@ TokenKind Lexer::DetermineKind() const
       if (Is("autoindex"))
         return TokenKind::Autoindex;
       if (Is("cgi_alias"))
-        return TokenKind::Cgi_alias;
+        return TokenKind::CgiAlias;
       break;
     case 10:
       if (Is("error_page"))
-        return TokenKind::Error_page;
+        return TokenKind::ErrorPage;
       break;
     case 11:
       if (Is("server_name"))
-        return TokenKind::Server_name;
+        return TokenKind::ServerName;
       break;
     case 13:
       if (Is("cgi_extension"))
-        return TokenKind::Cgi_extension;
+        return TokenKind::CgiExtension;
       break;
     case 15:
       if (Is("allowed_methods"))
-        return TokenKind::Allowed_methods;
+        return TokenKind::AllowedMethods;
       break;
     case 20:
       if (Is("client_max_body_size"))
-        return TokenKind::Client_max_body_size;
+        return TokenKind::ClientMaxBodySize;
       break;
     case 21:
       if (Is("client_body_temp_path"))
-        return TokenKind::Client_body_temp_path;
+        return TokenKind::ClientBodyTempPath;
       break;
   }
   return TokenKind::String;
@@ -307,7 +307,7 @@ std::string Lexer::TokenKindToString(TokenKind kind) const
       return "Semicolon";
     case TokenKind::Listen:
       return "Listen";
-    case TokenKind::Server_name:
+    case TokenKind::ServerName:
       return "Server_name";
     case TokenKind::Root:
       return "Root";
@@ -315,25 +315,25 @@ std::string Lexer::TokenKindToString(TokenKind kind) const
       return "Index";
     case TokenKind::Alias:
       return "Alias";
-    case TokenKind::Client_max_body_size:
+    case TokenKind::ClientMaxBodySize:
       return "Client_max_body_size";
-    case TokenKind::Client_body_temp_path:
+    case TokenKind::ClientBodyTempPath:
       return "Client_body_temp_path";
-    case TokenKind::Error_page:
+    case TokenKind::ErrorPage:
       return "Error_page";
     case TokenKind::Return:
       return "Return";
-    case TokenKind::Allowed_methods:
+    case TokenKind::AllowedMethods:
       return "Allowed_methods";
     case TokenKind::Autoindex:
       return "Autoindex";
     case TokenKind::Cgi:
       return "Cgi";
-    case TokenKind::Cgi_root:
+    case TokenKind::CgiRoot:
       return "Cgi_root";
-    case TokenKind::Cgi_alias:
+    case TokenKind::CgiAlias:
       return "Cgi_alias";
-    case TokenKind::Cgi_extension:
+    case TokenKind::CgiExtension:
     	return "Cgi_extension";
     case TokenKind::Http:
       return "Http";

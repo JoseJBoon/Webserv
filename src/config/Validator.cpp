@@ -198,8 +198,8 @@ void Validator::ValidateNestedDirs(Node& block)
       case Identifier::Listen:
         ValidateListen(dir);
         break;
-      case Identifier::Server_name:
-        ValidateServer_name(dir);
+      case Identifier::ServerName:
+        ValidateServerName(dir);
         break;
       case Identifier::Root:
         ValidateRoot(dir);
@@ -210,20 +210,20 @@ void Validator::ValidateNestedDirs(Node& block)
       case Identifier::Alias:
         ValidateAlias(dir);
         break;
-      case Identifier::Client_max_body_size:
-        ValidateClient_max_body_size(dir);
+      case Identifier::ClientMaxBodySize:
+        ValidateClientMaxBodySize(dir);
         break;
-      case Identifier::Client_body_temp_path:
-        ValidateClient_body_temp_path(dir);
+      case Identifier::ClientBodyTempPath:
+        ValidateClientBodyTempPath(dir);
         break;
-      case Identifier::Error_page:
-        ValidateError_page(dir);
+      case Identifier::ErrorPage:
+        ValidateErrorPage(dir);
         break;
       case Identifier::Return:
         ValidateReturn(dir);
         break;
-      case Identifier::Allowed_methods:
-        ValidateAllowed_methods(dir);
+      case Identifier::AllowedMethods:
+        ValidateAllowedMethods(dir);
         break;
       case Identifier::Autoindex:
         ValidateAutoindex(dir);
@@ -231,14 +231,14 @@ void Validator::ValidateNestedDirs(Node& block)
       case Identifier::Cgi:
         ValidateCgi(dir);
         break;
-      case Identifier::Cgi_root:
-        ValidateCgi_root(dir);
+      case Identifier::CgiRoot:
+        ValidateCgiRoot(dir);
         break;
-      case Identifier::Cgi_alias:
-        ValidateCgi_alias(dir);
+      case Identifier::CgiAlias:
+        ValidateCgiAlias(dir);
         break;
-      case Identifier::Cgi_extension:
-      	ValidateCgi_extension(dir);
+      case Identifier::CgiExtension:
+      	ValidateCgiExtension(dir);
       	break;
       default:
         assert(false && "Invalid node in block.directives in ValidateNestedDirs");
@@ -399,7 +399,7 @@ void Validator::ValidateName(Node& param)
   }
 }
 
-void Validator::ValidateServer_name(Node& dir)
+void Validator::ValidateServerName(Node& dir)
 {
   /*
   Syntax:   server_name name ...;
@@ -551,7 +551,7 @@ void Validator::ValidateSize(Node& param)
   ValidateNumTimesUnitPrefix(param, number, unitPrefix);
 }
 
-void Validator::ValidateClient_max_body_size(Node& dir)
+void Validator::ValidateClientMaxBodySize(Node& dir)
 {
   /*
   Syntax:   client_max_body_size size;
@@ -572,7 +572,7 @@ void Validator::ValidateClient_max_body_size(Node& dir)
 
 //////////////////// client_body_temp_path //////////////////
 
-void Validator::ValidateClient_body_temp_path(Node& dir)
+void Validator::ValidateClientBodyTempPath(Node& dir)
 {
   /*
   Syntax:   client_body_temp_path path;
@@ -591,7 +591,7 @@ void Validator::ValidateClient_body_temp_path(Node& dir)
 
 //////////////////// error_page //////////////////
 
-void Validator::ValidateError_page(Node& dir)
+void Validator::ValidateErrorPage(Node& dir)
 {
   /*
   Syntax:   error_page code ... [=[response]] uri; // currently no support for [=[response]] - do we want that?
@@ -704,7 +704,7 @@ bool Validator::IsDuplicate(std::string_view lexeme, std::array<std::size_t, 3>&
   return false;
 }
 
-void Validator::ValidateAllowed_methods(Node& dir)
+void Validator::ValidateAllowedMethods(Node& dir)
 {
   /*
   Syntax:  allowed_methods 1*3method;
@@ -776,7 +776,7 @@ void Validator::ValidateCgi(Node& dir)
 
 //////////////////// cgi_root //////////////////
 
-void Validator::ValidateCgi_root(Node& dir)
+void Validator::ValidateCgiRoot(Node& dir)
 {
   /*
   Syntax:   cgi_root path;
@@ -795,7 +795,7 @@ void Validator::ValidateCgi_root(Node& dir)
 
 //////////////////// cgi_alias //////////////////
 
-void Validator::ValidateCgi_alias(Node& dir)
+void Validator::ValidateCgiAlias(Node& dir)
 {
   /*
   Syntax:   cgi_alias path;
@@ -814,7 +814,7 @@ void Validator::ValidateCgi_alias(Node& dir)
 
 //////////////////// cgi_extension //////////////////
 
-void Validator::ValidateCgi_extension(Node& dir)
+void Validator::ValidateCgiExtension(Node& dir)
 {
 	/*
 	Syntax: cgi_extension type path;
