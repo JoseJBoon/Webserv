@@ -394,6 +394,7 @@ void Builder::ExtractServerData(Node& http, RouteView& routeView)
       servers_.emplace_back(serverView);
       ExtractLocationData(server, routeViewCopy, currentServerIdx++);
     }
+    ++current;
   }
 }
 
