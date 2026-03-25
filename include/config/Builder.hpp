@@ -101,7 +101,9 @@ class Builder
     void ExtractError_page(const Node& node, RouteView& routeView);
     void ExtractLocationPrefix(const Node& location, RouteView& routeView);
     void ExtractHttpData();
-    void ExtractServerData(Node& http, const RouteView& routeView);
+    void ExtractServerDirectives(Node& server, ServerView& serverView, RouteView& routeView);
+    void ExtractServerData(Node& http, RouteView& routeView);
+    void ExtractLocationDirectives(const Node& location, RouteView& routeView);
     void ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i);
     void SetServerViewDefaults(ServerView& serverView);
 

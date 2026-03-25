@@ -303,6 +303,7 @@ void Builder::ExtractLocationPrefix(const Node& location, RouteView& routeView)
 void Builder::ExtractHttpData()
 {
   RouteView routeView;
+  std::cout << "ExtractHttpData made one RouteView\n";
   Node& http = parser_.GetAst().nestedBlocks[0];
   for (Node& dir : http.directives)
   {
@@ -328,13 +329,8 @@ void Builder::ExtractHttpData()
   ExtractServerData(http, routeView);
 }
 
-void Builder::ExtractServerData(Node& http, const RouteView& routeView)
+void Builder::ExtractServerDirectives(Node& server, ServerView& serverView, RouteView& routeView)
 {
-  std::size_t i = 0;
-  for (Node& server : http.nestedBlocks)
-  {
-    ServerView serverView;
-    RouteView routeViewCopy(routeView);
     for (Node& dir : server.directives)
     {
       switch (dir.name)
@@ -346,37 +342,104 @@ void Builder::ExtractServerData(Node& http, const RouteView& routeView)
           ExtractServer_name(dir, serverView);
           break;
         case Identifier::Allowed_methods:
-          ExtractAllowed_methods(dir, routeViewCopy);
+          ExtractAllowed_methods(dir, routeView);
           break;
         case Identifier::Return:
-          ExtractReturn(dir, routeViewCopy);
+          ExtractReturn(dir, routeView);
           break;
         case Identifier::Root:
-          ExtractRoot(dir, routeViewCopy);
+          ExtractRoot(dir, routeView);
           break;
         case Identifier::Index:
-          ExtractIndex(dir, routeViewCopy);
+          ExtractIndex(dir, routeView);
           break;
         case Identifier::Autoindex:
-          ExtractAutoindex(dir, routeViewCopy);
+          ExtractAutoindex(dir, routeView);
           break;
         case Identifier::Client_max_body_size:
-          ExtractClientMaxBodySize(dir, routeViewCopy);
+          ExtractClientMaxBodySize(dir, routeView);
           break;
         case Identifier::Error_page:
-          ExtractError_page(dir, routeViewCopy);
+          ExtractError_page(dir, routeView);
           break;
         case Identifier::Cgi_extension:
-          ExtractCgi_extension(dir, routeViewCopy);
+          ExtractCgi_extension(dir, routeView);
           break;
         default:
           assert(false && "invalid directive in server block");
           __builtin_unreachable();
       }
     }
-    SetServerViewDefaults(serverView);
-    servers_.emplace_back(serverView);
-    ExtractLocationData(server, routeViewCopy, i++);
+}
+
+void Builder::ExtractServerData(Node& http, RouteView& routeView)
+{
+  std::size_t i = 0;
+  std::size_t current = 0;
+  std::size_t last = http.nestedBlocks.size() - 1;
+  for (Node& server : http.nestedBlocks)
+  {
+    ServerView serverView;
+    std::cout << "ExtractServerData made one ServerView\n";
+    if (current == last)
+    {
+      ExtractServerDirectives(server, serverView, routeView);
+      SetServerViewDefaults(serverView);
+      servers_.emplace_back(serverView);
+      ExtractLocationData(server, routeView, i++);
+    }
+    else
+    {
+      RouteView routeViewCopy(routeView);
+      std::cout << "ExtractServerData made one routeViewCopy\n";
+      ExtractServerDirectives(server, serverView, routeViewCopy);
+      SetServerViewDefaults(serverView);
+      servers_.emplace_back(serverView);
+      ExtractLocationData(server, routeViewCopy, i++);
+    }
+  }
+}
+
+void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeView)
+{
+  for (const Node& dir : location.directives)
+  {
+    switch (dir.name)
+    {
+      case Identifier::Allowed_methods:
+        ExtractAllowed_methods(dir, routeView);
+        break;
+      case Identifier::Return:
+        ExtractReturn(dir, routeView);
+        break;
+      case Identifier::Root:
+        ExtractRoot(dir, routeView);
+        break;
+      case Identifier::Alias:
+        ExtractAlias(dir, routeView);
+        break;
+      case Identifier::Index:
+        ExtractIndex(dir, routeView);
+        break;
+      case Identifier::Autoindex:
+        ExtractAutoindex(dir, routeView);
+        break;
+      case Identifier::Client_max_body_size:
+        ExtractClientMaxBodySize(dir, routeView);
+        break;
+      case Identifier::Error_page:
+        ExtractError_page(dir, routeView);
+        break;
+      case Identifier::Cgi:
+        ExtractCgi(dir, routeView);
+        break;
+      case Identifier::Cgi_extension:
+        ExtractCgi_extension(dir, routeView);
+        break;
+      default:
+          assert(false && "invalid directive in location block");
+        __builtin_unreachable();
+    }
   }
 }
 
@@ -387,50 +450,25 @@ void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std:
     servers_[i].routes.emplace_back(routeView);
     return;
   }
+  std::size_t current = 0;
+  std::size_t last = server.nestedBlocks.size() - 1;
   for (const Node& location : server.nestedBlocks)
   {
-    RouteView copy(routeView);
-    ExtractLocationPrefix(location, copy);
-    for (const Node& dir : location.directives)
+    if (current == last)
     {
-      switch (dir.name)
-      {
-        case Identifier::Allowed_methods:
-          ExtractAllowed_methods(dir, copy);
-          break;
-        case Identifier::Return:
-          ExtractReturn(dir, copy);
-          break;
-        case Identifier::Root:
-          ExtractRoot(dir, copy);
-          break;
-        case Identifier::Alias:
-          ExtractAlias(dir, copy);
-          break;
-        case Identifier::Index:
-          ExtractIndex(dir, copy);
-          break;
-        case Identifier::Autoindex:
-          ExtractAutoindex(dir, copy);
-          break;
-        case Identifier::Client_max_body_size:
-          ExtractClientMaxBodySize(dir, copy);
-          break;
-        case Identifier::Error_page:
-          ExtractError_page(dir, copy);
-          break;
-        case Identifier::Cgi:
-          ExtractCgi(dir, copy);
-          break;
-        case Identifier::Cgi_extension:
-          ExtractCgi_extension(dir, copy);
-          break;
-        default:
-          assert(false && "invalid directive in location block");
-          __builtin_unreachable();
-      }
+      ExtractLocationPrefix(location, routeView);
+      ExtractLocationDirectives(location, routeView);
+      servers_[i].routes.emplace_back(routeView);
     }
-    servers_[i].routes.emplace_back(copy);
+    else
+    {
+      RouteView routeViewCopy(routeView);
+      std::cout << "ExtractLocationData made one routeViewCopy\n";
+      ExtractLocationPrefix(location, routeViewCopy);
+      ExtractLocationDirectives(location, routeViewCopy);
+      servers_[i].routes.emplace_back(routeViewCopy);
+    }
+    ++current;
   }
 }
 
