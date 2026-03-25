@@ -25,10 +25,10 @@ class ServerRegistry
   public:
     ServerRegistry(const std::vector<ServerView>&& servers, const std::map<std::string, std::map<std::string, RouteView*>>&& routeViewMap,
       const std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& routeViewMapIp);
-    ServerRegistry(const ServerRegistry& other) = delete;
-    ServerRegistry(ServerRegistry&& other) = delete;
-    ServerRegistry& operator=(const ServerRegistry& other) = delete;
-    ServerRegistry& operator=(ServerRegistry&& other) = delete;
+    ServerRegistry(const ServerRegistry& other) = default;
+    ServerRegistry(ServerRegistry&& other) = default;
+    ServerRegistry& operator=(const ServerRegistry& other) = default;
+    ServerRegistry& operator=(ServerRegistry&& other) = default;
     ~ServerRegistry() = default;
 
     std::size_t GetServerCount() const;

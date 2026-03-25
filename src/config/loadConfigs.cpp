@@ -22,89 +22,109 @@
 #include "config/ServerRegistry.hpp"
 #include "webserv.hpp"
 
-static std::string readFile(const std::string& filename, bool* readFileError)
+namespace
 {
-  std::ifstream file(filename);
-  if (!file)
-  {
-    std::cerr << "Error: cannot open file: " << filename << "\n";
-    *readFileError = true;
-    return "";
-  }
-  std::ostringstream stream;
-  stream << file.rdbuf();
-  std::string buffer = stream.str();
-  return buffer;
-}
-
-int LoadConfigs(int argc, char* argv[])
-{
-  if (argc < 2)
-  {
-    std::cerr << "Please provide path to config file. Valid input: ./webserv file [--config-debug]" << std::endl;
-    return EXIT_FAILURE;
-  }
-
   bool printTokenList = false;
   bool printAST = false;
   bool printConfigsDebug = false;
 
-  if (argc > 2)
+  std::optional<std::string> readFile(const std::string& filename)
   {
-    for (int i = 2; i < argc; ++i)
+    std::ifstream file(filename);
+    if (!file)
     {
-      std::string flag{argv[i]};
-      if (flag == "--print-tokenlist")
-        printTokenList = true;
-      else if (flag == "--print-ast")
-        printAST = true;
-      else if (flag == "--config-debug")
-        printConfigsDebug = true;
-      else
+      std::cerr << "Error: cannot open file: " << filename << "\n";
+      return std::nullopt;
+    }
+    std::ostringstream stream;
+    stream << file.rdbuf();
+    std::string buffer = stream.str();
+    return buffer;
+  }
+
+  bool parseOptions(int argc, char* argv[])
+  {
+    if (argc > 2)
+    {
+      for (int i = 2; i < argc; ++i)
       {
-        std::cerr << "Error: unknown parameter: " << flag << std::endl;
-        return EXIT_FAILURE;
-      }
+        std::string flag{argv[i]};
+        if (flag == "--print-tokenlist")
+        {
+          printTokenList = true;
+        }
+        else if (flag == "--print-ast")
+        {
+          printAST = true;
+        }
+        else if (flag == "--config-debug")
+        {
+          printConfigsDebug = true;
+        }
+        else
+        {
+          std::cerr << "Error: unknown parameter: " << flag << std::endl;
+          return true;
+        }
+      } 
+    }
+    return false;
+  }
+
+  void print(const Lexer& lexer, const Parser& parser)
+  {
+    lexer.PrintErrorMessages();
+    if (printTokenList)
+    {
+      lexer.PrintTokenList();
+    }
+    if (printAST)
+    {
+      parser.PrintDetailedAST();
+    }
+    if (printConfigsDebug)
+    {
+      lexer.PrintConfigsDebug();
     }
   }
 
-  bool readFileError = false;
-  std::string buffer = readFile(argv[1], &readFileError);
-  if (readFileError)
-  {
-    return EXIT_FAILURE;
+  std::optional<ServerRegistry> extractConfigs(const std::string& buffer)
+  { 
+    Lexer lexer(buffer);
+    Parser parser(lexer);
+    ValidatorIpPort validatorIpPort;
+    Validator validator(lexer, parser, validatorIpPort);
+    if (lexer.GetError() || parser.GetError() || validator.GetError())
+    {
+      print(lexer, parser);
+      return std::nullopt;
+    }
+    Builder builder(lexer, parser, validatorIpPort);
+    if (builder.GetError())
+    {
+      print(lexer, parser);
+      return std::nullopt;
+    }
+    print(lexer, parser);
+    return ServerRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   }
+}
 
-  Lexer lexer(buffer);
-  Parser parser(lexer);
-  ValidatorIpPort validatorIpPort;
-  Validator validator(lexer, parser, validatorIpPort);
-
-  if (lexer.GetError() || parser.GetError() || validator.GetError())
+std::optional<ServerRegistry> LoadConfigs(int argc, char* argv[])
+{
+  if (argc < 2)
   {
-    lexer.PrintErrorMessages();
-    if (printTokenList) lexer.PrintTokenList();
-    if (printAST) parser.PrintDetailedAST();
-    if (printConfigsDebug) lexer.PrintConfigsDebug();
-    return EXIT_FAILURE;
+    std::cerr << "Please provide path to config file. Valid input: ./webserv file [--option]" << std::endl;
+    return std::nullopt;
   }
-
-  Builder builder(lexer, parser, validatorIpPort);
-  lexer.PrintErrorMessages();
-
-  // lexer.PrintTokenList();
-  // lexer.PrintErrorIdxs();
-  // parser.PrintDetailedAST();
-  // lexer.PrintConfigsDebug();
-
-  if (printTokenList) lexer.PrintTokenList();
-  if (printAST) parser.PrintDetailedAST();
-  if (printConfigsDebug) lexer.PrintConfigsDebug();
-
-  if (builder.GetError())
+  if (parseOptions(argc, argv) == true)
   {
-    return EXIT_FAILURE;
+    return std::nullopt;
   }
-
-  return EXIT_SUCCESS;
+  std::optional<std::string> buffer = readFile(argv[1]);
+  if (!buffer.has_value())
+  {
+    return std::nullopt;
+  }
+  return extractConfigs(buffer.value());
 }

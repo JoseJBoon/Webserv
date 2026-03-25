@@ -16,10 +16,12 @@
 #include <atomic>
 #include <cstddef>
 
+#include "config/ServerRegistry.hpp"
+
 extern std::atomic<bool> g_shutdown;
 
 void setupSignals(void);
-int LoadConfigs(int argc, char* argv[]);
+std::optional<ServerRegistry> LoadConfigs(int argc, char* argv[]);
 std::size_t NextPOT(std::size_t n);
 
 #endif  // WEBSERV_H_
