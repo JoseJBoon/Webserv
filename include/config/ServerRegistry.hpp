@@ -23,12 +23,12 @@
 class ServerRegistry
 {
   public:
-    ServerRegistry(std::vector<ServerView>&& servers, std::map<std::string, std::map<std::string, RouteView*>>&& routeViewMap,
-      std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& routeViewMapIp);
+    ServerRegistry(std::vector<ServerView> servers, std::map<std::string, std::map<std::string, RouteView*>> routeViewMap,
+      std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp);
     ServerRegistry(const ServerRegistry& other) = default;
-    ServerRegistry(ServerRegistry&& other) = default;
+    ServerRegistry(ServerRegistry&& other) noexcept = default;
     ServerRegistry& operator=(const ServerRegistry& other) = default;
-    ServerRegistry& operator=(ServerRegistry&& other) = default;
+    ServerRegistry& operator=(ServerRegistry&& other) noexcept = default;
     ~ServerRegistry() = default;
 
     std::size_t GetServerCount() const;

@@ -519,6 +519,60 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[ServerRegistry]")
   REQUIRE(routeView == nullptr);
 }
 
+// Bell's fantastic test case
+
+TEST_CASE("GetRouteView(ip, port, hostName, targetPath) keeps listener scope", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "  server {\n"
+                    "    listen 127.0.0.1:8080;\n"
+                    "    server_name example.com;\n"
+                    "    location /api {\n"
+                    "      root ./www_a;\n"
+                    "    }\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 127.0.0.1:9090;\n"
+                    "    server_name example.com;\n"
+                    "    location /api {\n"
+                    "      root ./www_b;\n"
+                    "    }\n"
+                    "  }\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(
+      builder.ExtractServers(),
+      builder.ExtractRouteViewMap(),
+      builder.ExtractRouteViewMapIp());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == false);
+
+  const RouteView* route8080 = serverRegistry.GetRouteView("127.0.0.1", 8080, "example.com", "/api/users");
+  REQUIRE(route8080 != nullptr);
+  REQUIRE(route8080->locationPrefix == "/api");
+  REQUIRE(route8080->root == std::filesystem::path("./www_a"));
+
+  const RouteView* route9090 = serverRegistry.GetRouteView("127.0.0.1", 9090, "example.com", "/api/users");
+  REQUIRE(route9090 != nullptr);
+  REQUIRE(route9090->locationPrefix == "/api");
+  REQUIRE(route9090->root == std::filesystem::path("./www_b"));
+}
+
 // INDIVIDUAL DIRECTIVES
 
 TEST_CASE("listen", "[ServerRegistry]")
