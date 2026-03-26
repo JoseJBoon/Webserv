@@ -30,7 +30,7 @@ namespace
     bool printConfigsDebug = false;
   };
 
-  std::optional<std::string> readFile(const std::string& filename)
+  std::optional<std::string> ReadFile(const std::string& filename)
   {
     std::ifstream file(filename);
     if (!file)
@@ -43,7 +43,7 @@ namespace
     return stream.str();
   }
 
-  bool parseOptions(const int argc, char* argv[], Options& options)
+  bool ParseOptions(const int argc, char* argv[], Options& options)
   {
     bool valid = true;
     for (int i = 2; i < argc; ++i)
@@ -70,7 +70,7 @@ namespace
     return valid;
   }
 
-  void print(const Lexer& lexer, const Parser& parser, Options& options)
+  void Print(const Lexer& lexer, const Parser& parser, Options& options)
   {
     lexer.PrintErrorMessages();
     if (options.printTokenList)
@@ -87,7 +87,7 @@ namespace
     }
   }
 
-  std::optional<ServerRegistry> extractConfigs(const std::string& buffer, Options& options)
+  std::optional<ServerRegistry> ExtractConfigs(const std::string& buffer, Options& options)
   { 
     Lexer lexer(buffer);
     Parser parser(lexer);
