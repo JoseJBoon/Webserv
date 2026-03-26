@@ -572,7 +572,7 @@ TEST_CASE("errors incorrectly nested blocks", "[Validator]")
 
   REQUIRE(output.empty() == false);
   REQUIRE(validator.GetError() == true);
-  std::set<std::size_t> errorsIdx{2, 8, 11, 16, 28, 36, 38, 42, 44, 45, 50, 52, 62, 64, 68, 73, 81, 88, 91, 95, 103, 109, 113, 116, 119, 127, 139, 148, 151, 156, 164, 171, 174, 176, 178, 180, 182, 184, 186, 188, 190, 192, 197, 205, 207, 217};
+  std::set<std::size_t> errorsIdx{2, 8, 11, 12, 16, 21, 28, 36, 38, 40, 42, 44, 45, 46, 50, 52, 55, 62, 64, 68, 73, 77, 81, 86, 88, 91, 95, 96, 103, 109, 113, 116, 119, 127, 132, 139, 146, 148, 151, 156, 157, 164, 171, 174, 176, 178, 180, 182, 184, 186, 188, 190, 192, 197, 205, 207};
   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
   {
     if (errorsIdx.count(i) != 0)

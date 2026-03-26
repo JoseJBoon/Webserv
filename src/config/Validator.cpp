@@ -110,7 +110,7 @@ void Validator::ValidateContextDirs(Node& block)
   {
     if (!validDirectives_.at(block.name).count(dir.name))
     {
-      Error("invalid context", "", dir, dir.idxTokenListStart);
+      Error("unexpected token", " invalid context", dir, dir.idxTokenListStart);
     }
   }
 }
@@ -121,7 +121,7 @@ void Validator::ValidateContextBlocks(Node& block)
   {
     if (!validBlocks_.at(block.name).count(nestedBlock.name))
     {
-      Error("invalid context", "", nestedBlock, nestedBlock.idxTokenListStart);
+      Error("unexpected token", " invalid context", block, nestedBlock.idxTokenListStart);
     }
   }
 }
@@ -162,7 +162,7 @@ void Validator::ValidateNumBlocks(Node& block)
         ++http;
         if (http > 1)
         {
-          Error("duplicate http", "", block, block.idxTokenListEnd);
+          Error("duplicate http", "", block, nestedBlock.idxTokenListStart);
         }
       }
     }

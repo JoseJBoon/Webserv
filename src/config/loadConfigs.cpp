@@ -23,9 +23,12 @@
 
 namespace
 {
-  bool printTokenList = false;
-  bool printAST = false;
-  bool printConfigsDebug = false;
+  struct Options
+  {
+    bool printTokenList = false;
+    bool printAST = false;
+    bool printConfigsDebug = false;
+  };
 
   std::optional<std::string> readFile(const std::string& filename)
   {
@@ -40,7 +43,7 @@ namespace
     return stream.str();
   }
 
-  bool parseOptions(const int argc, char* argv[])
+  bool parseOptions(const int argc, char* argv[], Options& options)
   {
     bool valid = true;
     for (int i = 2; i < argc; ++i)
@@ -48,15 +51,15 @@ namespace
       std::string flag{argv[i]};
       if (flag == "--print-tokenlist")
       {
-        printTokenList = true;
+        options.printTokenList = true;
       }
       else if (flag == "--print-ast")
       {
-        printAST = true;
+        options.printAST = true;
       }
       else if (flag == "--config-debug")
       {
-        printConfigsDebug = true;
+        options.printConfigsDebug = true;
       }
       else
       {
@@ -67,24 +70,24 @@ namespace
     return valid;
   }
 
-  void print(const Lexer& lexer, const Parser& parser)
+  void print(const Lexer& lexer, const Parser& parser, Options& options)
   {
     lexer.PrintErrorMessages();
-    if (printTokenList)
+    if (options.printTokenList)
     {
       lexer.PrintTokenList();
     }
-    if (printAST)
+    if (options.printAST)
     {
       parser.PrintDetailedAST();
     }
-    if (printConfigsDebug)
+    if (options.printConfigsDebug)
     {
       lexer.PrintConfigsDebug();
     }
   }
 
-  std::optional<ServerRegistry> extractConfigs(const std::string& buffer)
+  std::optional<ServerRegistry> extractConfigs(const std::string& buffer, Options& options)
   { 
     Lexer lexer(buffer);
     Parser parser(lexer);
@@ -92,16 +95,16 @@ namespace
     Validator validator(lexer, parser, validatorIpPort);
     if (lexer.GetError() || parser.GetError() || validator.GetError())
     {
-      print(lexer, parser);
+      print(lexer, parser, options);
       return std::nullopt;
     }
     Builder builder(lexer, parser, validatorIpPort);
     if (builder.GetError())
     {
-      print(lexer, parser);
+      print(lexer, parser, options);
       return std::nullopt;
     }
-    print(lexer, parser);
+    print(lexer, parser, options);
     return ServerRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   }
 }
@@ -113,7 +116,8 @@ std::optional<ServerRegistry> LoadConfigs(const int argc, char* argv[])
     std::cerr << "Please provide path to config file. Valid input: ./webserv file [--option]" << "\n";
     return std::nullopt;
   }
-  if (!parseOptions(argc, argv))
+  Options options;
+  if (!parseOptions(argc, argv, options))
   {
     return std::nullopt;
   }
@@ -122,5 +126,5 @@ std::optional<ServerRegistry> LoadConfigs(const int argc, char* argv[])
   {
     return std::nullopt;
   }
-  return extractConfigs(buffer.value());
+  return extractConfigs(buffer.value(), options);
 }
