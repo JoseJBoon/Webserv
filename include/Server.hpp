@@ -15,6 +15,8 @@
 
 #include <netdb.h>
 
+#include <string>
+
 #include "Connection.hpp"
 #include "EpollManager.hpp"
 #include "http/SessionManager.hpp"
@@ -23,7 +25,8 @@
 class Server
 {
   public:
-    Server(const char* service);
+    Server(const std::string& address, const std::string& port, Socket::Type type);
+    Server(const std::string& service);
     ~Server(void);
     Server(void) = delete;
     Server(const Server& other) = delete;

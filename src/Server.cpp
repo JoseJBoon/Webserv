@@ -13,6 +13,7 @@
 #include "Server.hpp"
 
 #include <sys/epoll.h>
+#include <sys/socket.h>
 
 #include <cassert>
 #include <cstring>
@@ -27,18 +28,21 @@
 
 /******************************************** Server Lifecycle ********************************************************/
 
-Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
+Server::Server(const std::string& address, const std::string& port, Socket::Type type)
+    : socket_(Socket::CreateSocket(address.c_str(), port.c_str(), AI_PASSIVE, type))
 {
-  socket_.SetNonBlocking(true);
   const int yes{1};
-  socket_.SetSockOpt(SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
-  // By default dual stack socket is enabled on linux systems, but on other systems you might need to enable it
   const int no{0};
-  socket_.SetSockOpt(IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));
+
+  socket_.SetNonBlocking(true);
+  socket_.SetSockOpt(SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+  socket_.SetSockOpt(IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));  // enable dual stack socket
   socket_.Bind();
 
   Logger::Log(LogLevel::INFO, "Server succesfully created and is bound to the socket <{}>", socket_);
 }
+
+Server::Server(const std::string& service) : Server({}, service, Socket::Type::kIPv6) {}
 
 Server::~Server(void)
 {
