@@ -10,8 +10,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef CGIParser_H_
-#define CGIParser_H_
+#ifndef CGIPARSER_H_
+#define CGIPARSER_H_
 
 #include <optional>
 #include <string_view>
@@ -82,6 +82,5 @@ namespace cgi
       friend HeaderFieldType& operator|=(HeaderFieldType& lhs, HeaderFieldType rhs);
       friend HeaderFieldType& operator&=(HeaderFieldType& lhs, HeaderFieldType rhs);
   };
-
 }  // namespace cgi
-#endif
+#endif  // CGIPARSER_H_

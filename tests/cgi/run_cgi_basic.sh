@@ -25,7 +25,7 @@ CLR='\e[0m'
 make_cgi()
 {
 	echo -en "${BLD}Compiling integration test...${CLR}"
-	MAKE=$(make cgi_test FORK_COUNT="$1" PAIR_COUNT="$2" DUP_COUNT="$3")
+	MAKE=$(make cgi_test FORK_COUNT="$1" PAIR_COUNT="$2" DUP_COUNT="$3" -j 4)
 	if [ $? -ne 0 ]; then
 			echo -e "${BLD} failed!${CLR}"
 			echo -e "Error: $MAKE"

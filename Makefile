@@ -8,8 +8,8 @@ SRC_DIR		:= src/
 BIN			:= bin/
 BIN_DIRS	:= $(BIN) $(BIN)exception/ $(BIN)config/ $(BIN)io/ $(BIN)http/ $(BIN)cgi/
 MAIN		:= $(BIN)main.o
-SRCS_CONFIG	:= $(addprefix config/, Lexer.cpp Parser.cpp Validator.cpp ValidatorIpPort.cpp Builder.cpp load_configs.cpp)
 SRCS		:= Logger.cpp helper.cpp signal.cpp Server.cpp EpollManager.cpp string.cpp Connection.cpp
+SRCS_CONFIG	:= $(addprefix config/, Lexer.cpp Parser.cpp Validator.cpp ValidatorIpPort.cpp Builder.cpp load_configs.cpp)
 SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp ServerException.cpp EPollManagerException.cpp)
 SRCS_IO		:= $(addprefix io/, SharedFD.cpp Socket.cpp TimerFD.cpp)
 SRCS_HTTP	:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp\
@@ -70,7 +70,7 @@ FORK_COUNT	?= 10
 PAIR_COUNT	?= 10
 DUP_COUNT	?= 10
 $(TEST_CGI_NAME): $(OBJS) $(TEST_CGI_OBJS)
-	$(CC) $(CXXEXTRA) -Wl,--wrap=fork,--wrap=socketpair,--wrap=dup2 $^ -o $@
+	$(CXX) $(CXXEXTRA) -Wl,--wrap=fork,--wrap=socketpair,--wrap=dup2 $^ -o $@
 
 cgi_test: CXXEXTRA	+= -DUNIT_TEST -g3 -D_GLIBCXX_DEBUG -DFORK_COUNT=$(FORK_COUNT) -DPAIR_COUNT=$(PAIR_COUNT) -DDUP_COUNT=$(DUP_COUNT)
 cgi_test: $(TEST_CGI_NAME)
