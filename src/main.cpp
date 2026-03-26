@@ -17,13 +17,16 @@
 #include "webserv.hpp"
 #include "config/ServerRegistry.hpp"
 
+#include <iostream>
+
 int main(int argc, char* argv[])
 {
   std::optional<ServerRegistry> serverRegistry = LoadConfigs(argc, argv);
-  if (serverRegistry == std::nullopt && false)
+  if (serverRegistry == std::nullopt)
   {
     return (EXIT_FAILURE);
   }
+  std::cout << static_cast<const void*>(serverRegistry.value().GetServersData()) << "\n";
   try
   {
     setupSignals();

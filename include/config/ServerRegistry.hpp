@@ -26,9 +26,9 @@ class ServerRegistry
     ServerRegistry(std::vector<ServerView> servers, std::map<std::string, std::map<std::string, RouteView*>> routeViewMap,
       std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp);
     ServerRegistry(const ServerRegistry& other) = default;
-    ServerRegistry(ServerRegistry&& other) noexcept = default;
+    ServerRegistry(ServerRegistry&& other) = default;
     ServerRegistry& operator=(const ServerRegistry& other) = default;
-    ServerRegistry& operator=(ServerRegistry&& other) noexcept = default;
+    ServerRegistry& operator=(ServerRegistry&& other) = default;
     ~ServerRegistry() = default;
 
     std::size_t GetServerCount() const;
@@ -39,9 +39,9 @@ class ServerRegistry
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
 
-    const std::vector<ServerView> servers_;
-    const std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
-    const std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
+    std::vector<ServerView> servers_;
+    std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
+    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
 };
 
 #endif

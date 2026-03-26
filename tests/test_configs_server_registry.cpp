@@ -234,8 +234,6 @@ TEST_CASE("GetRouteView(hostname, targetPath)", "[ServerRegistry]")
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
-std::cout << output << std::endl;
-
   REQUIRE(output.empty());
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);

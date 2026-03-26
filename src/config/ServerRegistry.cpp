@@ -16,6 +16,8 @@
 #include <string>
 #include <cassert>
 
+#include <iostream>
+
 #include "config/Builder.hpp"
 #include "config/ServerRegistry.hpp"
 

@@ -45,11 +45,6 @@ Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort
 
 //////////////////// PUBLIC ////////////////////
 
-const ServerView* Builder::GetServersData()
-{
-  return servers_.data();
-}
-
 std::vector<ServerView> Builder::ExtractServers()
 {
   return std::move(servers_);
@@ -71,7 +66,6 @@ bool Builder::GetError() const
 }
 
 //////////////////// PRIVATE ////////////////////
-
 
 void Builder::PopulateRouteViewMap()
 {
