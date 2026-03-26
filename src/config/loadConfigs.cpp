@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                         ::::::::           */
-/*   load_configs.cpp                                    :+:    :+:           */
+/*   loadConfigs.cpp                                     :+:    :+:           */
 /*                                                      +:+                   */
 /*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
 /*                                                    +#+                     */
@@ -87,9 +87,9 @@ namespace
     }
   }
 
-  std::optional<ServerRegistry> ExtractConfigs(const std::string& buffer, Options& options)
-  { 
-    Lexer lexer(buffer);
+  std::optional<ServerRegistry> ExtractConfigs(std::string buffer, Options& options)
+  {
+    Lexer lexer(std::move(buffer));
     Parser parser(lexer);
     ValidatorIpPort validatorIpPort;
     Validator validator(lexer, parser, validatorIpPort);
@@ -126,5 +126,5 @@ std::optional<ServerRegistry> LoadConfigs(const int argc, char* argv[])
   {
     return std::nullopt;
   }
-  return ExtractConfigs(buffer.value(), options);
+  return ExtractConfigs(std::move(buffer).value(), options);
 }
