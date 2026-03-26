@@ -95,16 +95,16 @@ namespace
     Validator validator(lexer, parser, validatorIpPort);
     if (lexer.GetError() || parser.GetError() || validator.GetError())
     {
-      print(lexer, parser, options);
+    Print(lexer, parser, options);
       return std::nullopt;
     }
     Builder builder(lexer, parser, validatorIpPort);
     if (builder.GetError())
     {
-      print(lexer, parser, options);
+      Print(lexer, parser, options);
       return std::nullopt;
     }
-    print(lexer, parser, options);
+    Print(lexer, parser, options);
     return ServerRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
   }
 }
@@ -117,14 +117,14 @@ std::optional<ServerRegistry> LoadConfigs(const int argc, char* argv[])
     return std::nullopt;
   }
   Options options;
-  if (!parseOptions(argc, argv, options))
+  if (!ParseOptions(argc, argv, options))
   {
     return std::nullopt;
   }
-  std::optional<std::string> buffer = readFile(argv[1]);
+  std::optional<std::string> buffer = ReadFile(argv[1]);
   if (!buffer.has_value())
   {
     return std::nullopt;
   }
-  return extractConfigs(buffer.value(), options);
+  return ExtractConfigs(buffer.value(), options);
 }
