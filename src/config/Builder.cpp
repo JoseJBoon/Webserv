@@ -45,17 +45,17 @@ Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort
 
 //////////////////// PUBLIC ////////////////////
 
-const std::vector<ServerView>&& Builder::ExtractServers() const
+std::vector<ServerView>&& Builder::ExtractServers()
 {
   return std::move(servers_);
 }
 
-const std::map<std::string, std::map<std::string, RouteView*>>&& Builder::ExtractRouteViewMap() const
+std::map<std::string, std::map<std::string, RouteView*>>&& Builder::ExtractRouteViewMap()
 {
   return std::move(routeViewMap_);
 }
 
-const std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& Builder::ExtractRouteViewMapIp() const
+std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& Builder::ExtractRouteViewMapIp()
 {
   return std::move(routeViewMapIp_);
 }

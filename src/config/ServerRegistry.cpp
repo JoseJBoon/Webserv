@@ -19,8 +19,8 @@
 #include "config/Builder.hpp"
 #include "config/ServerRegistry.hpp"
 
-ServerRegistry::ServerRegistry(const std::vector<ServerView>&& servers, const std::map<std::string, std::map<std::string, RouteView*>>&& routeViewMap,
-  const std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& routeViewMapIp)
+ServerRegistry::ServerRegistry(std::vector<ServerView>&& servers, std::map<std::string, std::map<std::string, RouteView*>>&& routeViewMap,
+  std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& routeViewMapIp)
   : servers_(std::move(servers))
   , routeViewMap_(std::move(routeViewMap))
   , routeViewMapIp_(std::move(routeViewMapIp))

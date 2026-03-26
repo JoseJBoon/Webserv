@@ -10,6 +10,9 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+#ifndef SERVERREGISTRY_HPP
+#define SERVERREGISTRY_HPP
+
 #include <vector>
 #include <map>
 #include <cstdint>
@@ -17,14 +20,11 @@
 
 #include "Builder.hpp"
 
-#ifndef SERVERREGISTRY_HPP
-#define SERVERREGISTRY_HPP
-
 class ServerRegistry
 {
   public:
-    ServerRegistry(const std::vector<ServerView>&& servers, const std::map<std::string, std::map<std::string, RouteView*>>&& routeViewMap,
-      const std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& routeViewMapIp);
+    ServerRegistry(std::vector<ServerView>&& servers, std::map<std::string, std::map<std::string, RouteView*>>&& routeViewMap,
+      std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& routeViewMapIp);
     ServerRegistry(const ServerRegistry& other) = default;
     ServerRegistry(ServerRegistry&& other) = default;
     ServerRegistry& operator=(const ServerRegistry& other) = default;

@@ -77,9 +77,9 @@ class Builder
     ~Builder() = default;
 
     bool GetError() const;
-    const std::vector<ServerView>&& ExtractServers() const;
-    const std::map<std::string, std::map<std::string, RouteView*>>&& ExtractRouteViewMap() const;
-    const std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& ExtractRouteViewMapIp() const;
+    std::vector<ServerView>&& ExtractServers();
+    std::map<std::string, std::map<std::string, RouteView*>>&& ExtractRouteViewMap();
+    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& ExtractRouteViewMapIp();
 
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
