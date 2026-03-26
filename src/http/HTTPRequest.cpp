@@ -189,7 +189,7 @@ bool HTTPRequest::HasCookie(std::string_view name) const
 
 void HTTPRequest::Clear(void)
 {
-  method_ = HTTP::Method::UNSUPPORTED;
+  method_ = HTTP::Method::kUnsupported;
   target_.clear();
   uri_.clear();
   query_.clear();

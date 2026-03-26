@@ -49,7 +49,7 @@ namespace
   {
     HTTPRequest req;
 
-    req.SetMethod(HTTP::Method::GET);
+    req.SetMethod(HTTP::Method::kGet);
     if (!req.SetTarget(uri))
       return std::nullopt;
     req.SetComplete(true);
@@ -131,12 +131,12 @@ HTTPResponse Router::ApplyErrorPage(const HTTPRouteView& route, const HTTPReques
   const std::string& target = it->second;
 
   if (IsExternalURL(target))
-    return Response::MakeRedirect(Status::FOUND, target);
+    return Response::MakeRedirect(Status::kFound, target);
 
   // Build normalized internal GET request
   std::optional<HTTPRequest> internalOpt = MakeInternalGet(target);
   if (!internalOpt)
-    return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
+    return Response::MakeError(Status::kInternalServerError);
 
   HTTPRequest internal = std::move(*internalOpt);
   if (internal.GetPath() == req.GetPath())
@@ -161,7 +161,7 @@ HTTPResponse Router::MakeReturnResponse(const HTTPRouteView::ReturnRule& rule)
   if (rule.code >= 300 && rule.code < 400)
   {
     if (rule.target.empty())
-      return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
+      return Response::MakeError(Status::kInternalServerError);
     return Response::MakeRedirect(st, rule.target);
   }
 

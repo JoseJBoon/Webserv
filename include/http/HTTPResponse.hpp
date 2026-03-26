@@ -35,8 +35,8 @@ class HTTPResponse : public HTTPMessage
     void SetStatus(HTTP::Status status);
 
   private:
-    HTTP::Status status_{HTTP::Status::OK};
-    std::string reason_{"OK"};
+    HTTP::Status status_{HTTP::Status::kOk};
+    std::string reason_{"kOk"};
 };
 
 #endif

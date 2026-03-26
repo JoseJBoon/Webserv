@@ -30,7 +30,7 @@ static void SetupRoute(HTTPRouteView& route)
   route.root = "./tests/test_files";
   route.index = "index.html";
   route.autoindex = false;
-  route.allowedMask = HTTPRouteView::MethodMask::Get;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet;
 }
 
 static void SetupServer(HTTPRouteView& server)
@@ -38,7 +38,7 @@ static void SetupServer(HTTPRouteView& server)
   server.root = "./tests/test_files";
   server.index = "index.html";
   server.autoindex = false;
-  server.allowedMask = HTTPRouteView::MethodMask::Get;
+  server.allowedMask = HTTPRouteView::MethodMask::kGet;
 }
 
 static void SetupGetRequest(HTTPRequest& req, const std::string& target)
@@ -237,7 +237,7 @@ TEST_CASE("RequestHandler - Default route allows GET only - POST => 405", "[Hand
   HTTPRouteView route;
   SetupRoute(route);  // sets root/index/autoindex
   route.root = "./tests/test_files";
-  route.allowedMask = HTTPRouteView::MethodMask::Get;  // explicit default
+  route.allowedMask = HTTPRouteView::MethodMask::kGet;  // explicit default
 
   HTTPResponse res = RequestHandler::HandleMethods(req, route, /*remainder=*/req.GetPath());
 
@@ -290,7 +290,7 @@ TEST_CASE("RequestHandler - allowed_methods enables POST - POST succeeds", "[Han
   HTTPRouteView route;
   SetupRoute(route);
   route.root = "./tests/test_files";
-  route.allowedMask = HTTPRouteView::MethodMask::Get | HTTPRouteView::MethodMask::Post;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kPost;
 
   HTTPResponse res = RequestHandler::HandleMethods(req, route, /*remainder=*/req.GetPath());
 
@@ -324,7 +324,7 @@ TEST_CASE("RequestHandler - alias maps remainder to alias file", "[alias][handle
   HTTPRouteView route;
   SetupRoute(route);
   route.alias = aliasBase;
-  route.allowedMask = HTTPRouteView::MethodMask::Get;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet;
 
   // For alias routes, ResolvePath uses remainder (not full path).
   HTTPResponse res = RequestHandler::HandleMethods(req, route, "/hello.txt");
@@ -344,7 +344,7 @@ TEST_CASE("RequestHandler - alias directory without trailing slash redirects", "
   HTTPRouteView route;
   SetupRoute(route);
   route.alias = aliasBase;
-  route.allowedMask = HTTPRouteView::MethodMask::Get;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet;
 
   HTTPResponse res = RequestHandler::HandleMethods(req, route, "/dir");
 
@@ -362,7 +362,7 @@ TEST_CASE("RequestHandler - alias blocks .. escape (ResolvePath containment)", "
   HTTPRouteView route;
   SetupRoute(route);
   route.alias = aliasBase;
-  route.allowedMask = HTTPRouteView::MethodMask::Get;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet;
 
   // Remainder tries to escape alias root
   HTTPResponse res = RequestHandler::HandleMethods(req, route, "/../secret.txt");
@@ -476,7 +476,7 @@ TEST_CASE("RequestHandler - alias containment blocks .. escape even if remainder
   HTTPRouteView route;
   SetupRoute(route);
   route.alias = aliasBase;
-  route.allowedMask = HTTPRouteView::MethodMask::Get;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet;
 
   HTTPRequest req;
   SetupGetRequest(req, "/static/anything");

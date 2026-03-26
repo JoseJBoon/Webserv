@@ -210,7 +210,7 @@ static void stop_server(pid_t pid)
 {
   if (pid <= 0)
     return;
-  ::kill(-pid, SIGTERM); // kill the whole group
+  ::kill(-pid, SIGTERM);  // kill the whole group
   int status = 0;
   ::waitpid(pid, &status, 0);
 }
@@ -445,7 +445,7 @@ int main(int argc, char** argv)
     expect_file_equals("./www/.upload_tmp/test.txt", body);
   }
 
-//   POST overwrite file -> 204
+  //   POST overwrite file -> 204
   {
     const std::string body = "NEW";
     std::string resp = send_and_recv_close(host, port, PostUploadRequest("/.upload_tmp/test.txt", body));
@@ -474,7 +474,6 @@ int main(int argc, char** argv)
     expect_one_of(resp, "POST too big", {413});
   }
 
-
   // -------------------- DELETE tests --------------------
 
   // DELETE missing -> 404
@@ -499,6 +498,6 @@ int main(int argc, char** argv)
     expect_one_of(resp, "DELETE directory forbidden", {403});
   }
 
-  std::cerr << "OK: integration tests passed\n";
+  std::cerr << "kOk: integration tests passed\n";
   return 0;  // ServerGuard will stop the server
 }

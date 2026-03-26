@@ -6,7 +6,6 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPValidator.hpp"
 
-
 // For validator-unit tests we almost always only need:
 //   start-line + headers parsed successfully
 // We do NOT want to parse any body here, because:
@@ -19,13 +18,13 @@ static HTTPRequest MakeParsedHeadersOnly(std::string_view raw)
   auto res = parser.Parse(raw);
 
   // These test inputs should include the blank line terminating headers.
-  REQUIRE(res == HTTPParser::ParseResult::HeadersDone);
+  REQUIRE(res == HTTPParser::ParseResult::kHeadersDone);
 
   // Force "no body" so the parser can finish without requiring bytes.
   parser.SetNoBody();
 
   res = parser.Parse({});
-  REQUIRE(res == HTTPParser::ParseResult::Done);
+  REQUIRE(res == HTTPParser::ParseResult::kDone);
 
   return parser.TakeRequest();
 }
@@ -38,7 +37,7 @@ static HTTPRequest MakeParsedRequestWithBody(std::string_view raw)
 
   auto res = parser.Parse(raw);
 
-  if (res == HTTPParser::ParseResult::HeadersDone)
+  if (res == HTTPParser::ParseResult::kHeadersDone)
   {
     const HTTPRequest& req = parser.GetRequest();
 
@@ -83,7 +82,7 @@ static HTTPRequest MakeParsedRequestWithBody(std::string_view raw)
     res = parser.Parse({});
   }
 
-  REQUIRE(res == HTTPParser::ParseResult::Done);
+  REQUIRE(res == HTTPParser::ParseResult::kDone);
   return parser.TakeRequest();
 }
 
@@ -108,7 +107,7 @@ TEST_CASE("HTTPValidator::ValidateRequest - Basic Request", "[http][validator]")
       "0\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::OK);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kOk);
 }
 
 TEST_CASE("HTTPValidator rejects oversized body", "[http][validator]")
@@ -127,7 +126,7 @@ TEST_CASE("HTTPValidator rejects oversized body", "[http][validator]")
 
   auto req = MakeParsedRequestWithBody(raw);
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::PayloadTooLarge);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kPayloadTooLarge);
 }
 
 TEST_CASE("HTTPValidator rejects missing Host header", "[http][validator]")
@@ -138,7 +137,7 @@ TEST_CASE("HTTPValidator rejects missing Host header", "[http][validator]")
   req.SetVersion("HTTP/1.1");
   req.SetComplete(true);
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("HTTPValidator rejects unsupported method", "[http][validator]")
@@ -146,7 +145,7 @@ TEST_CASE("HTTPValidator rejects unsupported method", "[http][validator]")
   HTTPRequest req = MakeValidRequest();
   req.SetMethod("BREW");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::NotImplemented);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kNotImplemented);
 }
 
 TEST_CASE("HTTPValidator rejects invalid header name", "[http][validator]")
@@ -154,7 +153,7 @@ TEST_CASE("HTTPValidator rejects invalid header name", "[http][validator]")
   HTTPRequest req = MakeValidRequest();
   req.AddHeader("Bad Header", "value");  // space not allowed
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("HTTPValidator rejects CL and chunked together", "[http][validator]")
@@ -168,7 +167,7 @@ TEST_CASE("HTTPValidator rejects CL and chunked together", "[http][validator]")
       "0\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("HTTPValidator rejects invalid target", "[http][validator]")
@@ -176,7 +175,7 @@ TEST_CASE("HTTPValidator rejects invalid target", "[http][validator]")
   HTTPRequest req = MakeValidRequest();
   req.SetTarget("relative/path");  // must start with /
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("HTTPValidator rejects unsupported HTTP version", "[http][validator]")
@@ -184,7 +183,7 @@ TEST_CASE("HTTPValidator rejects unsupported HTTP version", "[http][validator]")
   HTTPRequest req = MakeValidRequest();
   req.SetVersion("HTTP/1.0");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::VersionNotSupported);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kVersionNotSupported);
 }
 
 TEST_CASE("HTTPValidator rejects multiple Host headers", "[http][validator]")
@@ -192,7 +191,7 @@ TEST_CASE("HTTPValidator rejects multiple Host headers", "[http][validator]")
   HTTPRequest req = MakeValidRequest();
   req.AddHeader("Host", "example.org");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("HTTPValidator rejects unsupported Transfer-Encoding", "[http][validator]")
@@ -203,7 +202,7 @@ TEST_CASE("HTTPValidator rejects unsupported Transfer-Encoding", "[http][validat
       "Transfer-Encoding: gzip\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::NotImplemented);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kNotImplemented);
 }
 
 TEST_CASE("HTTPValidator allows multiple identical Content-Length headers", "[http][validator]")
@@ -216,7 +215,7 @@ TEST_CASE("HTTPValidator allows multiple identical Content-Length headers", "[ht
       "\r\n"
       "0123456789");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::OK);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kOk);
 }
 
 TEST_CASE("HTTPValidator rejects negative Content-Length", "[http][validator]")
@@ -228,7 +227,7 @@ TEST_CASE("HTTPValidator rejects negative Content-Length", "[http][validator]")
       "\r\n"
       "0123456789");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("HTTPValidator rejects mismatched Content-Length headers", "[http][validator]")
@@ -240,7 +239,7 @@ TEST_CASE("HTTPValidator rejects mismatched Content-Length headers", "[http][val
       "Content-Length: 5\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("HTTPValidator accepts multiple Cookie headers", "[http][validator]")
@@ -252,7 +251,7 @@ TEST_CASE("HTTPValidator accepts multiple Cookie headers", "[http][validator]")
       "Cookie: user=john\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("HTTPValidator rejects invalid Content-Length value", "[http][validator]")
@@ -263,7 +262,7 @@ TEST_CASE("HTTPValidator rejects invalid Content-Length value", "[http][validato
       "Content-Length: abc\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("HTTPValidator rejects chunked trailing comma", "[http][validator]")
@@ -274,7 +273,7 @@ TEST_CASE("HTTPValidator rejects chunked trailing comma", "[http][validator]")
       "Transfer-Encoding: chunked                              ,                           \r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("HTTPValidator accept valid Cookie header", "[http][validator][cookie]")
@@ -285,7 +284,7 @@ TEST_CASE("HTTPValidator accept valid Cookie header", "[http][validator][cookie]
       "Cookie: ID=31d4d96e407aad42; lang=en-US\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::OK);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kOk);
 }
 
 TEST_CASE("ValidateCookies accept empty Cookie header value", "[http][validator][cookie]")
@@ -296,7 +295,7 @@ TEST_CASE("ValidateCookies accept empty Cookie header value", "[http][validator]
       "Cookie:\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::OK);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kOk);
 }
 
 TEST_CASE("ValidateCookies accept Cookie with empty value", "[http][validate][cookie]")
@@ -307,7 +306,7 @@ TEST_CASE("ValidateCookies accept Cookie with empty value", "[http][validate][co
       "Cookie: ID=31d4d96e407aad42; lang=\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::OK);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kOk);
 }
 
 TEST_CASE("ValidateCookies accept Cookie with empty input", "[http][validate][cookie]")
@@ -318,7 +317,7 @@ TEST_CASE("ValidateCookies accept Cookie with empty input", "[http][validate][co
       "Cookie: ID=31d4d96e407aad42;;lang=en-US\r\n"
       "\r\n");
 
-  REQUIRE(ValidateRequest(req) == ValidationResult::OK);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kOk);
 }
 
 TEST_CASE("ValidateCookies rejects cookie segment without '='", "[http][validator][cookie]")
@@ -328,7 +327,7 @@ TEST_CASE("ValidateCookies rejects cookie segment without '='", "[http][validato
       "Host: example.com\r\n"
       "Cookie: a=b; c\r\n"
       "\r\n");
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("ValidateCookies rejects empty cookie name", "[http][validator][cookie]")
@@ -338,7 +337,7 @@ TEST_CASE("ValidateCookies rejects empty cookie name", "[http][validator][cookie
       "Host: example.com\r\n"
       "Cookie: =x\r\n"
       "\r\n");
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("ValidateCookies rejects space in cookie name", "[http][validator][cookie]")
@@ -348,8 +347,7 @@ TEST_CASE("ValidateCookies rejects space in cookie name", "[http][validator][coo
       "Host: example.com\r\n"
       "Cookie: a b=c\r\n"
       "\r\n");
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
-
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("ValidateCookies rejects space in cookie value", "[http][validator][cookie]")
@@ -359,7 +357,7 @@ TEST_CASE("ValidateCookies rejects space in cookie value", "[http][validator][co
       "Host: example.com\r\n"
       "Cookie: a=hello world\r\n"
       "\r\n");
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("ValidateCookies rejects comma in cookie value", "[http][validator][cookie]")
@@ -369,7 +367,7 @@ TEST_CASE("ValidateCookies rejects comma in cookie value", "[http][validator][co
       "Host: example.com\r\n"
       "Cookie: a=1,2\r\n"
       "\r\n");
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("ValidateCookies rejects quote/backslash in cookie value", "[http][validator][cookie]")
@@ -379,14 +377,14 @@ TEST_CASE("ValidateCookies rejects quote/backslash in cookie value", "[http][val
       "Host: example.com\r\n"
       "Cookie: a=\"x\"\r\n"
       "\r\n");
-  REQUIRE(ValidateRequest(req1) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req1) == ValidationResult::kBadRequest);
 
   auto req2 = MakeParsedHeadersOnly(
       "POST / HTTP/1.1\r\n"
       "Host: example.com\r\n"
       "Cookie: a=\\x\r\n"
       "\r\n");
-  REQUIRE(ValidateRequest(req2) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req2) == ValidationResult::kBadRequest);
 }
 
 TEST_CASE("ValidateCookies rejects multiple Cookie headers", "[http][validator][cookie]")
@@ -397,5 +395,5 @@ TEST_CASE("ValidateCookies rejects multiple Cookie headers", "[http][validator][
       "Cookie: a=b\r\n"
       "Cookie: c=d\r\n"
       "\r\n");
-  REQUIRE(ValidateRequest(req) == ValidationResult::BadRequest);
+  REQUIRE(ValidateRequest(req) == ValidationResult::kBadRequest);
 }

@@ -47,18 +47,18 @@ namespace RequestHandler
 
   Status MapStatError(const std::error_code& ec)
   {
-    return IsPermDenied(ec) ? Status::FORBIDDEN : Status::INTERNAL_SERVER_ERROR;
+    return IsPermDenied(ec) ? Status::kForbidden : Status::kInternalServerError;
   }
 
   Method MethodToMask(std::string_view m)
   {
     if (m == "GET")
-      return Method::Get;
+      return Method::kGet;
     if (m == "POST")
-      return Method::Post;
+      return Method::kPost;
     if (m == "DELETE")
-      return Method::Delete;
-    return Method::None;  // unsupported by server
+      return Method::kDelete;
+    return Method::kNone;  // unsupported by server
   }
 
   // https://en.cppreference.com/w/cpp/io/basic_istream/seekg -> moves the read position (get pointer) inside the input
@@ -73,33 +73,33 @@ namespace RequestHandler
 
     fs::file_status st = fs::status(path, ec);
     if (ec)
-      return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+      return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
 
     if (!HasAnyPerm(st, fs::perms::owner_read, fs::perms::group_read, fs::perms::others_read))
-      return FsResult::PermissionDenied;
+      return FsResult::kPermissionDenied;
 
     std::ifstream ifs(path, std::ios::binary);
     if (!ifs)
-      return FsResult::IOError;
+      return FsResult::kIOError;
     // count size of file
     ifs.seekg(0, std::ios::end);
     if (!ifs)
-      return FsResult::IOError;
+      return FsResult::kIOError;
 
     std::streamsize size = ifs.tellg();
     if (size < 0)
-      return FsResult::IOError;
+      return FsResult::kIOError;
 
     // reset pointer to beginning of file to read it
     ifs.seekg(0, std::ios::beg);
     if (!ifs)
-      return FsResult::IOError;
+      return FsResult::kIOError;
 
     out.resize(static_cast<std::size_t>(size));
     if (size > 0 && !ifs.read(&out[0], size))
-      return FsResult::IOError;
+      return FsResult::kIOError;
 
-    return FsResult::Ok;
+    return FsResult::kOk;
   }
 
   FsResult WriteFile(const fs::path& path, std::string_view data)
@@ -111,36 +111,36 @@ namespace RequestHandler
     {
       fs::file_status pst = fs::status(parent, ec);
       if (ec)
-        return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+        return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
 
       if (!HasAnyPerm(pst, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write) ||
           !HasAnyPerm(pst, fs::perms::owner_exec, fs::perms::group_exec, fs::perms::others_exec))
-        return FsResult::PermissionDenied;
+        return FsResult::kPermissionDenied;
     }
 
     if (fs::exists(path, ec))
     {
       if (ec)
-        return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+        return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
 
       fs::file_status fst = fs::status(path, ec);
       if (ec)
-        return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+        return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
       if (!HasAnyPerm(fst, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write))
-        return FsResult::PermissionDenied;
+        return FsResult::kPermissionDenied;
     }
     else
       ec.clear();
 
     std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
     if (!ofs)
-      return FsResult::IOError;
+      return FsResult::kIOError;
 
     ofs.write(data.data(), static_cast<std::streamsize>(data.size()));
     if (!ofs)
-      return FsResult::IOError;
+      return FsResult::kIOError;
 
-    return FsResult::Ok;
+    return FsResult::kOk;
   }
 
   /*
@@ -156,19 +156,19 @@ namespace RequestHandler
     {
       fs::remove(target, ec);
       if (ec)
-        return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+        return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
       ec.clear();
     }
 
     fs::rename(tmp, target, ec);
     if (!ec)
-      return FsResult::Ok;
+      return FsResult::kOk;
 
     // best-effort cleanup
     std::error_code ec2;
     fs::remove(tmp, ec2);
 
-    return IsPermDenied(ec) ? FsResult::PermissionDenied : FsResult::IOError;
+    return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
   }
 
   /*
@@ -228,9 +228,9 @@ namespace RequestHandler
     if (info.statError)
       return Response::MakeError(MapStatError(info.ec));
     if (info.exists && info.isDir)
-      return Response::MakeError(Status::BAD_REQUEST);
+      return Response::MakeError(Status::kBadRequest);
     if (info.exists && !info.isFile && !info.isDir)
-      return Response::MakeError(Status::FORBIDDEN);
+      return Response::MakeError(Status::kForbidden);
 
     const fs::path parent = p.parent_path();
     if (!parent.empty())
@@ -239,7 +239,7 @@ namespace RequestHandler
       if (parentInfo.statError)
         return Response::MakeError(MapStatError(parentInfo.ec));
       if (!parentInfo.exists || !parentInfo.isDir)
-        return Response::MakeError(Status::NOT_FOUND);
+        return Response::MakeError(Status::kNotFound);
     }
 
     return std::nullopt;
@@ -249,13 +249,13 @@ namespace RequestHandler
   {
     switch (r)
     {
-      case FsResult::Ok:
+      case FsResult::kOk:
         return std::nullopt;
-      case FsResult::PermissionDenied:
-        return Response::MakeError(Status::FORBIDDEN);
-      case FsResult::IOError:
+      case FsResult::kPermissionDenied:
+        return Response::MakeError(Status::kForbidden);
+      case FsResult::kIOError:
       default:
-        return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
+        return Response::MakeError(Status::kInternalServerError);
     }
   }
 
@@ -285,11 +285,11 @@ namespace RequestHandler
       out += s;
     };
 
-    if (Has(mask, Method::Get))
+    if (Has(mask, Method::kGet))
       add("GET");
-    if (Has(mask, Method::Post))
+    if (Has(mask, Method::kPost))
       add("POST");
-    if (Has(mask, Method::Delete))
+    if (Has(mask, Method::kDelete))
       add("DELETE");
     return out;
   }
@@ -309,12 +309,12 @@ namespace RequestHandler
     std::string body;
     switch (ReadFile(idx, body))
     {
-      case FsResult::Ok:
-        return Response::MakeFile(Status::OK, idx.string(), std::move(body));
-      case FsResult::PermissionDenied:
-        return Response::MakeError(Status::FORBIDDEN);
+      case FsResult::kOk:
+        return Response::MakeFile(Status::kOk, idx.string(), std::move(body));
+      case FsResult::kPermissionDenied:
+        return Response::MakeError(Status::kForbidden);
       default:
-        return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
+        return Response::MakeError(Status::kInternalServerError);
     }
   }
 
@@ -335,7 +335,7 @@ namespace RequestHandler
   HTTPResponse MakeAutoIndex(const HTTPRouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
   {
     if (!route.autoindex)
-      return Response::MakeError(Status::FORBIDDEN);
+      return Response::MakeError(Status::kForbidden);
 
     std::error_code ec;
     std::ostringstream html;
@@ -349,7 +349,7 @@ namespace RequestHandler
 
     fs::directory_iterator it(dirFsPath, ec);
     if (ec)
-      return Response::MakeError(IsPermDenied(ec) ? Status::FORBIDDEN : Status::INTERNAL_SERVER_ERROR);
+      return Response::MakeError(IsPermDenied(ec) ? Status::kForbidden : Status::kInternalServerError);
 
     for (; it != fs::directory_iterator(); it.increment(ec))
     {
@@ -371,9 +371,9 @@ namespace RequestHandler
       html << "<li><a href='" << href << "'>" << name << (isDir ? "/" : "") << "</a></li>";
     }
     if (ec)
-      return Response::MakeError(IsPermDenied(ec) ? Status::FORBIDDEN : Status::INTERNAL_SERVER_ERROR);
+      return Response::MakeError(IsPermDenied(ec) ? Status::kForbidden : Status::kInternalServerError);
     html << "</ul></body></html>";
-    return Response::MakeHTML(Status::OK, html.str());
+    return Response::MakeHTML(Status::kOk, html.str());
   }
 
   HTTPResponse HandleDirectoryGet(const HTTPRouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
@@ -391,28 +391,28 @@ namespace RequestHandler
   {
     const Method method = MethodToMask(request.GetMethodString());
 
-    if (method == Method::None)
-      return Response::MakeError(Status::NOT_IMPLEMENTED);
+    if (method == Method::kNone)
+      return Response::MakeError(Status::kNotImplemented);
 
     if (!Has(route.allowedMask, method))
     {
-      HTTPResponse res = Response::MakeError(Status::METHOD_NOT_ALLOWED);
+      HTTPResponse res = Response::MakeError(Status::kMethodNotAllowed);
       res.SetHeader("Allow", BuildAllowHeader(route.allowedMask));
       return res;
     }
 
     const std::string_view urlPath = request.GetPath();
-    if ((method == Method::Post || method == Method::Delete) && urlPath.size() > 1 && urlPath.back() == '/')
-      return Response::MakeError(Status::BAD_REQUEST);
+    if ((method == Method::kPost || method == Method::kDelete) && urlPath.size() > 1 && urlPath.back() == '/')
+      return Response::MakeError(Status::kBadRequest);
 
-    if (method == Method::Get)
+    if (method == Method::kGet)
       return RequestHandler::HandleGet(request, route, remainder);
-    if (method == Method::Post)
+    if (method == Method::kPost)
       return RequestHandler::HandlePost(request, route, remainder);
-    if (method == Method::Delete)
+    if (method == Method::kDelete)
       return RequestHandler::HandleDelete(request, route, remainder);
 
-    return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
+    return Response::MakeError(Status::kInternalServerError);
   }
 
   /************************************************ Path helper
@@ -464,7 +464,7 @@ namespace RequestHandler
 
     std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
     if (!resolved)
-      return Response::MakeError(Status::FORBIDDEN);
+      return Response::MakeError(Status::kForbidden);
 
     const fs::path& p = *resolved;
     PathInfo info = InspectPath(p);
@@ -472,26 +472,26 @@ namespace RequestHandler
       return *err;
 
     if (!info.exists)
-      return Response::MakeError(Status::NOT_FOUND);
+      return Response::MakeError(Status::kNotFound);
 
     // ---- directory ----
     if (info.isDir)
     {
       if (!urlPath.empty() && urlPath.back() != '/')
-        return Response::MakeRedirect(Status::MOVED_PERMANENTLY, std::string(urlPath) + "/");
+        return Response::MakeRedirect(Status::kMovedPermanently, std::string(urlPath) + "/");
       return HandleDirectoryGet(route, p, urlPath);
     }
 
     // ---- file ----
     if (!info.isFile)
-      return Response::MakeError(Status::FORBIDDEN);
+      return Response::MakeError(Status::kForbidden);
 
     std::string body;
     FsResult r = ReadFile(p, body);
     if (auto err = FsToHTTP(r))
       return *err;
 
-    return Response::MakeFile(Status::OK, p.string(), body);
+    return Response::MakeFile(Status::kOk, p.string(), body);
   }
 
   /**************************************************** POST
@@ -506,14 +506,14 @@ namespace RequestHandler
     const std::string_view urlPath = req.GetPath();
 
     if (!req.GetBodyFilePath() && req.GetBody().size() > route.clientMaxBody)
-      return Response::MakeError(Status::PAYLOAD_TOO_LARGE);
+      return Response::MakeError(Status::kPayloadTooLarge);
 
     if (urlPath == "/")
-      return Response::MakeError(Status::BAD_REQUEST);
+      return Response::MakeError(Status::kBadRequest);
 
     std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
     if (!resolved)
-      return Response::MakeError(Status::FORBIDDEN);
+      return Response::MakeError(Status::kForbidden);
 
     const fs::path& p = *resolved;
     const PathInfo info = InspectPath(p);
@@ -534,7 +534,7 @@ namespace RequestHandler
       return *err;
     }
 
-    return Response::MakeEmpty(existed ? Status::NO_CONTENT : Status::CREATED);
+    return Response::MakeEmpty(existed ? Status::kNoContent : Status::kCreated);
   }
 
   /*************************************************** DELETE
@@ -544,7 +544,7 @@ namespace RequestHandler
   {
     std::optional<fs::path> resolved = ResolvePath(route, req.GetPath(), remainder);
     if (!resolved)
-      return Response::MakeError(Status::FORBIDDEN);
+      return Response::MakeError(Status::kForbidden);
 
     const fs::path& p = *resolved;
     PathInfo info = InspectPath(p);
@@ -553,10 +553,10 @@ namespace RequestHandler
       return *err;
 
     if (!info.exists)
-      return Response::MakeError(Status::NOT_FOUND);
+      return Response::MakeError(Status::kNotFound);
 
     if (info.isDir || !info.isFile)
-      return Response::MakeError(Status::FORBIDDEN);
+      return Response::MakeError(Status::kForbidden);
 
     std::error_code ec;
     const bool removed = fs::remove(p, ec);
@@ -564,14 +564,14 @@ namespace RequestHandler
     if (ec)
     {
       if (IsPermDenied(ec))
-        return Response::MakeError(Status::FORBIDDEN);
-      return Response::MakeError(Status::INTERNAL_SERVER_ERROR);
+        return Response::MakeError(Status::kForbidden);
+      return Response::MakeError(Status::kInternalServerError);
     }
 
     if (!removed)
-      return Response::MakeError(Status::NOT_FOUND);
+      return Response::MakeError(Status::kNotFound);
 
-    return Response::MakeEmpty(Status::NO_CONTENT);
+    return Response::MakeEmpty(Status::kNoContent);
   }
 
   /*************************************************** CGI ***********************************************************/
@@ -579,8 +579,8 @@ namespace RequestHandler
   HTTPResponse HandleCgi(const HTTPRequest& req, const HTTPRouteView& route, std::string_view /*remainder*/)
   {
     if (req.GetBody().size() > route.clientMaxBody)
-      return Response::MakeError(Status::PAYLOAD_TOO_LARGE);
+      return Response::MakeError(Status::kPayloadTooLarge);
 
-    return Response::MakeError(Status::NOT_IMPLEMENTED);  // until CGI finished
+    return Response::MakeError(Status::kNotImplemented);  // until CGI finished
   }
 };  // namespace RequestHandler

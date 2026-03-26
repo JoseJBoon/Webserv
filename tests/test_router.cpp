@@ -13,7 +13,7 @@ namespace
   HTTPRequest MakeGet(std::string_view target)
   {
     HTTPRequest req;
-    req.SetMethod(HTTP::Method::GET);
+    req.SetMethod(HTTP::Method::kGet);
     REQUIRE(req.SetTarget(target));
     req.SetComplete(true);
     return req;
@@ -73,7 +73,7 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
         {
           REQUIRE(route.locationPrefix == "/static");
           REQUIRE(rem == "/");
-          return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
 
     HTTPResponse res = r.Dispatch(MakeGet("/static"));
@@ -87,7 +87,7 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
         {
           REQUIRE(route.locationPrefix == "/static");
           REQUIRE(rem == "/a/b");
-          return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
 
     (void)r.Dispatch(MakeGet("/static/a/b"));
@@ -103,7 +103,7 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
         {
           REQUIRE(route.locationPrefix == "/");
           REQUIRE(rem == "static/a/b");  // because substr(1) drops the leading '/'
-          return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
 
     (void)r.Dispatch(MakeGet("/static/a/b"));
@@ -170,10 +170,10 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
       [](const HTTPRequest& req, const HTTPRouteView&, std::string_view) -> HTTPResponse
       {
         if (req.GetPath() == "/missing")
-          return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
+          return HTTP::response::MakeError(HTTP::Status::kNotFound);
         if (req.GetPath() == "/err.html")
-          return HTTP::response::MakeText(HTTP::Status::OK, "ERRORPAGE", "text/plain");
-        return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+          return HTTP::response::MakeText(HTTP::Status::kOk, "ERRORPAGE", "text/plain");
+        return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
       });
 
   SECTION("Internal error_page replaces body but preserves original status")
@@ -204,8 +204,8 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
         [](const HTTPRequest& req, const HTTPRouteView&, std::string_view) -> HTTPResponse
         {
           if (req.GetPath() == "/missing" || req.GetPath() == "/missing_err.html")
-            return HTTP::response::MakeError(HTTP::Status::NOT_FOUND);
-          return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+            return HTTP::response::MakeError(HTTP::Status::kNotFound);
+          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
 
     HTTPResponse res = r.Dispatch(MakeGet("/missing"));
@@ -241,9 +241,9 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
         [](const HTTPRequest& req, const HTTPRouteView&, std::string_view) -> HTTPResponse
         {
           if (req.GetPath() == "/err.html")
-            return HTTP::response::MakeText(HTTP::Status::OK, "ERRORPAGE", "text/plain");
+            return HTTP::response::MakeText(HTTP::Status::kOk, "ERRORPAGE", "text/plain");
           // If Router tries to dispatch /ret404 through hook, return shouldn't use hook anyway
-          return HTTP::response::MakeText(HTTP::Status::OK, "OK", "text/plain");
+          return HTTP::response::MakeText(HTTP::Status::kOk, "OK", "text/plain");
         });
 
     HTTPResponse res = r.Dispatch(MakeGet("/ret404"));

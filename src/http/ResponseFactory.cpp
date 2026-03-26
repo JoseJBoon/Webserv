@@ -71,6 +71,6 @@ namespace HTTP::response
 
   HTTPResponse MakeRedirectPermanent(std::string location)
   {
-    return MakeRedirect(HTTP::Status::MOVED_PERMANENTLY, std::move(location));
+    return MakeRedirect(HTTP::Status::kMovedPermanently, std::move(location));
   }
 }  // namespace HTTP::response

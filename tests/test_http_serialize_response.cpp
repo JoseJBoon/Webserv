@@ -9,16 +9,16 @@ static bool contains(const std::string& str, const std::string& substr)
   return str.find(substr) != std::string::npos;
 }
 
-TEST_CASE("SerializeResponse basic 200 OK with body", "SerializeResponse")
+TEST_CASE("SerializeResponse basic 200 kOk with body", "SerializeResponse")
 {
   HTTPResponse resp;
-  resp.SetStatus(HTTP::Status::OK);
+  resp.SetStatus(HTTP::Status::kOk);
   resp.SetHeader("Content-Type", "text/plain");
   resp.SetBody("Success\n");  // 8 bytes
 
   const std::string wire = HTTP::wire::SerializeResponse(resp);
 
-  REQUIRE(contains(wire, "HTTP/1.1 200 OK\r\n"));
+  REQUIRE(contains(wire, "HTTP/1.1 200 kOk\r\n"));
   REQUIRE(contains(wire, "\r\n\r\n"));  // header/body separator
   REQUIRE(contains(wire, "Content-Length: 8\r\n"));
 
@@ -35,7 +35,7 @@ TEST_CASE("SerializeResponse basic 200 OK with body", "SerializeResponse")
 TEST_CASE("SerializeResponse overwrites user Content-Length", "SerializeResponse")
 {
   HTTPResponse resp;
-  resp.SetStatus(HTTP::Status::OK);
+  resp.SetStatus(HTTP::Status::kOk);
   resp.SetHeader("Content-Type", "text/plain");
   resp.SetHeader("Content-Length", "999");
   resp.SetBody("Success\n");
@@ -50,7 +50,7 @@ TEST_CASE("SerializeResponse overwrites user Content-Length", "SerializeResponse
 TEST_CASE("SerializeResponse ignore Transfer-Encoding", "SerializeResponse")
 {
   HTTPResponse resp;
-  resp.SetStatus(HTTP::Status::OK);
+  resp.SetStatus(HTTP::Status::kOk);
   resp.SetHeader("Content-Type", "text/plain");
   resp.SetHeader("Transfer-Encoding", "chunked");
   resp.SetBody("Success\n");
@@ -65,7 +65,7 @@ TEST_CASE("SerializeResponse ignore Transfer-Encoding", "SerializeResponse")
 TEST_CASE("SerializeResponse doesn't force Connection close unless explicitly set", "SerializeResponse")
 {
   HTTPResponse resp;
-  resp.SetStatus(HTTP::Status::OK);
+  resp.SetStatus(HTTP::Status::kOk);
   resp.SetBody("x");
 
   const std::string wire = HTTP::wire::SerializeResponse(resp);
@@ -78,7 +78,7 @@ TEST_CASE("SerializeResponse doesn't force Connection close unless explicitly se
 TEST_CASE("SerializeResponse preserves explicit Connection: close", "SerializeResponse")
 {
   HTTPResponse resp;
-  resp.SetStatus(HTTP::Status::OK);
+  resp.SetStatus(HTTP::Status::kOk);
   resp.SetHeader("Connection", "close");
   resp.SetBody("x");
 
@@ -92,7 +92,7 @@ TEST_CASE("SerializeResponse preserves explicit Connection: close", "SerializeRe
 TEST_CASE("SerializeResponse empty body: content-length: 0", "SerializeResponse")
 {
   HTTPResponse resp;
-  resp.SetStatus(HTTP::Status::OK);
+  resp.SetStatus(HTTP::Status::kOk);
   resp.SetBody("");
 
   const std::string wire = HTTP::wire::SerializeResponse(resp);

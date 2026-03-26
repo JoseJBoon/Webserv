@@ -8,16 +8,15 @@
 #include "http/HTTPUtils.hpp"
 #include "http/SessionManager.hpp"
 
-
 static HTTPRequest MakeParsedHeadersOnly(std::string_view raw)
 {
   HTTPParser parser;
 
   auto res = parser.Parse(raw);
-  REQUIRE(res == HTTPParser::ParseResult::HeadersDone);
+  REQUIRE(res == HTTPParser::ParseResult::kHeadersDone);
   parser.SetNoBody();
   res = parser.Parse({});
-  REQUIRE(res == HTTPParser::ParseResult::Done);
+  REQUIRE(res == HTTPParser::ParseResult::kDone);
 
   return parser.TakeRequest();
 }

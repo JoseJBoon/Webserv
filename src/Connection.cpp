@@ -51,21 +51,21 @@ HTTPResponse Connection::DispatchRequest(const HTTPRequest& req)
 
   switch (req.GetMethod())
   {
-    case HTTP::Method::GET:
-      r.SetStatus(HTTP::Status::OK);
+    case HTTP::Method::kGet:
+      r.SetStatus(HTTP::Status::kOk);
       r.SetHeader("Content-Type", "text/plain");
       r.SetBody("Success\n");
       return r;
 
-    case HTTP::Method::POST:
-      r.SetStatus(HTTP::Status::NO_CONTENT);
+    case HTTP::Method::kPost:
+      r.SetStatus(HTTP::Status::kNoContent);
       return r;
 
-    case HTTP::Method::DELETE:
-    case HTTP::Method::UNSUPPORTED:
+    case HTTP::Method::kDelete:
+    case HTTP::Method::kUnsupported:
       break;
   }
-  r.SetStatus(HTTP::Status::NOT_IMPLEMENTED);
+  r.SetStatus(HTTP::Status::kNotImplemented);
   r.SetHeader("Content-Type", "text/plain");
   r.SetBody("Method Not Implemented\n");
   return r;
@@ -100,18 +100,18 @@ Connection::State Connection::HandleRequest(SessionManager& session_manager)
     HTTPParser::ParseResult result = parser_.Parse(in);
     in = {};
 
-    if (result == HTTPParser::ParseResult::NeedMoreData)
+    if (result == HTTPParser::ParseResult::kNeedMoreData)
     {
       break;
     }
-    if (result == HTTPParser::ParseResult::Error)
+    if (result == HTTPParser::ParseResult::kError)
     {
       Logger::Log(LogLevel::ERROR, "Connection: Bad request from client {} - Parser error", socket_);
       QueueError(parser_.GetError());
       closeAfterSend_ = true;  // parser error: close
       return State::kKeepAlive;
     }
-    if (result == HTTPParser::ParseResult::HeadersDone)
+    if (result == HTTPParser::ParseResult::kHeadersDone)
     {
       HandleHeadersDone();
       continue;
@@ -190,7 +190,7 @@ void Connection::QueueError(ValidationResult result)
 
 /*************************************** Parsing / Validation / Body **************************************************/
 
-// After ValidateRequest(req) == OK:
+// After ValidateRequest(req) == kOk:
 // - transfer-encoding is either absent or exactly "chunked"
 // - transfer-encoding and content-length are not both present
 // - content-length (if present) is valid and within limits
@@ -210,7 +210,7 @@ void Connection::HandleHeadersDone(void)
   HTTPRequest& partial = parser_.GetRequestMutable();
   const ValidationResult vr = ValidateRequest(partial);
 
-  if (vr != ValidationResult::OK)
+  if (vr != ValidationResult::kOk)
   {
     Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on req [{} {}] from client {}",
                 static_cast<int>(vr), partial.GetMethodString(), partial.GetTarget(), socket_.GetFD());
@@ -221,7 +221,7 @@ void Connection::HandleHeadersDone(void)
   }
   if (!HTTP::cookie::AttachCookies(partial))
   {
-    QueueError(ValidationResult::BadRequest);
+    QueueError(ValidationResult::kBadRequest);
     closeAfterSend_ = true;
     parser_.ResetNextRequest();
     return;

@@ -64,7 +64,7 @@ class HTTPRequest : public HTTPMessage
     bool ValidateRequest(const HTTPRequest& req);
 
     std::optional<fs::path> bodyFilePath_;
-    HTTP::Method method_ = HTTP::Method::UNSUPPORTED;
+    HTTP::Method method_ = HTTP::Method::kUnsupported;
     std::string target_;  // "/path/file?x=1&y=2"
     std::string uri_;     // "/path/file"
     std::string query_;   // "x=1&y=2"

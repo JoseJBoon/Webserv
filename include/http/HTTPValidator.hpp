@@ -19,12 +19,12 @@
 
 enum class ValidationResult
 {
-  OK,
-  BadRequest,
-  NotImplemented,
-  PayloadTooLarge,
-  VersionNotSupported,
-  URITooLong,
+  kOk,
+  kBadRequest,
+  kNotImplemented,
+  kPayloadTooLarge,
+  kVersionNotSupported,
+  kURITooLong,
 };
 
 namespace HTTP
@@ -38,7 +38,7 @@ namespace HTTP
 
     inline bool IsValidMethod(std::string_view method)
     {
-      return HTTP::StringToMethod(method) != HTTP::Method::UNSUPPORTED;
+      return HTTP::StringToMethod(method) != HTTP::Method::kUnsupported;
     }
 
     bool IsValidTarget(std::string_view method, std::string_view target);

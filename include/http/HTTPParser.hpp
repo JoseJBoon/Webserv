@@ -27,34 +27,34 @@ class HTTPParser
   public:
     enum class ParserState
     {
-      StartLine,
-      Headers,
-      AwaitBodyDecision,
-      Body,
-      Chunked,
-      Done,
-      Error
+      kStartLine,
+      kHeaders,
+      kAwaitBodyDecision,
+      kBody,
+      kChunked,
+      kDone,
+      kError
     };
 
     enum class ParseResult
     {
-      NeedMoreData,
-      HeadersDone,
-      Done,
-      Error
+      kNeedMoreData,
+      kHeadersDone,
+      kDone,
+      kError
     };
 
     struct ChunkState
     {
         enum class Phase
         {
-          SizeLine,
-          Data,
-          DataCRLF,
-          Trailer,
-          Done
+          kSizeLine,
+          kData,
+          kDataCRLF,
+          kTrailer,
+          kDone
         };
-        Phase phase = Phase::SizeLine;
+        Phase phase = Phase::kSizeLine;
         std::size_t remaining = 0;
     };
 
@@ -101,11 +101,11 @@ class HTTPParser
     bool ParseHeaderLine(const size_t lineStart, size_t lineEnd);
     bool WriteBodyChunk(std::string_view chunk);
 
-    void Fail(ValidationResult vr = ValidationResult::BadRequest);
+    void Fail(ValidationResult vr = ValidationResult::kBadRequest);
 
     HTTPRequest req_;
-    ParserState state_{ParserState::StartLine};
-    ValidationResult error_ = ValidationResult::OK;
+    ParserState state_{ParserState::kStartLine};
+    ValidationResult error_ = ValidationResult::kOk;
     std::unique_ptr<IBodySink> bodySink_;
     std::size_t maxBody_{0};
     std::size_t bodyBytes_{0};

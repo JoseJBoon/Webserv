@@ -37,9 +37,9 @@ namespace RequestHandler
 
   enum class FsResult
   {
-    Ok,
-    PermissionDenied,
-    IOError
+    kOk,
+    kPermissionDenied,
+    kIOError
   };
 
   struct PathInfo

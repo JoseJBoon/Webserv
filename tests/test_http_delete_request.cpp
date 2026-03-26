@@ -15,7 +15,7 @@ static void SetupRoute(HTTPRouteView& route)
   route.root = "./tests/test_files";
   route.index = "index.html";
   route.autoindex = false;
-  route.allowedMask = HTTPRouteView::MethodMask::Get;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet;
 }
 
 static void SetupDeleteRequest(HTTPRequest& req, const std::string& target)
@@ -55,7 +55,7 @@ TEST_CASE("RequestHandler - DELETE allowed => 204", "[delete][methods]")
   HTTPRouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::Get | HTTPRouteView::MethodMask::Delete;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kDelete;
   std::ofstream(base / "delete.txt") << "delete";
   REQUIRE(fs::exists(base / "delete.txt"));
 
@@ -75,7 +75,7 @@ TEST_CASE("RequestHandler - DELETE non-existent file", "[delete][non-existent]")
 
   HTTPRouteView route;
   SetupRoute(route);
-  route.allowedMask = HTTPRouteView::MethodMask::Delete;
+  route.allowedMask = HTTPRouteView::MethodMask::kDelete;
 
   HTTPResponse res = RequestHandler::HandleMethods(req, route, /*remainder=*/req.GetPath());
 
@@ -88,7 +88,7 @@ TEST_CASE("RequestHandler - DELETE with trailing slash => 400", "[delete][method
   HTTPRouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::Get | HTTPRouteView::MethodMask::Delete;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kDelete;
   std::ofstream(base / "slash.txt") << "delete";
 
   HTTPRequest req;
@@ -107,7 +107,7 @@ TEST_CASE("RequestHandler - DELETE / => 403", "[delete][root]")
   HTTPRouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::Get | HTTPRouteView::MethodMask::Delete;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kDelete;
 
   HTTPRequest req;
   SetupDeleteRequest(req, "/");
@@ -125,7 +125,7 @@ TEST_CASE("RequestHandler - DELETE directory => 403", "[delete][dir]")
   HTTPRouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::Get | HTTPRouteView::MethodMask::Delete;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kDelete;
 
   HTTPRequest req;
   SetupDeleteRequest(req, "/dir");
@@ -143,7 +143,7 @@ TEST_CASE("RequestHandler - DELETE path traversal => 403", "[delete][path-traver
   HTTPRouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::Get | HTTPRouteView::MethodMask::Delete;
+  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kDelete;
 
   HTTPRequest req;
   SetupDeleteRequest(req, "../../dir");

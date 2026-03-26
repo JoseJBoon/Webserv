@@ -43,10 +43,10 @@ namespace HTTP
 
   enum class Method : std::uint8_t
   {
-    GET,
-    POST,
-    DELETE,
-    UNSUPPORTED
+    kGet,
+    kPost,
+    kDelete,
+    kUnsupported
   };
 
   inline constexpr struct MethodEntry
@@ -64,7 +64,7 @@ namespace HTTP
     for (const MethodEntry& p : kMethodMap)
       if (p.name == s)
         return p.method;
-    return Method::UNSUPPORTED;
+    return Method::kUnsupported;
   }
 
   constexpr std::string_view MethodToString(Method m)
