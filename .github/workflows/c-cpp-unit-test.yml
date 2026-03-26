@@ -18,7 +18,7 @@ jobs:
     - uses: actions/checkout@v4
     - name: make test
       run:
-        make fclean test > /dev/null
+        make fclean test
     - name: http request/response
       run: |
         make fclean all > /dev/null
