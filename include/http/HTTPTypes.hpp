@@ -54,9 +54,9 @@ namespace HTTP
       HTTP::Method method;
       std::string_view name;
   } kMethodMap[] = {
-      {HTTP::Method::GET, "GET"},
-      {HTTP::Method::POST, "POST"},
-      {HTTP::Method::DELETE, "DELETE"},
+      {HTTP::Method::kGet, "GET"},
+      {HTTP::Method::kPost, "POST"},
+      {HTTP::Method::kDelete, "DELETE"},
   };
 
   constexpr Method StringToMethod(std::string_view s)
