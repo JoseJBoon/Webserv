@@ -41,33 +41,31 @@ namespace
     return buffer;
   }
 
-  bool parseOptions(int argc, char* argv[])
+  bool parseOptions(const int argc, char* argv[])
   {
-    if (argc > 2)
+    bool valid = true;
+    for (int i = 2; i < argc; ++i)
     {
-      for (int i = 2; i < argc; ++i)
+      std::string flag{argv[i]};
+      if (flag == "--print-tokenlist")
       {
-        std::string flag{argv[i]};
-        if (flag == "--print-tokenlist")
-        {
-          printTokenList = true;
-        }
-        else if (flag == "--print-ast")
-        {
-          printAST = true;
-        }
-        else if (flag == "--config-debug")
-        {
-          printConfigsDebug = true;
-        }
-        else
-        {
-          std::cerr << "Error: unknown parameter: " << flag << std::endl;
-          return false;
-        }
-      } 
-    }
-    return true;
+        printTokenList = true;
+      }
+      else if (flag == "--print-ast")
+      {
+        printAST = true;
+      }
+      else if (flag == "--config-debug")
+      {
+        printConfigsDebug = true;
+      }
+      else
+      {
+        std::cerr << "Error: unknown parameter: " << flag << std::endl;
+        valid = false;
+      }
+    } 
+    return valid;
   }
 
   void print(const Lexer& lexer, const Parser& parser)
@@ -109,7 +107,7 @@ namespace
   }
 }
 
-std::optional<ServerRegistry> LoadConfigs(int argc, char* argv[])
+std::optional<ServerRegistry> LoadConfigs(const int argc, char* argv[])
 {
   if (argc < 2)
   {
