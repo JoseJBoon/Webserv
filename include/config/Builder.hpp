@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                         ::::::::           */
-/*   Builder.cpp                                         :+:    :+:           */
+/*   Builder.hpp                                         :+:    :+:           */
 /*                                                      +:+                   */
 /*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
 /*                                                    +#+                     */
@@ -76,10 +76,12 @@ class Builder
     Builder& operator=(Builder&& other) = delete;
     ~Builder() = default;
 
+    const ServerView* GetServersData();
+
     bool GetError() const;
-    std::vector<ServerView>&& ExtractServers();
-    std::map<std::string, std::map<std::string, RouteView*>>&& ExtractRouteViewMap();
-    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& ExtractRouteViewMapIp();
+    std::vector<ServerView> ExtractServers();
+    std::map<std::string, std::map<std::string, RouteView*>> ExtractRouteViewMap();
+    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> ExtractRouteViewMapIp();
 
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
