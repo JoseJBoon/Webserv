@@ -37,8 +37,7 @@ namespace
     }
     std::ostringstream stream;
     stream << file.rdbuf();
-    std::string buffer = stream.str();
-    return buffer;
+    return stream.str();
   }
 
   bool parseOptions(const int argc, char* argv[])
@@ -61,7 +60,7 @@ namespace
       }
       else
       {
-        std::cerr << "Error: unknown parameter: " << flag << std::endl;
+        std::cerr << "Error: unknown parameter: " << flag << "\n";
         valid = false;
       }
     } 
@@ -111,7 +110,7 @@ std::optional<ServerRegistry> LoadConfigs(const int argc, char* argv[])
 {
   if (argc < 2)
   {
-    std::cerr << "Please provide path to config file. Valid input: ./webserv file [--option]" << std::endl;
+    std::cerr << "Please provide path to config file. Valid input: ./webserv file [--option]" << "\n";
     return std::nullopt;
   }
   if (!parseOptions(argc, argv))
