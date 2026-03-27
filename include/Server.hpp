@@ -25,14 +25,14 @@
 class Server
 {
   public:
+    Server(void) = delete;
     Server(const std::string& address, const std::string& port, Socket::Type type);
     Server(const std::string& service);
     ~Server(void);
-    Server(void) = delete;
-    Server(const Server& other) = delete;
-    Server(Server&& other) noexcept = delete;
-    Server& operator=(const Server& rhs) = delete;
-    Server& operator=(Server&& rhs) noexcept = delete;
+    Server(const Server& other) = default;
+    Server(Server&& other) noexcept = default;
+    Server& operator=(const Server& rhs) = default;
+    Server& operator=(Server&& rhs) noexcept = default;
 
     void ListenAndRegister(EpollManager& manager, int max_connections = SOMAXCONN);
 

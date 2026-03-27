@@ -29,14 +29,18 @@
 /******************************************** Server Lifecycle ********************************************************/
 
 Server::Server(const std::string& address, const std::string& port, Socket::Type type)
-    : socket_(Socket::CreateSocket(address.c_str(), port.c_str(), AI_PASSIVE, type))
+    : socket_(Socket::CreateSocket(address.empty() ? nullptr : address.c_str(), port.empty() ? nullptr : port.c_str(),
+                                   AI_PASSIVE, type))
 {
   const int yes{1};
   const int no{0};
 
   socket_.SetNonBlocking(true);
   socket_.SetSockOpt(SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
-  socket_.SetSockOpt(IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));  // enable dual stack socket
+  if (type == Socket::Type::kIPv6)
+  {
+    socket_.SetSockOpt(IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));  // enable dual stack socket
+  }
   socket_.Bind();
 
   Logger::Log(LogLevel::INFO, "Server succesfully created and is bound to the socket <{}>", socket_);
