@@ -13,12 +13,12 @@
 #ifndef ROUTER_HPP
 #define ROUTER_HPP
 
-#include <functional>
+// #include <functional>
 #include <string_view>
 #include <vector>
 
 #include "HTTPRouteView.hpp"
-#include "NamespaceRequestHandler.hpp"
+// #include "NamespaceRequestHandler.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 

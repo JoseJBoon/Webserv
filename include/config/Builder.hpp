@@ -22,6 +22,7 @@
 #include <utility>
 
 #include "Parser.hpp"
+#include "ValidatorIpPort.hpp"
 
 struct RouteView
 {
