@@ -35,3 +35,8 @@ fi
 if [[ "$code" == "403" ]]; then
   [[ -e "$WEBROOT/t_del_perm/nowrite/file.txt" ]] || die "file.txt should still exist after forbidden delete"
 fi
+
+# Cleanup (restore perms first, then remove)
+chmod 755 "$WEBROOT/t_del_perm/nowrite" 2>/dev/null || true
+chmod 644 "$WEBROOT/t_del_perm/nowrite/file.txt" 2>/dev/null || true
+rm -rf "$WEBROOT/t_del_perm" 2>/dev/null || true
