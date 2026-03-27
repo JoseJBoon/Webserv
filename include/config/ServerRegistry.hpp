@@ -25,7 +25,7 @@ class ServerRegistry
 {
   public:
     ServerRegistry(std::vector<ServerView> servers,
-      std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp);
+      std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap);
     ServerRegistry(const ServerRegistry& other) = default;
     ServerRegistry(ServerRegistry&& other) = default;
     ServerRegistry& operator=(const ServerRegistry& other) = default;
@@ -40,7 +40,7 @@ class ServerRegistry
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
 
     std::vector<ServerView> servers_;
-    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
+    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap_;
 };
 
 static_assert(std::is_nothrow_move_constructible_v<ServerRegistry>);

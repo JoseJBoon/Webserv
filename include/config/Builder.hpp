@@ -78,11 +78,11 @@ class Builder
 
     bool GetError() const;
     std::vector<ServerView> ExtractServers();
-    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> ExtractRouteViewMapIp();
+    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> ExtractRouteViewMap();
 
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
-    void PopulateRouteViewMapIp();
+    void PopulateRouteViewMap();
     void Error(Node& dir, std::string_view errorType, std::string_view message);
     void ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::uint16_t port, const ServerView& serverView);
     void ExtractListen(Node& serverBlock, ServerView& serverView);
@@ -113,7 +113,7 @@ class Builder
     std::string defaultIp_;
     std::uint16_t defaultReturnCode_;
     std::vector<ServerView> servers_;
-    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
+    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap_;
 
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";

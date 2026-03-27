@@ -20,9 +20,9 @@
 #include "config/ServerRegistry.hpp"
 
 ServerRegistry::ServerRegistry(std::vector<ServerView> servers,
-  std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp)
+  std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap)
   : servers_(std::move(servers))
-  , routeViewMapIp_(std::move(routeViewMapIp))
+  , RouteViewMap_(std::move(RouteViewMap))
 {}
 
 //////////////////// PUBLIC ////////////////////
@@ -40,8 +40,8 @@ const ServerView& ServerRegistry::GetServerView(std::size_t i) const
 
 const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const
 {
-  auto ipPortIt = routeViewMapIp_.find({ip, port});
-  if (ipPortIt == routeViewMapIp_.end())
+  auto ipPortIt = RouteViewMap_.find({ip, port});
+  if (ipPortIt == RouteViewMap_.end())
   {
     return nullptr;
   }
