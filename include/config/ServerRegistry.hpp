@@ -17,6 +17,7 @@
 #include <map>
 #include <cstdint>
 #include <string>
+#include <type_traits>
 
 #include "Builder.hpp"
 
@@ -43,5 +44,8 @@ class ServerRegistry
     std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
     std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
 };
+
+static_assert(std::is_nothrow_move_constructible_v<ServerRegistry>);
+static_assert(std::is_nothrow_move_assignable_v<ServerRegistry>);
 
 #endif

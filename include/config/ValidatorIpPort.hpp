@@ -22,7 +22,7 @@
 class ValidatorIpPort
 {
   public:
-    ValidatorIpPort();
+    ValidatorIpPort() = default;
     ValidatorIpPort(const ValidatorIpPort& other) = delete;
     ValidatorIpPort& operator=(const ValidatorIpPort& other) = delete;
     ValidatorIpPort(ValidatorIpPort&& other) = delete;

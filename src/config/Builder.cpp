@@ -434,7 +434,7 @@ void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeVi
         ExtractCgiExtension(dir, routeView);
         break;
       default:
-          assert(false && "invalid directive in location block");
+        assert(false && "invalid directive in location block");
         __builtin_unreachable();
     }
   }

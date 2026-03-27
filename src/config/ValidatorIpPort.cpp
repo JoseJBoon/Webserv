@@ -21,8 +21,6 @@
 #include "config/Parser.hpp"
 #include "config/ValidatorIpPort.hpp"
 
-ValidatorIpPort::ValidatorIpPort() {}
-
 std::optional<std::string> ValidatorIpPort::GetNormalizedIpv6(const std::string& ipv6) const
 {
   if (normalizedIpv6Adresses_.count(ipv6) != 0)
