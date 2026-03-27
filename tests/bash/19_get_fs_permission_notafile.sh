@@ -5,16 +5,24 @@ source "$(dirname "$0")/_lib.sh"
 start_server
 
 WEBROOT="${WEBROOT:-$ROOT_DIR/www}"
-mkdir -p "$WEBROOT/t_fs"
+TESTDIR="$WEBROOT/t_fs"
+FIFO="$TESTDIR/notafile"
+SECRET="$TESTDIR/secret.txt"
 
-rm -f "$WEBROOT/t_fs/notafile"
+mkdir -p "$TESTDIR"
+chmod 700 "$TESTDIR" 2>/dev/null || true
+
+# Cleanup from previous runs.
+# secret.txt may have been left at 000, so try to relax perms first.
+chmod 600 "$SECRET" 2>/dev/null || true
+rm -f "$FIFO" "$SECRET" 2>/dev/null || true
+
 # Not-a-regular-file case: FIFO
-mkfifo "$WEBROOT/t_fs/notafile"
-
+mkfifo "$FIFO"
 
 # Permission denied file (read)
-printf "secret\n" > "$WEBROOT/t_fs/secret.txt"
-chmod 000 "$WEBROOT/t_fs/secret.txt" || true
+printf "secret\n" > "$SECRET"
+chmod 000 "$SECRET" || true
 
 echo "[19] GET not-a-file (fifo) => 403"
 wire="$(
@@ -43,10 +51,13 @@ print(req, end="")
 PY
 )"
 
-# If tests run as root, chmod 000 won't block reads. So allow warn.
 code="$(status_code "$wire")"
 if [[ "$code" != "403" ]]; then
   echo "[WARN] expected 403, got $code (permission tests may not work as root)"
 else
   echo "[OK] 403 as expected"
 fi
+
+# Best-effort cleanup so reruns do not fail
+chmod 600 "$SECRET" 2>/dev/null || true
+rm -f "$FIFO" "$SECRET" 2>/dev/null || true
