@@ -19,7 +19,6 @@
 #include <string>
 #include <type_traits>
 
-#include "Builder.hpp"
 #include "RouteView.hpp"
 #include "ServerTable.hpp"
 
@@ -43,6 +42,14 @@ class ServerRegistry
 
     std::vector<ServerView> servers_;
     std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap_;
+
+#ifdef UNIT_TEST
+  public:
+    const ServerView* GetServersData() const
+    {
+      return servers_.data();
+    }
+#endif
 };
 
 static_assert(std::is_nothrow_move_constructible_v<ServerRegistry>);

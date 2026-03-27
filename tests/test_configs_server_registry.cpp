@@ -42,7 +42,7 @@ TEST_CASE("GetServerCount()", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -99,7 +99,7 @@ TEST_CASE("GetServerView()", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -230,7 +230,7 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -385,7 +385,7 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath) keeps listener scope", "
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();
   std::cerr.rdbuf(oldBuf);
@@ -405,6 +405,51 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath) keeps listener scope", "
   REQUIRE(route9090 != nullptr);
   REQUIRE(route9090->locationPrefix == "/api");
   REQUIRE(route9090->root == std::filesystem::path("./www_b"));
+}
+
+TEST_CASE("check server table was moved from builder to server registry", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8081;\n"
+                    "    server_name example1.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8082;\n"
+                    "    server_name example2.com;\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  const void* addressServersBeforeMove = static_cast<const void*>(builder.GetServersData());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  const void* addressServersAfterMove = static_cast<const void*>(serverRegistry.GetServersData());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(addressServersBeforeMove == addressServersAfterMove);
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == false);
+
+  REQUIRE(serverRegistry.GetServerCount() == 3);
 }
 
 // INDIVIDUAL DIRECTIVES
@@ -436,7 +481,7 @@ TEST_CASE("listen", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -496,7 +541,7 @@ TEST_CASE("listen invalid 1 - duplicates within one server and different servers
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -601,7 +646,7 @@ TEST_CASE("listen invalid 2 - ipv6 normalization", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -705,7 +750,7 @@ TEST_CASE("listen invalid 3", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -811,7 +856,7 @@ TEST_CASE("server_name", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -873,7 +918,7 @@ TEST_CASE("root", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -928,7 +973,7 @@ TEST_CASE("index", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -975,7 +1020,7 @@ TEST_CASE("alias", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1027,7 +1072,7 @@ TEST_CASE("client_max_body_size", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1083,7 +1128,7 @@ TEST_CASE("error_page", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1147,7 +1192,7 @@ TEST_CASE("return", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1213,7 +1258,7 @@ TEST_CASE("allowed_methods", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1273,7 +1318,7 @@ TEST_CASE("autoindex http default (off)", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1333,7 +1378,7 @@ TEST_CASE("autoindex http on", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1382,7 +1427,7 @@ TEST_CASE("cgi", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1438,7 +1483,7 @@ TEST_CASE("cgi_extension", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
@@ -1520,7 +1565,7 @@ TEST_CASE("one server, four locations", "[ServerRegistry]")
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-  ServerRegistry serverRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap());
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
   lexer.PrintErrorMessages();
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 

@@ -28,10 +28,11 @@
 #include "config/Parser.hpp"
 #include "config/Validator.hpp"
 #include "config/Builder.hpp"
+#include "config/ServerRegistry.hpp"
 #include "config/RouteView.hpp"
 #include "config/ServerTable.hpp"
 
-Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort)
+Builder::Builder(Lexer& lexer, Parser& parser, const ValidatorIpPort& validatorIpPort)
   : lexer_(lexer)
   , parser_(parser)
   , validatorIpPort_(validatorIpPort)
@@ -46,19 +47,14 @@ Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort
 
 //////////////////// PUBLIC ////////////////////
 
-std::vector<ServerView>&& Builder::ExtractServers()
-{
-  return std::move(servers_);
-}
-
-std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& Builder::ExtractRouteViewMap()
-{
-  return std::move(RouteViewMap_);
-}
-
 bool Builder::GetError() const
 {
   return error_;
+}
+
+ServerRegistry Builder::BuildServerRegistry()
+{
+  return ServerRegistry(std::move(servers_), std::move(RouteViewMap_));
 }
 
 //////////////////// PRIVATE ////////////////////

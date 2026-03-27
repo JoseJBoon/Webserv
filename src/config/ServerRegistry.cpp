@@ -16,10 +16,9 @@
 #include <string>
 #include <cassert>
 
-#include "config/Builder.hpp"
-#include "config/ServerRegistry.hpp"
 #include "config/RouteView.hpp"
 #include "config/ServerTable.hpp"
+#include "config/ServerRegistry.hpp"
 
 ServerRegistry::ServerRegistry(std::vector<ServerView> servers,
   std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap)

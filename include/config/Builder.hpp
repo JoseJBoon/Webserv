@@ -24,13 +24,14 @@
 #include "Lexer.hpp"
 #include "Parser.hpp"
 #include "ValidatorIpPort.hpp"
+#include "ServerRegistry.hpp"
 #include "RouteView.hpp"
 #include "ServerTable.hpp"
 
 class Builder
 {
   public:
-    Builder(Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort_);
+    Builder(Lexer& lexer, Parser& parser, const ValidatorIpPort& validatorIpPort_);
     Builder(const Builder& other) = delete;
     Builder(Builder&& other) = delete;
     Builder& operator=(const Builder& other) = delete;
@@ -38,8 +39,7 @@ class Builder
     ~Builder() = default;
 
     bool GetError() const;
-    std::vector<ServerView>&& ExtractServers();
-    std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>>&& ExtractRouteViewMap();
+    ServerRegistry BuildServerRegistry();
 
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
@@ -68,16 +68,24 @@ class Builder
 
     Lexer& lexer_;
     Parser& parser_;
-    ValidatorIpPort& validatorIpPort_;
+    const ValidatorIpPort& validatorIpPort_;
     bool error_;
-    std::uint16_t defaultPort_;
-    std::string defaultIp_;
-    std::uint16_t defaultReturnCode_;
+    const std::uint16_t defaultPort_;
+    const std::string defaultIp_;
+    const std::uint16_t defaultReturnCode_;
     std::vector<ServerView> servers_;
     std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap_;
 
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
+
+#ifdef UNIT_TEST
+  public:
+    const ServerView* GetServersData() const
+    {
+      return servers_.data();
+    }
+#endif
 };
 
 // The following two functions can be removed after all branches are merged
