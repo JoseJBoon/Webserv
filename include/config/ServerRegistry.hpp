@@ -24,7 +24,7 @@
 class ServerRegistry
 {
   public:
-    ServerRegistry(std::vector<ServerView> servers, std::map<std::string, std::map<std::string, RouteView*>> routeViewMap,
+    ServerRegistry(std::vector<ServerView> servers,
       std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp);
     ServerRegistry(const ServerRegistry& other) = default;
     ServerRegistry(ServerRegistry&& other) = default;
@@ -40,7 +40,6 @@ class ServerRegistry
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
 
     std::vector<ServerView> servers_;
-    std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
     std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
 };
 

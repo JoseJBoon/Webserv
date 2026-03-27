@@ -78,12 +78,10 @@ class Builder
 
     bool GetError() const;
     std::vector<ServerView> ExtractServers();
-    std::map<std::string, std::map<std::string, RouteView*>> ExtractRouteViewMap();
     std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> ExtractRouteViewMapIp();
 
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
-    void PopulateRouteViewMap();
     void PopulateRouteViewMapIp();
     void Error(Node& dir, std::string_view errorType, std::string_view message);
     void ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::uint16_t port, const ServerView& serverView);
@@ -115,7 +113,6 @@ class Builder
     std::string defaultIp_;
     std::uint16_t defaultReturnCode_;
     std::vector<ServerView> servers_;
-    std::map<std::string, std::map<std::string, RouteView*>> routeViewMap_;
     std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMapIp_;
 
     static constexpr std::string_view kRed_ = "\033[31m";

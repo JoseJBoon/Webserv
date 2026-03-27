@@ -105,7 +105,7 @@ namespace
       return std::nullopt;
     }
     Print(lexer, parser, options);
-    return ServerRegistry(builder.ExtractServers(), builder.ExtractRouteViewMap(), builder.ExtractRouteViewMapIp());
+    return ServerRegistry(builder.ExtractServers(), builder.ExtractRouteViewMapIp());
   }
 }
 

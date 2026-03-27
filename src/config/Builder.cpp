@@ -39,7 +39,6 @@ Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort
   , defaultReturnCode_(302)
 {
   ExtractHttpData();
-  PopulateRouteViewMap();
   PopulateRouteViewMapIp();
 }
 
@@ -48,11 +47,6 @@ Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort
 std::vector<ServerView> Builder::ExtractServers()
 {
   return std::move(servers_);
-}
-
-std::map<std::string, std::map<std::string, RouteView*>> Builder::ExtractRouteViewMap()
-{
-  return std::move(routeViewMap_);
 }
 
 std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> Builder::ExtractRouteViewMapIp()
@@ -66,20 +60,6 @@ bool Builder::GetError() const
 }
 
 //////////////////// PRIVATE ////////////////////
-
-void Builder::PopulateRouteViewMap()
-{
-  for (ServerView& serverView : servers_)
-  {
-    for (std::string& hostName : serverView.hostNames)
-    {
-      for (RouteView& routeView : serverView.routes)
-      {
-        routeViewMap_[hostName].emplace(routeView.locationPrefix, &routeView);
-      }
-    }
-  }
-}
 
 void Builder::PopulateRouteViewMapIp()
 {
