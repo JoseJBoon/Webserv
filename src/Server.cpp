@@ -32,20 +32,69 @@
 #include "http/HTTPCookie.hpp"
 #include "io/Socket.hpp"
 #include "string.hpp"
+#include "router/Router.hpp"
+#include "router/HTTPRouteView.hpp"
 
-// namespace
-// {
-//   fs::path MakeUploadTempPath(int client_fd)
-//   {
-//     static std::uint64_t counter = 0;
-//     fs::path dir = "./www/.upload_tmp";
-//     std::error_code ec;
-//     fs::create_directories(dir, ec);
-//     return dir / ("up_" + std::to_string(client_fd) + "_" + std::to_string(++counter) + ".tmp");
-//   }
+void Server::SetRoutes(std::vector<HTTPRouteView> routes, HTTPRouteView serverRoute)
+{
+  router_.SetRoutes(std::move(routes), std::move(serverRoute));
+}
 
-// }  // namespace
+/******************************************** Epoll Callbacks *********************************************************/
 
+void Server::EnableEvents(EpollManager& manager, int fd, bool wantWrite)
+{
+  uint32_t events = EPOLLIN | EPOLLRDHUP | EPOLLERR | EPOLLHUP;
+  if (wantWrite)
+    events |= EPOLLOUT;
+
+  manager.ModifyFd(fd, events,
+                   [this](EpollManager& m, const epoll_event& ev)
+                   {
+                     if ((ev.events & (EPOLLHUP | EPOLLRDHUP)) && !(ev.events & (EPOLLIN | EPOLLOUT)))
+                       HandleHangupOnly(m, ev);
+
+                     if (ev.events & EPOLLIN)
+                       HandleConnection(m, ev);
+
+                     if (ev.events & EPOLLOUT)
+                       HandleConnection(m, ev);
+                   });
+}
+
+bool Server::CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator& it)
+{
+  it = connections_.find(event.data.fd);
+  if (it == connections_.end())
+    return false;
+
+  Connection& c = it->second;
+
+  if (event.events & EPOLLERR)
+  {
+    CloseConnection(manager, it);
+    return false;
+  }
+
+  if (event.events & (EPOLLHUP | EPOLLRDHUP))
+    c.SetPeerClosed(true);
+
+  return true;
+}
+
+void Server::HandleHangupOnly(EpollManager& manager, const epoll_event& event)
+{
+  ConnectionIterator it = connections_.find(event.data.fd);
+  if (it == connections_.end())
+    return;
+
+  Connection& c = it->second;
+  c.SetPeerClosed(true);
+
+  // close immediately only if nothing is queued to flush
+  if (!c.HasPendingOutput())
+    CloseConnection(manager, it);
+}
 /******************************************** Server Lifecycle ********************************************************/
 
 Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
@@ -92,11 +141,13 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
     if (client.GetFD() == -1)
       break;
 
-    auto [it, inserted] = connections_.emplace(client.GetFD(), Connection{client});
+    const int client_fd = client.GetFD();
+
+    auto [it, inserted] = connections_.emplace(client_fd, Connection{std::move(client), router_});
     if (!inserted)
     {
       Logger::Log(LogLevel::CRITICAL, "Server <{}>: duplicate client <{}> found! Dropped the connection...", socket_,
-                  client);
+                  client_fd);
       connections_.erase(it);
       continue;
     }
@@ -108,60 +159,41 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
         HandleConnection(manager, event);
       };
 
-      manager.AddFd(client.GetFD(), EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | EPOLLOUT, callback);
-      Logger::Log(LogLevel::INFO, "Server <{}> accepted client connection <{}>", socket_, client);
+      manager.AddFd(client_fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, callback);
+      Logger::Log(LogLevel::INFO, "Server <{}> accepted client connection <{}>", socket_, client_fd);
     }
     catch (const std::exception& ex)
     {
       connections_.erase(it);
       Logger::Log(LogLevel::ERROR,
                   "Server <{}> unable to register the client <{}> into the poll: {}. Dropping the connection!", socket_,
-                  client, ex.what());
+                  client_fd, ex.what());
     }
   }
 }
 
-void Server::HandleConnection(EpollManager& manager, const struct epoll_event& event)
+void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
 {
-  ConnectionIterator it = connections_.find(event.data.fd);
-  if (it == connections_.end())
+  ConnectionIterator it;
+  if (!CheckEvents(manager, event, it))
+    return;
+
+  Connection& connection = it->second;
+  Connection::State state = Connection::State::kKeepAlive;
+
+  if (event.events & EPOLLIN)
+    state = connection.HandleRequest(sessionManager_);
+
+  if ((event.events & EPOLLOUT) && state == Connection::State::kKeepAlive)
+    state = connection.HandleResponse();
+
+  if (state == Connection::State::kError || state == Connection::State::kClose)
   {
-    Logger::Log(LogLevel::WARNING, "Server <{}>: Connection FD {} not found", socket_, event.data.fd);
-    manager.RemoveFd(event.data.fd);
+    CloseConnection(manager, it);
     return;
   }
 
-  auto& [fd, connection] = *it;
-  if (event.events & EPOLLHUP)
-  {
-    Logger::Log(LogLevel::INFO, "Server <{}>: Client <{}> closed the connection", socket_, connection.GetSocket());
-    CloseConnection(manager, it);
-    return;
-  }
-
-  Connection::State connection_state =
-      (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
-  if (event.events & EPOLLIN && connection_state == Connection::State::kKeepAlive)
-  {
-    connection_state = connection.HandleRequest(sessionManager_);
-  }
-  if (event.events & EPOLLOUT && connection_state == Connection::State::kKeepAlive)
-  {
-    connection_state = connection.HandleResponse();
-  }
-
-  if (connection_state == Connection::State::kError)
-  {
-    Logger::Log(LogLevel::INFO, "Server <{}>: Internal server error: Connection closed with client <{}>", socket_,
-                connection.GetSocket());
-    CloseConnection(manager, it);
-  }
-
-  if (connection_state == Connection::State::kClose)
-  {
-    Logger::Log(LogLevel::INFO, "Server <{}>: Connection closed with client <{}>", socket_, connection.GetSocket());
-    CloseConnection(manager, it);
-  }
+  EnableEvents(manager, it->first, connection.WantsWrite());
 }
 
 void Server::CloseConnection(EpollManager& manager, ConnectionIterator connection)

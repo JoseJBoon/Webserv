@@ -19,6 +19,7 @@
 #include "EpollManager.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
+#include "router/HTTPRouteView.hpp"
 #include "router/Router.hpp"
 
 class Server
@@ -33,6 +34,7 @@ class Server
     Server& operator=(Server&& rhs) noexcept = delete;
 
     void ListenAndRegister(EpollManager& manager, int max_connections = SOMAXCONN);
+    void SetRoutes(std::vector<HTTPRouteView> routes, HTTPRouteView serverRoute);
 
   private:
     using addrinfo_t = struct addrinfo;
@@ -43,7 +45,12 @@ class Server
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
     void CloseConnection(EpollManager& manager, ConnectionIterator connection);
 
+    void EnableEvents(EpollManager& manager, int fd, bool wantWrite);
+    void HandleHangupOnly(EpollManager& manager, const epoll_event& event);
+    bool CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator& it);
+
     Socket socket_;
+    Router router_;
     // TODO: routing_table
     SessionManager sessionManager_;
     std::unordered_map<int, Connection> connections_;

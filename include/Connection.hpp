@@ -20,11 +20,12 @@
 #include "http/HTTPResponse.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
+#include "router/Router.hpp"
 
 class Connection
 {
   public:
-    Connection(const Socket& s) : socket_(s) {}
+    Connection(Socket socket, const Router& router);
     Connection(void) = delete;
     Connection(const Connection& other) = delete;
     Connection(Connection&& other) noexcept = default;
@@ -44,6 +45,8 @@ class Connection
     void Clear(void);
     State HandleRequest(SessionManager& session_manager);
     State HandleResponse(void);
+    bool HasPendingOutput(void) const;
+    bool WantsWrite(void) const;
 
   private:
     enum class ReadResult
@@ -56,14 +59,18 @@ class Connection
 
     ReadResult ReadOnce(std::string& out);
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
-    void HandleHeadersDone(void);
+    bool HandleHeadersDone(void);
     bool CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const;
     HTTPResponse DispatchRequest(const HTTPRequest& req);
     void QueueResponse(const HTTPResponse& resp, bool closeAfter);
     void QueueError(ValidationResult result);
 
+    State ProcessInput(std::string_view in, SessionManager& session_manager);
+
     Socket socket_;
     HTTPParser parser_;
+    const Router& router_;
+
     std::deque<std::string> outputQueue_;  // queued responses (pipeline)
     std::size_t remaining_ = 0;            // number of bytes already sent
     bool closeAfterSend_ = false;

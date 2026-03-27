@@ -21,10 +21,82 @@
 #include "http/HTTPUtils.hpp"
 #include "http/SessionManager.hpp"
 #include "string.hpp"
+#include "router/Router.hpp"
+
+namespace
+{
+  namespace fs = std::filesystem;
+
+  fs::path MakeUploadTempPath(int client_fd)
+  {
+    static std::uint64_t counter = 0;
+    fs::path dir = "./www/.upload_tmp";
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    return dir / ("up_" + std::to_string(client_fd) + "_" + std::to_string(++counter) + ".tmp");
+  }
+}  // namespace
+
+Connection::State Connection::ProcessInput(std::string_view in, SessionManager& session_manager)
+{
+  while (true)
+  {
+    HTTPParser::ParseResult result = parser_.Parse(in);
+    in = {};
+
+    if (result == HTTPParser::ParseResult::kNeedMoreData)
+      return State::kKeepAlive;
+
+    if (result == HTTPParser::ParseResult::kError)
+    {
+      Logger::Log(LogLevel::ERROR, "Connection: Bad request from client {} - Parser error", socket_);
+      QueueError(parser_.GetError());
+      closeAfterSend_ = true;
+      return State::kKeepAlive;
+    }
+
+    if (result == HTTPParser::ParseResult::kHeadersDone)
+    {
+      if (!HandleHeadersDone())
+        return State::kKeepAlive;
+      continue;
+    }
+
+    HTTPRequest req = parser_.TakeRequest();
+    parser_.ResetNextRequest();
+
+    HTTPResponse resp = DispatchRequest(req);
+    session_manager.UseOrCreateSession(req, resp);
+
+    const bool closeAfter = CheckConnectionClose(&req, resp);
+    if (closeAfter)
+      resp.SetHeader("Connection", "close");
+
+    QueueResponse(resp, closeAfter);
+
+    if (closeAfter)
+      return State::kKeepAlive;
+  }
+}
+
+Connection::Connection(Socket socket, const Router& router)
+    : socket_(std::move(socket)), router_(router), remaining_(0), closeAfterSend_(false), peerClosed_(false)
+{
+}
 
 void Connection::SetPeerClosed(bool close)
 {
   peerClosed_ = close;
+}
+
+bool Connection::HasPendingOutput(void) const
+{
+  return !outputQueue_.empty();
+}
+
+bool Connection::WantsWrite(void) const
+{
+  return !outputQueue_.empty();
 }
 
 const Socket& Connection::GetSocket(void) const
@@ -47,28 +119,7 @@ void Connection::Clear(void)
 
 HTTPResponse Connection::DispatchRequest(const HTTPRequest& req)
 {
-  HTTPResponse r;
-
-  switch (req.GetMethod())
-  {
-    case HTTP::Method::kGet:
-      r.SetStatus(HTTP::Status::kOk);
-      r.SetHeader("Content-Type", "text/plain");
-      r.SetBody("Success\n");
-      return r;
-
-    case HTTP::Method::kPost:
-      r.SetStatus(HTTP::Status::kNoContent);
-      return r;
-
-    case HTTP::Method::kDelete:
-    case HTTP::Method::kUnsupported:
-      break;
-  }
-  r.SetStatus(HTTP::Status::kNotImplemented);
-  r.SetHeader("Content-Type", "text/plain");
-  r.SetBody("Method Not Implemented\n");
-  return r;
+  return router_.Dispatch(req);
 }
 
 Connection::State Connection::HandleRequest(SessionManager& session_manager)
@@ -79,61 +130,14 @@ Connection::State Connection::HandleRequest(SessionManager& session_manager)
   if (rr == ReadResult::kClosed)
   {
     peerClosed_ = true;
-    if (outputQueue_.empty())
-    {
-      return State::kClose;
-    }
-    return State::kKeepAlive;
+    return outputQueue_.empty() ? State::kClose : State::kKeepAlive;
   }
-  else if (rr == ReadResult::kFatal)
-  {
+  if (rr == ReadResult::kFatal)
     return State::kError;
-  }
-  else if (rr == ReadResult::kEmpty)
-  {
+  if (rr == ReadResult::kEmpty)
     return State::kKeepAlive;
-  }
 
-  std::string_view in = msg;
-  while (true)
-  {
-    HTTPParser::ParseResult result = parser_.Parse(in);
-    in = {};
-
-    if (result == HTTPParser::ParseResult::kNeedMoreData)
-    {
-      break;
-    }
-    if (result == HTTPParser::ParseResult::kError)
-    {
-      Logger::Log(LogLevel::ERROR, "Connection: Bad request from client {} - Parser error", socket_);
-      QueueError(parser_.GetError());
-      closeAfterSend_ = true;  // parser error: close
-      return State::kKeepAlive;
-    }
-    if (result == HTTPParser::ParseResult::kHeadersDone)
-    {
-      HandleHeadersDone();
-      continue;
-    }
-
-    HTTPRequest req = parser_.TakeRequest();
-    parser_.ResetNextRequest();
-    HTTPResponse resp = DispatchRequest(req);
-    session_manager.UseOrCreateSession(req, resp);
-    const bool closeAfter = CheckConnectionClose(&req, resp);
-
-    if (closeAfter)
-    {
-      resp.SetHeader("Connection", "close");
-    }
-    QueueResponse(resp, closeAfter);
-    if (closeAfter)
-    {
-      return State::kKeepAlive;  // stop processing further pipelined requests on this connection
-    }
-  }
-  return State::kKeepAlive;
+  return ProcessInput(msg, session_manager);
 }
 
 Connection::State Connection::HandleResponse(void)
@@ -170,10 +174,14 @@ Connection::State Connection::HandleResponse(void)
 
 void Connection::QueueResponse(const HTTPResponse& resp, bool closeAfter)
 {
-  outputQueue_.push_back(HTTP::wire::SerializeResponse(resp));
+  std::string wire = HTTP::wire::SerializeResponse(resp);
+
+  if (!outputQueue_.empty())
+    wire.insert(0, "\r\n");
+
+  outputQueue_.push_back(std::move(wire));
   closeAfterSend_ = closeAfterSend_ || closeAfter;
 
-  // If we just queued the first item, reset send offset
   if (outputQueue_.size() == 1)
     remaining_ = 0;
 }
@@ -205,7 +213,7 @@ void Connection::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
   parser.SetNoBody();
 }
 
-void Connection::HandleHeadersDone(void)
+bool Connection::HandleHeadersDone(void)
 {
   HTTPRequest& partial = parser_.GetRequestMutable();
   const ValidationResult vr = ValidateRequest(partial);
@@ -217,16 +225,37 @@ void Connection::HandleHeadersDone(void)
     QueueError(vr);
     closeAfterSend_ = true;
     parser_.ResetNextRequest();
-    return;
+    return false;
   }
+
+  const HTTPRouteView& route = router_.MatchRoute(partial.GetPath());
+  parser_.SetMaxBody(route.clientMaxBody);
+
+  HTTPRequest& reqMut = parser_.GetRequestMutable();
+  const bool isChunked = partial.IsChunked();
+  const std::optional<std::size_t> lenOpt = partial.GetContentLength();
+
+  if (isChunked || (lenOpt && *lenOpt >= HTTP::kMemoryThreshold))
+  {
+    const fs::path tmp = MakeUploadTempPath(socket_.GetFD());
+    reqMut.SetBodyFilePath(tmp);
+    parser_.SetBodySink(std::make_unique<FileSink>(tmp));
+  }
+  else
+  {
+    parser_.SetBodySink(std::make_unique<MemorySink>(reqMut));
+  }
+
   if (!HTTP::cookie::AttachCookies(partial))
   {
     QueueError(ValidationResult::kBadRequest);
     closeAfterSend_ = true;
     parser_.ResetNextRequest();
-    return;
+    return false;
   }
+
   InitBodyParser(parser_, partial);
+  return true;
 }
 
 bool Connection::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const
@@ -234,6 +263,7 @@ bool Connection::CheckConnectionClose(const HTTPRequest* request, const HTTPResp
   return String::IsCloseToken(request->GetFirstHeaderValueOf("connection")) ||
          String::IsCloseToken(response.GetFirstHeaderValueOf("connection"));
 }
+
 
 /*********************************************** SOCKET I/O ***********************************************************/
 

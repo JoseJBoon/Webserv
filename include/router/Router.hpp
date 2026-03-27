@@ -34,14 +34,14 @@ class Router
     ~Router(void) = default;
 
     void SetRoutes(std::vector<HTTPRouteView> routes, HTTPRouteView serverRoute);
-    HTTPResponse Dispatch(const HTTPRequest& req);
+    HTTPResponse Dispatch(const HTTPRequest& req) const;
     const HTTPRouteView& MatchRoute(std::string_view path) const;
 
   private:
-    HTTPResponse MakeReturnResponse(const HTTPRouteView::ReturnRule& rule);
-    bool ShouldUseCgi(const HTTPRequest& req, const HTTPRouteView& /*route*/);
-    HTTPResponse ApplyErrorPage(const HTTPRouteView& route, const HTTPRequest& req, HTTPResponse res);
-    HTTPResponse DispatchHandler(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder);
+    HTTPResponse MakeReturnResponse(const HTTPRouteView::ReturnRule& rule) const;
+    bool ShouldUseCgi(const HTTPRequest& req, const HTTPRouteView& /*route*/) const;
+    HTTPResponse ApplyErrorPage(const HTTPRouteView& route, const HTTPRequest& req, HTTPResponse res) const;
+    HTTPResponse DispatchHandler(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder) const;
 
     std::vector<HTTPRouteView> routes_;
     HTTPRouteView serverRoute_;
