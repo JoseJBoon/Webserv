@@ -443,13 +443,20 @@ TEST_CASE("check server table was moved from builder to server registry", "[Serv
   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
   REQUIRE(addressServersBeforeMove == addressServersAfterMove);
+
+  ServerRegistry serverRegistryMoved(std::move(serverRegistry));
+  const void* addressServersAfter2ndMove = static_cast<const void*>(serverRegistryMoved.GetServersData());
+
+  REQUIRE(addressServersAfterMove == addressServersAfter2ndMove);
   REQUIRE(output.empty());
   REQUIRE(lexer.GetError() == false);
   REQUIRE(parser.GetError() == false);
   REQUIRE(validator.GetError() == false);
   REQUIRE(builder.GetError() == false);
 
-  REQUIRE(serverRegistry.GetServerCount() == 3);
+  REQUIRE(serverRegistry.GetServerCount() == 0);
+  REQUIRE(serverRegistryMoved.GetServerCount() == 3);
+
 }
 
 // INDIVIDUAL DIRECTIVES
