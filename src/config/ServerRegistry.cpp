@@ -39,27 +39,6 @@ const ServerView& ServerRegistry::GetServerView(std::size_t i) const
   return servers_[i];
 }
 
-const RouteView* ServerRegistry::GetRouteView(const std::string& hostName, const std::string& targetPath) const
-{
-  auto hostIt = routeViewMap_.find(hostName);
-  if (hostIt == routeViewMap_.end())
-  {
-    return nullptr;
-  }
-  std::size_t longestMatch = 0;
-  RouteView* routeView = nullptr;
-  for (auto it = hostIt->second.begin(); it != hostIt->second.end(); ++it)
-  {
-    std::size_t currentMatch = GetLenMatch(targetPath, it->first);
-    if (currentMatch > longestMatch)
-    {
-      routeView = it->second;
-      longestMatch = currentMatch;
-    }
-  }
-  return routeView;
-}
-
 const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const
 {
   auto ipPortIt = routeViewMapIp_.find({ip, port});
