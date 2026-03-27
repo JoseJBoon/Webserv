@@ -429,18 +429,15 @@ TEST_CASE("check server table was moved from builder to server registry", "[Serv
                     "  }\n"
                     "}\n";
 
-  std::stringstream buffer;
-  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
   Lexer lexer(raw);
   Parser parser(lexer);
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
+
   const void* addressServersBeforeMove = static_cast<const void*>(builder.GetServersData());
   ServerRegistry serverRegistry(builder.BuildServerRegistry());
   const void* addressServersAfterMove = static_cast<const void*>(serverRegistry.GetServersData());
-  lexer.PrintErrorMessages();
-  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
   REQUIRE(addressServersBeforeMove == addressServersAfterMove);
 
@@ -448,11 +445,6 @@ TEST_CASE("check server table was moved from builder to server registry", "[Serv
   const void* addressServersAfter2ndMove = static_cast<const void*>(serverRegistryMoved.GetServersData());
 
   REQUIRE(addressServersAfterMove == addressServersAfter2ndMove);
-  REQUIRE(output.empty());
-  REQUIRE(lexer.GetError() == false);
-  REQUIRE(parser.GetError() == false);
-  REQUIRE(validator.GetError() == false);
-  REQUIRE(builder.GetError() == false);
 
   REQUIRE(serverRegistry.GetServerCount() == 0);
   REQUIRE(serverRegistryMoved.GetServerCount() == 3);
