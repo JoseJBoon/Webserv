@@ -269,7 +269,7 @@ void Builder::ExtractErrorPage(const Node& dir, RouteView& routeView)
   for (std::size_t i = 0; i < dir.params.size() - 1; ++i)
   {
     std::uint16_t code{};
-    std::from_chars(dir.params[i].lexeme.data(), dir.params[i].lexeme.data() - dir.params[i].lexeme.size(), code);
+    std::from_chars(dir.params[i].lexeme.data(), dir.params[i].lexeme.data() + dir.params[i].lexeme.size(), code);
     routeView.errorPages[code] = dir.params[dir.params.size() - 1].lexeme;
   }
 }
