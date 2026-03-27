@@ -28,6 +28,8 @@
 #include "config/Parser.hpp"
 #include "config/Validator.hpp"
 #include "config/Builder.hpp"
+#include "config/RouteView.hpp"
+#include "config/ServerTable.hpp"
 
 Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort)
   : lexer_(lexer)
