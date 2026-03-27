@@ -14,6 +14,8 @@
 #define CONNECTION_H_
 
 #include <deque>
+#include <string>
+#include <string_view>
 
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"

@@ -1,41 +1,43 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                         ::::::::           */
-/*   Validator.cpp                                       :+:    :+:           */
-/*                                                      +:+                   */
-/*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
-/*                                                    +#+                     */
-/*   Created: 2026/02/12 10:14:00 by jstuhrin       #+#    #+#                */
-/*   Updated: 2026/02/12 10:14:00 by jstuhrin       ########   odam.nl        */
+/*                                                        :::      ::::::::   */
+/*   Builder.cpp                                        :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/02/12 10:14:00 by jstuhrin          #+#    #+#             */
+/*   Updated: 2026/03/27 14:14:24 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
+#include "config/Builder.hpp"
+
+#include <cassert>
+#include <cctype>
+#include <charconv>
 #include <cstdint>
-#include <string>
 #include <filesystem>
 #include <map>
-#include <vector>
-#include <utility>
-#include <cassert>
-#include <charconv>
-#include <cctype>
-#include <string_view>
 #include <sstream>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
 #include "config/Validator.hpp"
-#include "config/Builder.hpp"
 
-Builder::Builder( Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort)
-  : lexer_(lexer)
-  , parser_(parser)
-  , validatorIpPort_(validatorIpPort)
-  , error_(false)
-  , defaultPort_(80)
-  , defaultIp_("::")
-  , defaultReturnCode_(302)
-{}
+Builder::Builder(Lexer& lexer, Parser& parser, ValidatorIpPort& validatorIpPort)
+    : lexer_(lexer),
+      parser_(parser),
+      validatorIpPort_(validatorIpPort),
+      error_(false),
+      defaultPort_(80),
+      defaultIp_("::"),
+      defaultReturnCode_(302)
+{
+}
 
 //////////////////// PUBLIC ////////////////////
 
@@ -78,7 +80,8 @@ const RouteView* Builder::GetRouteView(const std::string& hostName, const std::s
   return routeView;
 }
 
-const RouteView* Builder::GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const
+const RouteView* Builder::GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName,
+                                       const std::string& targetPath) const
 {
   auto ipPortIt = routeViewMapIp_.find({ip, port});
   if (ipPortIt == routeViewMapIp_.end())
@@ -158,15 +161,17 @@ void Builder::Error(Node& dir, std::string_view errorType, std::string_view mess
 {
   std::stringstream ss;
 
-  ss << lexer_.GetLine(dir.params[0].idxTokenListStart) << ":" << lexer_.GetCol(dir.params[0].idxTokenListStart) << ": " << kRed_ << "error:"
-    << kReset_ << " " << errorType << ": " << "`" << kRed_ << dir.params[0].lexeme << kReset_ << "`" << message << "\n";
+  ss << lexer_.GetLine(dir.params[0].idxTokenListStart) << ":" << lexer_.GetCol(dir.params[0].idxTokenListStart) << ": "
+     << kRed_ << "error:" << kReset_ << " " << errorType << ": " << "`" << kRed_ << dir.params[0].lexeme << kReset_
+     << "`" << message << "\n";
   lexer_.SetTokenErrorMessage(dir.params[0].idxTokenListStart, ss.str());
   lexer_.SetTokenErrorTrue(dir.params[0].idxTokenListStart);
   dir.error = true;
   error_ = true;
 }
 
-void Builder::ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::uint16_t port, const ServerView& currentServerView)
+void Builder::ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::uint16_t port,
+                                      const ServerView& currentServerView)
 {
   for (const ServerView& serverView : servers_)
   {
@@ -279,15 +284,15 @@ void Builder::ExtractClientMaxBodySize(const Node& dir, RouteView& routeView)
   char last = std::tolower(numberLexeme.back());
   switch (last)
   {
-  case 'k':
-    number *= 1024;
-    break;
-  case 'm':
-    number *= 1024 * 1024;
-    break;
-  case 'g':
-    number *= 1024 * 1024 * 1024;
-    break;
+    case 'k':
+      number *= 1024;
+      break;
+    case 'm':
+      number *= 1024 * 1024;
+      break;
+    case 'g':
+      number *= 1024 * 1024 * 1024;
+      break;
   }
   routeView.clientMaxBody = number;
 }
@@ -317,7 +322,8 @@ void Builder::ExtractReturn(const Node& dir, RouteView& routeView)
   routeView.returnRule.emplace(RouteView::ReturnRule{});
   if (std::isdigit(static_cast<unsigned char>(dir.params[0].lexeme.front())))
   {
-    std::from_chars(dir.params[0].lexeme.data(), dir.params[0].lexeme.data() + dir.params[0].lexeme.size(), routeView.returnRule->code);
+    std::from_chars(dir.params[0].lexeme.data(), dir.params[0].lexeme.data() + dir.params[0].lexeme.size(),
+                    routeView.returnRule->code);
     if (dir.params.size() > 1)
     {
       routeView.returnRule->target = dir.params[1].lexeme;

@@ -14,14 +14,18 @@
 
 #include <sys/epoll.h>
 
+#include <filesystem>
+#include <string>
+#include <string_view>
+
 #include "Logger.hpp"
 #include "http/HTTPCookie.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/SessionManager.hpp"
-#include "string.hpp"
 #include "router/Router.hpp"
+#include "string.hpp"
 
 namespace
 {
@@ -263,7 +267,6 @@ bool Connection::CheckConnectionClose(const HTTPRequest* request, const HTTPResp
   return String::IsCloseToken(request->GetFirstHeaderValueOf("connection")) ||
          String::IsCloseToken(response.GetFirstHeaderValueOf("connection"));
 }
-
 
 /*********************************************** SOCKET I/O ***********************************************************/
 

@@ -15,25 +15,14 @@
 #include <sys/epoll.h>
 
 #include <cassert>
-#include <cstring>
-#include <string_view>
 
 #include "Connection.hpp"
 #include "EpollManager.hpp"
 #include "Logger.hpp"
 #include "exception/ServerException.hpp"
-#include "http/HTTPParser.hpp"
-#include "http/HTTPRequest.hpp"
-#include "http/HTTPResponse.hpp"
-#include "http/HTTPStatus.hpp"
-#include "http/HTTPUtils.hpp"
-#include "http/HTTPValidator.hpp"
-#include "http/SessionManager.hpp"
-#include "http/HTTPCookie.hpp"
 #include "io/Socket.hpp"
-#include "string.hpp"
-#include "router/Router.hpp"
 #include "router/HTTPRouteView.hpp"
+#include "string.hpp"
 
 void Server::SetRoutes(std::vector<HTTPRouteView> routes, HTTPRouteView serverRoute)
 {
@@ -102,7 +91,6 @@ Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, serv
   socket_.SetNonBlocking(true);
   const int yes{1};
   socket_.SetSockOpt(SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
-  // By default dual stack socket is enabled on linux systems, but on other systems you might need to enable it
   const int no{0};
   socket_.SetSockOpt(IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));
   socket_.Bind();
