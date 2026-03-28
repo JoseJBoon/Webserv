@@ -407,7 +407,7 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath) keeps listener scope", "
   REQUIRE(route9090->root == std::filesystem::path("./www_b"));
 }
 
-TEST_CASE("check server table was moved from builder to server registry", "[ServerRegistry]")
+TEST_CASE("ServerRegistry copy constructor", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -434,21 +434,141 @@ TEST_CASE("check server table was moved from builder to server registry", "[Serv
   ValidatorIpPort validatorIpPort;
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
-
-  const void* addressServersBeforeMove = static_cast<const void*>(builder.GetServersData());
   ServerRegistry serverRegistry(builder.BuildServerRegistry());
-  const void* addressServersAfterMove = static_cast<const void*>(serverRegistry.GetServersData());
+  
+  const void* addressServers = static_cast<const void*>(serverRegistry.GetServersData());
+  const void* addressValue = static_cast<const void*>(serverRegistry.GetAddressValue({"::", 8080}));
+  ServerRegistry serverRegistryCopyConstructed(serverRegistry);
+  const void* addressServersCopyConstructed = static_cast<const void*>(serverRegistryCopyConstructed.GetServersData());
+  const void* addressValueCopyConstructed = static_cast<const void*>(serverRegistryCopyConstructed.GetAddressValue({"::", 8080}));
 
-  REQUIRE(addressServersBeforeMove == addressServersAfterMove);
+  REQUIRE(addressServers != addressServersCopyConstructed);
+  REQUIRE(addressValue != addressValueCopyConstructed);
+  REQUIRE(serverRegistry.GetServerCount() == 3);
+  REQUIRE(serverRegistryCopyConstructed.GetServerCount() == 3);
+}
 
-  ServerRegistry serverRegistryMoved(std::move(serverRegistry));
-  const void* addressServersAfter2ndMove = static_cast<const void*>(serverRegistryMoved.GetServersData());
+TEST_CASE("ServerRegistry move constructor", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8081;\n"
+                    "    server_name example1.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8082;\n"
+                    "    server_name example2.com;\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
 
-  REQUIRE(addressServersAfterMove == addressServersAfter2ndMove);
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  
+  const void* addressServers = static_cast<const void*>(serverRegistry.GetServersData());
+  const void* addressValue = static_cast<const void*>(serverRegistry.GetAddressValue({"::", 8080}));
+  ServerRegistry serverRegistryMoveConstructed(std::move(serverRegistry));
+  const void* addressServersMoveConstructed = static_cast<const void*>(serverRegistryMoveConstructed.GetServersData());
+  const void* addressValueMoveConstructed = static_cast<const void*>(serverRegistryMoveConstructed.GetAddressValue({"::", 8080}));
 
+  REQUIRE(addressServers == addressServersMoveConstructed);
+  REQUIRE(addressValue == addressValueMoveConstructed);
   REQUIRE(serverRegistry.GetServerCount() == 0);
-  REQUIRE(serverRegistryMoved.GetServerCount() == 3);
+  REQUIRE(serverRegistryMoveConstructed.GetServerCount() == 3);
+}
 
+TEST_CASE("ServerRegistry copy assignment operator", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8081;\n"
+                    "    server_name example1.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8082;\n"
+                    "    server_name example2.com;\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
+
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  
+  const void* addressServers = static_cast<const void*>(serverRegistry.GetServersData());
+  const void* addressValue = static_cast<const void*>(serverRegistry.GetAddressValue({"::", 8080}));
+  ServerRegistry serverRegistryCopyAssigned = serverRegistry;
+  const void* addressServersCopyAssigned = static_cast<const void*>(serverRegistryCopyAssigned.GetServersData());
+  const void* addressValueCopyAssigned = static_cast<const void*>(serverRegistryCopyAssigned.GetAddressValue({"::", 8080}));
+
+  REQUIRE(addressServersCopyAssigned != addressServers);
+  REQUIRE(addressValueCopyAssigned != addressValue);
+  REQUIRE(serverRegistry.GetServerCount() == 3);
+  REQUIRE(serverRegistryCopyAssigned.GetServerCount() == 3);
+}
+
+TEST_CASE("ServerRegistry move assignment operator", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8081;\n"
+                    "    server_name example1.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8082;\n"
+                    "    server_name example2.com;\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
+
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  
+  const void* addressServers = static_cast<const void*>(serverRegistry.GetServersData());
+  const void* addressValue = static_cast<const void*>(serverRegistry.GetAddressValue({"::", 8080}));
+  ServerRegistry serverRegistryMoveAssigned = std::move(serverRegistry);
+  const void* addressServersMoveAssigned = static_cast<const void*>(serverRegistryMoveAssigned.GetServersData());
+  const void* addressValueMoveAssigned = static_cast<const void*>(serverRegistryMoveAssigned.GetAddressValue({"::", 8080}));
+
+  REQUIRE(addressServersMoveAssigned == addressServers);
+  REQUIRE(addressValueMoveAssigned == addressValue);
+  REQUIRE(serverRegistry.GetServerCount() == 0);
+  REQUIRE(serverRegistryMoveAssigned.GetServerCount() == 3);
 }
 
 // INDIVIDUAL DIRECTIVES

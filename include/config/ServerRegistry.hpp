@@ -49,6 +49,10 @@ class ServerRegistry
     {
       return servers_.data();
     }
+    const std::map<std::string, std::map<std::string, RouteView*>>* GetAddressValue(const std::pair<std::string, std::uint16_t>& key) const
+    {
+      return &RouteViewMap_.at(key);
+    }
 #endif
 };
 
