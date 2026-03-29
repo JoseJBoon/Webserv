@@ -27,10 +27,10 @@ class ServerRegistry
   public:
     ServerRegistry(std::vector<ServerView> servers,
       std::map<std::pair<std::string, std::uint16_t>, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap);
-    ServerRegistry(const ServerRegistry& other) = default;
+    ServerRegistry(const ServerRegistry& other) = delete;
     ServerRegistry(ServerRegistry&& other) = default;
-    ServerRegistry& operator=(const ServerRegistry& other) = default;
-    ServerRegistry& operator=(ServerRegistry&& other) = default;
+    ServerRegistry& operator=(const ServerRegistry& other) = delete;
+    ServerRegistry& operator=(ServerRegistry&& other) = delete;
     ~ServerRegistry() = default;
 
     std::size_t GetServerCount() const;
@@ -57,6 +57,5 @@ class ServerRegistry
 };
 
 static_assert(std::is_nothrow_move_constructible_v<ServerRegistry>);
-static_assert(std::is_nothrow_move_assignable_v<ServerRegistry>);
 
 #endif
