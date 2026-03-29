@@ -39,7 +39,7 @@ const ServerView& ServerRegistry::GetServerView(std::size_t i) const
   return servers_[i];
 }
 
-const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const
+const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::uint16_t port, const std::string& hostName, const std::string& targetPath) const
 {
   auto ipPortIt = RouteViewMap_.find({ip, port});
   if (ipPortIt == RouteViewMap_.end())

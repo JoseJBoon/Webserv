@@ -35,7 +35,7 @@ class ServerRegistry
 
     std::size_t GetServerCount() const;
     const ServerView& GetServerView(std::size_t i) const;
-    const RouteView* GetRouteView(const std::string& ip, const uint16_t port, const std::string& hostName, const std::string& targetPath) const;
+    const RouteView* GetRouteView(const std::string& ip, const std::uint16_t port, const std::string& hostName, const std::string& targetPath) const;
 
   private:
     std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
