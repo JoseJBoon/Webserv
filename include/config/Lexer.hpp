@@ -14,6 +14,7 @@
 #define LEXER_HPP
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 enum class TokenKind
