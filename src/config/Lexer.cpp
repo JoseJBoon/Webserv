@@ -208,22 +208,16 @@ TokenKind Lexer::DetermineKind() const
         return TokenKind::kListen;
       if (Is("return"))
         return TokenKind::kReturn;
-      if (Is("events"))
-        return TokenKind::kEvents;
       if (Is("server"))
         return TokenKind::kServer;
       break;
     case 8:
-      if (Is("cgi_root"))
-        return TokenKind::kCgiRoot;
       if (Is("location"))
         return TokenKind::kLocation;
       break;
     case 9:
       if (Is("autoindex"))
         return TokenKind::kAutoindex;
-      if (Is("cgi_alias"))
-        return TokenKind::kCgiAlias;
       break;
     case 10:
       if (Is("error_page"))
@@ -244,10 +238,6 @@ TokenKind Lexer::DetermineKind() const
     case 20:
       if (Is("client_max_body_size"))
         return TokenKind::kClientMaxBodySize;
-      break;
-    case 21:
-      if (Is("client_body_temp_path"))
-        return TokenKind::kClientBodyTempPath;
       break;
   }
   return TokenKind::kString;
@@ -317,8 +307,6 @@ std::string Lexer::TokenKindToString(TokenKind kind) const
       return "Alias";
     case TokenKind::kClientMaxBodySize:
       return "Client_max_body_size";
-    case TokenKind::kClientBodyTempPath:
-      return "Client_body_temp_path";
     case TokenKind::kErrorPage:
       return "Error_page";
     case TokenKind::kReturn:
@@ -329,10 +317,6 @@ std::string Lexer::TokenKindToString(TokenKind kind) const
       return "Autoindex";
     case TokenKind::kCgi:
       return "Cgi";
-    case TokenKind::kCgiRoot:
-      return "Cgi_root";
-    case TokenKind::kCgiAlias:
-      return "Cgi_alias";
     case TokenKind::kCgiExtension:
     	return "Cgi_extension";
     case TokenKind::kHttp:
@@ -341,8 +325,6 @@ std::string Lexer::TokenKindToString(TokenKind kind) const
       return "Server";
     case TokenKind::kLocation:
       return "Location";
-    case TokenKind::kEvents:
-      return "Events";
     case TokenKind::kString:
       return "String";
     case TokenKind::kEof:

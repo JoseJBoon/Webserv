@@ -99,8 +99,6 @@ std::string Parser::IdentifierToString(Identifier identifier) const
       return "alias";
     case Identifier::kClientMaxBodySize:
       return "client_max_body_size";
-    case Identifier::kClientBodyTempPath:
-      return "client_body_temp_path";
     case Identifier::kErrorPage:
       return "error_page";
     case Identifier::kReturn:
@@ -111,14 +109,8 @@ std::string Parser::IdentifierToString(Identifier identifier) const
       return "autoindex";
     case Identifier::kCgi:
       return "cgi";
-    case Identifier::kCgiRoot:
-      return "cgi_root";
-    case Identifier::kCgiAlias:
-      return "cgi_alias";
     case Identifier::kCgiExtension:
     	return "cgi_extension";
-    case Identifier::kEvents:
-      return "events";
     case Identifier::kHttp:
       return "http";
     case Identifier::kServer:
@@ -141,8 +133,7 @@ bool Parser::IsEof() const
 
 bool Parser::IsBlockDirective() const
 {
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kEvents ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kHttp ||
+  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kHttp ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kServer ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kLocation;
 }
@@ -150,11 +141,6 @@ bool Parser::IsBlockDirective() const
 bool Parser::IsHttp() const
 {
   return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kHttp;
-}
-
-bool Parser::IsEvents() const
-{
-  return lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kEvents;
 }
 
 bool Parser::IsServer() const
@@ -185,14 +171,11 @@ bool Parser::IsDirective() const
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kIndex ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kAlias ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kClientMaxBodySize ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kClientBodyTempPath ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kErrorPage ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kReturn ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kAllowedMethods ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kAutoindex ||
          lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kCgi ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kCgiRoot ||
-         lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kCgiAlias ||
   			 lexer_.GetTokenKind(currentTokenIdx_) == TokenKind::kCgiExtension;
 }
 
@@ -210,8 +193,6 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
 {
   switch (kind)
   {
-    case TokenKind::kEvents:
-      return Identifier::kEvents;
     case TokenKind::kHttp:
       return Identifier::kHttp;
     case TokenKind::kServer:
@@ -230,8 +211,6 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
       return Identifier::kAlias;
     case TokenKind::kClientMaxBodySize:
       return Identifier::kClientMaxBodySize;
-    case TokenKind::kClientBodyTempPath:
-      return Identifier::kClientBodyTempPath;
     case TokenKind::kErrorPage:
       return Identifier::kErrorPage;
     case TokenKind::kReturn:
@@ -242,10 +221,6 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
       return Identifier::kAutoindex;
     case TokenKind::kCgi:
       return Identifier::kCgi;
-    case TokenKind::kCgiRoot:
-      return Identifier::kCgiRoot;
-    case TokenKind::kCgiAlias:
-      return Identifier::kCgiAlias;
     case TokenKind::kCgiExtension:
     	return Identifier::kCgiExtension;
     default:

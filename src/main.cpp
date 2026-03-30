@@ -26,23 +26,23 @@ int main(int argc, char* argv[])
   {
     return (EXIT_FAILURE);
   }
-  try
-  {
-    setupSignals();
+  // try
+  // {
+  //   setupSignals();
 
-    EpollManager manager;
-    Server server{"8080"};
+  //   EpollManager manager;
+  //   Server server{"8080"};
 
-    server.ListenAndRegister(manager, 5);
+  //   server.ListenAndRegister(manager, 5);
 
-    Logger::Log(LogLevel::INFO, "(⌒ω⌒)ﾉ Webserv running!");
-    manager.EventLoop();
-  }
-  catch (const std::exception& e)
-  {
-    Logger::Log(LogLevel::CRITICAL, "ヽ(°〇°)ﾉ Webserv crashed {}!", e.what());
-    return (1);
-  }
-  Logger::Log(LogLevel::INFO, "(´ ▽ ` )ﾉ Goodbye!");
+  //   Logger::Log(LogLevel::INFO, "(⌒ω⌒)ﾉ Webserv running!");
+  //   manager.EventLoop();
+  // }
+  // catch (const std::exception& e)
+  // {
+  //   Logger::Log(LogLevel::CRITICAL, "ヽ(°〇°)ﾉ Webserv crashed {}!", e.what());
+  //   return (1);
+  // }
+  // Logger::Log(LogLevel::INFO, "(´ ▽ ` )ﾉ Goodbye!");
   return (EXIT_SUCCESS);
 }

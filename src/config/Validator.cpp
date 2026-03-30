@@ -213,9 +213,6 @@ void Validator::ValidateNestedDirs(Node& block)
       case Identifier::kClientMaxBodySize:
         ValidateClientMaxBodySize(dir);
         break;
-      case Identifier::kClientBodyTempPath:
-        ValidateClientBodyTempPath(dir);
-        break;
       case Identifier::kErrorPage:
         ValidateErrorPage(dir);
         break;
@@ -230,12 +227,6 @@ void Validator::ValidateNestedDirs(Node& block)
         break;
       case Identifier::kCgi:
         ValidateCgi(dir);
-        break;
-      case Identifier::kCgiRoot:
-        ValidateCgiRoot(dir);
-        break;
-      case Identifier::kCgiAlias:
-        ValidateCgiAlias(dir);
         break;
       case Identifier::kCgiExtension:
       	ValidateCgiExtension(dir);
@@ -570,25 +561,6 @@ void Validator::ValidateClientMaxBodySize(Node& dir)
   }
 }
 
-//////////////////// client_body_temp_path //////////////////
-
-void Validator::ValidateClientBodyTempPath(Node& dir)
-{
-  /*
-  Syntax:   client_body_temp_path path;
-  Default:  client_body_temp_path client_body_temp;
-  Context:  http, server, location
-  */
-  if (IsParamsEmpty(dir, " expected: /PATH"))
-  {
-    return;
-  }
-  for (std::size_t i = 1; i < dir.params.size(); ++i)
-  {
-    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
-  }
-}
-
 //////////////////// error_page //////////////////
 
 void Validator::ValidateErrorPage(Node& dir)
@@ -774,43 +746,6 @@ void Validator::ValidateCgi(Node& dir)
   ValidateOnOffParam(dir);
 }
 
-//////////////////// cgi_root //////////////////
-
-void Validator::ValidateCgiRoot(Node& dir)
-{
-  /*
-  Syntax:   cgi_root path;
-  Default:  cgi_root html;
-  Context:  server, location
-  */
-  if (IsParamsEmpty(dir, " expected: PATH"))
-  {
-    return;
-  }
-  for (std::size_t i = 1; i < dir.params.size(); ++i)
-  {
-    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
-  }
-}
-
-//////////////////// cgi_alias //////////////////
-
-void Validator::ValidateCgiAlias(Node& dir)
-{
-  /*
-  Syntax:   cgi_alias path;
-  Default:  —
-  Context:  location
-  */
-  if (IsParamsEmpty(dir, " expected: PATH"))
-  {
-    return;
-  }
-  for (std::size_t i = 1; i < dir.params.size(); ++i)
-  {
-    Error("unexpected token", " expected: `;`", dir.params[i], dir.params[i].idxTokenListStart);
-  }
-}
 
 //////////////////// cgi_extension //////////////////
 

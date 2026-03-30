@@ -65,7 +65,6 @@ class Validator
     void ValidateNumTimesUnitPrefix(Node& param, const std::size_t& number, const std::string& unitPrefix);
     void ValidateSize(Node& param);
     void ValidateClientMaxBodySize(Node& dir);
-    void ValidateClientBodyTempPath(Node& dir);
     void ValidateErrorPage(Node& dir);
     bool IsValidReturnCode(Node& param);
     void ValidateReturn(Node& dir);
@@ -75,8 +74,6 @@ class Validator
     void ValidateOnOffParam(Node& dir);
     void ValidateAutoindex(Node& dir);
     void ValidateCgi(Node& dir);
-    void ValidateCgiRoot(Node& dir);
-    void ValidateCgiAlias(Node& dir);
     void ValidateCgiExtension(Node& dir);
 
     Lexer& lexer_;
@@ -124,9 +121,6 @@ class Validator
       Identifier::kReturn,
       Identifier::kRoot,
       Identifier::kAlias,
-      Identifier::kClientBodyTempPath,
-      Identifier::kCgiRoot,
-      Identifier::kCgiAlias
     };
 
     const std::map<Identifier, std::set<Identifier>> validDirectives_{
@@ -134,17 +128,12 @@ class Validator
         Identifier::kMain, {}
       },
       {
-        Identifier::kEvents, {}
-      },
-      {
         Identifier::kHttp,
         {
           Identifier::kIndex,
           Identifier::kClientMaxBodySize,
-          Identifier::kClientBodyTempPath,
           Identifier::kErrorPage,
-          Identifier::kAutoindex,
-          Identifier::kCgiRoot
+          Identifier::kAutoindex
         }
       },
       {
@@ -155,12 +144,10 @@ class Validator
           Identifier::kRoot,
           Identifier::kIndex,
           Identifier::kClientMaxBodySize,
-          Identifier::kClientBodyTempPath,
           Identifier::kErrorPage,
           Identifier::kReturn,
           Identifier::kAllowedMethods,
           Identifier::kAutoindex,
-          Identifier::kCgiRoot,
           Identifier::kCgiExtension
         }
       },
@@ -171,7 +158,6 @@ class Validator
           Identifier::kIndex,
           Identifier::kAlias,
           Identifier::kClientMaxBodySize,
-          Identifier::kClientBodyTempPath,
           Identifier::kErrorPage,
           Identifier::kReturn,
           Identifier::kAllowedMethods,
@@ -186,12 +172,8 @@ class Validator
       {
         Identifier::kMain,
         {
-          Identifier::kEvents,
           Identifier::kHttp
         }
-      },
-      {
-        Identifier::kEvents, {}
       },
       {
         Identifier::kHttp,

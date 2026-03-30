@@ -61,7 +61,7 @@ TEST_CASE("lexer handles comments correctly", "[lexer]")
 
 TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of token", "[lexer]")
 {
-  std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_body_temp_path autoindex\ncgi cgi_extension\n";
+  std::string raw = "string 1234;{}#this is not a location token\n location http events server listen server_name  root   index    return #this is  not   an   alias    token      \n     alias client_max_body_size\nerror_page\nallowed_methods client_max_body_size  autoindex\ncgi cgi_extension\n";
 
   Lexer lexer(raw);
 
@@ -125,7 +125,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(lexer.GetTokenError(i) == false);
   REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   ++i;
-  REQUIRE(lexer.GetTokenKind(i) == TokenKind::kEvents);
+  REQUIRE(lexer.GetTokenKind(i) == TokenKind::kString);
   REQUIRE(lexer.GetLexeme(i) == "events");
   REQUIRE(lexer.GetTrivia(i) == " ");
   REQUIRE(lexer.GetLine(i) == 2);
@@ -213,8 +213,8 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   REQUIRE(lexer.GetTokenError(i) == false);
   REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
   ++i;
-  REQUIRE(lexer.GetTokenKind(i) == TokenKind::kClientBodyTempPath);
-  REQUIRE(lexer.GetLexeme(i) == "client_body_temp_path");
+  REQUIRE(lexer.GetTokenKind(i) == TokenKind::kClientMaxBodySize);
+  REQUIRE(lexer.GetLexeme(i) == "client_max_body_size");
   REQUIRE(lexer.GetTrivia(i) == " ");
   REQUIRE(lexer.GetLine(i) == 5);
   REQUIRE(lexer.GetCol(i) == 17);
@@ -223,7 +223,7 @@ TEST_CASE("lexer.Lex(raw) correctly constructs token structs for every kind of t
   ++i;
   REQUIRE(lexer.GetTokenKind(i) == TokenKind::kAutoindex);
   REQUIRE(lexer.GetLexeme(i) == "autoindex");
-  REQUIRE(lexer.GetTrivia(i) == " ");
+  REQUIRE(lexer.GetTrivia(i) == "  ");
   REQUIRE(lexer.GetLine(i) == 5);
   REQUIRE(lexer.GetCol(i) == 39);
   REQUIRE(lexer.GetTokenError(i) == false);

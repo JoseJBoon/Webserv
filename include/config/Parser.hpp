@@ -21,7 +21,6 @@
 enum class Identifier
 {
   kMain,
-  kEvents,
   kHttp,
   kServer,
   kLocation,
@@ -31,14 +30,11 @@ enum class Identifier
   kIndex,
   kAlias,
   kClientMaxBodySize,
-  kClientBodyTempPath,
   kErrorPage,
   kReturn,
   kAllowedMethods,
   kAutoindex,
   kCgi,
-  kCgiRoot,
-  kCgiAlias,
   kCgiExtension,
   kParam
 };
@@ -91,7 +87,6 @@ class Parser
     bool IsEof() const;
     bool IsBlockDirective() const;
     bool IsHttp() const;
-    bool IsEvents() const;
     bool IsServer() const;
     bool IsLocation() const;
     bool IsLBrace() const;
