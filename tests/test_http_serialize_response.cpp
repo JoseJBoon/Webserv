@@ -18,7 +18,7 @@ TEST_CASE("SerializeResponse basic 200 kOk with body", "SerializeResponse")
 
   const std::string wire = HTTP::wire::SerializeResponse(resp);
 
-  REQUIRE(contains(wire, "HTTP/1.1 200 kOk\r\n"));
+  REQUIRE(contains(wire, "HTTP/1.1 200 OK\r\n"));
   REQUIRE(contains(wire, "\r\n\r\n"));  // header/body separator
   REQUIRE(contains(wire, "Content-Length: 8\r\n"));
 

@@ -45,7 +45,7 @@ namespace HTTP
     switch (status)
     {
       case Status::kOk:
-        return "kOk";
+        return "OK";
       case Status::kCreated:
         return "Created";
       case Status::kAccepted:

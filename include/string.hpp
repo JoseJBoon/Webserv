@@ -30,4 +30,6 @@ namespace String
   std::string CanonicalizeHeader(std::string_view key);
   std::string& ReplaceOccurrence(std::string& str, char occurrence, char replacement);
   const char* GMTCstring(char* stime, std::size_t n);
+  const char* GMTCstringFromTime(std::time_t time, char* stime, std::size_t n);
+  std::time_t FileTimeToTimeT(const std::filesystem::file_time_type& ft);
 }  // namespace String

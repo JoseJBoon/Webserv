@@ -149,5 +149,18 @@ namespace HTTP
       return out;
     }
 
+    std::string GetLastModifiedHttpDate(const std::string& filepath)
+    {
+      std::error_code ec;
+      auto ft = std::filesystem::last_write_time(filepath, ec);
+      if (ec)
+        return "";
+
+      const std::time_t t = String::FileTimeToTimeT(ft);
+
+      char buf[64];
+      String::GMTCstringFromTime(t, buf, sizeof(buf));
+      return std::string(buf);
+    }
   }  // namespace wire
 }  // namespace HTTP

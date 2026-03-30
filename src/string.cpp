@@ -15,6 +15,7 @@
 #include <charconv>
 #include <chrono>
 #include <cstring>
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -178,5 +179,28 @@ namespace String
     if (std::strftime(stime, n, "%a, %d %b %Y %H:%M:%S GMT", &tm) > 0)
       return stime;
     return std::strncpy(stime, "Fri, 13 Dec 1901 20:45:52 GMT", n);
+  }
+
+  const char* GMTCstringFromTime(std::time_t time, char* stime, std::size_t n)
+  {
+    std::tm tm{};
+    gmtime_r(&time, &tm);
+
+    if (std::strftime(stime, n, "%a, %d %b %Y %H:%M:%S GMT", &tm) > 0)
+      return stime;
+
+    if (n > 0)
+      stime[0] = '\0';
+    return stime;
+  }
+
+  std::time_t FileTimeToTimeT(const std::filesystem::file_time_type& ft)
+  {
+    using namespace std::chrono;
+
+    const auto sctp = time_point_cast<system_clock::duration>(ft - std::filesystem::file_time_type::clock::now() +
+                                                              system_clock::now());
+
+    return system_clock::to_time_t(sctp);
   }
 }  // namespace String

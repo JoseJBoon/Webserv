@@ -15,6 +15,7 @@
 
 #include <string>
 #include <string_view>
+#include <filesystem>
 
 #include "http/HTTPResponse.hpp"
 
@@ -31,6 +32,7 @@ namespace HTTP
     std::string_view GetMimeType(const std::string_view path);
     std::string MakeChunk(const std::string& data);
     std::string MakeLastChunk(void);
+    std::string GetLastModifiedHttpDate(const std::string& filepath);
   }  // namespace wire
 
 }  // namespace HTTP

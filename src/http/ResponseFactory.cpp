@@ -39,6 +39,11 @@ namespace HTTP::response
     r.SetStatus(st);
     r.SetHeader(kDefaultCTHeader, HTTP::wire::GetMimeType(filepath));
     r.SetBody(std::move(body));
+
+    auto lm = HTTP::wire::GetLastModifiedHttpDate(filepath);
+    if (!lm.empty())
+      r.SetHeader("last-modified", lm);
+
     return r;
   }
 
