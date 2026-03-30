@@ -17,15 +17,16 @@
 
 #include "Connection.hpp"
 #include "EpollManager.hpp"
+#include "config/RouteView.hpp"
+#include "config/ServerRegistry.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
-#include "router/HTTPRouteView.hpp"
 #include "router/Router.hpp"
 
 class Server
 {
   public:
-    Server(const char* service);
+    Server(const char* service, const ServerRegistry& registry);
     ~Server(void);
     Server(void) = delete;
     Server(const Server& other) = delete;
@@ -34,7 +35,6 @@ class Server
     Server& operator=(Server&& rhs) noexcept = delete;
 
     void ListenAndRegister(EpollManager& manager, int max_connections = SOMAXCONN);
-    void SetRoutes(std::vector<HTTPRouteView> routes, HTTPRouteView serverRoute);
 
   private:
     using addrinfo_t = struct addrinfo;
@@ -50,6 +50,7 @@ class Server
     bool CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator& it);
 
     Socket socket_;
+    ServerRegistry registry_;
     Router router_;
     // TODO: routing_table
     SessionManager sessionManager_;

@@ -232,7 +232,7 @@ bool Connection::HandleHeadersDone(void)
     return false;
   }
 
-  const HTTPRouteView& route = router_.MatchRoute(partial.GetPath());
+  const RouteView& route = router_.MatchRoute(partial.GetPath());
   parser_.SetMaxBody(route.clientMaxBody);
 
   HTTPRequest& reqMut = parser_.GetRequestMutable();

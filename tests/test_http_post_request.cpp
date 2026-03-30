@@ -2,19 +2,19 @@
 #include <fstream>
 
 #include "catch_amalgamated.hpp"
+#include "config/RouteView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "router/HTTPRouteView.hpp"
 #include "router/NamespaceRequestHandler.hpp"
 
 namespace fs = std::filesystem;
 
-static void SetupRoute(HTTPRouteView& route)
+static void SetupRoute(RouteView& route)
 {
   route.root = "./tests/test_files";
   route.index = "index.html";
   route.autoindex = false;
-  route.allowedMask = HTTPRouteView::MethodMask::kGet;
+  route.allowedMask = RouteView::MethodMask::kGet;
 }
 
 static void SetupPostRequest(HTTPRequest& req, const std::string& target, std::string body)
@@ -40,7 +40,7 @@ TEST_CASE("RequestHandler - POST not allowed returns 405", "[post][methods]")
   HTTPRequest req;
   SetupPostRequest(req, "/a.txt", "hi");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
 
   HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
@@ -52,11 +52,11 @@ TEST_CASE("RequestHandler - POST not allowed returns 405", "[post][methods]")
 TEST_CASE("RequestHandler - POST creates new file => 201", "[post][fs]")
 {
   const fs::path base = MakePostSandbox("create_new");
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
 
-  route.allowedMask = HTTPRouteView::MethodMask::kPost;
+  route.allowedMask = RouteView::MethodMask::kPost;
 
   HTTPRequest req;
   SetupPostRequest(req, "/new.txt", "hello");
@@ -75,10 +75,10 @@ TEST_CASE("RequestHandler - POST / => 400", "[post][root]")
 {
   const fs::path base = MakePostSandbox("post_root");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kPost;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
 
   HTTPRequest req;
   SetupPostRequest(req, "/", "data");
@@ -94,10 +94,10 @@ TEST_CASE("RequestHandler - POST overwrites existing file => 204", "[post][fs]")
   fs::create_directories(base);
   std::ofstream(base / "a.txt") << "old";
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kPost;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
 
   HTTPRequest req;
   SetupPostRequest(req, "/a.txt", "new");
@@ -116,10 +116,10 @@ TEST_CASE("RequestHandler - POST with trailing slash => 400", "[post]")
 {
   const fs::path base = MakePostSandbox("trailing slash");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kPost;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
 
   HTTPRequest req;
   SetupPostRequest(req, "/trailing.txt/", "/");
@@ -133,10 +133,10 @@ TEST_CASE("RequestHandler - POST body too large => 413", "[post][limit]")
 {
   const fs::path base = MakePostSandbox("too_large");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kPost;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
   route.clientMaxBody = 3;
 
   HTTPRequest req;
@@ -151,10 +151,10 @@ TEST_CASE("RequestHandler - POST into missing parent => 404", "[post][fs]")
 {
   const fs::path base = MakePostSandbox("too_large");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kPost;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
   route.clientMaxBody = 3;
 
   HTTPRequest req;
@@ -170,10 +170,10 @@ TEST_CASE("RequestHandler - POST to existing directory => 400", "[post][fs]")
   const fs::path base = MakePostSandbox("post_to_dir");
   fs::create_directories(base / "dir");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kPost;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
 
   HTTPRequest req;
   SetupPostRequest(req, "/dir", "hi");
@@ -191,10 +191,10 @@ TEST_CASE("RequestHandler - POST with alias writes under alias base", "[post][al
   HTTPRequest req;
   SetupPostRequest(req, "/static/x.txt", "hi");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.alias = aliasBase;
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kPost;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
 
   HTTPResponse res = RequestHandler::HandleMethods(req, route, "/x.txt");  // remainder
   REQUIRE(res.GetStatusCode() == 201);

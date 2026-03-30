@@ -2,20 +2,20 @@
 #include <fstream>
 
 #include "catch_amalgamated.hpp"
+#include "config/RouteView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "router/HTTPRouteView.hpp"
 #include "router/NamespaceRequestHandler.hpp"
 
 
 namespace fs = std::filesystem;
 
-static void SetupRoute(HTTPRouteView& route)
+static void SetupRoute(RouteView& route)
 {
   route.root = "./tests/test_files";
   route.index = "index.html";
   route.autoindex = false;
-  route.allowedMask = HTTPRouteView::MethodMask::kGet;
+  route.allowedMask = RouteView::MethodMask::kGet;
 }
 
 static void SetupDeleteRequest(HTTPRequest& req, const std::string& target)
@@ -40,7 +40,7 @@ TEST_CASE("RequestHandler - DELETE not allowed => 405", "[delete][methods]")
   HTTPRequest req;
   SetupDeleteRequest(req, "/dir/a.txt");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
 
   HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
@@ -52,10 +52,10 @@ TEST_CASE("RequestHandler - DELETE not allowed => 405", "[delete][methods]")
 TEST_CASE("RequestHandler - DELETE allowed => 204", "[delete][methods]")
 {
   fs::path base = MakeDeleteSandbox("delete");
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kDelete;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
   std::ofstream(base / "delete.txt") << "delete";
   REQUIRE(fs::exists(base / "delete.txt"));
 
@@ -73,9 +73,9 @@ TEST_CASE("RequestHandler - DELETE non-existent file", "[delete][non-existent]")
   HTTPRequest req;
   SetupDeleteRequest(req, "/non_existent_file");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
-  route.allowedMask = HTTPRouteView::MethodMask::kDelete;
+  route.allowedMask = RouteView::MethodMask::kDelete;
 
   HTTPResponse res = RequestHandler::HandleMethods(req, route, /*remainder=*/req.GetPath());
 
@@ -85,10 +85,10 @@ TEST_CASE("RequestHandler - DELETE non-existent file", "[delete][non-existent]")
 TEST_CASE("RequestHandler - DELETE with trailing slash => 400", "[delete][methods]")
 {
   fs::path base = MakeDeleteSandbox("trailing slash");
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kDelete;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
   std::ofstream(base / "slash.txt") << "delete";
 
   HTTPRequest req;
@@ -104,10 +104,10 @@ TEST_CASE("RequestHandler - DELETE / => 403", "[delete][root]")
 {
   const fs::path base = MakeDeleteSandbox("delete_root");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kDelete;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
 
   HTTPRequest req;
   SetupDeleteRequest(req, "/");
@@ -122,10 +122,10 @@ TEST_CASE("RequestHandler - DELETE directory => 403", "[delete][dir]")
   const fs::path base = MakeDeleteSandbox("delete_dir");
   fs::create_directories(base / "dir");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kDelete;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
 
   HTTPRequest req;
   SetupDeleteRequest(req, "/dir");
@@ -140,10 +140,10 @@ TEST_CASE("RequestHandler - DELETE path traversal => 403", "[delete][path-traver
   const fs::path base = MakeDeleteSandbox("delete_dir");
   fs::create_directories(base / "dir");
 
-  HTTPRouteView route;
+  RouteView route;
   SetupRoute(route);
   route.root = base.string();
-  route.allowedMask = HTTPRouteView::MethodMask::kGet | HTTPRouteView::MethodMask::kDelete;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
 
   HTTPRequest req;
   SetupDeleteRequest(req, "../../dir");

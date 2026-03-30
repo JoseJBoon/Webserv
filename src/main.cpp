@@ -31,7 +31,7 @@ int main(int argc, char* argv[])
     setupSignals();
 
     EpollManager manager;
-    Server server{"8080"};
+    Server server{"8080", *serverRegistry};
 
     server.ListenAndRegister(manager, 5);
 

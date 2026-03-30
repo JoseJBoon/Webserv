@@ -21,12 +21,12 @@
 #include <system_error>
 
 #include "Logger.hpp"
+#include "config/RouteView.hpp"
 #include "http/ResponseFactory.hpp"
-#include "router/HTTPRouteView.hpp"
 
 namespace fs = std::filesystem;
 namespace Response = HTTP::response;
-using Method = HTTPRouteView::MethodMask;
+using Method = RouteView::MethodMask;
 using Status = HTTP::Status;
 using FsResult = RequestHandler::FsResult;
 using PathInfo = RequestHandler::PathInfo;
@@ -53,12 +53,12 @@ namespace RequestHandler
   Method MethodToMask(std::string_view m)
   {
     if (m == "GET")
-      return Method::kGet;
+      return Method::Get;
     if (m == "POST")
-      return Method::kPost;
+      return Method::Post;
     if (m == "DELETE")
-      return Method::kDelete;
-    return Method::kNone;  // unsupported by server
+      return Method::Delete;
+    return Method::None;  // unsupported by server
   }
 
   // https://en.cppreference.com/w/cpp/io/basic_istream/seekg -> moves the read position (get pointer) inside the input
@@ -275,7 +275,7 @@ namespace RequestHandler
     }
   }
 
-  std::string BuildAllowHeader(HTTPRouteView::MethodMask mask)
+  std::string BuildAllowHeader(RouteView::MethodMask mask)
   {
     std::string out;
     auto add = [&](const char* s)
@@ -285,18 +285,18 @@ namespace RequestHandler
       out += s;
     };
 
-    if (Has(mask, Method::kGet))
+    if (Has(mask, Method::Get))
       add("GET");
-    if (Has(mask, Method::kPost))
+    if (Has(mask, Method::Post))
       add("POST");
-    if (Has(mask, Method::kDelete))
+    if (Has(mask, Method::Delete))
       add("DELETE");
     return out;
   }
 
   // Directory request -> check index; index missing + autoindex enabled -> listing; index missing + autoindex disabled
   // -> 403
-  std::optional<HTTPResponse> TryServeIndex(const HTTPRouteView& route, const fs::path& dirFsPath)
+  std::optional<HTTPResponse> TryServeIndex(const RouteView& route, const fs::path& dirFsPath)
   {
     fs::path idx = dirFsPath / route.index;
     PathInfo idxInfo = InspectPath(idx);
@@ -332,7 +332,7 @@ namespace RequestHandler
     <li><a href='/files/docs/'>docs/</a></li>            //  /files/docs/
   </ul></body></html>
   */
-  HTTPResponse MakeAutoIndex(const HTTPRouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
+  HTTPResponse MakeAutoIndex(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
   {
     if (!route.autoindex)
       return Response::MakeError(Status::kForbidden);
@@ -376,7 +376,7 @@ namespace RequestHandler
     return Response::MakeHTML(Status::kOk, html.str());
   }
 
-  HTTPResponse HandleDirectoryGet(const HTTPRouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
+  HTTPResponse HandleDirectoryGet(const RouteView& route, const fs::path& dirFsPath, std::string_view urlPath)
   {
     if (std::optional<HTTPResponse> idx = TryServeIndex(route, dirFsPath))
       return std::move(*idx);
@@ -387,11 +387,11 @@ namespace RequestHandler
   /************************************************** Dispatch
    * **********************************************************/
 
-  HTTPResponse HandleMethods(const HTTPRequest& request, const HTTPRouteView& route, std::string_view remainder)
+  HTTPResponse HandleMethods(const HTTPRequest& request, const RouteView& route, std::string_view remainder)
   {
     const Method method = MethodToMask(request.GetMethodString());
 
-    if (method == Method::kNone)
+    if (method == Method::None)
       return Response::MakeError(Status::kNotImplemented);
 
     if (!Has(route.allowedMask, method))
@@ -402,14 +402,14 @@ namespace RequestHandler
     }
 
     const std::string_view urlPath = request.GetPath();
-    if ((method == Method::kPost || method == Method::kDelete) && urlPath.size() > 1 && urlPath.back() == '/')
+    if ((method == Method::Post || method == Method::Delete) && urlPath.size() > 1 && urlPath.back() == '/')
       return Response::MakeError(Status::kBadRequest);
 
-    if (method == Method::kGet)
+    if (method == Method::Get)
       return RequestHandler::HandleGet(request, route, remainder);
-    if (method == Method::kPost)
+    if (method == Method::Post)
       return RequestHandler::HandlePost(request, route, remainder);
-    if (method == Method::kDelete)
+    if (method == Method::Delete)
       return RequestHandler::HandleDelete(request, route, remainder);
 
     return Response::MakeError(Status::kInternalServerError);
@@ -432,7 +432,7 @@ namespace RequestHandler
     check.
   */
 
-  std::optional<fs::path> ResolvePath(const HTTPRouteView& route, std::string_view path, std::string_view remainder)
+  std::optional<fs::path> ResolvePath(const RouteView& route, std::string_view path, std::string_view remainder)
   {
     std::string_view tail = route.alias ? remainder : path;
     while (!tail.empty() && tail.front() == '/')
@@ -458,7 +458,7 @@ namespace RequestHandler
    * *************************************************************/
 
   // trailing slash is valid for directories, missing slash for directory gets 301
-  HTTPResponse HandleGet(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder)
+  HTTPResponse HandleGet(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
   {
     const std::string_view urlPath = req.GetPath();
 
@@ -501,7 +501,7 @@ namespace RequestHandler
   // test with : curl -i -X POST http://127.0.0.1:8080/b \ --data-binary @./www/a
   // for overwrite : printf "B" > ./www/a  curl - i -X POST http://127.0.0.1:8080/a --data-binary @./www/a
 
-  HTTPResponse HandlePost(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder)
+  HTTPResponse HandlePost(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
   {
     const std::string_view urlPath = req.GetPath();
 
@@ -540,7 +540,7 @@ namespace RequestHandler
   /*************************************************** DELETE
    * ***********************************************************/
 
-  HTTPResponse HandleDelete(const HTTPRequest& req, const HTTPRouteView& route, std::string_view remainder)
+  HTTPResponse HandleDelete(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
   {
     std::optional<fs::path> resolved = ResolvePath(route, req.GetPath(), remainder);
     if (!resolved)
@@ -576,7 +576,7 @@ namespace RequestHandler
 
   /*************************************************** CGI ***********************************************************/
 
-  HTTPResponse HandleCgi(const HTTPRequest& req, const HTTPRouteView& route, std::string_view /*remainder*/)
+  HTTPResponse HandleCgi(const HTTPRequest& req, const RouteView& route, std::string_view /*remainder*/)
   {
     if (req.GetBody().size() > route.clientMaxBody)
       return Response::MakeError(Status::kPayloadTooLarge);

@@ -19,15 +19,11 @@
 #include "Connection.hpp"
 #include "EpollManager.hpp"
 #include "Logger.hpp"
+#include "config/RouteView.hpp"
 #include "exception/ServerException.hpp"
 #include "io/Socket.hpp"
-#include "router/HTTPRouteView.hpp"
 #include "string.hpp"
 
-void Server::SetRoutes(std::vector<HTTPRouteView> routes, HTTPRouteView serverRoute)
-{
-  router_.SetRoutes(std::move(routes), std::move(serverRoute));
-}
 
 /******************************************** Epoll Callbacks *********************************************************/
 
@@ -86,7 +82,8 @@ void Server::HandleHangupOnly(EpollManager& manager, const epoll_event& event)
 }
 /******************************************** Server Lifecycle ********************************************************/
 
-Server::Server(const char* service) : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE))
+Server::Server(const char* service, const ServerRegistry& registry)
+    : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE)), registry_(registry), router_()
 {
   socket_.SetNonBlocking(true);
   const int yes{1};
