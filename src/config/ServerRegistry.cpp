@@ -17,7 +17,7 @@
 #include <cassert>
 
 #include "config/RouteView.hpp"
-#include "config/ServerTable.hpp"
+#include "config/ServerView.hpp"
 #include "config/ServerRegistry.hpp"
 
 ServerRegistry::ServerRegistry(std::vector<ServerView> servers,

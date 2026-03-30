@@ -30,7 +30,7 @@
 #include "config/Builder.hpp"
 #include "config/ServerRegistry.hpp"
 #include "config/RouteView.hpp"
-#include "config/ServerTable.hpp"
+#include "config/ServerView.hpp"
 
 Builder::Builder(Lexer& lexer, Parser& parser, const ValidatorIpPort& validatorIpPort)
   : lexer_(lexer)
@@ -76,27 +76,39 @@ void Builder::PopulateRouteViewMap()
   }
 }
 
-void Builder::Error(Node& dir, std::string_view errorType, std::string_view message)
+void Builder::Error(Node& node, std::string_view message)
 {
   std::stringstream ss;
 
-  ss << lexer_.GetLine(dir.params[0].idxTokenListStart) << ":" << lexer_.GetCol(dir.params[0].idxTokenListStart) << ": " << kRed_ << "error:"
-    << kReset_ << " " << errorType << ": " << "`" << kRed_ << dir.params[0].lexeme << kReset_ << "`" << message << "\n";
-  lexer_.SetTokenErrorMessage(dir.params[0].idxTokenListStart, ss.str());
-  lexer_.SetTokenErrorTrue(dir.params[0].idxTokenListStart);
-  dir.error = true;
+  if (node.name == Identifier::kListen)
+  {
+    ss << lexer_.GetLine(node.params[0].idxTokenListStart) << ":" << lexer_.GetCol(node.params[0].idxTokenListStart) << ": " << kRed_ << "error:"
+      << kReset_ << " " << "unexpected token" << ": " << "`" << kRed_ << node.params[0].lexeme << kReset_ << "`" << message << "\n";
+    lexer_.SetTokenErrorMessage(node.params[0].idxTokenListStart, ss.str());
+    lexer_.SetTokenErrorTrue(node.params[0].idxTokenListStart);
+  }
+  else if (node.name == Identifier::kServer)
+  {
+    ss << lexer_.GetLine(node.idxTokenListEnd) << ":" << lexer_.GetCol(node.idxTokenListEnd) << ": " << kRed_ << "error:"
+      << kReset_ << " " << "unexpected token" << ": " << "`" << kRed_ << lexer_.GetLexeme(node.idxTokenListEnd) << kReset_ << "`" << " expected 'listen':"  << message << "\n";
+    lexer_.SetTokenErrorMessage(node.idxTokenListEnd, ss.str());
+    lexer_.SetTokenErrorTrue(node.idxTokenListEnd);
+  }
+  node.error = true;
   error_ = true;
 }
 
-void Builder::ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::uint16_t port, const ServerView& currentServerView)
+bool Builder::ValidateIpPortDuplicate(Node& node, const std::string& ip, const std::uint16_t port, const ServerView& currentServerView)
 {
+  bool valid = true;
   for (const ServerView& serverView : servers_)
   {
     for (const std::pair<std::string, std::uint16_t>& ipPort : serverView.ipPortList)
     {
       if (ipPort.first == ip && ipPort.second == port)
       {
-        Error(dir, "unexpected token", " identical IP-port pair in different servers");
+        Error(node, " duplicate IP-port pair in different servers");
+        valid = false;
       }
     }
   }
@@ -104,9 +116,11 @@ void Builder::ValidateIpPortDuplicate(Node& dir, const std::string& ip, const st
   {
     if (ipPort.first == ip && ipPort.second == port)
     {
-      Error(dir, "unexpected token", " duplicate IP-port pair in server");
+      Error(node, " duplicate IP-port pair in server");
+      valid = false;
     }
   }
+  return valid;
 }
 
 void Builder::ExtractListen(Node& dir, ServerView& serverView)
@@ -157,8 +171,10 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
     portNum = lexeme;
     std::from_chars(portNum.data(), portNum.data() + portNum.size(), portInt);
   }
-  ValidateIpPortDuplicate(dir, ip, portInt, serverView);
-  serverView.ipPortList.emplace_back(ip, portInt);
+  if (ValidateIpPortDuplicate(dir, ip, portInt, serverView))
+  {
+    serverView.ipPortList.emplace_back(ip, portInt);
+  }
 }
 
 void Builder::ExtractServerName(const Node& dir, ServerView& serverView)
@@ -307,59 +323,58 @@ void Builder::ExtractHttpData()
 
 void Builder::ExtractServerDirectives(Node& server, ServerView& serverView, RouteView& routeView)
 {
-    for (Node& dir : server.directives)
+  for (Node& dir : server.directives)
+  {
+    switch (dir.name)
     {
-      switch (dir.name)
-      {
-        case Identifier::kListen:
-          ExtractListen(dir, serverView);
-          break;
-        case Identifier::kServerName:
-          ExtractServerName(dir, serverView);
-          break;
-        case Identifier::kAllowedMethods:
-          ExtractAllowedMethods(dir, routeView);
-          break;
-        case Identifier::kReturn:
-          ExtractReturn(dir, routeView);
-          break;
-        case Identifier::kRoot:
-          ExtractRoot(dir, routeView);
-          break;
-        case Identifier::kIndex:
-          ExtractIndex(dir, routeView);
-          break;
-        case Identifier::kAutoindex:
-          ExtractAutoindex(dir, routeView);
-          break;
-        case Identifier::kClientMaxBodySize:
-          ExtractClientMaxBodySize(dir, routeView);
-          break;
-        case Identifier::kErrorPage:
-          ExtractErrorPage(dir, routeView);
-          break;
-        case Identifier::kCgiExtension:
-          ExtractCgiExtension(dir, routeView);
-          break;
-        default:
-          assert(false && "invalid directive in server block");
-          __builtin_unreachable();
-      }
+      case Identifier::kListen:
+        ExtractListen(dir, serverView);
+        break;
+      case Identifier::kServerName:
+        ExtractServerName(dir, serverView);
+        break;
+      case Identifier::kAllowedMethods:
+        ExtractAllowedMethods(dir, routeView);
+        break;
+      case Identifier::kReturn:
+        ExtractReturn(dir, routeView);
+        break;
+      case Identifier::kRoot:
+        ExtractRoot(dir, routeView);
+        break;
+      case Identifier::kIndex:
+        ExtractIndex(dir, routeView);
+        break;
+      case Identifier::kAutoindex:
+        ExtractAutoindex(dir, routeView);
+        break;
+      case Identifier::kClientMaxBodySize:
+        ExtractClientMaxBodySize(dir, routeView);
+        break;
+      case Identifier::kErrorPage:
+        ExtractErrorPage(dir, routeView);
+        break;
+      case Identifier::kCgiExtension:
+        ExtractCgiExtension(dir, routeView);
+        break;
+      default:
+        assert(false && "invalid directive in server block");
+        __builtin_unreachable();
     }
+  }
 }
 
 void Builder::ExtractServerData(Node& http, RouteView& routeView)
 {
   std::size_t currentServerIdx = 0;
-  std::size_t current = 0;
-  std::size_t last = http.nestedBlocks.size() - 1;
+  std::size_t lastServerIdx = http.nestedBlocks.size() - 1;
   for (Node& server : http.nestedBlocks)
   {
     ServerView serverView;
-    if (current == last)
+    if (currentServerIdx == lastServerIdx)
     {
       ExtractServerDirectives(server, serverView, routeView);
-      SetServerViewDefaults(serverView);
+      SetServerViewDefaults(server, serverView);
       servers_.emplace_back(serverView);
       ExtractLocationData(server, routeView, currentServerIdx++);
     }
@@ -367,11 +382,10 @@ void Builder::ExtractServerData(Node& http, RouteView& routeView)
     {
       RouteView routeViewCopy(routeView);
       ExtractServerDirectives(server, serverView, routeViewCopy);
-      SetServerViewDefaults(serverView);
+      SetServerViewDefaults(server, serverView);
       servers_.emplace_back(serverView);
       ExtractLocationData(server, routeViewCopy, currentServerIdx++);
     }
-    ++current;
   }
 }
 
@@ -425,11 +439,11 @@ void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std:
     servers_[currentServerIdx].routes.emplace_back(routeView);
     return;
   }
-  std::size_t current = 0;
-  std::size_t last = server.nestedBlocks.size() - 1;
+  std::size_t currentRouteIdx = 0;
+  std::size_t lastRouteIdx = server.nestedBlocks.size() - 1;
   for (const Node& location : server.nestedBlocks)
   {
-    if (current == last)
+    if (currentRouteIdx == lastRouteIdx)
     {
       ExtractLocationPrefix(location, routeView);
       ExtractLocationDirectives(location, routeView);
@@ -442,11 +456,11 @@ void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std:
       ExtractLocationDirectives(location, routeViewCopy);
       servers_[currentServerIdx].routes.emplace_back(routeViewCopy);
     }
-    ++current;
+    ++currentRouteIdx;
   }
 }
 
-void Builder::SetServerViewDefaults(ServerView& serverView)
+void Builder::SetServerViewDefaults(Node& server, ServerView& serverView)
 {
   if (serverView.hostNames.empty())
   {
@@ -454,6 +468,9 @@ void Builder::SetServerViewDefaults(ServerView& serverView)
   }
   if (serverView.ipPortList.empty())
   {
-    serverView.ipPortList.emplace_back(defaultIp_, defaultPort_);
+    if (ValidateIpPortDuplicate(server, defaultIp_, defaultPort_, serverView))
+    {
+      serverView.ipPortList.emplace_back(defaultIp_, defaultPort_);
+    }
   }
 }

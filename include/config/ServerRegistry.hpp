@@ -20,7 +20,7 @@
 #include <type_traits>
 
 #include "RouteView.hpp"
-#include "ServerTable.hpp"
+#include "ServerView.hpp"
 
 class ServerRegistry
 {

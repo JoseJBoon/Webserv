@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <optional>
 #include <map>
+#include <type_traits>
 
 struct RouteView
 {
@@ -52,5 +53,19 @@ struct RouteView
   bool cgi = false;
   std::optional<std::map<std::string, std::filesystem::path>> cgiExePaths;
 };
+
+// Do we need Has() ?
+
+constexpr RouteView::MethodMask operator|(RouteView::MethodMask a, RouteView::MethodMask b)
+{
+  return static_cast<RouteView::MethodMask>(static_cast<unsigned>(a) | static_cast<unsigned>(b));
+}
+
+constexpr bool Has(RouteView::MethodMask set, RouteView::MethodMask bit)
+{
+  return (static_cast<unsigned>(set) & static_cast<unsigned>(bit)) != 0;
+}
+
+static_assert(std::is_nothrow_move_constructible_v<RouteView>);
 
 #endif

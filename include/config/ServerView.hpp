@@ -1,7 +1,7 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                         ::::::::           */
-/*   ServerTable.hpp                                     :+:    :+:           */
+/*   ServerView.hpp                                     :+:    :+:           */
 /*                                                      +:+                   */
 /*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
 /*                                                    +#+                     */
@@ -10,13 +10,14 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#ifndef SERVERTABLE_HPP
-#define SERVERTABLE_HPP
+#ifndef SERVERVIEW_HPP
+#define SERVERVIEW_HPP
 
 #include <string>
 #include <vector>
 #include <utility>
 #include <cstdint>
+#include <type_traits>
 
 #include "RouteView.hpp"
 
@@ -26,5 +27,7 @@ struct ServerView
   std::vector<std::pair<std::string, std::uint16_t>> ipPortList;
   std::vector<RouteView> routes;
 };
+
+static_assert(std::is_nothrow_move_constructible_v<ServerView>);
 
 #endif

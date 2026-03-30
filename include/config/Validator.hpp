@@ -39,7 +39,6 @@ class Validator
   private:
     // helper functions
     bool IsParamsEmpty(Node& dir, std::string_view message);
-    void ValidatePath(Node& node);
     bool IsValidURL(Node& param);
     std::string BuildErrorMessage(std::string_view errorType, std::string_view message, std::size_t idx);
     void Error(std::string_view error_type, std::string_view message, Node& node, std::size_t idx);

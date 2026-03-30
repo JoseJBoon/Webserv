@@ -26,7 +26,7 @@
 #include "ValidatorIpPort.hpp"
 #include "ServerRegistry.hpp"
 #include "RouteView.hpp"
-#include "ServerTable.hpp"
+#include "ServerView.hpp"
 
 class Builder
 {
@@ -42,10 +42,9 @@ class Builder
     ServerRegistry BuildServerRegistry();
 
   private:
-    std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
     void PopulateRouteViewMap();
-    void Error(Node& dir, std::string_view errorType, std::string_view message);
-    void ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::uint16_t port, const ServerView& serverView);
+    void Error(Node& dir, std::string_view message);
+    bool ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::uint16_t port, const ServerView& serverView);
     void ExtractListen(Node& serverBlock, ServerView& serverView);
     void ExtractServerName(const Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);
@@ -64,7 +63,7 @@ class Builder
     void ExtractServerData(Node& http, RouteView& routeView);
     void ExtractLocationDirectives(const Node& location, RouteView& routeView);
     void ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i);
-    void SetServerViewDefaults(ServerView& serverView);
+    void SetServerViewDefaults(Node& server, ServerView& serverView);
 
     Lexer& lexer_;
     Parser& parser_;
@@ -91,17 +90,5 @@ class Builder
     }
 #endif
 };
-
-// The following two functions can be removed after all branches are merged
-
-constexpr RouteView::MethodMask operator|(RouteView::MethodMask a, RouteView::MethodMask b)
-{
-  return static_cast<RouteView::MethodMask>(static_cast<unsigned>(a) | static_cast<unsigned>(b));
-}
-
-constexpr bool Has(RouteView::MethodMask set, RouteView::MethodMask bit)
-{
-  return (static_cast<unsigned>(set) & static_cast<unsigned>(bit)) != 0;
-}
 
 #endif
