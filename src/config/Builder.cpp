@@ -22,11 +22,10 @@
 #include <string_view>
 #include <sstream>
 
-#include <iostream>
-
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
 #include "config/Validator.hpp"
+#include "config/ValidatorIpPort.hpp"
 #include "config/Builder.hpp"
 #include "config/ServerRegistry.hpp"
 #include "config/RouteView.hpp"
@@ -187,7 +186,7 @@ void Builder::ExtractServerName(const Node& dir, ServerView& serverView)
 
 void Builder::ExtractCgi(const Node& dir, RouteView& routeView)
 {
-  dir.params[0].lexeme == "on" ? routeView.cgi = true : routeView.cgi = false;
+  routeView.cgi = dir.params[0].lexeme == "on";
 }
 
 void Builder::ExtractCgiExtension(const Node& dir, RouteView& routeView)
@@ -206,7 +205,7 @@ void Builder::ExtractIndex(const Node& dir, RouteView& routeView)
 
 void Builder::ExtractAutoindex(const Node& dir, RouteView& routeView)
 {
-  dir.params[0].lexeme == "on" ? routeView.autoindex = true : routeView.autoindex = false;
+  routeView.autoindex = dir.params[0].lexeme == "on";
 }
 
 void Builder::ExtractClientMaxBodySize(const Node& dir, RouteView& routeView)
