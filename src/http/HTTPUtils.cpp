@@ -109,11 +109,16 @@ namespace HTTP
       out += response.GetReason();
       out += HTTP::kCRLF;
 
+      bool has_date = false;
+
       // Write headers except content-length (we compute it)
       for (const auto& [key, values] : response.GetHeaders())
       {
         if (key == "content-length" || key == "transfer-encoding")
           continue;
+
+        if (key == "date")
+          has_date = true;
 
         const std::string printedKey = String::CanonicalizeHeader(key);
 
@@ -124,6 +129,15 @@ namespace HTTP
           out += v;
           out += HTTP::kCRLF;
         }
+      }
+
+      if (!has_date)
+      {
+        char date_buf[64];
+        String::GMTCstring(date_buf, sizeof(date_buf));
+        out += "Date: ";
+        out += date_buf;
+        out += HTTP::kCRLF;
       }
 
       out += "Content-Length: ";
