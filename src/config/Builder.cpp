@@ -76,23 +76,23 @@ void Builder::PopulateRouteViewMap()
   }
 }
 
-void Builder::Error(Node& node, std::string_view message)
+void Builder::SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message, std::size_t tokenIndex)
 {
   std::stringstream ss;
+  ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " unexpected token: `" << kRed_ << lexeme << kReset_ << "`" << message << "\n";
+  lexer_.SetTokenErrorMessage(tokenIndex, ss.str());
+  lexer_.SetTokenErrorTrue(tokenIndex);
+}
 
+void Builder::Error(Node& node, std::string_view message)
+{
   if (node.name == Identifier::kListen)
   {
-    ss << lexer_.GetLine(node.params[0].idxTokenListStart) << ":" << lexer_.GetCol(node.params[0].idxTokenListStart) << ": " << kRed_ << "error:"
-      << kReset_ << " " << "unexpected token" << ": " << "`" << kRed_ << node.params[0].lexeme << kReset_ << "`" << message << "\n";
-    lexer_.SetTokenErrorMessage(node.params[0].idxTokenListStart, ss.str());
-    lexer_.SetTokenErrorTrue(node.params[0].idxTokenListStart);
+    SetErrorMessage(lexer_.GetLine(node.params[0].idxTokenListStart), lexer_.GetCol(node.params[0].idxTokenListStart), node.params[0].lexeme, message, node.params[0].idxTokenListStart);
   }
   else if (node.name == Identifier::kServer)
   {
-    ss << lexer_.GetLine(node.idxTokenListEnd) << ":" << lexer_.GetCol(node.idxTokenListEnd) << ": " << kRed_ << "error:"
-      << kReset_ << " " << "unexpected token" << ": " << "`" << kRed_ << lexer_.GetLexeme(node.idxTokenListEnd) << kReset_ << "`" << " expected 'listen':"  << message << "\n";
-    lexer_.SetTokenErrorMessage(node.idxTokenListEnd, ss.str());
-    lexer_.SetTokenErrorTrue(node.idxTokenListEnd);
+    SetErrorMessage(lexer_.GetLine(node.idxTokenListEnd), lexer_.GetCol(node.idxTokenListEnd), lexer_.GetLexeme(node.idxTokenListEnd), message, node.idxTokenListEnd);
   }
   node.error = true;
   error_ = true;

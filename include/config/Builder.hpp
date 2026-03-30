@@ -43,6 +43,7 @@ class Builder
 
   private:
     void PopulateRouteViewMap();
+    void SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message, std::size_t tokenIndex);
     void Error(Node& dir, std::string_view message);
     bool ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::uint16_t port, const ServerView& serverView);
     void ExtractListen(Node& serverBlock, ServerView& serverView);
