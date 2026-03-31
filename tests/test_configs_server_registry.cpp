@@ -1307,13 +1307,13 @@ TEST_CASE("allowed_methods", "[ServerRegistry]")
   const ServerView& serverView1(serverRegistry.GetServerView(1));
 
   REQUIRE(serverView0.routes.at(0).locationPrefix == "locPref00");
-  REQUIRE(serverView0.routes.at(0).allowedMask == RouteView::MethodMask::Post);
+  REQUIRE(serverView0.routes.at(0).allowedMask == RouteView::MethodMask::kPost);
   REQUIRE(serverView0.routes.at(1).locationPrefix == "locPref01");
-  REQUIRE(serverView0.routes.at(1).allowedMask == RouteView::MethodMask::Delete);
+  REQUIRE(serverView0.routes.at(1).allowedMask == RouteView::MethodMask::kDelete);
   REQUIRE(serverView1.routes.at(0).locationPrefix == "locPref10");
-  REQUIRE(serverView1.routes.at(0).allowedMask == (RouteView::MethodMask::Get | RouteView::MethodMask::Post | RouteView::MethodMask::Delete));
+  REQUIRE(serverView1.routes.at(0).allowedMask == (RouteView::MethodMask::kGet | RouteView::MethodMask::kPost | RouteView::MethodMask::kDelete));
   REQUIRE(serverView1.routes.at(1).locationPrefix == "locPref11");
-  REQUIRE(serverView1.routes.at(1).allowedMask == RouteView::MethodMask::Get);
+  REQUIRE(serverView1.routes.at(1).allowedMask == RouteView::MethodMask::kGet);
 }
 
 TEST_CASE("autoindex http default (off)", "[ServerRegistry]")
@@ -1625,7 +1625,7 @@ TEST_CASE("one server, four locations", "[ServerRegistry]")
   REQUIRE(routeView0.index == "indexLocation.html");
   REQUIRE(routeView0.autoindex == false);
   REQUIRE(routeView0.clientMaxBody == std::size_t(2 * 1024 * 1024));
-  REQUIRE(routeView0.allowedMask == RouteView::MethodMask::Get);
+  REQUIRE(routeView0.allowedMask == RouteView::MethodMask::kGet);
   REQUIRE(routeView0.returnRule.has_value() == false);
   REQUIRE(routeView0.errorPages.size() == 5);
   REQUIRE(routeView0.errorPages.at(400) == "/http");
@@ -1643,7 +1643,7 @@ TEST_CASE("one server, four locations", "[ServerRegistry]")
   REQUIRE(routeView1.index == "indexHttp.html");
   REQUIRE(routeView1.autoindex == true);
   REQUIRE(routeView1.clientMaxBody == std::size_t(10 * 1024 * 1024));
-  REQUIRE(routeView1.allowedMask == (RouteView::MethodMask::Post | RouteView::MethodMask::Delete));
+  REQUIRE(routeView1.allowedMask == (RouteView::MethodMask::kPost | RouteView::MethodMask::kDelete));
   REQUIRE(routeView1.returnRule.has_value() == false);
   REQUIRE(routeView1.errorPages.size() == 4);
   REQUIRE(routeView1.errorPages.at(400) == "/location");
@@ -1660,7 +1660,7 @@ TEST_CASE("one server, four locations", "[ServerRegistry]")
   REQUIRE(routeView2.index == "indexHttp.html");
   REQUIRE(routeView2.autoindex == true);
   REQUIRE(routeView2.clientMaxBody == std::size_t(2 * 1024 * 1024));
-  REQUIRE(routeView2.allowedMask == (RouteView::MethodMask::Get));
+  REQUIRE(routeView2.allowedMask == (RouteView::MethodMask::kGet));
   REQUIRE(routeView2.returnRule.has_value() == true);
   REQUIRE(routeView2.returnRule->code == std::uint16_t(301));
   REQUIRE(routeView2.returnRule->target == "/new-page");
@@ -1679,7 +1679,7 @@ TEST_CASE("one server, four locations", "[ServerRegistry]")
   REQUIRE(routeView3.index == "indexHttp.html");
   REQUIRE(routeView3.autoindex == true);
   REQUIRE(routeView3.clientMaxBody == std::size_t(2 * 1024 * 1024));
-  REQUIRE(routeView3.allowedMask == (RouteView::MethodMask::Get | RouteView::MethodMask::Post));
+  REQUIRE(routeView3.allowedMask == (RouteView::MethodMask::kGet | RouteView::MethodMask::kPost));
   REQUIRE(routeView3.returnRule.has_value() == false);
   REQUIRE(routeView3.errorPages.size() == 4);
   REQUIRE(routeView3.errorPages.at(400) == "/http");
