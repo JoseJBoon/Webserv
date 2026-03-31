@@ -48,7 +48,7 @@ namespace
   {
     HTTPRequest req;
 
-    req.SetMethod(HTTP::Method::Get);
+    req.SetMethod(HTTP::Method::kGet);
     if (!req.SetTarget(uri))
       return std::nullopt;
     req.SetComplete(true);
@@ -56,29 +56,24 @@ namespace
   }
 }  // namespace
 
-void Router::SetRoutes(std::vector<RouteView> routes, RouteView serverRoute)
+const RouteView* Router::MatchRoute(const ServerView& server, std::string_view path) const
 {
-  routes_ = std::move(routes);
-  serverRoute_ = std::move(serverRoute);
+  const RouteView* best = nullptr;
+  std::size_t bestLen = 0;
+
+  for (const RouteView& route : server.routes)
+  {
+    if (!MatchLocationPrefix(path, route.locationPrefix))
+      continue;
+
+    if (route.locationPrefix.size() >= bestLen)
+    {
+      best = &route;
+      bestLen = route.locationPrefix.size();
+    }
+  }
+  return best;
 }
-
-// const RouteView& Router::MatchRoute(std::string_view path) const
-// {
-//   const RouteView* best = &serverRoute_;
-//   std::size_t longestLen = best->locationPrefix.size();
-
-//   for (const RouteView& route : routes_)
-//   {
-//     if (!MatchLocationPrefix(path, route.locationPrefix))
-//       continue;
-//     if (route.locationPrefix.size() > longestLen)
-//     {
-//       best = &route;
-//       longestLen = route.locationPrefix.size();
-//     }
-//   }
-//   return *best;
-// }
 
 HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder) const;
 {
@@ -91,20 +86,15 @@ HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route, std
   return RequestHandler::HandleMethods(req, route, remainder);
 }
 
-HTTPResponse Router::Dispatch(const HTTPRequest& req, const RouteView& route, const RouteView& serverRoute) const
+HTTPResponse Router::Dispatch(const HTTPRequest& req, const ServerView& server, const RouteView& route) const
 {
-  const RouteView& route = MatchRoute(req.GetPath());
+  if (route.returnDirective.has_value())
+    return MakeReturnResponse(*route.returnDirective);
 
-  HTTPResponse res;
-  if (route.returnRule)
-    res = MakeReturnResponse(*route.returnRule);
-  else
-  {
-    const std::string_view remainder = ComputeRemainder(req.GetPath(), route.locationPrefix);
-    res = DispatchHandler(req, route, remainder);
-  }
+  std::string_view remainder = ComputeRemainder(req.GetPath(), route.locationPrefix);
 
-  return ApplyErrorPage(route, serverRoute, req, std::move(res));
+  HTTPResponse res = DispatchHandler(req, route, remainder);
+  return ApplyErrorPage(server, route, req, std::move(res));
 }
 
 bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) const
@@ -113,8 +103,8 @@ bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) co
 }
 
 // If there's no matching error_page mapping for this status code, return original response.
-HTTPResponse ApplyErrorPage(const RouteView& route, const RouteView& serverRoute, const HTTPRequest& req,
-                            HTTPResponse res) const;
+HTTPResponse Router::ApplyErrorPage(const ServerView& server, const RouteView& route, const HTTPRequest& req,
+                                    HTTPResponse res) const
 {
   const std::uint16_t origCode = static_cast<std::uint16_t>(res.GetStatusCode());
   if (origCode < 400)
@@ -154,7 +144,7 @@ HTTPResponse ApplyErrorPage(const RouteView& route, const RouteView& serverRoute
   return page;
 }
 
-HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule) const;
+HTTPResponse Router::MakeReturnResponse(const RouteView::ReturnRule& rule) const
 {
   const auto st = static_cast<Status>(rule.code);
 

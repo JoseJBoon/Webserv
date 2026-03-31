@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                         ::::::::           */
-/*   ServerRegistry.hpp                                  :+:    :+:           */
-/*                                                      +:+                   */
+/*                                                        ::::::::            */
+/*   ServerRegistry.hpp                                 :+:    :+:            */
+/*                                                     +:+                    */
 /*   By: jstuhrin <jstuhrin@student.codam.nl>         +#+                     */
 /*                                                   +#+                      */
-/*   Created: 2026/03/24 15:04:18 by jstuhrin       #+#    #+#                */
-/*   Updated: 2026/03/24 15:04:23 by jstuhrin       ########   codam.nl       */
+/*   Created: 2026/03/24 15:04:18 by jstuhrin      #+#    #+#                 */
+/*   Updated: 2026/03/31 10:15:14 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,7 +30,7 @@ class ServerRegistry
     ServerRegistry(const ServerRegistry& other) = delete;
     ServerRegistry(ServerRegistry&& other) = default;
     ServerRegistry& operator=(const ServerRegistry& other) = delete;
-    ServerRegistry& operator=(ServerRegistry&& other) = delete;
+    ServerRegistry& operator=(ServerRegistry&& other) = default;
     ~ServerRegistry() = default;
 
     std::size_t GetServerCount() const;

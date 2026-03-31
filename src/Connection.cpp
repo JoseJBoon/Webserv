@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/24 18:29:42 by bewong        ########   odam.nl         */
+/*   Updated: 2026/03/31 11:08:39 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -83,8 +83,8 @@ Connection::State Connection::ProcessInput(std::string_view in, SessionManager& 
   }
 }
 
-Connection::Connection(Socket socket, const Router& router)
-    : socket_(std::move(socket)), router_(router), remaining_(0), closeAfterSend_(false), peerClosed_(false)
+Connection::Connection(Socket socket)
+    : socket_(std::move(socket)), remaining_(0), closeAfterSend_(false), peerClosed_(false)
 {
 }
 
@@ -121,9 +121,9 @@ void Connection::Clear(void)
 
 /********************************************* Event Handlers *********************************************************/
 
-HTTPResponse Connection::DispatchRequest(const HTTPRequest& req)
+HTTPResponse Connection::DispatchRequest(const HTTPRequest& req, const RouteView& route, const RouteView& serverRoute)
 {
-  return router_.Dispatch(req);
+  return router_.Dispatch(req, route, serverRoute);
 }
 
 Connection::State Connection::HandleRequest(SessionManager& session_manager)

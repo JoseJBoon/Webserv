@@ -1,4 +1,4 @@
-/* ************************************************************************** */
+/* *4************************************************************************* */
 /*                                                                            */
 /*                                                        ::::::::            */
 /*   Server.hpp                                         :+:    :+:            */
@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/06 14:04:06 by bewong        #+#    #+#                 */
-/*   Updated: 2026/03/24 16:57:55 by bewong        ########   odam.nl         */
+/*   Updated: 2026/03/31 10:30:14 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,7 +17,6 @@
 
 #include "Connection.hpp"
 #include "EpollManager.hpp"
-#include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
@@ -49,12 +48,13 @@ class Server
     void HandleHangupOnly(EpollManager& manager, const epoll_event& event);
     bool CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator& it);
 
+    const ServerView* SelectServer(const HTTPRequest& req) const;
+    HTTPResponse RouteRequest(const HTTPRequest& req) const;
+	
     Socket socket_;
-    ServerRegistry registry_;
+    const ServerRegistry& registry_;
     Router router_;
-    // TODO: routing_table
     SessionManager sessionManager_;
     std::unordered_map<int, Connection> connections_;
 };
-
 #endif  // SERVER_H_

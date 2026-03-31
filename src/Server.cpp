@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/03/24 16:58:19 by bewong        ########   odam.nl         */
+/*   Updated: 2026/03/31 12:06:15 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,7 @@
 #include "exception/ServerException.hpp"
 #include "io/Socket.hpp"
 #include "string.hpp"
+#include "http/ResponseFactory.hpp"
 
 
 /******************************************** Epoll Callbacks *********************************************************/
@@ -100,6 +101,29 @@ Server::~Server(void)
   Logger::Log(LogLevel::INFO, "Server <{}> shutting down with {} active connections", socket_, connections_.size());
 }
 
+const ServerView* Server::SelectServer(const HTTPRequest& req) const
+{
+  (void)req;
+
+  if (registry_.GetServerCount() == 0)
+    return nullptr;
+
+  return &registry_.GetServerView(0);
+}
+
+HTTPResponse Server::RouteRequest(const HTTPRequest& req) const
+{
+  const ServerView* serverView = SelectServer(req);
+  if (serverView == nullptr)
+    return HTTP::response::MakeError(HTTP::Status::kInternalServerError);
+
+  const RouteView* route = router_.MatchRoute(*serverView, req.GetPath());
+  if (route == nullptr)
+    return HTTP::response::MakeError(HTTP::Status::kNotFound);
+
+  return router_.Dispatch(req, *serverView, *route);
+}
+
 void Server::ListenAndRegister(EpollManager& manager2, int max_connections)
 {
   socket_.Listen(max_connections);
@@ -128,7 +152,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
 
     const int client_fd = client.GetFD();
 
-    auto [it, inserted] = connections_.emplace(client_fd, Connection{std::move(client), router_});
+    auto [it, inserted] = connections_.emplace(client_fd, Connection{std::move(client)});
     if (!inserted)
     {
       Logger::Log(LogLevel::CRITICAL, "Server <{}>: duplicate client <{}> found! Dropped the connection...", socket_,

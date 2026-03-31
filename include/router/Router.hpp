@@ -19,27 +19,28 @@
 
 // #include "NamespaceRequestHandler.hpp"
 #include "config/RouteView.hpp"
-#include "config/ServerRegistry.hpp"
+// #include "config/ServerRegistry.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
+#include "config/ServerView.hpp"
 
 class Router
 {
   public:
     Router(void) = default;
     Router(const Router& other) = delete;
-    Router(Router&& other) noexcept = delete;
+    Router(Router&& other) noexcept = default;
     Router& operator=(const Router& other) = delete;
-    Router& operator=(Router&& other) noexcept = delete;
+    Router& operator=(Router&& other) noexcept = default;
     ~Router(void) = default;
 
-    void SetRoutes(std::vector<RouteView> routes, RouteView serverRoute);
-    HTTPResponse Dispatch(const HTTPRequest& req, const RouteView& route, const RouteView& serverRoute) const;
+    const RouteView* MatchRoute(const ServerView& server, std::string_view path) const;
+    HTTPResponse Dispatch(const HTTPRequest& req, const ServerView& server, const RouteView& route) const;
 
   private:
     HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule) const;
     bool ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const;
-    HTTPResponse ApplyErrorPage(const RouteView& route, const RouteView& serverRoute, const HTTPRequest& req,
+    HTTPResponse ApplyErrorPage(const ServerView& server, const RouteView& route, const HTTPRequest& req,
                                 HTTPResponse res) const;
     HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder) const;
 
@@ -59,8 +60,8 @@ class Router
 
   private:
     DispatchHook dispatchHook_;
-
 #endif
 };
 
 #endif
+

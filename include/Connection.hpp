@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:33:36 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/24 16:58:34 by bewong        ########   odam.nl         */
+/*   Updated: 2026/03/31 11:55:30 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,6 +17,7 @@
 #include <string>
 #include <string_view>
 
+#include "config/RouteView.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
@@ -27,7 +28,7 @@
 class Connection
 {
   public:
-    Connection(Socket socket, const Router& router);
+    Connection(Socket socket);
     Connection(void) = delete;
     Connection(const Connection& other) = delete;
     Connection(Connection&& other) noexcept = default;
@@ -63,7 +64,7 @@ class Connection
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
     bool HandleHeadersDone(void);
     bool CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const;
-    HTTPResponse DispatchRequest(const HTTPRequest& req);
+    HTTPResponse DispatchRequest(const HTTPRequest& req, const RouteView& route, const RouteView& serverRoute);
     void QueueResponse(const HTTPResponse& resp, bool closeAfter);
     void QueueError(ValidationResult result);
 
@@ -71,7 +72,7 @@ class Connection
 
     Socket socket_;
     HTTPParser parser_;
-    const Router& router_;
+    Router router_;
 
     std::deque<std::string> outputQueue_;  // queued responses (pipeline)
     std::size_t remaining_ = 0;            // number of bytes already sent
@@ -80,3 +81,4 @@ class Connection
 };
 
 #endif  // CONNECTION_H_
+
