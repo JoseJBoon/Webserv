@@ -133,7 +133,7 @@ void Server::HandleConnection(EpollManager& manager, const struct epoll_event& e
       (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
   if (event.events & EPOLLIN && connection_state == Connection::State::kKeepAlive)
   {
-    connection_state = connection.HandleRequest(router_, serverRegistry_, sessionManager_);
+    connection_state = connection.HandleRequest(ipport_, router_, serverRegistry_, sessionManager_);
   }
   if (event.events & EPOLLOUT && connection_state == Connection::State::kKeepAlive)
   {
