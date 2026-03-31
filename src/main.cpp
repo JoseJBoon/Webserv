@@ -11,31 +11,72 @@
 /* ************************************************************************** */
 
 #include <cstdlib>
+#include <iostream>
 
+#include "EpollManager.hpp"
 #include "Logger.hpp"
 #include "Server.hpp"
-#include "webserv.hpp"
 #include "config/ServerRegistry.hpp"
+#include "io/Socket.hpp"
+#include "webserv.hpp"
 
-#include <iostream>
+static void ConstructServers(std::vector<Server>& servers, const ServerRegistry& serverRegistry)
+{
+  servers.reserve(serverRegistry.GetServerCount());
+  for (int i = 0; serverRegistry.GetServerCount(); ++i)
+  {
+    const ServerView& serverview = serverRegistry.GetServerView(i);
+    for (const auto& ipport_pair : serverview.ipPortList)
+    {
+      if (ipport_pair.first.empty() || ipport_pair.first.find_first_of(':') != std::string::npos)
+      {
+        servers.emplace_back(ipport_pair, Socket::Type::kIPv6, serverRegistry);
+      }
+      else if (ipport_pair.first.find_first_of('.') != std::string::npos)
+      {
+        servers.emplace_back(ipport_pair, Socket::Type::kIPv4, serverRegistry);
+      }
+      else
+      {
+        Logger::Log(LogLevel::WARNING, "Unknown configurations for constructing a server.");
+      }
+    }
+  }
+}
 
 int main(int argc, char* argv[])
 {
+  if (argc < 2)
+  {
+    std::cerr << "Please provide path to config file. Valid input: ./webserv file [--option]"
+              << "\n";
+    return EXIT_FAILURE;
+  }
+
   std::optional<ServerRegistry> serverRegistry = LoadConfigs(argc, argv);
   if (serverRegistry == std::nullopt && false)
   {
+    std::cerr << "Failed to construct the server registry! Exiting..."
+              << "\n";
     return (EXIT_FAILURE);
   }
+
+  Logger::Log(LogLevel::INFO, "Server registry successfully constructed!");
   try
   {
+    Logger::Log(LogLevel::INFO, "Setting up signals...");
     setupSignals();
 
+    Logger::Log(LogLevel::INFO, "Constructing the servers...");
+    std::vector<Server> servers;
+    ConstructServers(servers, *serverRegistry);
+
+    Logger::Log(LogLevel::INFO, "Start listing on the sockets and adding them to the poll manager...");
     EpollManager manager;
-    Server server{"8080"};
+    for (auto& server : servers)
+      server.ListenAndRegister(manager);
 
-    server.ListenAndRegister(manager, 5);
-
-    Logger::Log(LogLevel::INFO, "(⌒ω⌒)ﾉ Webserv running!");
+    Logger::Log(LogLevel::INFO, "(⌒ω⌒)ﾉ Webserv is now running!");
     manager.EventLoop();
   }
   catch (const std::exception& e)

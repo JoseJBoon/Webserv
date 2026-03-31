@@ -22,15 +22,17 @@
 #include "Connection.hpp"
 #include "EpollManager.hpp"
 #include "Logger.hpp"
+#include "config/ServerRegistry.hpp"
 #include "exception/ServerException.hpp"
 #include "io/Socket.hpp"
 #include "string.hpp"
 
 /******************************************** Server Lifecycle ********************************************************/
 
-Server::Server(const std::string& address, const std::string& port, Socket::Type type)
-    : socket_(Socket::CreateSocket(address.empty() ? nullptr : address.c_str(), port.empty() ? nullptr : port.c_str(),
-                                   AI_PASSIVE, type))
+Server::Server(const ipport& ipport, Socket::Type type, const ServerRegistry& serverRegistry)
+    : socket_(Socket::CreateSocket(ipport.first.empty() ? nullptr : ipport.first.c_str(),
+                                   ipport.second.empty() ? nullptr : ipport.second.c_str(), AI_PASSIVE, type)),
+      serverRegistry_(serverRegistry)
 {
   const int yes{1};
   const int no{0};
@@ -46,7 +48,10 @@ Server::Server(const std::string& address, const std::string& port, Socket::Type
   Logger::Log(LogLevel::INFO, "Server succesfully created and is bound to the socket <{}>", socket_);
 }
 
-Server::Server(const std::string& service) : Server({}, service, Socket::Type::kIPv6) {}
+Server::Server(const std::string& service, const ServerRegistry& serverRegistry)
+    : Server({{}, service}, Socket::Type::kIPv6, serverRegistry)
+{
+}
 
 Server::~Server(void)
 {
@@ -119,18 +124,16 @@ void Server::HandleConnection(EpollManager& manager, const struct epoll_event& e
   }
 
   auto& [fd, connection] = *it;
-  if (event.events & EPOLLHUP)
+  if (event.events & (EPOLLHUP | EPOLLRDHUP))
   {
-    Logger::Log(LogLevel::INFO, "Server <{}>: Client <{}> closed the connection", socket_, connection.GetSocket());
-    CloseConnection(manager, it);
-    return;
+    connection.SetPeerClosed(true);
   }
 
   Connection::State connection_state =
       (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
   if (event.events & EPOLLIN && connection_state == Connection::State::kKeepAlive)
   {
-    connection_state = connection.HandleRequest(sessionManager_);
+    connection_state = connection.HandleRequest(router_, serverRegistry_, sessionManager_);
   }
   if (event.events & EPOLLOUT && connection_state == Connection::State::kKeepAlive)
   {

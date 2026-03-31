@@ -19,20 +19,28 @@
 
 #include "Connection.hpp"
 #include "EpollManager.hpp"
+#include "config/ServerRegistry.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
 
+// TODO: replace with actual Router
+class Router
+{
+};
+
 class Server
 {
+    using ipport = std::pair<std::string, std::string>;  // TODO: Remove later
+
   public:
     Server(void) = delete;
-    Server(const std::string& address, const std::string& port, Socket::Type type);
-    Server(const std::string& service);
+    Server(const ipport& ipport, Socket::Type type, const ServerRegistry& serverRegistry);
+    Server(const std::string& service, const ServerRegistry& serverRegistry);
     ~Server(void);
-    Server(const Server& other) = default;
+    Server(const Server& other) = delete;
     Server(Server&& other) noexcept = default;
-    Server& operator=(const Server& rhs) = default;
-    Server& operator=(Server&& rhs) noexcept = default;
+    Server& operator=(const Server& rhs) = delete;
+    Server& operator=(Server&& rhs) noexcept = delete;
 
     void ListenAndRegister(EpollManager& manager, int max_connections = SOMAXCONN);
 
@@ -45,8 +53,10 @@ class Server
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
     void CloseConnection(EpollManager& manager, ConnectionIterator connection);
 
+    ipport ipport_;
     Socket socket_;
-    // TODO: routing_table
+    const ServerRegistry& serverRegistry_;
+    Router router_;
     SessionManager sessionManager_;
     std::unordered_map<int, Connection> connections_;
 };

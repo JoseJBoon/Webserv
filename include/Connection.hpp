@@ -15,14 +15,22 @@
 
 #include <deque>
 
+#include "config/ServerRegistry.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
 
+// TODO: replace with actual Router
+class Router2
+{
+};
+
 class Connection
 {
+    using ipport = std::pair<std::string, std::string>;
+
   public:
     Connection(const Socket& s) : socket_(s) {}
     Connection(void) = delete;
@@ -42,7 +50,8 @@ class Connection
     const Socket& GetSocket(void) const;
     void SetPeerClosed(bool close);
     void Clear(void);
-    State HandleRequest(SessionManager& session_manager);
+    State HandleRequest(const ipport& ipport, const Router2& router, const ServerRegistry& serverRegistry,
+                        SessionManager& session_manager);
     State HandleResponse(void);
 
   private:

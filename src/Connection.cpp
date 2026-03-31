@@ -71,8 +71,14 @@ HTTPResponse Connection::DispatchRequest(const HTTPRequest& req)
   return r;
 }
 
-Connection::State Connection::HandleRequest(SessionManager& session_manager)
+Connection::State Connection::HandleRequest(const ipport& ipport, const Router2& router,
+                                            const ServerRegistry& serverRegistry, SessionManager& session_manager)
 {
+  // TODO: Make use of these members
+  (void)ipport;
+  (void)router;
+  (void)serverRegistry;
+
   std::string msg;
   const ReadResult rr = ReadOnce(msg);
 
