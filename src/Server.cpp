@@ -146,7 +146,14 @@ void Server::HandleConnection(EpollManager& manager, const struct epoll_event& e
     connection_state = connection.HandleResponse();
   }
 
-  manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | (connection.HasPendingOutput() ? EPOLLOUT : 0));
+  if (connection.HasPendingOutput())
+  {
+    manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | EPOLLOUT);
+  }
+  else
+  {
+    manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN);
+  }
 
   if (connection_state == Connection::State::kError)
   {
