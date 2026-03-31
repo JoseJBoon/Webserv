@@ -29,9 +29,9 @@
 
 /******************************************** Server Lifecycle ********************************************************/
 
-Server::Server(const ipport& ipport, Socket::Type type, const ServerRegistry& serverRegistry)
-    : socket_(Socket::CreateSocket(ipport.first.empty() ? nullptr : ipport.first.c_str(),
-                                   ipport.second.empty() ? nullptr : ipport.second.c_str(), AI_PASSIVE, type)),
+Server::Server(const IpPort& ipport, Socket::Type type, const ServerRegistry& serverRegistry)
+    : socket_(Socket::CreateSocket(ipport.ip.empty() ? nullptr : ipport.ip.c_str(),
+                                   ipport.port.empty() ? nullptr : ipport.port.c_str(), AI_PASSIVE, type)),
       serverRegistry_(serverRegistry)
 {
   const int yes{1};
@@ -100,7 +100,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
         HandleConnection(manager, event);
       };
 
-      manager.AddFd(client.GetFD(), EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | EPOLLOUT, callback);
+      manager.AddFd(client.GetFD(), EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, callback);
       Logger::Log(LogLevel::INFO, "Server <{}> accepted client connection <{}>", socket_, client);
     }
     catch (const std::exception& ex)
@@ -127,6 +127,12 @@ void Server::HandleConnection(EpollManager& manager, const struct epoll_event& e
   if (event.events & (EPOLLHUP | EPOLLRDHUP))
   {
     connection.SetPeerClosed(true);
+    if (!connection.HasPendingOutput() && !(event.events & (EPOLLIN | EPOLLOUT)))
+    {
+      Logger::Log(LogLevel::INFO, "Server <{}>: Closing connection with <{}>", socket_, connection.GetSocket());
+      CloseConnection(manager, it);
+      return;
+    }
   }
 
   Connection::State connection_state =
@@ -139,6 +145,8 @@ void Server::HandleConnection(EpollManager& manager, const struct epoll_event& e
   {
     connection_state = connection.HandleResponse();
   }
+
+  manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | (connection.HasPendingOutput() ? EPOLLOUT : 0));
 
   if (connection_state == Connection::State::kError)
   {

@@ -23,16 +23,16 @@
 static void ConstructServers(std::vector<Server>& servers, const ServerRegistry& serverRegistry)
 {
   servers.reserve(serverRegistry.GetServerCount());
-  for (int i = 0; serverRegistry.GetServerCount(); ++i)
+  for (std::size_t i = 0; i < serverRegistry.GetServerCount(); ++i)
   {
     const ServerView& serverview = serverRegistry.GetServerView(i);
     for (const auto& ipport_pair : serverview.ipPortList)
     {
-      if (ipport_pair.first.empty() || ipport_pair.first.find_first_of(':') != std::string::npos)
+      if (ipport_pair.ip.empty() || ipport_pair.ip.find_first_of(':') != std::string::npos)
       {
         servers.emplace_back(ipport_pair, Socket::Type::kIPv6, serverRegistry);
       }
-      else if (ipport_pair.first.find_first_of('.') != std::string::npos)
+      else if (ipport_pair.ip.find_first_of('.') != std::string::npos)
       {
         servers.emplace_back(ipport_pair, Socket::Type::kIPv4, serverRegistry);
       }
@@ -54,7 +54,7 @@ int main(int argc, char* argv[])
   }
 
   std::optional<ServerRegistry> serverRegistry = LoadConfigs(argc, argv);
-  if (serverRegistry == std::nullopt && false)
+  if (serverRegistry == std::nullopt)
   {
     std::cerr << "Failed to construct the server registry! Exiting..."
               << "\n";
@@ -81,7 +81,7 @@ int main(int argc, char* argv[])
   }
   catch (const std::exception& e)
   {
-    Logger::Log(LogLevel::CRITICAL, "ヽ(°〇°)ﾉ Webserv crashed {}!", e.what());
+    Logger::Log(LogLevel::CRITICAL, "ヽ(°〇°)ﾉ Webserv crashed: {}!", e.what());
     return (1);
   }
   Logger::Log(LogLevel::INFO, "(´ ▽ ` )ﾉ Goodbye!");

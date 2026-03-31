@@ -32,6 +32,11 @@ const Socket& Connection::GetSocket(void) const
   return socket_;
 }
 
+bool Connection::HasPendingOutput(void) const
+{
+  return !outputQueue_.empty();
+}
+
 void Connection::Clear(void)
 {
   outputQueue_.clear();
@@ -71,7 +76,7 @@ HTTPResponse Connection::DispatchRequest(const HTTPRequest& req)
   return r;
 }
 
-Connection::State Connection::HandleRequest(const ipport& ipport, const Router2& router,
+Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& router,
                                             const ServerRegistry& serverRegistry, SessionManager& session_manager)
 {
   // TODO: Make use of these members

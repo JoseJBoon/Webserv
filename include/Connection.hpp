@@ -23,13 +23,13 @@
 #include "io/Socket.hpp"
 
 // TODO: replace with actual Router
-class Router2
+class Router
 {
 };
 
 class Connection
 {
-    using ipport = std::pair<std::string, std::string>;
+    using IpPort = ServerView::IpPort;
 
   public:
     Connection(const Socket& s) : socket_(s) {}
@@ -49,8 +49,9 @@ class Connection
 
     const Socket& GetSocket(void) const;
     void SetPeerClosed(bool close);
+    bool HasPendingOutput(void) const;
     void Clear(void);
-    State HandleRequest(const ipport& ipport, const Router2& router, const ServerRegistry& serverRegistry,
+    State HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
                         SessionManager& session_manager);
     State HandleResponse(void);
 

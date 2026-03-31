@@ -20,21 +20,17 @@
 #include "Connection.hpp"
 #include "EpollManager.hpp"
 #include "config/ServerRegistry.hpp"
+#include "config/ServerView.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
 
-// TODO: replace with actual Router
-class Router
-{
-};
-
 class Server
 {
-    using ipport = std::pair<std::string, std::string>;  // TODO: Remove later
+    using IpPort = ServerView::IpPort;
 
   public:
     Server(void) = delete;
-    Server(const ipport& ipport, Socket::Type type, const ServerRegistry& serverRegistry);
+    Server(const IpPort& ipport, Socket::Type type, const ServerRegistry& serverRegistry);
     Server(const std::string& service, const ServerRegistry& serverRegistry);
     ~Server(void);
     Server(const Server& other) = delete;
@@ -53,7 +49,7 @@ class Server
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
     void CloseConnection(EpollManager& manager, ConnectionIterator connection);
 
-    ipport ipport_;
+    IpPort ipport_;
     Socket socket_;
     const ServerRegistry& serverRegistry_;
     Router router_;
