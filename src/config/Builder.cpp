@@ -96,12 +96,12 @@ void Builder::Error(Node& node, std::string_view message)
   error_ = true;
 }
 
-bool Builder::ValidateIpPortDuplicate(Node& node, const std::string& ip, const std::string& port, ServerView& currentServerView)
+bool Builder::ValidateIpPortDuplicate(Node& node, const std::string& ip, const std::string& port, const ServerView& currentServerView)
 {
   bool valid = true;
   for (ServerView& serverView : servers_)
   {
-    for (ServerView::IpPort& ipPort : serverView.ipPortList)
+    for (const ServerView::IpPort& ipPort : serverView.ipPortList)
     {
       if (ipPort.ip == ip && ipPort.port == port)
       {
@@ -110,7 +110,7 @@ bool Builder::ValidateIpPortDuplicate(Node& node, const std::string& ip, const s
       }
     }
   }
-  for (ServerView::IpPort& ipPort : currentServerView.ipPortList)
+  for (const ServerView::IpPort& ipPort : currentServerView.ipPortList)
   {
     if (ipPort.ip == ip && ipPort.port == port)
     {
