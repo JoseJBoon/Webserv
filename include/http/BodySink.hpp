@@ -13,18 +13,11 @@
 #ifndef BODYSINK_HPP
 #define BODYSINK_HPP
 
-#include <algorithm>
-#include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <memory>
-#include <optional>
-#include <string>
 #include <string_view>
 
 #include "http/HTTPRequest.hpp"
-
-namespace fs = std::filesystem;
 
 namespace fs = std::filesystem;
 

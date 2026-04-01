@@ -52,8 +52,7 @@ class Connection
     State HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
                         SessionManager& sessionManager);
     State HandleResponse(void);
-    bool WantsWrite(void) const;
-    const RouteView* GetMatchedRoute() const;
+    const RouteView* GetMatchedRoute(void) const;
 
   private:
     enum class ReadResult

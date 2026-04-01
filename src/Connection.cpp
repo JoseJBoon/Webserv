@@ -112,11 +112,6 @@ bool Connection::HasPendingOutput(void) const
   return !outputQueue_.empty();
 }
 
-bool Connection::WantsWrite(void) const
-{
-  return !outputQueue_.empty();
-}
-
 const Socket& Connection::GetSocket(void) const
 {
   return socket_;
