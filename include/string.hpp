@@ -1,17 +1,19 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   string.hpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/12/22 16:23:40 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/10 17:46:41 by jboon         ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   string.hpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/22 16:23:40 by jboon             #+#    #+#             */
+/*   Updated: 2026/04/01 09:47:44 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include <string>
 #include <string_view>
+#include <ctime>
+#include <filesystem>
 
 namespace String
 {

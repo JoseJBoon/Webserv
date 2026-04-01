@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Connection.hpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/03/17 11:33:36 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/31 11:55:30 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Connection.hpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/03/17 11:33:36 by jboon             #+#    #+#             */
+/*   Updated: 2026/04/01 09:40:49 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,7 +17,7 @@
 #include <string>
 #include <string_view>
 
-#include "config/RouteView.hpp"
+#include "config/ServerRegistry.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
@@ -27,6 +27,8 @@
 
 class Connection
 {
+    using IpPort = ServerView::IpPort;
+
   public:
     Connection(Socket socket);
     Connection(void) = delete;
@@ -45,10 +47,11 @@ class Connection
 
     const Socket& GetSocket(void) const;
     void SetPeerClosed(bool close);
-    void Clear(void);
-    State HandleRequest(SessionManager& session_manager);
-    State HandleResponse(void);
     bool HasPendingOutput(void) const;
+    void Clear(void);
+    State HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
+                        SessionManager& session_manager);
+    State HandleResponse(void);
     bool WantsWrite(void) const;
 
   private:
@@ -64,7 +67,7 @@ class Connection
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
     bool HandleHeadersDone(void);
     bool CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const;
-    HTTPResponse DispatchRequest(const HTTPRequest& req, const RouteView& route, const RouteView& serverRoute);
+    HTTPResponse DispatchRequest(const HTTPRequest& req, const RouteView& route);
     void QueueResponse(const HTTPResponse& resp, bool closeAfter);
     void QueueError(ValidationResult result);
 
@@ -72,7 +75,9 @@ class Connection
 
     Socket socket_;
     HTTPParser parser_;
-    Router router_;
+    const Router* router_ = NULL;
+    const ServerRegistry* serverRegistry_ = NULL;
+    IpPort ipport_;
 
     std::deque<std::string> outputQueue_;  // queued responses (pipeline)
     std::size_t remaining_ = 0;            // number of bytes already sent
@@ -81,4 +86,3 @@ class Connection
 };
 
 #endif  // CONNECTION_H_
-

@@ -34,15 +34,13 @@ class Router
     Router& operator=(Router&& other) noexcept = default;
     ~Router(void) = default;
 
-    const RouteView* MatchRoute(const ServerView& server, std::string_view path) const;
-    HTTPResponse Dispatch(const HTTPRequest& req, const ServerView& server, const RouteView& route) const;
+    HTTPResponse Dispatch(const HTTPRequest& req, const RouteView& route) const;
 
   private:
+    HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder) const;
+    HTTPResponse ApplyErrorPage(const HTTPRequest& req, const RouteView& route, HTTPResponse res) const;
     HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule) const;
     bool ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const;
-    HTTPResponse ApplyErrorPage(const ServerView& server, const RouteView& route, const HTTPRequest& req,
-                                HTTPResponse res) const;
-    HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder) const;
 
 #ifdef UNIT_TEST
   public:
@@ -64,4 +62,3 @@ class Router
 };
 
 #endif
-

@@ -53,12 +53,12 @@ namespace RequestHandler
   Method MethodToMask(std::string_view m)
   {
     if (m == "GET")
-      return Method::Get;
+      return Method::kGet;
     if (m == "POST")
-      return Method::Post;
+      return Method::kPost;
     if (m == "DELETE")
-      return Method::Delete;
-    return Method::None;  // unsupported by server
+      return Method::kDelete;
+    return Method::kNone;  // unsupported by server
   }
 
   // https://en.cppreference.com/w/cpp/io/basic_istream/seekg -> moves the read position (get pointer) inside the input
@@ -285,11 +285,11 @@ namespace RequestHandler
       out += s;
     };
 
-    if (Has(mask, Method::Get))
+    if (Has(mask, Method::kGet))
       add("GET");
-    if (Has(mask, Method::Post))
+    if (Has(mask, Method::kPost))
       add("POST");
-    if (Has(mask, Method::Delete))
+    if (Has(mask, Method::kDelete))
       add("DELETE");
     return out;
   }
@@ -391,7 +391,7 @@ namespace RequestHandler
   {
     const Method method = MethodToMask(request.GetMethodString());
 
-    if (method == Method::None)
+    if (method == Method::kNone)
       return Response::MakeError(Status::kNotImplemented);
 
     if (!Has(route.allowedMask, method))
@@ -402,14 +402,14 @@ namespace RequestHandler
     }
 
     const std::string_view urlPath = request.GetPath();
-    if ((method == Method::Post || method == Method::Delete) && urlPath.size() > 1 && urlPath.back() == '/')
+    if ((method == Method::kPost || method == Method::kDelete) && urlPath.size() > 1 && urlPath.back() == '/')
       return Response::MakeError(Status::kBadRequest);
 
-    if (method == Method::Get)
+    if (method == Method::kGet)
       return RequestHandler::HandleGet(request, route, remainder);
-    if (method == Method::Post)
+    if (method == Method::kPost)
       return RequestHandler::HandlePost(request, route, remainder);
-    if (method == Method::Delete)
+    if (method == Method::kDelete)
       return RequestHandler::HandleDelete(request, route, remainder);
 
     return Response::MakeError(Status::kInternalServerError);

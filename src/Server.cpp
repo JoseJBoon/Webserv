@@ -1,99 +1,56 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Server.cpp                                         :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/03/31 12:06:15 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Server.cpp                                         :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/13 19:08:02 by bewong            #+#    #+#             */
+/*   Updated: 2026/04/01 10:38:01 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "Server.hpp"
 
 #include <sys/epoll.h>
+#include <sys/socket.h>
 
 #include <cassert>
 
 #include "Connection.hpp"
 #include "EpollManager.hpp"
 #include "Logger.hpp"
-#include "config/RouteView.hpp"
+#include "config/ServerRegistry.hpp"
 #include "exception/ServerException.hpp"
 #include "io/Socket.hpp"
 #include "string.hpp"
 #include "http/ResponseFactory.hpp"
 
-
-/******************************************** Epoll Callbacks *********************************************************/
-
-void Server::EnableEvents(EpollManager& manager, int fd, bool wantWrite)
-{
-  uint32_t events = EPOLLIN | EPOLLRDHUP | EPOLLERR | EPOLLHUP;
-  if (wantWrite)
-    events |= EPOLLOUT;
-
-  manager.ModifyFd(fd, events,
-                   [this](EpollManager& m, const epoll_event& ev)
-                   {
-                     if ((ev.events & (EPOLLHUP | EPOLLRDHUP)) && !(ev.events & (EPOLLIN | EPOLLOUT)))
-                       HandleHangupOnly(m, ev);
-
-                     if (ev.events & EPOLLIN)
-                       HandleConnection(m, ev);
-
-                     if (ev.events & EPOLLOUT)
-                       HandleConnection(m, ev);
-                   });
-}
-
-bool Server::CheckEvents(EpollManager& manager, const epoll_event& event, ConnectionIterator& it)
-{
-  it = connections_.find(event.data.fd);
-  if (it == connections_.end())
-    return false;
-
-  Connection& c = it->second;
-
-  if (event.events & EPOLLERR)
-  {
-    CloseConnection(manager, it);
-    return false;
-  }
-
-  if (event.events & (EPOLLHUP | EPOLLRDHUP))
-    c.SetPeerClosed(true);
-
-  return true;
-}
-
-void Server::HandleHangupOnly(EpollManager& manager, const epoll_event& event)
-{
-  ConnectionIterator it = connections_.find(event.data.fd);
-  if (it == connections_.end())
-    return;
-
-  Connection& c = it->second;
-  c.SetPeerClosed(true);
-
-  // close immediately only if nothing is queued to flush
-  if (!c.HasPendingOutput())
-    CloseConnection(manager, it);
-}
 /******************************************** Server Lifecycle ********************************************************/
 
-Server::Server(const char* service, const ServerRegistry& registry)
-    : socket_(Socket::CreateSocket(nullptr, service, AI_PASSIVE)), registry_(registry), router_()
+Server::Server(const IpPort& ipport, Socket::Type type, const ServerRegistry& serverRegistry)
+    : ipport_(ipport),
+      socket_(Socket::CreateSocket(ipport.ip.empty() ? nullptr : ipport.ip.c_str(),
+                                   ipport.port.empty() ? nullptr : ipport.port.c_str(), AI_PASSIVE, type)),
+      serverRegistry_(serverRegistry)
 {
-  socket_.SetNonBlocking(true);
   const int yes{1};
-  socket_.SetSockOpt(SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
   const int no{0};
-  socket_.SetSockOpt(IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));
+
+  socket_.SetNonBlocking(true);
+  socket_.SetSockOpt(SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+  if (type == Socket::Type::kIPv6)
+  {
+    socket_.SetSockOpt(IPPROTO_IPV6, IPV6_V6ONLY, &no, sizeof(no));  // enable dual stack socket
+  }
   socket_.Bind();
 
   Logger::Log(LogLevel::INFO, "Server succesfully created and is bound to the socket <{}>", socket_);
+}
+
+Server::Server(const std::string& service, const ServerRegistry& serverRegistry)
+    : Server({{}, service}, Socket::Type::kIPv6, serverRegistry)
+{
 }
 
 Server::~Server(void)
@@ -101,27 +58,17 @@ Server::~Server(void)
   Logger::Log(LogLevel::INFO, "Server <{}> shutting down with {} active connections", socket_, connections_.size());
 }
 
-const ServerView* Server::SelectServer(const HTTPRequest& req) const
-{
-  (void)req;
-
-  if (registry_.GetServerCount() == 0)
-    return nullptr;
-
-  return &registry_.GetServerView(0);
-}
-
 HTTPResponse Server::RouteRequest(const HTTPRequest& req) const
 {
-  const ServerView* serverView = SelectServer(req);
-  if (serverView == nullptr)
-    return HTTP::response::MakeError(HTTP::Status::kInternalServerError);
+  std::string hostName(req.GetFirstHeaderValueOf("host"));
+  std::string targetPath(req.GetPath());
 
-  const RouteView* route = router_.MatchRoute(*serverView, req.GetPath());
+  const RouteView* route = serverRegistry_.GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
+
   if (route == nullptr)
     return HTTP::response::MakeError(HTTP::Status::kNotFound);
 
-  return router_.Dispatch(req, *serverView, *route);
+  return router_.Dispatch(req, *route);
 }
 
 void Server::ListenAndRegister(EpollManager& manager2, int max_connections)
@@ -183,26 +130,58 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
 
 void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
 {
-  ConnectionIterator it;
-  if (!CheckEvents(manager, event, it))
-    return;
-
-  Connection& connection = it->second;
-  Connection::State state = Connection::State::kKeepAlive;
-
-  if (event.events & EPOLLIN)
-    state = connection.HandleRequest(sessionManager_);
-
-  if ((event.events & EPOLLOUT) && state == Connection::State::kKeepAlive)
-    state = connection.HandleResponse();
-
-  if (state == Connection::State::kError || state == Connection::State::kClose)
+  ConnectionIterator it = connections_.find(event.data.fd);
+  if (it == connections_.end())
   {
-    CloseConnection(manager, it);
+    Logger::Log(LogLevel::WARNING, "Server <{}>: Connection FD {} not found", socket_, event.data.fd);
+    manager.RemoveFd(event.data.fd);
     return;
   }
 
-  EnableEvents(manager, it->first, connection.WantsWrite());
+  auto& [fd, connection] = *it;
+  if (event.events & (EPOLLHUP | EPOLLRDHUP))
+  {
+    connection.SetPeerClosed(true);
+    if (!connection.HasPendingOutput() && !(event.events & (EPOLLIN | EPOLLOUT)))
+    {
+      Logger::Log(LogLevel::INFO, "Server <{}>: Closing connection with <{}>", socket_, connection.GetSocket());
+      CloseConnection(manager, it);
+      return;
+    }
+  }
+
+  Connection::State connection_state =
+      (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
+  if (event.events & EPOLLIN && connection_state == Connection::State::kKeepAlive)
+  {
+    connection_state = connection.HandleRequest(ipport_, router_, serverRegistry_, sessionManager_);
+  }
+  if (event.events & EPOLLOUT && connection_state == Connection::State::kKeepAlive)
+  {
+    connection_state = connection.HandleResponse();
+  }
+
+  if (connection.HasPendingOutput())
+  {
+    manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | EPOLLOUT);
+  }
+  else
+  {
+    manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN);
+  }
+
+  if (connection_state == Connection::State::kError)
+  {
+    Logger::Log(LogLevel::INFO, "Server <{}>: Internal server error: Connection closed with client <{}>", socket_,
+                connection.GetSocket());
+    CloseConnection(manager, it);
+  }
+
+  if (connection_state == Connection::State::kClose)
+  {
+    Logger::Log(LogLevel::INFO, "Server <{}>: Connection closed with client <{}>", socket_, connection.GetSocket());
+    CloseConnection(manager, it);
+  }
 }
 
 void Server::CloseConnection(EpollManager& manager, ConnectionIterator connection)

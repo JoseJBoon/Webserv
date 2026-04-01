@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Connection.cpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/31 11:08:39 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Connection.cpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/03/17 11:34:04 by jboon             #+#    #+#             */
+/*   Updated: 2026/04/01 10:29:55 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,6 +26,8 @@
 #include "http/SessionManager.hpp"
 #include "router/Router.hpp"
 #include "string.hpp"
+#include "http/ResponseFactory.hpp"
+#include "config/RouteView.hpp"
 
 namespace
 {
@@ -38,6 +40,24 @@ namespace
     std::error_code ec;
     fs::create_directories(dir, ec);
     return dir / ("up_" + std::to_string(client_fd) + "_" + std::to_string(++counter) + ".tmp");
+  }
+
+  std::string NormalizeHost(std::string_view host)
+  {
+    std::string s(host);
+
+    if (s.empty())
+      return s;
+
+    // simple IPv4 / hostname case: host:port
+    const std::size_t colon = s.rfind(':');
+    if (colon != std::string::npos)
+    {
+      // ignore IPv6 for now if you want, or handle bracketed form separately
+      if (s.find(']') == std::string::npos && s.find(':') == colon)
+        s.erase(colon);
+    }
+    return s;
   }
 }  // namespace
 
@@ -69,7 +89,21 @@ Connection::State Connection::ProcessInput(std::string_view in, SessionManager& 
     HTTPRequest req = parser_.TakeRequest();
     parser_.ResetNextRequest();
 
-    HTTPResponse resp = DispatchRequest(req);
+    std::string hostName(NormalizeHost(req.GetFirstHeaderValueOf("host")));
+    std::string targetPath(req.GetPath());
+
+    const RouteView* route = serverRegistry_->GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
+
+    HTTPResponse resp;
+
+    if (route == NULL)
+    {
+      resp = HTTP::response::MakeError(HTTP::Status::kNotFound);
+    }
+    else
+    {
+      resp = DispatchRequest(req, *route);
+    }
     session_manager.UseOrCreateSession(req, resp);
 
     const bool closeAfter = CheckConnectionClose(&req, resp);
@@ -121,13 +155,19 @@ void Connection::Clear(void)
 
 /********************************************* Event Handlers *********************************************************/
 
-HTTPResponse Connection::DispatchRequest(const HTTPRequest& req, const RouteView& route, const RouteView& serverRoute)
+HTTPResponse Connection::DispatchRequest(const HTTPRequest& req, const RouteView& route)
 {
-  return router_.Dispatch(req, route, serverRoute);
+  return router_->Dispatch(req, route);
 }
 
-Connection::State Connection::HandleRequest(SessionManager& session_manager)
+Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& router,
+                                            const ServerRegistry& serverRegistry, SessionManager& session_manager)
 {
+  // TODO: Make use of these members
+  ipport_ = ipport;
+  serverRegistry_ = &serverRegistry;
+  router_ = &router;
+
   std::string msg;
   const ReadResult rr = ReadOnce(msg);
 
@@ -232,8 +272,15 @@ bool Connection::HandleHeadersDone(void)
     return false;
   }
 
-  const RouteView& route = router_.MatchRoute(partial.GetPath());
-  parser_.SetMaxBody(route.clientMaxBody);
+  std::string hostName(NormalizeHost(partial.GetFirstHeaderValueOf("host")));
+  std::string targetPath(partial.GetPath());
+
+  const RouteView* route = serverRegistry_->GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
+
+  if (route != NULL)
+    parser_.SetMaxBody(route->clientMaxBody);
+  else
+    parser_.SetMaxBody(HTTP::kMaxBodySize);
 
   HTTPRequest& reqMut = parser_.GetRequestMutable();
   const bool isChunked = partial.IsChunked();

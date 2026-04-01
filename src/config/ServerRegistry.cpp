@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                         ::::::::           */
-/*   ServerRegistry.cpp                                  :+:    :+:           */
-/*                                                      +:+                   */
-/*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
-/*                                                    +#+                     */
-/*   Created: 2026/03/24 15:04:18 by jstuhrin       #+#    #+#                */
-/*   Updated: 2026/03/24 15:04:23 by jstuhrin       ########   codam.nl       */
+/*                                                        :::      ::::::::   */
+/*   ServerRegistry.cpp                                 :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/03/24 15:04:18 by jstuhrin          #+#    #+#             */
+/*   Updated: 2026/04/01 10:31:19 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -49,7 +49,9 @@ const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::
   auto hostIt = ipPortIt->second.find(hostName);
   if (hostIt == ipPortIt->second.end())
   {
-    return nullptr;
+    if (ipPortIt->second.empty())
+      return nullptr;
+    hostIt = ipPortIt->second.begin();  // default/fallback server
   }
   std::size_t longestMatch = 0;
   RouteView* routeView = nullptr;
