@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/03/17 11:34:04 by jboon             #+#    #+#             */
-/*   Updated: 2026/04/01 13:52:53 by bewong           ###   ########.fr       */
+/*   Updated: 2026/04/01 14:12:02 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -72,6 +72,8 @@ Connection::State Connection::ProcessInput(std::string_view in, SessionManager& 
     parser_.ResetNextRequest();
 
     std::string hostName(req.GetFirstHeaderValueOf("host"));
+
+    Logger::Log(LogLevel::INFO, "Connection: Host name: {}", hostName);
     std::string targetPath(req.GetPath());
 
     const RouteView* route = serverRegistry_->GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
@@ -253,6 +255,8 @@ bool Connection::HandleHeadersDone(void)
   }
 
   std::string hostName(partial.GetFirstHeaderValueOf("host"));
+  Logger::Log(LogLevel::INFO, "Connection Partial: Host name: {}", hostName);
+
   std::string targetPath(partial.GetPath());
 
   const RouteView* route = serverRegistry_->GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
