@@ -29,9 +29,8 @@
 
 /******************************************** Server Lifecycle ********************************************************/
 
-Server::Server(const IpPort& ipport, Socket::Type type, const ServerRegistry& serverRegistry)
-    : socket_(Socket::CreateSocket(ipport.ip.empty() ? nullptr : ipport.ip.c_str(),
-                                   ipport.port.empty() ? nullptr : ipport.port.c_str(), AI_PASSIVE, type)),
+Server::Server(const IpPort& ipPort, Socket::Type type, const ServerRegistry& serverRegistry)
+    : ipPort_(ipPort), socket_(Socket::CreateSocket(ipPort.ip.c_str(), ipPort.port.c_str(), AI_PASSIVE, type)),
       serverRegistry_(serverRegistry)
 {
   const int yes{1};
@@ -46,11 +45,6 @@ Server::Server(const IpPort& ipport, Socket::Type type, const ServerRegistry& se
   socket_.Bind();
 
   Logger::Log(LogLevel::INFO, "Server succesfully created and is bound to the socket <{}>", socket_);
-}
-
-Server::Server(const std::string& service, const ServerRegistry& serverRegistry)
-    : Server({{}, service}, Socket::Type::kIPv6, serverRegistry)
-{
 }
 
 Server::~Server(void)
@@ -139,7 +133,7 @@ void Server::HandleConnection(EpollManager& manager, const struct epoll_event& e
       (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
   if (event.events & EPOLLIN && connection_state == Connection::State::kKeepAlive)
   {
-    connection_state = connection.HandleRequest(ipport_, router_, serverRegistry_, sessionManager_);
+    connection_state = connection.HandleRequest(ipPort_, router_, serverRegistry_, sessionManager_);
   }
   if (event.events & EPOLLOUT && connection_state == Connection::State::kKeepAlive)
   {

@@ -19,6 +19,7 @@
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
+#include "http/HTTPValidator.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
 
@@ -59,7 +60,6 @@ class Connection
     enum class ReadResult
     {
       kOk,
-      kEmpty,
       kClosed,
       kFatal
     };

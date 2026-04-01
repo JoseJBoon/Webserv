@@ -12,29 +12,34 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <cassert>
 
 #include "EpollManager.hpp"
 #include "Logger.hpp"
 #include "Server.hpp"
+#include "config/ServerView.hpp"
 #include "config/ServerRegistry.hpp"
 #include "io/Socket.hpp"
 #include "webserv.hpp"
 
 static void ConstructServers(std::vector<Server>& servers, const ServerRegistry& serverRegistry)
 {
+  assert(serverRegistry.GetServerCount() > 0);
+
   servers.reserve(serverRegistry.GetServerCount());
   for (std::size_t i = 0; i < serverRegistry.GetServerCount(); ++i)
   {
-    const ServerView& serverview = serverRegistry.GetServerView(i);
-    for (const auto& ipport_pair : serverview.ipPortList)
+    const ServerView& serverView = serverRegistry.GetServerView(i);
+    for (const auto& ipPortPair : serverView.ipPortList)
     {
-      if (ipport_pair.ip.empty() || ipport_pair.ip.find_first_of(':') != std::string::npos)
+      assert(ipPortPair.ip.empty() == false && ipPortPair.port.empty() == false);
+      if (ipPortPair.ip.find_first_of(':') != std::string::npos)
       {
-        servers.emplace_back(ipport_pair, Socket::Type::kIPv6, serverRegistry);
+        servers.emplace_back(ipPortPair, Socket::Type::kIPv6, serverRegistry);
       }
-      else if (ipport_pair.ip.find_first_of('.') != std::string::npos)
+      else if (ipPortPair.ip.find_first_of('.') != std::string::npos)
       {
-        servers.emplace_back(ipport_pair, Socket::Type::kIPv4, serverRegistry);
+        servers.emplace_back(ipPortPair, Socket::Type::kIPv4, serverRegistry);
       }
       else
       {
@@ -71,7 +76,7 @@ int main(int argc, char* argv[])
     std::vector<Server> servers;
     ConstructServers(servers, *serverRegistry);
 
-    Logger::Log(LogLevel::INFO, "Start listing on the sockets and adding them to the poll manager...");
+    Logger::Log(LogLevel::INFO, "Listening on the sockets and adding them to the poll manager...");
     EpollManager manager;
     for (auto& server : servers)
       server.ListenAndRegister(manager);

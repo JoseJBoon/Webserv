@@ -14,12 +14,17 @@
 
 #include <sys/epoll.h>
 
+#include <string>
+#include <string_view>
+
 #include "Logger.hpp"
 #include "http/HTTPCookie.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
+#include "http/HTTPValidator.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/SessionManager.hpp"
+#include "config/ServerRegistry.hpp"
 #include "string.hpp"
 
 void Connection::SetPeerClosed(bool close)
@@ -86,7 +91,6 @@ Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& 
 
   std::string msg;
   const ReadResult rr = ReadOnce(msg);
-
   if (rr == ReadResult::kClosed)
   {
     peerClosed_ = true;
@@ -99,10 +103,6 @@ Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& 
   else if (rr == ReadResult::kFatal)
   {
     return State::kError;
-  }
-  else if (rr == ReadResult::kEmpty)
-  {
-    return State::kKeepAlive;
   }
 
   std::string_view in = msg;
