@@ -53,6 +53,7 @@ class Connection
                         SessionManager& sessionManager);
     State HandleResponse(void);
     bool WantsWrite(void) const;
+    const RouteView* GetMatchedRoute() const;
 
   private:
     enum class ReadResult
@@ -69,13 +70,13 @@ class Connection
     HTTPResponse DispatchRequest(const HTTPRequest& req, const RouteView& route, const Router& router);
     void QueueResponse(const HTTPResponse& resp, bool closeAfter);
     void QueueError(ValidationResult result);
-
     State ProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
                        SessionManager& sessionManager);
 
     Socket socket_;
     HTTPParser parser_;
     IpPort ipport_;
+    const RouteView* matchedRoute_;
 
     std::deque<std::string> outputQueue_;  // queued responses (pipeline)
     std::size_t remaining_ = 0;            // number of bytes already sent

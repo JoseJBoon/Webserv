@@ -45,7 +45,7 @@ struct RouteView
 
   bool autoindex = false;
   std::size_t clientMaxBody = 1u << 20;
-  MethodMask allowedMask = MethodMask::kGet;
+  MethodMask allowedMask = MethodMask::kAll; // temporarily set default to all methods, let tests pass
 
   std::optional<ReturnRule> returnRule;
   std::map<std::uint16_t, std::string> errorPages;

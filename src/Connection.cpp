@@ -19,15 +19,15 @@
 #include <string_view>
 
 #include "Logger.hpp"
+#include "config/RouteView.hpp"
 #include "http/HTTPCookie.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPUtils.hpp"
+#include "http/ResponseFactory.hpp"
 #include "http/SessionManager.hpp"
 #include "router/Router.hpp"
 #include "string.hpp"
-#include "http/ResponseFactory.hpp"
-#include "config/RouteView.hpp"
 
 namespace
 {
@@ -58,23 +58,25 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
     {
       QueueError(parser_.GetError());
       closeAfterSend_ = true;
+      matchedRoute_ = NULL;
       return State::kKeepAlive;
     }
 
     if (result == HTTPParser::ParseResult::kHeadersDone)
     {
       if (!HandleHeadersDone(serverRegistry))
+      {
+        matchedRoute_ = NULL;
         return State::kKeepAlive;
+      }
       continue;
     }
 
     HTTPRequest req = parser_.TakeRequest();
     parser_.ResetNextRequest();
 
-    std::string hostName(req.GetFirstHeaderValueOf("host"));
-    std::string targetPath(req.GetPath());
-
-    const RouteView* route = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
+    const RouteView* route = matchedRoute_;
+    matchedRoute_ = NULL;
 
     HTTPResponse resp;
     if (route == NULL)
@@ -96,7 +98,7 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
 }
 
 Connection::Connection(Socket socket)
-    : socket_(std::move(socket)), remaining_(0), closeAfterSend_(false), peerClosed_(false)
+    : socket_(std::move(socket)), matchedRoute_(NULL), remaining_(0), closeAfterSend_(false), peerClosed_(false)
 {
 }
 
@@ -120,12 +122,18 @@ const Socket& Connection::GetSocket(void) const
   return socket_;
 }
 
+const RouteView* Connection::GetMatchedRoute() const
+{
+  return matchedRoute_;
+}
+
 void Connection::Clear(void)
 {
   outputQueue_.clear();
   remaining_ = 0;
   closeAfterSend_ = false;
   peerClosed_ = false;
+  matchedRoute_ = NULL;
 
   socket_.Reset();
   parser_.Reset();
@@ -230,6 +238,8 @@ void Connection::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
 
 bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
 {
+  matchedRoute_ = NULL;
+
   HTTPRequest& partial = parser_.GetRequestMutable();
   const ValidationResult vr = ValidateRequest(partial);
 
@@ -248,10 +258,10 @@ bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
 
   std::string targetPath(partial.GetPath());
 
-  const RouteView* route = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
+  matchedRoute_ = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
 
-  if (route != NULL)
-    parser_.SetMaxBody(route->clientMaxBody);
+  if (matchedRoute_ != NULL)
+    parser_.SetMaxBody(matchedRoute_->clientMaxBody);
   else
     parser_.SetMaxBody(HTTP::kMaxBodySize);
 
@@ -275,6 +285,7 @@ bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
     QueueError(ValidationResult::kBadRequest);
     closeAfterSend_ = true;
     parser_.ResetNextRequest();
+    matchedRoute_ = NULL;
     return false;
   }
 

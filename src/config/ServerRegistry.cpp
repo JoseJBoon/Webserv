@@ -40,7 +40,8 @@ const ServerView& ServerRegistry::GetServerView(std::size_t i) const
   return servers_[i];
 }
 
-const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::string& port, const std::string& hostName, const std::string& targetPath) const
+const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::string& port,
+                                              const std::string& hostName, const std::string& targetPath) const
 {
   Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ip, port, hostName, targetPath);
   auto ipPortIt = RouteViewMap_.find(ServerView::IpPort{ip, port});
@@ -50,21 +51,22 @@ const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::
     return nullptr;
   }
 
-  Logger::Log(LogLevel::INFO, "available hosts for this bucket:");
-  for (std::map<std::string, std::map<std::string, RouteView*>>::const_iterator it = ipPortIt->second.begin();
-       it != ipPortIt->second.end(); ++it)
-  {
-    Logger::Log(LogLevel::INFO, "host key='{}'", it->first);
-  }
-
   auto hostIt = ipPortIt->second.find(hostName);
 
   if (hostIt == ipPortIt->second.end())
   {
-    // if (ipPortIt->second.empty())
+    if (ipPortIt->second.empty())
+    {
+      Logger::Log(LogLevel::INFO, "no hosts in bucket");
+      return nullptr;
+    }
     Logger::Log(LogLevel::INFO, "exact host match not found");
-    return nullptr;
-    // hostIt = ipPortIt->second.begin();  // default/fallback server
+    hostIt = ipPortIt->second.begin();
+    Logger::Log(LogLevel::INFO, "falling back to host key='{}'", hostIt->first);
+  }
+  else
+  {
+    Logger::Log(LogLevel::INFO, "exact host match found: '{}'", hostIt->first);
   }
   std::size_t longestMatch = 0;
   RouteView* routeView = nullptr;
@@ -77,6 +79,11 @@ const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::
       longestMatch = currentMatch;
     }
   }
+
+  if (routeView != nullptr)
+    Logger::Log(LogLevel::INFO, "selected route prefix with match len={}", longestMatch);
+  else
+    Logger::Log(LogLevel::INFO, "no route matched inside selected host bucket");
   return routeView;
 }
 
