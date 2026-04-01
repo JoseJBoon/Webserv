@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/03/17 11:33:36 by jboon             #+#    #+#             */
-/*   Updated: 2026/04/01 09:40:49 by bewong           ###   ########.fr       */
+/*   Updated: 2026/04/01 13:38:00 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -58,7 +58,6 @@ class Connection
     enum class ReadResult
     {
       kOk,
-      kEmpty,
       kClosed,
       kFatal
     };

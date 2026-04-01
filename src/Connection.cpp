@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/03/17 11:34:04 by jboon             #+#    #+#             */
-/*   Updated: 2026/04/01 10:29:55 by bewong           ###   ########.fr       */
+/*   Updated: 2026/04/01 13:52:53 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,24 +41,6 @@ namespace
     fs::create_directories(dir, ec);
     return dir / ("up_" + std::to_string(client_fd) + "_" + std::to_string(++counter) + ".tmp");
   }
-
-  std::string NormalizeHost(std::string_view host)
-  {
-    std::string s(host);
-
-    if (s.empty())
-      return s;
-
-    // simple IPv4 / hostname case: host:port
-    const std::size_t colon = s.rfind(':');
-    if (colon != std::string::npos)
-    {
-      // ignore IPv6 for now if you want, or handle bracketed form separately
-      if (s.find(']') == std::string::npos && s.find(':') == colon)
-        s.erase(colon);
-    }
-    return s;
-  }
 }  // namespace
 
 Connection::State Connection::ProcessInput(std::string_view in, SessionManager& session_manager)
@@ -89,7 +71,7 @@ Connection::State Connection::ProcessInput(std::string_view in, SessionManager& 
     HTTPRequest req = parser_.TakeRequest();
     parser_.ResetNextRequest();
 
-    std::string hostName(NormalizeHost(req.GetFirstHeaderValueOf("host")));
+    std::string hostName(req.GetFirstHeaderValueOf("host"));
     std::string targetPath(req.GetPath());
 
     const RouteView* route = serverRegistry_->GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
@@ -178,8 +160,6 @@ Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& 
   }
   if (rr == ReadResult::kFatal)
     return State::kError;
-  if (rr == ReadResult::kEmpty)
-    return State::kKeepAlive;
 
   return ProcessInput(msg, session_manager);
 }
@@ -272,7 +252,7 @@ bool Connection::HandleHeadersDone(void)
     return false;
   }
 
-  std::string hostName(NormalizeHost(partial.GetFirstHeaderValueOf("host")));
+  std::string hostName(partial.GetFirstHeaderValueOf("host"));
   std::string targetPath(partial.GetPath());
 
   const RouteView* route = serverRegistry_->GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
