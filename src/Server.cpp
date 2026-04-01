@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Server.cpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/03/17 16:41:30 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/01 20:51:14 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,7 +30,8 @@
 /******************************************** Server Lifecycle ********************************************************/
 
 Server::Server(const IpPort& ipPort, Socket::Type type, const ServerRegistry& serverRegistry)
-    : ipPort_(ipPort), socket_(Socket::CreateSocket(ipPort.ip.c_str(), ipPort.port.c_str(), AI_PASSIVE, type)),
+    : ipPort_(ipPort),
+      socket_(Socket::CreateSocket(ipPort.ip.c_str(), ipPort.port.c_str(), AI_PASSIVE, type)),
       serverRegistry_(serverRegistry)
 {
   const int yes{1};

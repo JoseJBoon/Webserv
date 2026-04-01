@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:33:36 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/17 15:40:05 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/01 20:54:54 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,7 @@
 #define CONNECTION_H_
 
 #include <deque>
+#include <string>
 
 #include "config/ServerRegistry.hpp"
 #include "http/HTTPParser.hpp"

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/17 16:41:39 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/01 20:51:29 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,13 +18,13 @@
 #include <string_view>
 
 #include "Logger.hpp"
+#include "config/ServerRegistry.hpp"
 #include "http/HTTPCookie.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "http/HTTPValidator.hpp"
 #include "http/HTTPUtils.hpp"
+#include "http/HTTPValidator.hpp"
 #include "http/SessionManager.hpp"
-#include "config/ServerRegistry.hpp"
 #include "string.hpp"
 
 void Connection::SetPeerClosed(bool close)
