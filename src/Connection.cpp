@@ -43,7 +43,8 @@ namespace
   }
 }  // namespace
 
-Connection::State Connection::ProcessInput(std::string_view in, SessionManager& session_manager)
+Connection::State Connection::ProcessInput(std::string_view in, const Router& router,
+                                           const ServerRegistry& serverRegistry, SessionManager& sessionManager)
 {
   while (true)
   {
@@ -55,7 +56,6 @@ Connection::State Connection::ProcessInput(std::string_view in, SessionManager& 
 
     if (result == HTTPParser::ParseResult::kError)
     {
-      Logger::Log(LogLevel::ERROR, "Connection: Bad request from client {} - Parser error", socket_);
       QueueError(parser_.GetError());
       closeAfterSend_ = true;
       return State::kKeepAlive;
@@ -63,7 +63,7 @@ Connection::State Connection::ProcessInput(std::string_view in, SessionManager& 
 
     if (result == HTTPParser::ParseResult::kHeadersDone)
     {
-      if (!HandleHeadersDone())
+      if (!HandleHeadersDone(serverRegistry))
         return State::kKeepAlive;
       continue;
     }
@@ -72,23 +72,17 @@ Connection::State Connection::ProcessInput(std::string_view in, SessionManager& 
     parser_.ResetNextRequest();
 
     std::string hostName(req.GetFirstHeaderValueOf("host"));
-
-    Logger::Log(LogLevel::INFO, "Connection: Host name: {}", hostName);
     std::string targetPath(req.GetPath());
 
-    const RouteView* route = serverRegistry_->GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
+    const RouteView* route = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
 
     HTTPResponse resp;
-
     if (route == NULL)
-    {
       resp = HTTP::response::MakeError(HTTP::Status::kNotFound);
-    }
     else
-    {
-      resp = DispatchRequest(req, *route);
-    }
-    session_manager.UseOrCreateSession(req, resp);
+      resp = DispatchRequest(req, *route, router);
+
+    sessionManager.UseOrCreateSession(req, resp);
 
     const bool closeAfter = CheckConnectionClose(&req, resp);
     if (closeAfter)
@@ -139,18 +133,14 @@ void Connection::Clear(void)
 
 /********************************************* Event Handlers *********************************************************/
 
-HTTPResponse Connection::DispatchRequest(const HTTPRequest& req, const RouteView& route)
+HTTPResponse Connection::DispatchRequest(const HTTPRequest& req, const RouteView& route, const Router& router)
 {
-  return router_->Dispatch(req, route);
+  return router.Dispatch(req, route);
 }
-
 Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& router,
-                                            const ServerRegistry& serverRegistry, SessionManager& session_manager)
+                                            const ServerRegistry& serverRegistry, SessionManager& sessionManager)
 {
-  // TODO: Make use of these members
   ipport_ = ipport;
-  serverRegistry_ = &serverRegistry;
-  router_ = &router;
 
   std::string msg;
   const ReadResult rr = ReadOnce(msg);
@@ -162,8 +152,7 @@ Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& 
   }
   if (rr == ReadResult::kFatal)
     return State::kError;
-
-  return ProcessInput(msg, session_manager);
+  return ProcessInput(msg, router, serverRegistry, sessionManager);
 }
 
 Connection::State Connection::HandleResponse(void)
@@ -239,7 +228,7 @@ void Connection::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
   parser.SetNoBody();
 }
 
-bool Connection::HandleHeadersDone(void)
+bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
 {
   HTTPRequest& partial = parser_.GetRequestMutable();
   const ValidationResult vr = ValidateRequest(partial);
@@ -259,7 +248,7 @@ bool Connection::HandleHeadersDone(void)
 
   std::string targetPath(partial.GetPath());
 
-  const RouteView* route = serverRegistry_->GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
+  const RouteView* route = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
 
   if (route != NULL)
     parser_.SetMaxBody(route->clientMaxBody);

@@ -50,7 +50,7 @@ class Connection
     bool HasPendingOutput(void) const;
     void Clear(void);
     State HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
-                        SessionManager& session_manager);
+                        SessionManager& sessionManager);
     State HandleResponse(void);
     bool WantsWrite(void) const;
 
@@ -64,18 +64,17 @@ class Connection
 
     ReadResult ReadOnce(std::string& out);
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
-    bool HandleHeadersDone(void);
+    bool HandleHeadersDone(const ServerRegistry& serverRegistry);
     bool CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const;
-    HTTPResponse DispatchRequest(const HTTPRequest& req, const RouteView& route);
+    HTTPResponse DispatchRequest(const HTTPRequest& req, const RouteView& route, const Router& router);
     void QueueResponse(const HTTPResponse& resp, bool closeAfter);
     void QueueError(ValidationResult result);
 
-    State ProcessInput(std::string_view in, SessionManager& session_manager);
+    State ProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
+                       SessionManager& sessionManager);
 
     Socket socket_;
     HTTPParser parser_;
-    const Router* router_ = NULL;
-    const ServerRegistry* serverRegistry_ = NULL;
     IpPort ipport_;
 
     std::deque<std::string> outputQueue_;  // queued responses (pipeline)

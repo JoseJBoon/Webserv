@@ -13,7 +13,7 @@
 #ifndef ROUTER_HPP
 #define ROUTER_HPP
 
-// #include <functional>
+#include <functional>
 #include <string_view>
 #include <vector>
 
@@ -22,7 +22,8 @@
 // #include "config/ServerRegistry.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "config/ServerView.hpp"
+#include "config/RouteView.hpp"
+
 
 class Router
 {
@@ -44,13 +45,8 @@ class Router
 
 #ifdef UNIT_TEST
   public:
-    void SetRoutesForTest(std::vector<RouteView> routes, RouteView serverRoute)
-    {
-      routes_ = std::move(routes);
-      serverRoute_ = std::move(serverRoute);
-    }
-
     using DispatchHook = std::function<HTTPResponse(const HTTPRequest&, const RouteView&, std::string_view)>;
+
     void SetDispatchHookForTest(DispatchHook hook)
     {
       dispatchHook_ = std::move(hook);
