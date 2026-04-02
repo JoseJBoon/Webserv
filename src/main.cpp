@@ -29,6 +29,8 @@ static void ConstructServers(std::vector<Server>& servers, const ServerRegistry&
   servers.reserve(serverRegistry.GetServerViewCount());
   for (std::size_t i = 0; i < serverRegistry.GetServerViewCount(); ++i)
   {
+    assert(serverRegistry.GetServerView(i).ipPortList.size() > 0);
+
     const ServerView& serverView = serverRegistry.GetServerView(i);
     for (const auto& ipPortPair : serverView.ipPortList)
     {
