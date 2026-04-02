@@ -1,16 +1,19 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPCookie.cpp                                     :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/03/04 11:22:58 by bewong            #+#    #+#             */
-/*   Updated: 2026/03/04 11:22:58 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPCookie.cpp                                     :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/04/02 10:02:33 by bewong        #+#    #+#                 */
+/*   Updated: 2026/04/02 10:02:33 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "http/HTTPCookie.hpp"
+
+#include <string>
+#include <string_view>
 
 #include "http/HTTPValidator.hpp"
 #include "string.hpp"

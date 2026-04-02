@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPValidator.cpp                                  :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/01/13 19:07:39 by bewong            #+#    #+#             */
-/*   Updated: 2026/03/17 21:48:05 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPValidator.cpp                                  :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/01/13 19:07:39 by bewong        #+#    #+#                 */
+/*   Updated: 2026/04/02 11:53:26 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,7 +18,6 @@
 
 #include "http/HTTPCookie.hpp"
 #include "http/HTTPTypes.hpp"
-#include "http/HTTPUtils.hpp"
 #include "string.hpp"
 
 namespace

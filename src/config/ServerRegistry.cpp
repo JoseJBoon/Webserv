@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   ServerRegistry.cpp                                 :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/03/24 15:04:18 by jstuhrin          #+#    #+#             */
-/*   Updated: 2026/04/01 14:14:10 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   ServerRegistry.cpp                                 :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/03/24 15:04:18 by jstuhrin      #+#    #+#                 */
+/*   Updated: 2026/04/02 10:51:45 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -43,11 +43,9 @@ const ServerView& ServerRegistry::GetServerView(std::size_t i) const
 const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::string& port,
                                               const std::string& hostName, const std::string& targetPath) const
 {
-  Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ip, port, hostName, targetPath);
   auto ipPortIt = RouteViewMap_.find(ServerView::IpPort{ip, port});
   if (ipPortIt == RouteViewMap_.end())
   {
-    Logger::Log(LogLevel::INFO, "ip:port bucket not found");
     return nullptr;
   }
 
@@ -55,18 +53,7 @@ const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::
 
   if (hostIt == ipPortIt->second.end())
   {
-    if (ipPortIt->second.empty())
-    {
-      Logger::Log(LogLevel::INFO, "no hosts in bucket");
       return nullptr;
-    }
-    Logger::Log(LogLevel::INFO, "exact host match not found");
-    hostIt = ipPortIt->second.begin();
-    Logger::Log(LogLevel::INFO, "falling back to host key='{}'", hostIt->first);
-  }
-  else
-  {
-    Logger::Log(LogLevel::INFO, "exact host match found: '{}'", hostIt->first);
   }
   std::size_t longestMatch = 0;
   RouteView* routeView = nullptr;
@@ -80,10 +67,6 @@ const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::
     }
   }
 
-  if (routeView != nullptr)
-    Logger::Log(LogLevel::INFO, "selected route prefix with match len={}", longestMatch);
-  else
-    Logger::Log(LogLevel::INFO, "no route matched inside selected host bucket");
   return routeView;
 }
 

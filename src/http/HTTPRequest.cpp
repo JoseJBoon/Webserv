@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPRequest.cpp                                    :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/12/12 12:14:12 by bewong            #+#    #+#             */
-/*   Updated: 2026/03/17 21:48:43 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPRequest.cpp                                    :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/12/12 12:14:12 by bewong        #+#    #+#                 */
+/*   Updated: 2026/04/02 11:37:23 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -113,7 +113,7 @@ std::string_view HTTPRequest::GetHost(void) const
   return (colon == std::string_view::npos) ? host : host.substr(0, colon);
 }
 
-const std::optional<fs::path>& HTTPRequest::GetBodyFilePath(void) const
+const std::optional<HTTPRequest::Path>& HTTPRequest::GetBodyFilePath(void) const
 {
   return bodyFilePath_;
 }
@@ -167,7 +167,7 @@ void HTTPRequest::SetComplete(bool complete)
   isComplete_ = complete;
 }
 
-void HTTPRequest::SetBodyFilePath(fs::path p)
+void HTTPRequest::SetBodyFilePath(Path p)
 {
   bodyFilePath_ = std::move(p);
 }

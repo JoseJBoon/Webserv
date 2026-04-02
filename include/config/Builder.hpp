@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Builder.hpp                                        :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/02/12 10:14:00 by jstuhrin          #+#    #+#             */
-/*   Updated: 2026/03/30 18:58:33 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Builder.hpp                                        :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/02/12 10:14:00 by jstuhrin      #+#    #+#                 */
+/*   Updated: 2026/04/02 11:12:45 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,19 +14,16 @@
 #define BUILDER_HPP
 
 #include <cstdint>
-#include <string>
-#include <filesystem>
-#include <optional>
 #include <map>
+#include <string>
 #include <vector>
-#include <utility>
 
 #include "Lexer.hpp"
 #include "Parser.hpp"
-#include "ValidatorIpPort.hpp"
-#include "ServerRegistry.hpp"
 #include "RouteView.hpp"
+#include "ServerRegistry.hpp"
 #include "ServerView.hpp"
+#include "ValidatorIpPort.hpp"
 
 class Builder
 {
@@ -43,9 +40,11 @@ class Builder
 
   private:
     void PopulateRouteViewMap();
-    void SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message, std::size_t tokenIndex);
+    void SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message,
+                         std::size_t tokenIndex);
     void Error(Node& dir, std::string_view message);
-    bool ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::string& port, const ServerView& serverView);
+    bool ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::string& port,
+                                 const ServerView& serverView);
     void ExtractListen(Node& serverBlock, ServerView& serverView);
     void ExtractServerName(const Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);

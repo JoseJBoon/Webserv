@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Connection.cpp                                     :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/03/17 11:34:04 by jboon             #+#    #+#             */
-/*   Updated: 2026/04/01 14:12:02 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Connection.cpp                                     :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
+/*   Updated: 2026/04/02 12:03:24 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,12 +14,14 @@
 
 #include <sys/epoll.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <string_view>
 
 #include "Logger.hpp"
 #include "config/RouteView.hpp"
+#include "config/ServerRegistry.hpp"
 #include "http/HTTPCookie.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
@@ -253,6 +255,8 @@ bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
 
   std::string targetPath(partial.GetPath());
 
+  Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ipport_.ip, ipport_.port, hostName,
+              targetPath);
   matchedRoute_ = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
 
   if (matchedRoute_ != NULL)

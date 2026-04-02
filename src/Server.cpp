@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   Server.cpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/01/13 19:08:02 by bewong            #+#    #+#             */
-/*   Updated: 2026/04/01 10:38:01 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   Server.cpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
+/*   Updated: 2026/04/02 12:04:22 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -56,19 +56,6 @@ Server::Server(const std::string& service, const ServerRegistry& serverRegistry)
 Server::~Server(void)
 {
   Logger::Log(LogLevel::INFO, "Server <{}> shutting down with {} active connections", socket_, connections_.size());
-}
-
-HTTPResponse Server::RouteRequest(const HTTPRequest& req) const
-{
-  std::string hostName(req.GetFirstHeaderValueOf("host"));
-  std::string targetPath(req.GetPath());
-
-  const RouteView* route = serverRegistry_.GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
-
-  if (route == nullptr)
-    return HTTP::response::MakeError(HTTP::Status::kNotFound);
-
-  return router_.Dispatch(req, *route);
 }
 
 void Server::ListenAndRegister(EpollManager& manager2, int max_connections)

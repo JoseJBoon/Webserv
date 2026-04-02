@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   main.cpp                                           :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/11/13 17:24:28 by jboon             #+#    #+#             */
-/*   Updated: 2026/03/31 20:43:42 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   main.cpp                                           :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/11/13 17:24:28 by jboon         #+#    #+#                 */
+/*   Updated: 2026/04/02 09:55:07 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,8 +22,8 @@
 
 static void ConstructServers(std::vector<Server>& servers, const ServerRegistry& serverRegistry)
 {
-  servers.reserve(serverRegistry.GetServerCount());
-  for (std::size_t i = 0; i < serverRegistry.GetServerCount(); ++i)
+  servers.reserve(serverRegistry.GetServerViewCount());
+  for (std::size_t i = 0; i < serverRegistry.GetServerViewCount(); ++i)
   {
     const ServerView& serverview = serverRegistry.GetServerView(i);
     for (const auto& ipport_pair : serverview.ipPortList)

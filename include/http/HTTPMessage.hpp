@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/15 16:20:44 by bewong        #+#    #+#                 */
-/*   Updated: 2026/03/17 10:03:59 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/02 11:17:26 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,6 +16,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "http/HTTPTypes.hpp"
 

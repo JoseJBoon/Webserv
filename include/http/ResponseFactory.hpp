@@ -14,6 +14,7 @@
 #define RESPONSEFACTORY_HPP
 
 #include <string>
+#include <string_view>
 
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPStatus.hpp"
@@ -33,7 +34,6 @@ namespace HTTP
     HTTPResponse MakeError(HTTP::Status st);
     HTTPResponse MakeRedirect(HTTP::Status st, std::string location);
     HTTPResponse MakeRedirectPermanent(std::string location);
-    //   HTTPResponse FromCGI(const CGIResponse& cgi); // TODO
   }  // namespace response
 
 }  // namespace HTTP

@@ -1,19 +1,18 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   ServerRegistry.hpp                                 :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/03/24 15:04:18 by jstuhrin          #+#    #+#             */
-/*   Updated: 2026/03/31 20:46:54 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   ServerRegistry.hpp                                 :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/03/24 15:04:18 by jstuhrin      #+#    #+#                 */
+/*   Updated: 2026/04/02 11:13:29 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef SERVERREGISTRY_HPP
 #define SERVERREGISTRY_HPP
 
-#include <cstdint>
 #include <map>
 #include <string>
 #include <type_traits>

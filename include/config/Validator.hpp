@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                         ::::::::           */
-/*   Validator.hpp                                       :+:    :+:           */
-/*                                                      +:+                   */
-/*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
-/*                                                    +#+                     */
-/*   Created: 2025/12/17 15:27:41 by jstuhrin       #+#    #+#                */
-/*   Updated: 2025/12/17 15:27:43 by jstuhrin       ########   odam.nl        */
+/*                                                        ::::::::            */
+/*   Validator.hpp                                      :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: jstuhrin <jstuhrin@student.codam.nl>         +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/12/17 15:27:41 by jstuhrin      #+#    #+#                 */
+/*   Updated: 2026/04/02 11:14:05 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,7 +18,6 @@
 #include <set>
 #include <string>
 #include <string_view>
-#include <optional>
 
 #include "Lexer.hpp"
 #include "Parser.hpp"

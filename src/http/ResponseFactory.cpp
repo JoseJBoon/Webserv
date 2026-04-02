@@ -11,6 +11,10 @@
 /* ************************************************************************** */
 
 #include "http/ResponseFactory.hpp"
+
+#include <string>
+
+#include "http/HTTPStatus.hpp"
 #include "http/HTTPUtils.hpp"
 
 namespace HTTP::response

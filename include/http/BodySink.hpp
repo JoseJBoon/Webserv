@@ -19,7 +19,6 @@
 
 #include "http/HTTPRequest.hpp"
 
-namespace fs = std::filesystem;
 
 struct IBodySink
 {
@@ -45,7 +44,9 @@ class MemorySink : public IBodySink
 class FileSink : public IBodySink
 {
   public:
-    explicit FileSink(const fs::path& path) : path_(path), ofs_(path, std::ios::binary | std::ios::trunc) {}
+    using Path = std::filesystem::path;
+
+    explicit FileSink(const Path& path) : path_(path), ofs_(path, std::ios::binary | std::ios::trunc) {}
 
     bool IsOpen() const
     {
@@ -58,13 +59,13 @@ class FileSink : public IBodySink
       return static_cast<bool>(ofs_);
     }
 
-    const fs::path& GetPath() const
+    const Path& GetPath() const
     {
       return path_;
     }
 
   private:
-    fs::path path_;
+    Path path_;
     std::ofstream ofs_;
 };
 #endif

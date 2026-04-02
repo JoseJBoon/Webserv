@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                         ::::::::           */
-/*   RouteView.hpp                                       :+:    :+:           */
-/*                                                      +:+                   */
-/*   By: jstuhrin <jstuhrin@student.codam.nl>          +#+                    */
-/*                                                    +#+                     */
-/*   Created: 2026/03/27 13:51:00 by jstuhrin       #+#    #+#                */
-/*   Updated: 2026/03/27 10:53:00 by jstuhrin       ########   odam.nl        */
+/*                                                        ::::::::            */
+/*   RouteView.hpp                                      :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: jstuhrin <jstuhrin@student.codam.nl>         +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/03/27 13:51:00 by jstuhrin      #+#    #+#                 */
+/*   Updated: 2026/04/02 10:10:11 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -45,7 +45,7 @@ struct RouteView
 
   bool autoindex = false;
   std::size_t clientMaxBody = 1u << 20;
-  MethodMask allowedMask = MethodMask::kAll; // temporarily set default to all methods, let tests pass
+  MethodMask allowedMask = MethodMask::kGet; // temporarily set default to all methods, let tests pass
 
   std::optional<ReturnRule> returnRule;
   std::map<std::uint16_t, std::string> errorPages;

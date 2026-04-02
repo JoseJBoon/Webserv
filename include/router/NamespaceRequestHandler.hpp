@@ -28,12 +28,12 @@
     - POST body acceptance
     - build correct HTTPResponse
 */
-namespace fs = std::filesystem;
-using Method = RouteView::MethodMask;
-using Status = HTTP::Status;
 
 namespace RequestHandler
 {
+  namespace fs = std::filesystem;
+  using Method = RouteView::MethodMask;
+  using Status = HTTP::Status;
 
   enum class FsResult
   {
