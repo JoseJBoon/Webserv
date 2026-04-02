@@ -1736,4 +1736,18 @@ TEST_CASE("minimal valid config file", "[ServerRegistry]")
   REQUIRE(routeView0.errorPages.size() == 0);
   REQUIRE(routeView0.cgi == false);
   REQUIRE(routeView0.cgiExePaths.has_value() == false);
+
+  const RouteView* routeView = serverRegistry.GetRouteView("::", "8080", "", "/");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->locationPrefix == "/");
+  REQUIRE(routeView->root == std::filesystem::path("./www"));
+  REQUIRE(routeView->alias.has_value() == false);
+  REQUIRE(routeView->index == "index.html");
+  REQUIRE(routeView->autoindex == false);
+  REQUIRE(routeView->clientMaxBody == std::size_t(1 * 1024 * 1024));
+  REQUIRE(routeView->allowedMask == RouteView::MethodMask::kGet);
+  REQUIRE(routeView->returnRule.has_value() == false);
+  REQUIRE(routeView->errorPages.size() == 0);
+  REQUIRE(routeView->cgi == false);
+  REQUIRE(routeView->cgiExePaths.has_value() == false);
 }
