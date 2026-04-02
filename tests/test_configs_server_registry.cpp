@@ -1692,3 +1692,48 @@ TEST_CASE("one server, four locations", "[ServerRegistry]")
   REQUIRE(routeView3.cgiExePaths->at("php") == std::filesystem::path("/usr/bin/php-cgi"));
   REQUIRE(routeView3.cgiExePaths->at("py") == std::filesystem::path("/usr/bin/python3"));
 }
+
+TEST_CASE("minimal valid config file", "[ServerRegistry]")
+{
+  std::string raw = "http{server{}}";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == false);
+
+  REQUIRE(serverRegistry.GetServerViewCount() == 1);
+
+  const ServerView& serverView = serverRegistry.GetServerView(0);
+
+  REQUIRE(serverView.hostNames[0] == "");
+  REQUIRE(serverView.ipPortList.size() == 1);
+  REQUIRE(serverView.ipPortList.at(0).ip == "::");
+  REQUIRE(serverView.ipPortList.at(0).port == "8080");
+  REQUIRE(serverView.routes.size() == 1);
+
+  const RouteView& routeView0 = serverView.routes[0];
+  REQUIRE(routeView0.locationPrefix == "/");
+  REQUIRE(routeView0.root == std::filesystem::path("./www"));
+  REQUIRE(routeView0.alias.has_value() == false);
+  REQUIRE(routeView0.index == "index.html");
+  REQUIRE(routeView0.autoindex == false);
+  REQUIRE(routeView0.clientMaxBody == std::size_t(1 * 1024 * 1024));
+  REQUIRE(routeView0.allowedMask == RouteView::MethodMask::kGet);
+  REQUIRE(routeView0.returnRule.has_value() == false);
+  REQUIRE(routeView0.errorPages.size() == 0);
+  REQUIRE(routeView0.cgi == false);
+  REQUIRE(routeView0.cgiExePaths.has_value() == false);
+}
