@@ -14,7 +14,6 @@
 
 #include <sys/epoll.h>
 #include <sys/socket.h>
-#include <sys/socket.h>
 
 #include <cassert>
 
@@ -22,11 +21,10 @@
 #include "EpollManager.hpp"
 #include "Logger.hpp"
 #include "config/ServerRegistry.hpp"
-#include "config/ServerRegistry.hpp"
 #include "exception/ServerException.hpp"
+#include "http/ResponseFactory.hpp"
 #include "io/Socket.hpp"
 #include "string.hpp"
-#include "http/ResponseFactory.hpp"
 
 /******************************************** Server Lifecycle ********************************************************/
 
@@ -123,7 +121,6 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
 
   auto& [fd, connection] = *it;
   if (event.events & (EPOLLHUP | EPOLLRDHUP))
-  if (event.events & (EPOLLHUP | EPOLLRDHUP))
   {
     connection.SetPeerClosed(true);
     if (!connection.HasPendingOutput() && !(event.events & (EPOLLIN | EPOLLOUT)))
@@ -143,15 +140,6 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
   if (event.events & EPOLLOUT && connection_state == Connection::State::kKeepAlive)
   {
     connection_state = connection.HandleResponse();
-  }
-
-  if (connection.HasPendingOutput())
-  {
-    manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | EPOLLOUT);
-  }
-  else
-  {
-    manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN);
   }
 
   if (connection.HasPendingOutput())
