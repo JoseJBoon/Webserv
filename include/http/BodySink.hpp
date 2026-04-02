@@ -22,7 +22,7 @@
 
 struct IBodySink
 {
-    virtual ~IBodySink() {}
+    virtual ~IBodySink() = default;
     virtual bool Write(std::string_view chunk) = 0;
 };
 

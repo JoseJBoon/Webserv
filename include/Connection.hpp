@@ -23,7 +23,6 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPValidator.hpp"
-#include "http/HTTPValidator.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
 #include "router/Router.hpp"
@@ -74,6 +73,11 @@ class Connection
     void QueueError(ValidationResult result);
     State ProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
                        SessionManager& sessionManager);
+    bool ValidatePartialRequest(HTTPRequest& req);
+    void MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& req);
+    bool ConfigureBodyStorage(HTTPRequest& req);
+    bool AttachRequestCookies(HTTPRequest& req);
+    bool FailHeadersDone(ValidationResult vr, bool clearRoute);
 
     Socket socket_;
     HTTPParser parser_;

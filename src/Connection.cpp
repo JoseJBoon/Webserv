@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/02 15:51:53 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/02 19:00:40 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,7 @@
 
 #include <sys/epoll.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -26,8 +27,8 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPUtils.hpp"
-#include "http/ResponseFactory.hpp"
 #include "http/HTTPValidator.hpp"
+#include "http/ResponseFactory.hpp"
 #include "http/SessionManager.hpp"
 #include "router/Router.hpp"
 #include "string.hpp"
@@ -61,7 +62,7 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
     {
       QueueError(parser_.GetError());
       closeAfterSend_ = true;
-      matchedRoute_ = NULL;
+      matchedRoute_ = nullptr;
       return State::kKeepAlive;
     }
 
@@ -69,7 +70,7 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
     {
       if (!HandleHeadersDone(serverRegistry))
       {
-        matchedRoute_ = NULL;
+        matchedRoute_ = nullptr;
         return State::kKeepAlive;
       }
       continue;
@@ -79,10 +80,10 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
     parser_.ResetNextRequest();
 
     const RouteView* route = matchedRoute_;
-    matchedRoute_ = NULL;
+    matchedRoute_ = nullptr;
 
     HTTPResponse resp;
-    if (route == NULL)
+    if (route == nullptr)
       resp = HTTP::response::MakeError(HTTP::Status::kNotFound);
     else
       resp = DispatchRequest(req, *route, router);
@@ -101,7 +102,7 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
 }
 
 Connection::Connection(Socket socket)
-    : socket_(std::move(socket)), matchedRoute_(NULL), remaining_(0), closeAfterSend_(false), peerClosed_(false)
+    : socket_(std::move(socket)), matchedRoute_(nullptr), remaining_(0), closeAfterSend_(false), peerClosed_(false)
 {
 }
 
@@ -131,7 +132,7 @@ void Connection::Clear(void)
   remaining_ = 0;
   closeAfterSend_ = false;
   peerClosed_ = false;
-  matchedRoute_ = NULL;
+  matchedRoute_ = nullptr;
 
   socket_.Reset();
   parser_.Reset();
@@ -196,9 +197,6 @@ void Connection::QueueResponse(const HTTPResponse& resp, bool closeAfter)
 {
   std::string wire = HTTP::wire::SerializeResponse(resp);
 
-  if (!outputQueue_.empty())
-    wire.insert(0, "\r\n");
-
   outputQueue_.push_back(std::move(wire));
   closeAfterSend_ = closeAfterSend_ || closeAfter;
 
@@ -233,62 +231,95 @@ void Connection::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
   parser.SetNoBody();
 }
 
-bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
+bool Connection::ValidatePartialRequest(HTTPRequest& req)
 {
-  matchedRoute_ = NULL;
+  const ValidationResult vr = ValidateRequest(req);
+  if (vr == ValidationResult::kOk)
+    return true;
 
-  HTTPRequest& partial = parser_.GetRequestMutable();
-  const ValidationResult vr = ValidateRequest(partial);
+  Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on req [{} {}] from client {}", static_cast<int>(vr),
+              req.GetMethodString(), req.GetTarget(), socket_.GetFD());
 
-  if (vr != ValidationResult::kOk)
-  {
-    Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on req [{} {}] from client {}",
-                static_cast<int>(vr), partial.GetMethodString(), partial.GetTarget(), socket_.GetFD());
-    QueueError(vr);
-    closeAfterSend_ = true;
-    parser_.ResetNextRequest();
-    return false;
-  }
+  QueueError(vr);
+  closeAfterSend_ = true;
+  parser_.ResetNextRequest();
+  return false;
+}
 
-  std::string hostName(partial.GetHost());
+void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& req)
+{
+  const std::string hostName(req.GetHost());
+  const std::string targetPath(req.GetPath());
+
   Logger::Log(LogLevel::INFO, "Connection Partial: Host name: {}", hostName);
-
-  std::string targetPath(partial.GetPath());
-
   Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ipport_.ip, ipport_.port, hostName,
               targetPath);
+
   matchedRoute_ = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
 
-  if (matchedRoute_ != NULL)
+  if (matchedRoute_ != nullptr)
     parser_.SetMaxBody(matchedRoute_->clientMaxBody);
   else
     parser_.SetMaxBody(HTTP::kMaxBodySize);
+}
 
-  HTTPRequest& reqMut = parser_.GetRequestMutable();
-  const bool isChunked = partial.IsChunked();
-  const std::optional<std::size_t> lenOpt = partial.GetContentLength();
+bool Connection::ConfigureBodyStorage(HTTPRequest& req)
+{
+  const bool isChunked = req.IsChunked();
+  const std::optional<std::size_t> lenOpt = req.GetContentLength();
 
   if (isChunked || (lenOpt && *lenOpt >= HTTP::kMemoryThreshold))
   {
     const fs::path tmp = MakeUploadTempPath(socket_.GetFD());
-    reqMut.SetBodyFilePath(tmp);
-    parser_.SetBodySink(std::make_unique<FileSink>(tmp));
+    req.SetBodyFilePath(tmp);
+
+    std::unique_ptr<FileSink> sink(new FileSink(tmp));
+    if (!sink->IsOpen())
+      return FailHeadersDone(ValidationResult::kInternalServerError, true);
+    parser_.SetBodySink(std::move(sink));
   }
   else
   {
-    parser_.SetBodySink(std::make_unique<MemorySink>(reqMut));
+    parser_.SetBodySink(std::make_unique<MemorySink>(req));
   }
+  return true;
+}
 
-  if (!HTTP::cookie::AttachCookies(partial))
-  {
-    QueueError(ValidationResult::kBadRequest);
-    closeAfterSend_ = true;
-    parser_.ResetNextRequest();
-    matchedRoute_ = NULL;
+bool Connection::AttachRequestCookies(HTTPRequest& req)
+{
+  if (HTTP::cookie::AttachCookies(req))
+    return true;
+  return FailHeadersDone(ValidationResult::kBadRequest, true);
+}
+
+bool Connection::FailHeadersDone(ValidationResult vr, bool clearRoute)
+{
+  QueueError(vr);
+  closeAfterSend_ = true;
+  parser_.ResetNextRequest();
+  if (clearRoute)
+    matchedRoute_ = nullptr;
+  return false;
+}
+
+bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
+{
+  matchedRoute_ = nullptr;
+
+  HTTPRequest& req = parser_.GetRequestMutable();
+
+  if (!ValidatePartialRequest(req))
     return false;
-  }
 
-  InitBodyParser(parser_, partial);
+  MatchRouteAndApplyLimits(serverRegistry, req);
+
+  if (!ConfigureBodyStorage(req))
+    return false;
+
+  if (!AttachRequestCookies(req))
+    return false;
+
+  InitBodyParser(parser_, req);
   return true;
 }
 

@@ -25,6 +25,7 @@ enum class ValidationResult
   kPayloadTooLarge,
   kVersionNotSupported,
   kURITooLong,
+  kInternalServerError
 };
 
 namespace HTTP
