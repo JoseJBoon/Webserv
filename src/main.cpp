@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/13 17:24:28 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/02 12:37:15 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/02 16:03:52 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -70,8 +70,6 @@ int main(int argc, char* argv[])
   std::optional<ServerRegistry> serverRegistry = LoadConfigs(argc, argv);
   if (serverRegistry == std::nullopt)
   {
-    std::cerr << "Failed to construct the server registry! Exiting..."
-              << "\n";
     std::cerr << "Failed to construct the server registry! Exiting..."
               << "\n";
     return (EXIT_FAILURE);

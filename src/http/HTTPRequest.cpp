@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/12 12:14:12 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/02 11:37:23 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/02 15:57:44 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -108,6 +108,14 @@ std::string_view HTTPRequest::GetHost(void) const
   std::string_view host = GetFirstHeaderValueOf("host");
   if (host.empty())
     return {};
+
+  if (!host.empty() && host.front() == '[')
+  {
+    auto end = host.find(']');
+    if (end == std::string_view::npos)
+      return {};
+    return host.substr(1, end - 1);
+  }
 
   auto colon = host.find(':');
   return (colon == std::string_view::npos) ? host : host.substr(0, colon);

@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/02 12:34:59 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/02 15:51:53 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -250,7 +250,7 @@ bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
     return false;
   }
 
-  std::string hostName(partial.GetFirstHeaderValueOf("host"));
+  std::string hostName(partial.GetHost());
   Logger::Log(LogLevel::INFO, "Connection Partial: Host name: {}", hostName);
 
   std::string targetPath(partial.GetPath());
