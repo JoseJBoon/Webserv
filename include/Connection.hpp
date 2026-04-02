@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:33:36 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/02 10:01:51 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/02 12:40:12 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,6 +22,7 @@
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
+#include "http/HTTPValidator.hpp"
 #include "http/HTTPValidator.hpp"
 #include "http/SessionManager.hpp"
 #include "io/Socket.hpp"
@@ -52,7 +53,7 @@ class Connection
     bool HasPendingOutput(void) const;
     void Clear(void);
     State HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
-                        SessionManager& sessionManager);
+                        SessionManager& session_manager);
     State HandleResponse(void);
     const RouteView* GetMatchedRoute(void) const;
 

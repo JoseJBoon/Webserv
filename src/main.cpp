@@ -3,13 +3,14 @@
 /*                                                        ::::::::            */
 /*   main.cpp                                           :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/13 17:24:28 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/02 09:55:07 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/02 12:37:15 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
+#include <cassert>
 #include <cstdlib>
 #include <iostream>
 
@@ -17,24 +18,30 @@
 #include "Logger.hpp"
 #include "Server.hpp"
 #include "config/ServerRegistry.hpp"
+#include "config/ServerView.hpp"
 #include "io/Socket.hpp"
 #include "webserv.hpp"
 
 static void ConstructServers(std::vector<Server>& servers, const ServerRegistry& serverRegistry)
 {
+  assert(serverRegistry.GetServerViewCount() > 0);
+
   servers.reserve(serverRegistry.GetServerViewCount());
   for (std::size_t i = 0; i < serverRegistry.GetServerViewCount(); ++i)
   {
-    const ServerView& serverview = serverRegistry.GetServerView(i);
-    for (const auto& ipport_pair : serverview.ipPortList)
+    assert(serverRegistry.GetServerView(i).ipPortList.size() > 0);
+
+    const ServerView& serverView = serverRegistry.GetServerView(i);
+    for (const auto& ipPortPair : serverView.ipPortList)
     {
-      if (ipport_pair.ip.empty() || ipport_pair.ip.find_first_of(':') != std::string::npos)
+      assert(ipPortPair.ip.empty() == false && ipPortPair.port.empty() == false);
+      if (ipPortPair.ip.find_first_of(':') != std::string::npos)
       {
-        servers.emplace_back(ipport_pair, Socket::Type::kIPv6, serverRegistry);
+        servers.emplace_back(ipPortPair, Socket::Type::kIPv6, serverRegistry);
       }
-      else if (ipport_pair.ip.find_first_of('.') != std::string::npos)
+      else if (ipPortPair.ip.find_first_of('.') != std::string::npos)
       {
-        servers.emplace_back(ipport_pair, Socket::Type::kIPv4, serverRegistry);
+        servers.emplace_back(ipPortPair, Socket::Type::kIPv4, serverRegistry);
       }
       else
       {
@@ -53,17 +60,29 @@ int main(int argc, char* argv[])
     return EXIT_FAILURE;
   }
 
+  if (argc < 2)
+  {
+    std::cerr << "Please provide path to config file. Valid input: ./webserv file [--option]"
+              << "\n";
+    return EXIT_FAILURE;
+  }
+
   std::optional<ServerRegistry> serverRegistry = LoadConfigs(argc, argv);
   if (serverRegistry == std::nullopt)
   {
+    std::cerr << "Failed to construct the server registry! Exiting..."
+              << "\n";
     std::cerr << "Failed to construct the server registry! Exiting..."
               << "\n";
     return (EXIT_FAILURE);
   }
 
   Logger::Log(LogLevel::INFO, "Server registry successfully constructed!");
+
+  Logger::Log(LogLevel::INFO, "Server registry successfully constructed!");
   try
   {
+    Logger::Log(LogLevel::INFO, "Setting up signals...");
     Logger::Log(LogLevel::INFO, "Setting up signals...");
     setupSignals();
 

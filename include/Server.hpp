@@ -15,6 +15,8 @@
 
 #include <netdb.h>
 
+#include <unordered_map>
+
 #include <string>
 #include <unordered_map>
 
@@ -33,7 +35,6 @@ class Server
   public:
     Server(void) = delete;
     Server(const IpPort& ipport, Socket::Type type, const ServerRegistry& serverRegistry);
-    Server(const std::string& service, const ServerRegistry& serverRegistry);
     ~Server(void);
     Server(const Server& other) = delete;
     Server(Server&& other) noexcept = default;
@@ -53,7 +54,7 @@ class Server
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
     void CloseConnection(EpollManager& manager, ConnectionIterator connection);
 
-    IpPort ipport_;
+    IpPort ipPort_;
     Socket socket_;
     const ServerRegistry& serverRegistry_;
     Router router_;

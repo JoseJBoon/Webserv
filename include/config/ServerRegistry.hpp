@@ -3,20 +3,21 @@
 /*                                                        ::::::::            */
 /*   ServerRegistry.hpp                                 :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jstuhrin <jstuhrin@student.codam.nl>         +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/24 15:04:18 by jstuhrin      #+#    #+#                 */
-/*   Updated: 2026/04/02 11:13:29 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/02 12:29:37 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef SERVERREGISTRY_HPP
 #define SERVERREGISTRY_HPP
 
+#include <vector>
 #include <map>
+#include <cstdint>
 #include <string>
 #include <type_traits>
-#include <vector>
 
 #include "RouteView.hpp"
 #include "ServerView.hpp"

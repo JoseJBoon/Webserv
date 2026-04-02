@@ -24,6 +24,8 @@
 #include <cstring>
 #include <ostream>
 #include <string>
+#include <string_view>
+#include <utility>
 
 #include "exception/FileDescriptorException.hpp"
 #include "io/SharedFD.hpp"

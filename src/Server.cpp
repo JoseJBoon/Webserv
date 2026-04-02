@@ -3,16 +3,17 @@
 /*                                                        ::::::::            */
 /*   Server.cpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/02 12:04:22 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/02 12:40:32 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "Server.hpp"
 
 #include <sys/epoll.h>
+#include <sys/socket.h>
 #include <sys/socket.h>
 
 #include <cassert>
@@ -21,6 +22,7 @@
 #include "EpollManager.hpp"
 #include "Logger.hpp"
 #include "config/ServerRegistry.hpp"
+#include "config/ServerRegistry.hpp"
 #include "exception/ServerException.hpp"
 #include "io/Socket.hpp"
 #include "string.hpp"
@@ -28,10 +30,9 @@
 
 /******************************************** Server Lifecycle ********************************************************/
 
-Server::Server(const IpPort& ipport, Socket::Type type, const ServerRegistry& serverRegistry)
-    : ipport_(ipport),
-      socket_(Socket::CreateSocket(ipport.ip.empty() ? nullptr : ipport.ip.c_str(),
-                                   ipport.port.empty() ? nullptr : ipport.port.c_str(), AI_PASSIVE, type)),
+Server::Server(const IpPort& ipPort, Socket::Type type, const ServerRegistry& serverRegistry)
+    : ipPort_(ipPort),
+      socket_(Socket::CreateSocket(ipPort.ip.c_str(), ipPort.port.c_str(), AI_PASSIVE, type)),
       serverRegistry_(serverRegistry)
 {
   const int yes{1};
@@ -46,11 +47,6 @@ Server::Server(const IpPort& ipport, Socket::Type type, const ServerRegistry& se
   socket_.Bind();
 
   Logger::Log(LogLevel::INFO, "Server succesfully created and is bound to the socket <{}>", socket_);
-}
-
-Server::Server(const std::string& service, const ServerRegistry& serverRegistry)
-    : Server({{}, service}, Socket::Type::kIPv6, serverRegistry)
-{
 }
 
 Server::~Server(void)
@@ -127,6 +123,7 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
 
   auto& [fd, connection] = *it;
   if (event.events & (EPOLLHUP | EPOLLRDHUP))
+  if (event.events & (EPOLLHUP | EPOLLRDHUP))
   {
     connection.SetPeerClosed(true);
     if (!connection.HasPendingOutput() && !(event.events & (EPOLLIN | EPOLLOUT)))
@@ -141,11 +138,20 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
       (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
   if (event.events & EPOLLIN && connection_state == Connection::State::kKeepAlive)
   {
-    connection_state = connection.HandleRequest(ipport_, router_, serverRegistry_, sessionManager_);
+    connection_state = connection.HandleRequest(ipPort_, router_, serverRegistry_, sessionManager_);
   }
   if (event.events & EPOLLOUT && connection_state == Connection::State::kKeepAlive)
   {
     connection_state = connection.HandleResponse();
+  }
+
+  if (connection.HasPendingOutput())
+  {
+    manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | EPOLLOUT);
+  }
+  else
+  {
+    manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN);
   }
 
   if (connection.HasPendingOutput())

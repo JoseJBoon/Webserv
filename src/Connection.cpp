@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/02 12:03:24 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/02 12:34:59 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,6 +27,7 @@
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/ResponseFactory.hpp"
+#include "http/HTTPValidator.hpp"
 #include "http/SessionManager.hpp"
 #include "router/Router.hpp"
 #include "string.hpp"
@@ -149,7 +150,6 @@ Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& 
 
   std::string msg;
   const ReadResult rr = ReadOnce(msg);
-
   if (rr == ReadResult::kClosed)
   {
     peerClosed_ = true;
