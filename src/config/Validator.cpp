@@ -364,7 +364,10 @@ void Validator::ValidateName(Node& param)
   {
     for (char c : label)
     {
-      if (!islower(static_cast<unsigned char>(c)) && !std::isdigit(static_cast<unsigned char>(c)) && c != '-')
+      if (!islower(static_cast<unsigned char>(c)) &&
+          !std::isdigit(static_cast<unsigned char>(c)) &&
+          c != '-' &&
+          c != ':')
       {
         Error("name contains illegal character", "", param, param.idxTokenListStart);
         return;
