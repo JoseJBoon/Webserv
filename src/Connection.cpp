@@ -197,6 +197,9 @@ void Connection::QueueResponse(const HTTPResponse& resp, bool closeAfter)
 {
   std::string wire = HTTP::wire::SerializeResponse(resp);
 
+  if (!outputQueue_.empty())
+    wire.insert(0, "\r\n");
+
   outputQueue_.push_back(std::move(wire));
   closeAfterSend_ = closeAfterSend_ || closeAfter;
 
@@ -263,24 +266,22 @@ void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, 
     parser_.SetMaxBody(HTTP::kMaxBodySize);
 }
 
+
 bool Connection::ConfigureBodyStorage(HTTPRequest& req)
 {
+  HTTPRequest& reqMut = parser_.GetRequestMutable(); //should i use the non
   const bool isChunked = req.IsChunked();
   const std::optional<std::size_t> lenOpt = req.GetContentLength();
 
   if (isChunked || (lenOpt && *lenOpt >= HTTP::kMemoryThreshold))
   {
     const fs::path tmp = MakeUploadTempPath(socket_.GetFD());
-    req.SetBodyFilePath(tmp);
-
-    std::unique_ptr<FileSink> sink(new FileSink(tmp));
-    if (!sink->IsOpen())
-      return FailHeadersDone(ValidationResult::kInternalServerError, true);
-    parser_.SetBodySink(std::move(sink));
+    reqMut.SetBodyFilePath(tmp);
+    parser_.SetBodySink(std::make_unique<FileSink>(tmp));
   }
   else
   {
-    parser_.SetBodySink(std::make_unique<MemorySink>(req));
+    parser_.SetBodySink(std::make_unique<MemorySink>(reqMut));
   }
   return true;
 }
@@ -304,22 +305,22 @@ bool Connection::FailHeadersDone(ValidationResult vr, bool clearRoute)
 
 bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
 {
-  matchedRoute_ = nullptr;
+  matchedRoute_ = NULL;
 
-  HTTPRequest& req = parser_.GetRequestMutable();
+  HTTPRequest& partial = parser_.GetRequestMutable();
 
-  if (!ValidatePartialRequest(req))
+  if (!ValidatePartialRequest(partial))
     return false;
 
-  MatchRouteAndApplyLimits(serverRegistry, req);
+  MatchRouteAndApplyLimits(serverRegistry, partial);
 
-  if (!ConfigureBodyStorage(req))
+  if (!ConfigureBodyStorage(partial))
     return false;
 
-  if (!AttachRequestCookies(req))
+  if (!AttachRequestCookies(partial))
     return false;
 
-  InitBodyParser(parser_, req);
+  InitBodyParser(parser_, partial);
   return true;
 }
 
