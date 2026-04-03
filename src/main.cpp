@@ -90,7 +90,7 @@ int main(int argc, char* argv[])
     Logger::Log(LogLevel::INFO, "Listening on the sockets and adding them to the poll manager...");
     EpollManager manager;
     for (auto& server : servers)
-      server.ListenAndRegister(manager);
+      server.RegisterFD(manager);
 
     Logger::Log(LogLevel::INFO, "(⌒ω⌒)ﾉ Webserv is now running!");
     manager.EventLoop();
