@@ -24,7 +24,6 @@
 #include "config/RouteView.hpp"
 #include "http/ResponseFactory.hpp"
 
-namespace fs = std::filesystem;
 namespace Response = HTTP::response;
 using Method = RouteView::MethodMask;
 using Status = HTTP::Status;

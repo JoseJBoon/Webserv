@@ -33,9 +33,10 @@
 #include "router/Router.hpp"
 #include "string.hpp"
 
+namespace fs = std::filesystem;
+
 namespace
 {
-  namespace fs = std::filesystem;
 
   fs::path MakeUploadTempPath(int client_fd)
   {
@@ -240,10 +241,7 @@ bool Connection::ValidatePartialRequest(HTTPRequest& req)
   Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on req [{} {}] from client {}", static_cast<int>(vr),
               req.GetMethodString(), req.GetTarget(), socket_.GetFD());
 
-  QueueError(vr);
-  closeAfterSend_ = true;
-  parser_.ResetNextRequest();
-  return false;
+  return FailHeadersDone(vr, false);
 }
 
 void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& req)
@@ -274,18 +272,10 @@ bool Connection::ConfigureBodyStorage(HTTPRequest& req)
     req.SetBodyFilePath(tmp);
     std::unique_ptr<FileSink> sink = std::make_unique<FileSink>(tmp);
     if (!sink->IsOpen())
-    {
-      QueueError(ValidationResult::kInternalServerError);  // adjust to your enum mapping
-      closeAfterSend_ = true;
-      parser_.ResetNextRequest();
-      matchedRoute_ = nullptr;
-      return false;
-    }
+      return FailHeadersDone(ValidationResult::kInternalServerError, true);
   }
   else
-  {
     parser_.SetBodySink(std::make_unique<MemorySink>(req));
-  }
   return true;
 }
 
