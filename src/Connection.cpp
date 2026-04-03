@@ -69,10 +69,7 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
     if (result == HTTPParser::ParseResult::kHeadersDone)
     {
       if (!HandleHeadersDone(serverRegistry))
-      {
-        matchedRoute_ = nullptr;
         return State::kKeepAlive;
-      }
       continue;
     }
 
@@ -90,7 +87,7 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
 
     sessionManager.UseOrCreateSession(req, resp);
 
-    const bool closeAfter = CheckConnectionClose(&req, resp);
+    const bool closeAfter = CheckConnectionClose(req, resp);
     if (closeAfter)
       resp.SetHeader("Connection", "close");
 
@@ -266,22 +263,28 @@ void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, 
     parser_.SetMaxBody(HTTP::kMaxBodySize);
 }
 
-
 bool Connection::ConfigureBodyStorage(HTTPRequest& req)
 {
-  HTTPRequest& reqMut = parser_.GetRequestMutable(); //should i use the non
   const bool isChunked = req.IsChunked();
   const std::optional<std::size_t> lenOpt = req.GetContentLength();
 
   if (isChunked || (lenOpt && *lenOpt >= HTTP::kMemoryThreshold))
   {
     const fs::path tmp = MakeUploadTempPath(socket_.GetFD());
-    reqMut.SetBodyFilePath(tmp);
-    parser_.SetBodySink(std::make_unique<FileSink>(tmp));
+    req.SetBodyFilePath(tmp);
+    std::unique_ptr<FileSink> sink = std::make_unique<FileSink>(tmp);
+    if (!sink->IsOpen())
+    {
+      QueueError(ValidationResult::kInternalServerError);  // adjust to your enum mapping
+      closeAfterSend_ = true;
+      parser_.ResetNextRequest();
+      matchedRoute_ = nullptr;
+      return false;
+    }
   }
   else
   {
-    parser_.SetBodySink(std::make_unique<MemorySink>(reqMut));
+    parser_.SetBodySink(std::make_unique<MemorySink>(req));
   }
   return true;
 }
@@ -305,7 +308,7 @@ bool Connection::FailHeadersDone(ValidationResult vr, bool clearRoute)
 
 bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
 {
-  matchedRoute_ = NULL;
+  matchedRoute_ = nullptr;
 
   HTTPRequest& partial = parser_.GetRequestMutable();
 
@@ -324,9 +327,9 @@ bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
   return true;
 }
 
-bool Connection::CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const
+bool Connection::CheckConnectionClose(const HTTPRequest& request, const HTTPResponse& response) const
 {
-  return String::IsCloseToken(request->GetFirstHeaderValueOf("connection")) ||
+  return String::IsCloseToken(request.GetFirstHeaderValueOf("connection")) ||
          String::IsCloseToken(response.GetFirstHeaderValueOf("connection"));
 }
 

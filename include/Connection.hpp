@@ -67,7 +67,7 @@ class Connection
     ReadResult ReadOnce(std::string& out);
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
     bool HandleHeadersDone(const ServerRegistry& serverRegistry);
-    bool CheckConnectionClose(const HTTPRequest* request, const HTTPResponse& response) const;
+    bool CheckConnectionClose(const HTTPRequest& request, const HTTPResponse& response) const;
     HTTPResponse DispatchRequest(const HTTPRequest& req, const RouteView& route, const Router& router);
     void QueueResponse(const HTTPResponse& resp, bool closeAfter);
     void QueueError(ValidationResult result);
