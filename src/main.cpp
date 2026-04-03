@@ -60,13 +60,6 @@ int main(int argc, char* argv[])
     return EXIT_FAILURE;
   }
 
-  if (argc < 2)
-  {
-    std::cerr << "Please provide path to config file. Valid input: ./webserv file [--option]"
-              << "\n";
-    return EXIT_FAILURE;
-  }
-
   std::optional<ServerRegistry> serverRegistry = LoadConfigs(argc, argv);
   if (serverRegistry == std::nullopt)
   {
@@ -76,11 +69,8 @@ int main(int argc, char* argv[])
   }
 
   Logger::Log(LogLevel::INFO, "Server registry successfully constructed!");
-
-  Logger::Log(LogLevel::INFO, "Server registry successfully constructed!");
   try
   {
-    Logger::Log(LogLevel::INFO, "Setting up signals...");
     Logger::Log(LogLevel::INFO, "Setting up signals...");
     setupSignals();
 

@@ -35,8 +35,8 @@ namespace HTTP
         return Status::kNotImplemented;
       case ValidationResult::kVersionNotSupported:
         return Status::kVersionNotSupported;
-	  case ValidationResult::kInternalServerError
-		return Status::kInternalServerError;
+      case ValidationResult::kInternalServerError:
+        return Status::kInternalServerError;
     }
     assert(false && "Invalid validation result");
     __builtin_unreachable();
