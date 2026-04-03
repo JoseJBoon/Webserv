@@ -41,8 +41,7 @@ class Server
     Server& operator=(const Server& rhs) = delete;
     Server& operator=(Server&& rhs) noexcept = delete;
 
-    void ListenAndRegister(EpollManager& manager, int max_connections = SOMAXCONN);
-    // HTTPResponse RouteRequest(const HTTPRequest& req) const;
+    void RegisterFD(EpollManager& manager);
 
   private:
     using addrinfo_t = struct addrinfo;

@@ -387,12 +387,11 @@ TEST_CASE("Router::Dispatch - alias serves file (end-to-end)", "[alias][router]"
   route.alias = aliasBase;
 
   Router router;
-  router.SetRoutesForTest({route}, server);
 
   HTTPRequest req;
   SetupGetRequest(req, "/static/hello.txt");
 
-  HTTPResponse res = router.Dispatch(req);
+  HTTPResponse res = router.Dispatch(req, route);
 
   REQUIRE(res.GetStatusCode() == 200);
   REQUIRE(res.GetBody().find("hi") != std::string::npos);
@@ -412,12 +411,11 @@ TEST_CASE("Router::Dispatch - alias dir without slash redirects (end-to-end)", "
   route.alias = aliasBase;
 
   Router router;
-  router.SetRoutesForTest({route}, server);
 
   HTTPRequest req;
   SetupGetRequest(req, "/static/dir");  // no trailing slash
 
-  HTTPResponse res = router.Dispatch(req);
+  HTTPResponse res = router.Dispatch(req, route);
 
   REQUIRE(res.GetStatusCode() == 301);
   REQUIRE(res.GetFirstHeaderValueOf("Location") == "/static/dir/");
@@ -436,12 +434,11 @@ TEST_CASE("Router::Dispatch - alias blocks traversal escape (end-to-end)", "[ali
   route.alias = aliasBase;
 
   Router router;
-  router.SetRoutesForTest({route}, server);
 
   HTTPRequest req;
   SetupGetRequest(req, "/static/../secret.txt");
 
-  HTTPResponse res = router.Dispatch(req);
+  HTTPResponse res = router.Dispatch(req, route);
 
   REQUIRE(res.GetStatusCode() == 404);
 }
@@ -459,12 +456,11 @@ TEST_CASE("Router::Dispatch - normalized .. escapes alias match", "[alias][route
   route.alias = aliasBase;
 
   Router router;
-  router.SetRoutesForTest({route}, server);
 
   HTTPRequest req;
   SetupGetRequest(req, "/static/../secret.txt");
 
-  HTTPResponse res = router.Dispatch(req);
+  HTTPResponse res = router.Dispatch(req, route);
 
   REQUIRE(res.GetStatusCode() == 404);
 }

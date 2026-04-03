@@ -71,11 +71,16 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& req, const RouteView& ro
 
 HTTPResponse Router::Dispatch(const HTTPRequest& req, const RouteView& route) const
 {
-  if (route.returnRule.has_value())
-    return MakeReturnResponse(*route.returnRule);
+  HTTPResponse res;
 
-  const std::string_view remainder = ComputeRemainder(req.GetPath(), route.locationPrefix);
-  HTTPResponse res = DispatchHandler(req, route, remainder);
+  if (route.returnRule.has_value())
+    res = MakeReturnResponse(*route.returnRule);
+  else
+  {
+    const std::string_view remainder = ComputeRemainder(req.GetPath(), route.locationPrefix);
+    res = DispatchHandler(req, route, remainder);
+  }
+
   return ApplyErrorPage(req, route, std::move(res));
 }
 
