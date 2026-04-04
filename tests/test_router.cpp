@@ -240,7 +240,6 @@ TEST_CASE("Router - longest prefix wins", "[router][match]")
   REQUIRE(req.SetTarget("/static/images/logo.png"));
   req.SetComplete(true);
 
-  // IMPORTANT: pass the most specific route config into Dispatch
   HTTPResponse res = r.Dispatch(req, b);
 
   REQUIRE(static_cast<int>(res.GetStatusCode()) == 200);

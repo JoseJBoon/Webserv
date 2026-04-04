@@ -33,11 +33,11 @@ namespace
     std::string output = buffer.str();
     std::cerr.rdbuf(oldBuf);
 
-    REQUIRE(output.empty());
-    REQUIRE(!lexer.GetError());
-    REQUIRE(!parser.GetError());
-    REQUIRE(!validator.GetError());
-    REQUIRE(!builder.GetError());
+    REQUIRE(output.empty() == true);
+    REQUIRE(lexer.GetError() == false);
+    REQUIRE(parser.GetError() == false);
+    REQUIRE(validator.GetError() == false);
+    REQUIRE(builder.GetError() == false);
 
     return registry;
   }
