@@ -127,22 +127,22 @@ TEST_CASE("GetServerView()", "[ServerRegistry]")
   REQUIRE(serverView1.hostNames.at(0) == "example1.com");
   REQUIRE(serverView1.ipPortList.at(0).ip == "::");
   REQUIRE(serverView1.ipPortList.at(0).port == "8081");
-  
+
   REQUIRE(serverView2.hostNames.size() == 1);
   REQUIRE(serverView2.hostNames.at(0) == "example2.com");
   REQUIRE(serverView2.ipPortList.at(0).ip == "::");
   REQUIRE(serverView2.ipPortList.at(0).port == "8082");
-  
+
   REQUIRE(serverView3.hostNames.size() == 1);
   REQUIRE(serverView3.hostNames.at(0) == "example3.com");
   REQUIRE(serverView3.ipPortList.at(0).ip == "::");
   REQUIRE(serverView3.ipPortList.at(0).port == "8083");
-  
+
   REQUIRE(serverView4.hostNames.size() == 1);
   REQUIRE(serverView4.hostNames.at(0) == "example4.com");
   REQUIRE(serverView4.ipPortList.at(0).ip == "::");
   REQUIRE(serverView4.ipPortList.at(0).port == "8084");
-  
+
   REQUIRE(serverView5.hostNames.size() == 1);
   REQUIRE(serverView5.hostNames.at(0) == "example5.com");
   REQUIRE(serverView5.ipPortList.at(0).ip == "::");
@@ -283,7 +283,7 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[ServerRegistry]")
   // invalid port num: invalid
   routeView = serverRegistry.GetRouteView("::", "-8081", "example.com", "");
   REQUIRE(routeView == nullptr);
-  
+
   // location parameter and request URI identical: valid
   routeView = serverRegistry.GetRouteView("::", "8080", "ex0.com", "/tessst/test/test");
   REQUIRE(routeView != nullptr);
@@ -437,7 +437,7 @@ TEST_CASE("ServerRegistry move constructor", "[ServerRegistry]")
   Validator validator(lexer, parser, validatorIpPort);
   Builder builder(lexer, parser, validatorIpPort);
   ServerRegistry serverRegistry(builder.BuildServerRegistry());
-  
+
   const void* addressServers = static_cast<const void*>(serverRegistry.GetServersData());
   const void* addressValue = static_cast<const void*>(serverRegistry.GetAddressValue({"::", "8080"}));
   ServerRegistry serverRegistryMoveConstructed(std::move(serverRegistry));
@@ -1883,4 +1883,122 @@ TEST_CASE("Bell's default.conf", "[ServerRegistry]")
   REQUIRE(routeView3.cgiExePaths->size() == 2);
   REQUIRE(routeView3.cgiExePaths->at(".sh") == std::filesystem::path("/bin/bash"));
   REQUIRE(routeView3.cgiExePaths->at(".py") == std::filesystem::path("/usr/bin/python3"));
+}
+
+TEST_CASE("GetRouteView(host header including port)", "[ServerRegistry]")
+{
+  std::string raw =
+      "http {\n"
+      "  server {\n"
+      "    listen 8080;\n"
+      "    server_name localhost;\n"
+      "    location / {\n"
+      "    }\n"
+      "  }\n"
+      "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE_FALSE(lexer.GetError());
+  REQUIRE_FALSE(parser.GetError());
+  REQUIRE_FALSE(validator.GetError());
+  REQUIRE_FALSE(builder.GetError());
+
+  const RouteView* routeNoPort = serverRegistry.GetRouteView("::", "8080", "localhost", "/");
+  REQUIRE(routeNoPort != nullptr);
+  REQUIRE(routeNoPort->locationPrefix == "/");
+
+  const RouteView* routeWithPort = serverRegistry.GetRouteView("::", "8080", "localhost:8080", "/");
+  REQUIRE(routeWithPort == nullptr);
+}
+
+TEST_CASE("GetRouteView does not false-match partial segment", "[ServerRegistry]")
+{
+  std::string raw =
+      "http {\n"
+      "  server {\n"
+      "    listen 8080;\n"
+      "    server_name example.com;\n"
+      "    location / {\n"
+      "    }\n"
+      "    location /app {\n"
+      "    }\n"
+      "  }\n"
+      "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE_FALSE(lexer.GetError());
+  REQUIRE_FALSE(parser.GetError());
+  REQUIRE_FALSE(validator.GetError());
+  REQUIRE_FALSE(builder.GetError());
+
+  const RouteView* route = serverRegistry.GetRouteView("::", "8080", "example.com", "/apple");
+  REQUIRE(route != nullptr);
+  REQUIRE(route->locationPrefix == "/");
+}
+
+TEST_CASE("GetRouteView longest prefix wins among overlapping locations", "[ServerRegistry]")
+{
+  std::string raw =
+      "http {\n"
+      "  server {\n"
+      "    listen 8080;\n"
+      "    server_name example.com;\n"
+      "    location / {\n"
+      "      root ./www_root;\n"
+      "    }\n"
+      "    location /app {\n"
+      "      root ./www_app;\n"
+      "    }\n"
+      "    location /app/admin {\n"
+      "      root ./www_admin;\n"
+      "    }\n"
+      "  }\n"
+      "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE_FALSE(lexer.GetError());
+  REQUIRE_FALSE(parser.GetError());
+  REQUIRE_FALSE(validator.GetError());
+  REQUIRE_FALSE(builder.GetError());
+
+  const RouteView* route = serverRegistry.GetRouteView("::", "8080", "example.com", "/app/admin/users");
+  REQUIRE(route != nullptr);
+  REQUIRE(route->locationPrefix == "/app/admin");
+  REQUIRE(route->root == std::filesystem::path("./www_admin"));
 }

@@ -152,3 +152,40 @@ TEST_CASE("RequestHandler - DELETE path traversal => 403", "[delete][path-traver
 
   REQUIRE(res.GetStatusCode() == 403);
 }
+
+TEST_CASE("RequestHandler - DELETE with alias removes file under alias base", "[delete][alias]")
+{
+  const fs::path aliasBase = MakeDeleteSandbox("alias_delete");
+  std::ofstream(aliasBase / "dead.txt") << "bye";
+  REQUIRE(fs::exists(aliasBase / "dead.txt"));
+
+  HTTPRequest req;
+  SetupDeleteRequest(req, "/static/dead.txt");
+
+  RouteView route;
+  SetupRoute(route);
+  route.alias = aliasBase;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
+
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, "/dead.txt");  // remainder
+
+  REQUIRE(res.GetStatusCode() == 204);
+  REQUIRE_FALSE(fs::exists(aliasBase / "dead.txt"));
+}
+
+TEST_CASE("RequestHandler - DELETE alias blocks traversal escape", "[delete][alias][security]")
+{
+  const fs::path aliasBase = MakeDeleteSandbox("alias_delete_escape");
+
+  HTTPRequest req;
+  SetupDeleteRequest(req, "/static/../secret.txt");
+
+  RouteView route;
+  SetupRoute(route);
+  route.alias = aliasBase;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
+
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, "/../secret.txt");  // remainder
+
+  REQUIRE(res.GetStatusCode() == 403);
+}

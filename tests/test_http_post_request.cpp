@@ -149,20 +149,21 @@ TEST_CASE("RequestHandler - POST body too large => 413", "[post][limit]")
 
 TEST_CASE("RequestHandler - POST into missing parent => 404", "[post][fs]")
 {
-  const fs::path base = MakePostSandbox("too_large");
+  const fs::path base = MakePostSandbox("missing_parent");
 
   RouteView route;
   SetupRoute(route);
   route.root = base.string();
   route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
-  route.clientMaxBody = 3;
+  route.clientMaxBody = 1024;
 
   HTTPRequest req;
-  SetupPostRequest(req, "/large.txt", "Dont expect me less than 3");
+  SetupPostRequest(req, "/no_such_dir/file.txt", "hi");
 
   HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
 
-  REQUIRE(res.GetStatusCode() == 413);
+  REQUIRE(res.GetStatusCode() == 404);
+  REQUIRE_FALSE(fs::exists(base / "no_such_dir" / "file.txt"));
 }
 
 TEST_CASE("RequestHandler - POST to existing directory => 400", "[post][fs]")
@@ -199,4 +200,58 @@ TEST_CASE("RequestHandler - POST with alias writes under alias base", "[post][al
   HTTPResponse res = RequestHandler::HandleMethods(req, route, "/x.txt");  // remainder
   REQUIRE(res.GetStatusCode() == 201);
   REQUIRE(fs::exists(aliasBase / "x.txt"));
+}
+
+TEST_CASE("RequestHandler - POST path traversal => 400", "[post][security]")
+{
+  const fs::path base = MakePostSandbox("post_traversal");
+
+  RouteView route;
+  SetupRoute(route);
+  route.root = base.string();
+  route.allowedMask = RouteView::MethodMask::kPost;
+
+  HTTPRequest req;
+  SetupPostRequest(req, "/../escape.txt", "evil");
+
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 400);
+  REQUIRE_FALSE(fs::exists(base / "escape.txt"));
+}
+
+TEST_CASE("RequestHandler - POST alias blocks traversal escape", "[post][alias][security]")
+{
+  const fs::path aliasBase = MakePostSandbox("alias_post_escape");
+
+  HTTPRequest req;
+  SetupPostRequest(req, "/static/../secret.txt", "hi");
+
+  RouteView route;
+  SetupRoute(route);
+  route.alias = aliasBase;
+  route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
+
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, "/../secret.txt");
+
+  REQUIRE(res.GetStatusCode() == 403);
+}
+
+TEST_CASE("RequestHandler - POST empty body creates empty file", "[post][fs]")
+{
+  const fs::path base = MakePostSandbox("empty_body");
+
+  RouteView route;
+  SetupRoute(route);
+  route.root = base.string();
+  route.allowedMask = RouteView::MethodMask::kPost;
+
+  HTTPRequest req;
+  SetupPostRequest(req, "/empty.txt", "");
+
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+
+  REQUIRE(res.GetStatusCode() == 201);
+  REQUIRE(fs::exists(base / "empty.txt"));
+  REQUIRE(fs::file_size(base / "empty.txt") == 0);
 }

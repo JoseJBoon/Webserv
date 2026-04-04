@@ -215,3 +215,33 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
   }
 }
 
+TEST_CASE("Router - longest prefix wins", "[router][match]")
+{
+  Router r;
+
+  RouteView root;
+  root.locationPrefix = "/";
+
+  RouteView a;
+  a.locationPrefix = "/static";
+
+  RouteView b;
+  b.locationPrefix = "/static/images";
+
+  r.SetDispatchHookForTest(
+      [](const HTTPRequest&, const RouteView& route, std::string_view) -> HTTPResponse
+      {
+        REQUIRE(route.locationPrefix == "/static/images");
+        return HTTP::response::MakeText(HTTP::Status::kOk, "ok", "text/plain");
+      });
+
+  HTTPRequest req;
+  req.SetMethod("GET");
+  REQUIRE(req.SetTarget("/static/images/logo.png"));
+  req.SetComplete(true);
+
+  // IMPORTANT: pass the most specific route config into Dispatch
+  HTTPResponse res = r.Dispatch(req, b);
+
+  REQUIRE(static_cast<int>(res.GetStatusCode()) == 200);
+}

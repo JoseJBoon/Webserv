@@ -480,3 +480,24 @@ TEST_CASE("RequestHandler - alias containment blocks .. escape even if remainder
   HTTPResponse res = RequestHandler::HandleMethods(req, route, "/../secret.txt");
   REQUIRE(res.GetStatusCode() == 403);
 }
+
+TEST_CASE("RequestHandler - GET alias permission denied file => 403", "[alias][handler][security]")
+{
+  const fs::path aliasBase = MakeAliasSandbox("_ut_alias_perm_denied");
+  const fs::path file = aliasBase / "secret.txt";
+  CreatePermissionDeniedFile(file);
+
+  HTTPRequest req;
+  SetupGetRequest(req, "/static/secret.txt");
+
+  RouteView route;
+  SetupRoute(route);
+  route.alias = aliasBase;
+  route.allowedMask = RouteView::MethodMask::kGet;
+
+  HTTPResponse res = RequestHandler::HandleMethods(req, route, "/secret.txt");
+
+  REQUIRE(res.GetStatusCode() == 403);
+
+  fs::permissions(file, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::add);
+}
