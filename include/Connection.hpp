@@ -88,6 +88,32 @@ class Connection
     std::size_t remaining_ = 0;            // number of bytes already sent
     bool closeAfterSend_ = false;
     bool peerClosed_ = false;
+
+#ifdef UNIT_TEST
+  public:
+    using TestIpPort = ServerView::IpPort;
+
+    State TestProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
+                           SessionManager& sessionManager)
+    {
+      return ProcessInput(in, router, serverRegistry, sessionManager);
+    }
+
+    void TestSetIpPort(const ServerView::IpPort& ipport)
+    {
+      ipport_ = ipport;
+    }
+
+    const std::deque<std::string>& TestGetOutputQueue() const
+    {
+      return outputQueue_;
+    }
+
+    bool TestGetCloseAfterSend() const
+    {
+      return closeAfterSend_;
+    }
+#endif
 };
 
 #endif  // CONNECTION_H_
