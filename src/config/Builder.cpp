@@ -360,26 +360,27 @@ void Builder::ExtractServerBlockDirectives(Node& serverBlock, ServerView& server
 
 void Builder::ExtractServerBlockData(Node& http, RouteView& routeView)
 {
-  std::size_t currentServerIdx = 0;
-  std::size_t lastServerIdx = http.nestedBlocks.size() - 1;
+  std::size_t currentServerBlockIdx = 0;
+  std::size_t lastServerBlockIdx = http.nestedBlocks.size() - 1;
   for (Node& serverBlock : http.nestedBlocks)
   {
     ServerView serverView;
-    if (currentServerIdx == lastServerIdx)
+    if (currentServerBlockIdx == lastServerBlockIdx)
     {
       ExtractServerBlockDirectives(serverBlock, serverView, routeView);
       SetServerViewDefaults(serverBlock, serverView);
+      ExtractLocationData(serverBlock, serverView, routeView);
       serverViews_.emplace_back(serverView);
-      ExtractLocationData(serverBlock, routeView, currentServerIdx++);
     }
     else
     {
       RouteView routeViewCopy(routeView);
       ExtractServerBlockDirectives(serverBlock, serverView, routeViewCopy);
       SetServerViewDefaults(serverBlock, serverView);
+      ExtractLocationData(serverBlock, serverView, routeViewCopy);
       serverViews_.emplace_back(serverView);
-      ExtractLocationData(serverBlock, routeViewCopy, currentServerIdx++);
     }
+    ++currentServerBlockIdx;
   }
 }
 
@@ -426,11 +427,11 @@ void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeVi
   }
 }
 
-void Builder::ExtractLocationData(const Node& serverBlock, RouteView& routeView, std::size_t currentServerIdx)
+void Builder::ExtractLocationData(const Node& serverBlock, ServerView& serverView, RouteView& routeView)
 {
   if (serverBlock.nestedBlocks.empty())
   {
-    serverViews_[currentServerIdx].routes.emplace_back(routeView);
+    serverView.routes.emplace_back(routeView);
     return;
   }
   std::size_t currentRouteIdx = 0;
@@ -441,14 +442,14 @@ void Builder::ExtractLocationData(const Node& serverBlock, RouteView& routeView,
     {
       ExtractLocationPrefix(location, routeView);
       ExtractLocationDirectives(location, routeView);
-      serverViews_[currentServerIdx].routes.emplace_back(routeView);
+      serverView.routes.emplace_back(routeView);
     }
     else
     {
       RouteView routeViewCopy(routeView);
       ExtractLocationPrefix(location, routeViewCopy);
       ExtractLocationDirectives(location, routeViewCopy);
-      serverViews_[currentServerIdx].routes.emplace_back(routeViewCopy);
+      serverView.routes.emplace_back(routeViewCopy);
     }
     ++currentRouteIdx;
   }

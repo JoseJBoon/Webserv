@@ -63,7 +63,7 @@ class Builder
     void ExtractServerBlockDirectives(Node& serverBlock, ServerView& serverView, RouteView& routeView);
     void ExtractServerBlockData(Node& http, RouteView& routeView);
     void ExtractLocationDirectives(const Node& location, RouteView& routeView);
-    void ExtractLocationData(const Node& serverBlock, RouteView& routeView, std::size_t i);
+    void ExtractLocationData(const Node& serverBlock, ServerView& serverView, RouteView& routeView);
     void SetServerViewDefaults(Node& serverBlock, ServerView& serverView);
 
     Lexer& lexer_;
