@@ -244,46 +244,37 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[ServerRegistry]")
 
   REQUIRE(serverRegistry.GetServerViewCount() == 6);
 
-  // unknown host name: invalid
-  const RouteView* routeView = serverRegistry.GetRouteView("::", "8080", "ex.com", "/test");
+  // at least one parameter does not match -> nullptr
+  // ip address no match
+  const RouteView* routeView = serverRegistry.GetRouteView("::abc", "8080", "ex0.com", "/test");
   REQUIRE(routeView == nullptr);
 
-  // no location prefix match: invalid
-  routeView = serverRegistry.GetRouteView("::", "8080", "ex0.com", "nope, not today");
+  // port num no match
+  routeView = serverRegistry.GetRouteView("::", "8099", "ex0.com", "/test");
   REQUIRE(routeView == nullptr);
 
-  // location parameter /test is prefix of request URI /testtest, but location param is not path segment of URI: invalid
+  // hostname no match and target path no match in default server
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/noMatch");
+  REQUIRE(routeView == nullptr);
+
+  // target path no match
+  routeView = serverRegistry.GetRouteView("::", "8080", "ex0.com", "/noMatch");
+  REQUIRE(routeView == nullptr);
+
+  // target path is not path segment of location prefix
   routeView = serverRegistry.GetRouteView("::", "8080", "ex0.com", "/testtest");
   REQUIRE(routeView == nullptr);
 
-  // request URI is prefix of location parameter, but not vice versa: invalid
-  routeView = serverRegistry.GetRouteView("::", "8080", "example.com", "/tes");
-  REQUIRE(routeView == nullptr);
-
-  // request URI empty string: invalid
+  // target path empty
   routeView = serverRegistry.GetRouteView("::", "8080", "example.com", "");
   REQUIRE(routeView == nullptr);
 
-  // unknown ip: invalid
-  routeView = serverRegistry.GetRouteView("128.0.0.64", "8080", "example.com", "");
+  // target path no match with default location prefix
+  routeView = serverRegistry.GetRouteView("::", "8082", "example2.com", "noMatch");
   REQUIRE(routeView == nullptr);
 
-  // ip address invalid: invalid
-  routeView = serverRegistry.GetRouteView("", "8081", "example.com", "");
-  REQUIRE(routeView == nullptr);
 
-  // ip address invalid: invalid
-  routeView = serverRegistry.GetRouteView("lkajsdfopiuaewrl;h", "8081", "example.com", "");
-  REQUIRE(routeView == nullptr);
-
-  // unknown port num: invalid
-  routeView = serverRegistry.GetRouteView("::", "8081", "example.com", "");
-  REQUIRE(routeView == nullptr);
-
-  // invalid port num: invalid
-  routeView = serverRegistry.GetRouteView("::", "-8081", "example.com", "");
-  REQUIRE(routeView == nullptr);
-  
+  // valid
   // location parameter and request URI identical: valid
   routeView = serverRegistry.GetRouteView("::", "8080", "ex0.com", "/tessst/test/test");
   REQUIRE(routeView != nullptr);
@@ -339,10 +330,6 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[ServerRegistry]")
   REQUIRE(routeView != nullptr);
   REQUIRE(routeView->locationPrefix == "/test3");
 
-  // anonymous server, invalid target
-  routeView = serverRegistry.GetRouteView("::", "80", "", "/invalid");
-  REQUIRE(routeView == nullptr);
-
   // no location block in server, target == default location prefix
   routeView = serverRegistry.GetRouteView("::", "8082", "example2.com", "/");
   REQUIRE(routeView != nullptr);
@@ -352,15 +339,11 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[ServerRegistry]")
   routeView = serverRegistry.GetRouteView("::", "8084", "example2.com", "/not-default");
   REQUIRE(routeView != nullptr);
   REQUIRE(routeView->locationPrefix == "/not-default");
-
-  // no location block in server, target != default location prefix: invalid
-  routeView = serverRegistry.GetRouteView("::", "80", "example2.com", "error");
-  REQUIRE(routeView == nullptr);
 }
 
 // Bell's fantastic test case
 
-TEST_CASE("GetRouteView(ip, port, hostName, targetPath) keeps listener scope", "[ServerRegistry]")
+TEST_CASE("GetRouteView() keeps listener scope", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -407,6 +390,70 @@ TEST_CASE("GetRouteView(ip, port, hostName, targetPath) keeps listener scope", "
   REQUIRE(route9090 != nullptr);
   REQUIRE(route9090->locationPrefix == "/api");
   REQUIRE(route9090->root == std::filesystem::path("./www_b"));
+}
+
+TEST_CASE("GetRouteView() implicit default server", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name default.com;\n"
+                    "    location /path {\n"
+                    "      root defaultRoot0;\n"
+                    "    }\n"
+                    "    location /pathpath {\n"
+                    "      root defaultRoot1;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name notDefault0.com;\n"
+                    "    location /pathpath {\n"
+                    "      root notDefaultRoot0;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name notDefault1.com;\n"
+                    "      location /{\n"
+                    "        root notDefaultRoot1;\n"
+                    "      }\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
+
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  
+  REQUIRE(serverRegistry.GetServerViewCount() == 3);
+  REQUIRE(serverRegistry.GetServerCount() == 1);
+
+  const RouteView* routeView = serverRegistry.GetRouteView("::", "8080", "notDefault0.com", "/pathpath");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "notDefaultRoot0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "notDefault1.com", "/");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "notDefaultRoot1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/pathpath");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "defaultRoot1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/path");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "defaultRoot0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "noMatch");
+  REQUIRE(routeView == nullptr);
 }
 
 TEST_CASE("ServerRegistry move constructor", "[ServerRegistry]")
