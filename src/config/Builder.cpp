@@ -413,7 +413,6 @@ void Builder::ExtractListenDirectives(Node& serverBlock, ServerView& serverView)
       {
         ServerView serverViewCopy(serverView);
         ExtractListen(dir, serverViewCopy);
-        
         SetServerViewDefaults(serverBlock, serverViewCopy);
         serverViews_.emplace_back(serverViewCopy);
       }
@@ -432,17 +431,13 @@ void Builder::ExtractServerBlockData(Node& http, RouteView& routeView)
     if (currentServerBlockIdx == lastServerBlockIdx)
     {
       ExtractServerBlockDirectives(serverBlock, serverView, routeView);
-      // SetServerViewDefaults(serverBlock, serverView);
       ExtractLocationData(serverBlock, serverView, routeView);
-      // serverViews_.emplace_back(serverView);
     }
     else
     {
       RouteView routeViewCopy(routeView);
       ExtractServerBlockDirectives(serverBlock, serverView, routeViewCopy);
-      // SetServerViewDefaults(serverBlock, serverView);
       ExtractLocationData(serverBlock, serverView, routeViewCopy);
-      // serverViews_.emplace_back(serverView);
     }
     ExtractListenDirectives(serverBlock, serverView);
     ++currentServerBlockIdx;
