@@ -60,11 +60,11 @@ class Builder
     void ExtractErrorPage(const Node& node, RouteView& routeView);
     void ExtractLocationPrefix(const Node& location, RouteView& routeView);
     void ExtractHttpData();
-    void ExtractServerDirectives(Node& server, ServerView& serverView, RouteView& routeView);
-    void ExtractServerData(Node& http, RouteView& routeView);
+    void ExtractServerBlockDirectives(Node& serverBlock, ServerView& serverView, RouteView& routeView);
+    void ExtractServerBlockData(Node& http, RouteView& routeView);
     void ExtractLocationDirectives(const Node& location, RouteView& routeView);
-    void ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i);
-    void SetServerViewDefaults(Node& server, ServerView& serverView);
+    void ExtractLocationData(const Node& serverBlock, RouteView& routeView, std::size_t i);
+    void SetServerViewDefaults(Node& serverBlock, ServerView& serverView);
 
     Lexer& lexer_;
     Parser& parser_;

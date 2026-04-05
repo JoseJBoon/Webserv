@@ -312,12 +312,12 @@ void Builder::ExtractHttpData()
         __builtin_unreachable();
     }
   }
-  ExtractServerData(http, routeView);
+  ExtractServerBlockData(http, routeView);
 }
 
-void Builder::ExtractServerDirectives(Node& server, ServerView& serverView, RouteView& routeView)
+void Builder::ExtractServerBlockDirectives(Node& serverBlock, ServerView& serverView, RouteView& routeView)
 {
-  for (Node& dir : server.directives)
+  for (Node& dir : serverBlock.directives)
   {
     switch (dir.name)
     {
@@ -358,27 +358,27 @@ void Builder::ExtractServerDirectives(Node& server, ServerView& serverView, Rout
   }
 }
 
-void Builder::ExtractServerData(Node& http, RouteView& routeView)
+void Builder::ExtractServerBlockData(Node& http, RouteView& routeView)
 {
   std::size_t currentServerIdx = 0;
   std::size_t lastServerIdx = http.nestedBlocks.size() - 1;
-  for (Node& server : http.nestedBlocks)
+  for (Node& serverBlock : http.nestedBlocks)
   {
     ServerView serverView;
     if (currentServerIdx == lastServerIdx)
     {
-      ExtractServerDirectives(server, serverView, routeView);
-      SetServerViewDefaults(server, serverView);
+      ExtractServerBlockDirectives(serverBlock, serverView, routeView);
+      SetServerViewDefaults(serverBlock, serverView);
       serverViews_.emplace_back(serverView);
-      ExtractLocationData(server, routeView, currentServerIdx++);
+      ExtractLocationData(serverBlock, routeView, currentServerIdx++);
     }
     else
     {
       RouteView routeViewCopy(routeView);
-      ExtractServerDirectives(server, serverView, routeViewCopy);
-      SetServerViewDefaults(server, serverView);
+      ExtractServerBlockDirectives(serverBlock, serverView, routeViewCopy);
+      SetServerViewDefaults(serverBlock, serverView);
       serverViews_.emplace_back(serverView);
-      ExtractLocationData(server, routeViewCopy, currentServerIdx++);
+      ExtractLocationData(serverBlock, routeViewCopy, currentServerIdx++);
     }
   }
 }
@@ -426,16 +426,16 @@ void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeVi
   }
 }
 
-void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std::size_t currentServerIdx)
+void Builder::ExtractLocationData(const Node& serverBlock, RouteView& routeView, std::size_t currentServerIdx)
 {
-  if (server.nestedBlocks.empty())
+  if (serverBlock.nestedBlocks.empty())
   {
     serverViews_[currentServerIdx].routes.emplace_back(routeView);
     return;
   }
   std::size_t currentRouteIdx = 0;
-  std::size_t lastRouteIdx = server.nestedBlocks.size() - 1;
-  for (const Node& location : server.nestedBlocks)
+  std::size_t lastRouteIdx = serverBlock.nestedBlocks.size() - 1;
+  for (const Node& location : serverBlock.nestedBlocks)
   {
     if (currentRouteIdx == lastRouteIdx)
     {
@@ -454,7 +454,7 @@ void Builder::ExtractLocationData(const Node& server, RouteView& routeView, std:
   }
 }
 
-void Builder::SetServerViewDefaults(Node& server, ServerView& serverView)
+void Builder::SetServerViewDefaults(Node& serverBlock, ServerView& serverView)
 {
   if (serverView.hostNames.empty())
   {
@@ -462,7 +462,7 @@ void Builder::SetServerViewDefaults(Node& server, ServerView& serverView)
   }
   if (serverView.ipPortList.empty())
   {
-    if (ValidateIpPortDuplicate(server, defaultIp_, defaultPort_, serverView))
+    if (ValidateIpPortDuplicate(serverBlock, defaultIp_, defaultPort_, serverView))
     {
       serverView.ipPortList.emplace_back(ServerView::IpPort{defaultIp_, defaultPort_});
     }
