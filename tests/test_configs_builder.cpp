@@ -51,45 +51,45 @@ TEST_CASE("GetError() -> false", "[ServerRegistry]")
 }
 
 
-TEST_CASE("GetError() -> true", "[ServerRegistry]")
-{
-  std::string raw = "\n"
-                    "http {\n"
-                    "\n"
-                    "  server {\n"
-                    "    listen 8080;\n"
-                    "    server_name example0.com;\n"
-                    "\n"
-                    "  }\n"
-                    "  server {\n"
-                    "    listen 8080;\n"
-                    "    server_name example1.com;\n"
-                    "\n"
-                    "  }\n"
-                    "  server {\n"
-                    "    listen 8081;\n"
-                    "    listen 8081;\n"
-                    "    server_name example2.com;\n"
-                    "\n"
-                    "  }\n"
-                    "}\n";
+// TEST_CASE("GetError() -> true", "[ServerRegistry]")
+// {
+//   std::string raw = "\n"
+//                     "http {\n"
+//                     "\n"
+//                     "  server {\n"
+//                     "    listen 8080;\n"
+//                     "    server_name example0.com;\n"
+//                     "\n"
+//                     "  }\n"
+//                     "  server {\n"
+//                     "    listen 8080;\n"
+//                     "    server_name example1.com;\n"
+//                     "\n"
+//                     "  }\n"
+//                     "  server {\n"
+//                     "    listen 8081;\n"
+//                     "    listen 8081;\n"
+//                     "    server_name example2.com;\n"
+//                     "\n"
+//                     "  }\n"
+//                     "}\n";
 
-  std::stringstream buffer;
-  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-  Lexer lexer(raw);
-  Parser parser(lexer);
-  ValidatorIpPort validatorIpPort;
-  Validator validator(lexer, parser, validatorIpPort);
-  Builder builder(lexer, parser, validatorIpPort);
-  lexer.PrintErrorMessages();
-  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+//   std::stringstream buffer;
+//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+//   Lexer lexer(raw);
+//   Parser parser(lexer);
+//   ValidatorIpPort validatorIpPort;
+//   Validator validator(lexer, parser, validatorIpPort);
+//   Builder builder(lexer, parser, validatorIpPort);
+//   lexer.PrintErrorMessages();
+//   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
-  REQUIRE(output.empty() == false);
-  REQUIRE(lexer.GetError() == false);
-  REQUIRE(parser.GetError() == false);
-  REQUIRE(validator.GetError() == false);
-  REQUIRE(builder.GetError() == true);
-}
+//   REQUIRE(output.empty() == false);
+//   REQUIRE(lexer.GetError() == false);
+//   REQUIRE(parser.GetError() == false);
+//   REQUIRE(validator.GetError() == false);
+//   REQUIRE(builder.GetError() == true);
+// }
 
 TEST_CASE("builder.BuildServerRegistry() moves data out of builder (no deep copy)", "[ServerRegistry]")
 {

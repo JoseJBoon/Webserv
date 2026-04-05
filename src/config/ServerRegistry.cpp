@@ -20,10 +20,14 @@
 #include "config/ServerView.hpp"
 #include "config/ServerRegistry.hpp"
 
-ServerRegistry::ServerRegistry(std::vector<ServerView> servers,
-  std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap)
-  : serverViews_(std::move(servers))
+ServerRegistry::ServerRegistry(std::vector<ServerView> serverViews,
+      std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap,
+      std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap,
+      std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap)
+  : serverViews_(std::move(serverViews))
+  , serverViewMap_(std::move(serverViewMap))
   , RouteViewMap_(std::move(RouteViewMap))
+  , defaultServerRouteViewMap_(std::move(defaultServerRouteViewMap))
 {}
 
 //////////////////// PUBLIC ////////////////////
@@ -31,6 +35,11 @@ ServerRegistry::ServerRegistry(std::vector<ServerView> servers,
 std::size_t ServerRegistry::GetServerViewCount() const
 {
   return serverViews_.size();
+}
+
+std::size_t ServerRegistry::GetServerCount() const
+{
+  return serverViewMap_.size();
 }
 
 const ServerView& ServerRegistry::GetServerView(std::size_t i) const
@@ -49,7 +58,7 @@ const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::
   auto hostIt = ipPortIt->second.find(hostName);
   if (hostIt == ipPortIt->second.end())
   {
-    return nullptr;
+    return GetDefaultServerRouteView(ip, port, targetPath);
   }
   std::size_t longestMatch = 0;
   RouteView* routeView = nullptr;
@@ -86,4 +95,21 @@ std::size_t ServerRegistry::GetLenMatch(const std::string& targetPath, const std
     return 0;
   }
   return locationPrefix.size();
+}
+
+const RouteView* ServerRegistry::GetDefaultServerRouteView(const std::string& ip, const std::string& port, const std::string& targetPath) const
+{
+  auto ipPortIt = defaultServerRouteViewMap_.find(ServerView::IpPort{ip, port});
+  std::size_t longestMatch = 0;
+  RouteView* routeView = nullptr;
+  for (auto it = ipPortIt->second.begin(); it != ipPortIt->second.end(); ++it)
+  {
+    std::size_t currentMatch = GetLenMatch(targetPath, it->first);
+    if (currentMatch > longestMatch)
+    {
+      routeView = it->second;
+      longestMatch = currentMatch;
+    }
+  }
+  return routeView;
 }
