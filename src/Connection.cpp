@@ -84,7 +84,7 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
     if (route == nullptr)
       resp = HTTP::response::MakeError(HTTP::Status::kNotFound);
     else
-      resp = DispatchRequest(req, *route, router);
+      resp = router.Dispatch(req, *route);
 
     sessionManager.UseOrCreateSession(req, resp);
 
@@ -138,10 +138,6 @@ void Connection::Clear(void)
 
 /********************************************* Event Handlers *********************************************************/
 
-HTTPResponse Connection::DispatchRequest(const HTTPRequest& req, const RouteView& route, const Router& router)
-{
-  return router.Dispatch(req, route);
-}
 Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& router,
                                             const ServerRegistry& serverRegistry, SessionManager& sessionManager)
 {
@@ -241,7 +237,7 @@ bool Connection::ValidatePartialRequest(HTTPRequest& req)
   Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on req [{} {}] from client {}", static_cast<int>(vr),
               req.GetMethodString(), req.GetTarget(), socket_.GetFD());
 
-  return FailHeadersDone(vr, false);
+  return FailHeadersDone(vr);
 }
 
 void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& req)
@@ -272,7 +268,10 @@ bool Connection::ConfigureBodyStorage(HTTPRequest& req)
     req.SetBodyFilePath(tmp);
     std::unique_ptr<FileSink> sink = std::make_unique<FileSink>(tmp);
     if (!sink->IsOpen())
-      return FailHeadersDone(ValidationResult::kInternalServerError, true);
+    {
+      matchedRoute_ = nullptr;
+      return FailHeadersDone(ValidationResult::kInternalServerError);
+    }
   }
   else
     parser_.SetBodySink(std::make_unique<MemorySink>(req));
@@ -283,16 +282,15 @@ bool Connection::AttachRequestCookies(HTTPRequest& req)
 {
   if (HTTP::cookie::AttachCookies(req))
     return true;
-  return FailHeadersDone(ValidationResult::kBadRequest, true);
+  matchedRoute_ = nullptr;
+  return FailHeadersDone(ValidationResult::kBadRequest);
 }
 
-bool Connection::FailHeadersDone(ValidationResult vr, bool clearRoute)
+bool Connection::FailHeadersDone(ValidationResult vr)
 {
   QueueError(vr);
   closeAfterSend_ = true;
   parser_.ResetNextRequest();
-  if (clearRoute)
-    matchedRoute_ = nullptr;
   return false;
 }
 

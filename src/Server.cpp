@@ -22,7 +22,6 @@
 #include "Logger.hpp"
 #include "config/ServerRegistry.hpp"
 #include "exception/ServerException.hpp"
-#include "http/ResponseFactory.hpp"
 #include "io/Socket.hpp"
 #include "string.hpp"
 

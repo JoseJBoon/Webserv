@@ -68,7 +68,6 @@ class Connection
     void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
     bool HandleHeadersDone(const ServerRegistry& serverRegistry);
     bool CheckConnectionClose(const HTTPRequest& request, const HTTPResponse& response) const;
-    HTTPResponse DispatchRequest(const HTTPRequest& req, const RouteView& route, const Router& router);
     void QueueResponse(const HTTPResponse& resp, bool closeAfter);
     void QueueError(ValidationResult result);
     State ProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
@@ -77,7 +76,7 @@ class Connection
     void MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& req);
     bool ConfigureBodyStorage(HTTPRequest& req);
     bool AttachRequestCookies(HTTPRequest& req);
-    bool FailHeadersDone(ValidationResult vr, bool clearRoute);
+    bool FailHeadersDone(ValidationResult vr);
 
     Socket socket_;
     HTTPParser parser_;
