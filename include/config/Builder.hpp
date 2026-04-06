@@ -42,6 +42,7 @@ class Builder
     ServerRegistry BuildServerRegistry();
 
   private:
+    void ValidateServerNames();
     void PopulateServerViewMap();
     void PopulateRouteViewMap();
     void PopulateDefaultServerRouteViewMap();
@@ -49,7 +50,7 @@ class Builder
     void Error(Node& dir, std::string_view message);
     bool ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::string& port, const ServerView& serverView);
     void ExtractListen(Node& serverBlock, ServerView& serverView);
-    void ExtractServerName(const Node& serverBlock, ServerView& serverView);
+    void ExtractServerName(Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);
     void ExtractCgiExtension(const Node& httpBlock, RouteView& routeView);
     void ExtractIndex(const Node& node, RouteView& routeView);
@@ -80,6 +81,9 @@ class Builder
     std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap_;
     std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap_;
     std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap_;
+
+    std::vector<Node*> serverNameNodes_;
+    std::vector<Node*> ipPortNodes_;
 
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";

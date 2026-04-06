@@ -42,6 +42,8 @@ Builder::Builder(Lexer& lexer, Parser& parser, const ValidatorIpPort& validatorI
   , defaultReturnCode_(302)
 {
   ExtractHttpData();
+  assert(serverViews_.size() == ipPortNodes_.size());
+  ValidateServerNames();
   PopulateServerViewMap();
   PopulateRouteViewMap();
   PopulateDefaultServerRouteViewMap();
@@ -81,6 +83,10 @@ void Builder::Error(Node& node, std::string_view message)
   else if (node.name == Identifier::kServer)
   {
     SetErrorMessage(lexer_.GetLine(node.idxTokenListEnd), lexer_.GetCol(node.idxTokenListEnd), lexer_.GetLexeme(node.idxTokenListEnd), message, node.idxTokenListEnd);
+  }
+  else if (node.name == Identifier::kParam)
+  {
+    SetErrorMessage(lexer_.GetLine(node.idxTokenListStart), lexer_.GetCol(node.idxTokenListStart), lexer_.GetLexeme(node.idxTokenListStart), message, node.idxTokenListStart);
   }
   node.error = true;
   error_ = true;
@@ -155,18 +161,17 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
     ip = defaultIp_;
     port = lexeme;
   }
-  // if (ValidateIpPortDuplicate(dir, ip, port, serverView))
-  {
-    serverView.ipPort.ip = ip;
-    serverView.ipPort.port = port;
-  }
+  serverView.ipPort.ip = ip;
+  serverView.ipPort.port = port;
+  ipPortNodes_.emplace_back(&dir.params[0]);
 }
 
-void Builder::ExtractServerName(const Node& dir, ServerView& serverView)
+void Builder::ExtractServerName(Node& dir, ServerView& serverView)
 {
-  for (const Node& param : dir.params)
+  for (Node& param : dir.params)
   {
     serverView.hostNames.emplace_back(param.lexeme);
+    serverNameNodes_.emplace_back(&param);
   }
 }
 
@@ -313,7 +318,6 @@ void Builder::ExtractServerBlockDirectives(Node& serverBlock, ServerView& server
     switch (dir.name)
     {
       case Identifier::kListen:
-        // ExtractListen(dir, serverView);
         break;
       case Identifier::kServerName:
         ExtractServerName(dir, serverView);
@@ -487,11 +491,31 @@ void Builder::SetServerViewDefaults(ServerView& serverView)
   if (serverView.hostNames.empty())
   {
     serverView.hostNames.emplace_back("");
+    serverNameNodes_.emplace_back(nullptr);
   }
   if (serverView.ipPort.ip.empty())
   {
     serverView.ipPort.ip = defaultIp_;
     serverView.ipPort.port = defaultPort_;
+    ipPortNodes_.emplace_back(nullptr);
+  }
+}
+
+void Builder::ValidateServerNames()
+{
+  std::size_t serverNameNodes_Idx = 0;
+  for (const ServerView& serverView : serverViews_)
+  {
+    std::set<std::string> hostNamesSet;
+    for (const std::string& serverName : serverView.hostNames)
+    {
+      auto result = hostNamesSet.insert(serverName);
+      if (result.second == false)
+      {
+        Error(*serverNameNodes_[serverNameNodes_Idx], " duplicate server name");
+      }
+      ++serverNameNodes_Idx;
+    }
   }
 }
 
