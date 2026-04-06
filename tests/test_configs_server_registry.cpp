@@ -297,7 +297,7 @@ TEST_CASE("GetServerViewMap()", "[ServerRegistry]")
   }
 }
 
-TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[ServerRegistry]")
+TEST_CASE("GetRouteView()", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -710,359 +710,324 @@ TEST_CASE("listen", "[ServerRegistry]")
   REQUIRE(serverView6.ipPort.port == "8080");
 }
 
-// TEST_CASE("listen invalid 1 - duplicates within one server and different servers", "[ServerRegistry]")
-// {
-//   std::string raw = "\n"
-//                     "http {\n"
-//                     "\n"
-//                     "  server {\n"
-//                     "    listen [120::0ABC]:8082;\n"
-//                     "    listen 8080;\n"
-//                     "    listen 9090;\n"
-//                     "    listen 120.0.0.64:8081;\n"
-//                     "    listen 120.0.0.64;\n"
-//                     "    listen [0120::abc]:8082;\n"
-//                     "    listen [120::0001];\n"
-//                     "    server_name example0.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen 120.0.0.64:8081;\n"
-//                     "    server_name example1.com;\n"
-//                     "  }\n"
-//                     "\n"
-//                     "}\n";
+TEST_CASE("listen invalid - duplicate hostname IP:port combinations", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen [120::0ABC]:8082;\n"
+                    "    listen 8080;\n"
+                    "    listen 9090;\n"
+                    "    listen 120.0.0.64:8081;\n"
+                    "    listen 120.0.0.64;\n"
+                    "    listen [0120::abc]:8082;\n"
+                    "    listen [120::0001];\n"
+                    "    server_name example0.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 120.0.0.64:8081;\n"
+                    "    server_name example1.com;\n"
+                    "  }\n"
+                    "}\n";
 
-//   std::stringstream buffer;
-//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-//   Lexer lexer(raw);
-//   Parser parser(lexer);
-//   ValidatorIpPort validatorIpPort;
-//   Validator validator(lexer, parser, validatorIpPort);
-//   Builder builder(lexer, parser, validatorIpPort);
-//   ServerRegistry serverRegistry(builder.BuildServerRegistry());
-//   lexer.PrintErrorMessages();
-//   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
-//   REQUIRE(output.empty() == false);
-//   REQUIRE(lexer.GetError() == false);
-//   REQUIRE(parser.GetError() == false);
-//   REQUIRE(validator.GetError() == false);
-//   REQUIRE(builder.GetError() == true);
+  REQUIRE(output.empty() == false);
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == true);
 
-//   REQUIRE(serverRegistry.GetServerViewCount() == 2);
+  REQUIRE(serverRegistry.GetServerViewCount() == 8);
 
-//   const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
+  const ServerView& serverView2(serverRegistry.GetServerView(2));
+  const ServerView& serverView3(serverRegistry.GetServerView(3));
+  const ServerView& serverView4(serverRegistry.GetServerView(4));
+  const ServerView& serverView5(serverRegistry.GetServerView(5));
+  const ServerView& serverView6(serverRegistry.GetServerView(6));
+  const ServerView& serverView7(serverRegistry.GetServerView(7));
 
-//   REQUIRE(serverView0.ipPort.ip == "120::abc");
-//   REQUIRE(serverView0.ipPort.port == "8082");
-//   REQUIRE(serverView0.ipPort.ip == "::");
-//   REQUIRE(serverView0.ipPort.port == "8080");
-//   REQUIRE(serverView0.ipPort.ip == "::");
-//   REQUIRE(serverView0.ipPort.port == "9090");
-//   REQUIRE(serverView0.ipPort.ip == "120.0.0.64");
-//   REQUIRE(serverView0.ipPort.port == "8081");
-//   REQUIRE(serverView0.ipPort.ip == "120.0.0.64");
-//   REQUIRE(serverView0.ipPort.port == "8080");
-//   REQUIRE(serverView0.ipPort.ip == "120::1");
-//   REQUIRE(serverView0.ipPort.port == "8080");
+  REQUIRE(serverView0.ipPort.ip == "120::abc");
+  REQUIRE(serverView0.ipPort.port == "8082");
+  REQUIRE(serverView1.ipPort.ip == "::");
+  REQUIRE(serverView1.ipPort.port == "8080");
+  REQUIRE(serverView2.ipPort.ip == "::");
+  REQUIRE(serverView2.ipPort.port == "9090");
+  REQUIRE(serverView3.ipPort.ip == "120.0.0.64");
+  REQUIRE(serverView3.ipPort.port == "8081");
+  REQUIRE(serverView4.ipPort.ip == "120.0.0.64");
+  REQUIRE(serverView4.ipPort.port == "8080");
+  REQUIRE(serverView5.ipPort.ip == "120::abc");
+  REQUIRE(serverView5.ipPort.port == "8082");
+  REQUIRE(serverView6.ipPort.ip == "120::1");
+  REQUIRE(serverView6.ipPort.port == "8080");
+  REQUIRE(serverView7.ipPort.ip == "120.0.0.64");
+  REQUIRE(serverView7.ipPort.port == "8081");
 
-//   std::set<std::size_t> errorsIdx{20,32,37};
-//   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
-//   {
-//     if (errorsIdx.count(i) != 0)
-//     {
-//       CAPTURE(i);
-//       REQUIRE(lexer.GetTokenError(i) == true);
-//       REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
-//     }
-//     else
-//     {
-//       CAPTURE(i);
-//       REQUIRE(lexer.GetTokenError(i) == false);
-//       REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
-//     }
-//   }
-// }
+  std::set<std::size_t> errorsIdx{20,26};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
+    }
+  }
+}
 
-// TEST_CASE("listen invalid 2 - ipv6 normalization", "[ServerRegistry]")
-// {
-//   std::string raw = "\n"
-//                     "http {\n"
-//                     "\n"
-//                     "  server {\n"
-//                     "    listen [::]:8081;\n"
-//                     "    server_name example0.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen [::]:8082;\n"
-//                     "    server_name example1.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen [120:120:120:120::120]:8081;\n"
-//                     "    server_name example2.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen [120:120:120:120:0:0:0:120]:8082;\n"
-//                     "    server_name example3.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen [120:120:120:120:120:120::120]:8081;\n"
-//                     "    server_name example4.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen [120:120:120:120:120:120:0:120]:8082;\n"
-//                     "    server_name example5.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen [120:120:120:120:120:120::]:8081;\n"
-//                     "    server_name example6.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen [120:120:120:120:120:120:0:0]:8082;\n"
-//                     "    server_name example7.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen [120:120:120:120:120:120:120:0]:8081;\n"
-//                     "    server_name example8.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen [0:120:120:120:120:120:120:120]:8082;\n"
-//                     "    server_name example9.com;\n"
-//                     "  }\n"
-//                     "\n"
-//                     "}\n";
+TEST_CASE("listen - ipv6 normalization", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen [::]:8081;\n"
+                    "    server_name example0.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [::]:8082;\n"
+                    "    server_name example1.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120::120]:8081;\n"
+                    "    server_name example2.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:0:0:0:120]:8082;\n"
+                    "    server_name example3.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:120:120::120]:8081;\n"
+                    "    server_name example4.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:120:120:0:120]:8082;\n"
+                    "    server_name example5.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:120:120::]:8081;\n"
+                    "    server_name example6.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:120:120:0:0]:8082;\n"
+                    "    server_name example7.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [120:120:120:120:120:120:120:0]:8081;\n"
+                    "    server_name example8.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen [0:120:120:120:120:120:120:120]:8082;\n"
+                    "    server_name example9.com;\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
 
-//   std::stringstream buffer;
-//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-//   Lexer lexer(raw);
-//   Parser parser(lexer);
-//   ValidatorIpPort validatorIpPort;
-//   Validator validator(lexer, parser, validatorIpPort);
-//   Builder builder(lexer, parser, validatorIpPort);
-//   ServerRegistry serverRegistry(builder.BuildServerRegistry());
-//   lexer.PrintErrorMessages();
-//   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
-//   REQUIRE(output.empty() == true);
-//   REQUIRE(lexer.GetError() == false);
-//   REQUIRE(parser.GetError() == false);
-//   REQUIRE(validator.GetError() == false);
-//   REQUIRE(builder.GetError() == false);
+  REQUIRE(output.empty() == true);
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == false);
 
-//   REQUIRE(serverRegistry.GetServerViewCount() == 10);
+  REQUIRE(serverRegistry.GetServerViewCount() == 10);
 
-//   const ServerView& serverView0(serverRegistry.GetServerView(0));
-//   const ServerView& serverView1(serverRegistry.GetServerView(1));
-//   const ServerView& serverView2(serverRegistry.GetServerView(2));
-//   const ServerView& serverView3(serverRegistry.GetServerView(3));
-//   const ServerView& serverView4(serverRegistry.GetServerView(4));
-//   const ServerView& serverView5(serverRegistry.GetServerView(5));
-//   const ServerView& serverView6(serverRegistry.GetServerView(6));
-//   const ServerView& serverView7(serverRegistry.GetServerView(7));
-//   const ServerView& serverView8(serverRegistry.GetServerView(8));
-//   const ServerView& serverView9(serverRegistry.GetServerView(9));
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
+  const ServerView& serverView2(serverRegistry.GetServerView(2));
+  const ServerView& serverView3(serverRegistry.GetServerView(3));
+  const ServerView& serverView4(serverRegistry.GetServerView(4));
+  const ServerView& serverView5(serverRegistry.GetServerView(5));
+  const ServerView& serverView6(serverRegistry.GetServerView(6));
+  const ServerView& serverView7(serverRegistry.GetServerView(7));
+  const ServerView& serverView8(serverRegistry.GetServerView(8));
+  const ServerView& serverView9(serverRegistry.GetServerView(9));
 
-//   REQUIRE(serverView0.ipPort.ip == "::");
-//   REQUIRE(serverView0.ipPort.port == "8081");
-//   REQUIRE(serverView1.ipPort.ip == "::");
-//   REQUIRE(serverView1.ipPort.port == "8082");
-//   REQUIRE(serverView2.ipPort.ip == "120:120:120:120::120");
-//   REQUIRE(serverView2.ipPort.port == "8081");
-//   REQUIRE(serverView3.ipPort.ip == "120:120:120:120::120");
-//   REQUIRE(serverView3.ipPort.port == "8082");
-//   REQUIRE(serverView4.ipPort.ip == "120:120:120:120:120:120:0:120");
-//   REQUIRE(serverView4.ipPort.port == "8081");
-//   REQUIRE(serverView5.ipPort.ip == "120:120:120:120:120:120:0:120");
-//   REQUIRE(serverView5.ipPort.port == "8082");
-//   REQUIRE(serverView6.ipPort.ip == "120:120:120:120:120:120::");
-//   REQUIRE(serverView6.ipPort.port == "8081");
-//   REQUIRE(serverView7.ipPort.ip == "120:120:120:120:120:120::");
-//   REQUIRE(serverView7.ipPort.port == "8082");
-//   REQUIRE(serverView8.ipPort.ip == "120:120:120:120:120:120:120:0");
-//   REQUIRE(serverView8.ipPort.port == "8081");
-//   REQUIRE(serverView9.ipPort.ip == "0:120:120:120:120:120:120:120");
-//   REQUIRE(serverView9.ipPort.port == "8082");
+  REQUIRE(serverView0.ipPort.ip == "::");
+  REQUIRE(serverView0.ipPort.port == "8081");
+  REQUIRE(serverView1.ipPort.ip == "::");
+  REQUIRE(serverView1.ipPort.port == "8082");
+  REQUIRE(serverView2.ipPort.ip == "120:120:120:120::120");
+  REQUIRE(serverView2.ipPort.port == "8081");
+  REQUIRE(serverView3.ipPort.ip == "120:120:120:120::120");
+  REQUIRE(serverView3.ipPort.port == "8082");
+  REQUIRE(serverView4.ipPort.ip == "120:120:120:120:120:120:0:120");
+  REQUIRE(serverView4.ipPort.port == "8081");
+  REQUIRE(serverView5.ipPort.ip == "120:120:120:120:120:120:0:120");
+  REQUIRE(serverView5.ipPort.port == "8082");
+  REQUIRE(serverView6.ipPort.ip == "120:120:120:120:120:120::");
+  REQUIRE(serverView6.ipPort.port == "8081");
+  REQUIRE(serverView7.ipPort.ip == "120:120:120:120:120:120::");
+  REQUIRE(serverView7.ipPort.port == "8082");
+  REQUIRE(serverView8.ipPort.ip == "120:120:120:120:120:120:120:0");
+  REQUIRE(serverView8.ipPort.port == "8081");
+  REQUIRE(serverView9.ipPort.ip == "0:120:120:120:120:120:120:120");
+  REQUIRE(serverView9.ipPort.port == "8082");
+}
 
-//   std::set<std::size_t> errorsIdx{};
-//   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
-//   {
-//     if (errorsIdx.count(i) != 0)
-//     {
-//       CAPTURE(i);
-//       REQUIRE(lexer.GetTokenError(i) == true);
-//       REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
-//     }
-//     else
-//     {
-//       CAPTURE(i);
-//       REQUIRE(lexer.GetTokenError(i) == false);
-//       REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
-//     }
-//   }
-// }
+TEST_CASE("listen invalid - duplicate hostname IP:port combinations after ipv6 normalization", "[ServerRegistry]")
+{
+  std::string raw = "http {\n"
+                    "  server {\n"
+                    "    listen 120.0.0.120:8081;\n"
+                    "    listen [120::120]:8082;\n"
+                    "    listen [120:120:0:0:0:0:0:120]:8082;\n"
+                    "    listen [0:0:0:0:0:0:0:0]:8082;\n"
+                    "    listen [0:0:0:120:0:0:0:0]:8082;\n"
+                    "    listen [0:0:0:0:120:0:0:0]:8082;\n"
+                    "    listen [0000:000:00:0:0:0:0:120]:8082;\n"
+                    "    listen [::];\n"
+                    "    listen [0ABC:0:0:0:0:0:0:0]:8082;\n"
+                    "    listen [0ABC:DEFF:000A:A000:0:0:0:0]:8082;\n"
+                    "    listen [0ABC:0:000:A000:0:0:0:F]:8082;\n"
+                    "    listen [0ABC:0:000:0:A000:0:0:F]:8082;\n"
+                    "    server_name test.com;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 120.0.0.120:8081;\n"
+                    "    listen [120:0:0:0:0:0:0:120]:8082;\n"
+                    "    listen [120:120::120]:8082;\n"
+                    "    listen [::]:8082;\n"
+                    "    listen [0:0:0:120::]:8082;\n"
+                    "    listen [::120:0:0:0]:8082;\n"
+                    "    listen [::120]:8082;\n"
+                    "    listen [::];\n"
+                    "    listen [abc::]:8082;\n"
+                    "    listen [0abc:deff:000a:a000:0000:000:00:0]:8082;\n"
+                    "    listen [0abC:0:000:a000:0:0:0:f]:8082;\n"
+                    "    listen [0abc:0:000:0:a000:0:0:f]:8082;\n"
+                    "    server_name test.com;\n"
+                    "  }\n"
+                    "}\n";
 
-// TEST_CASE("listen invalid 3", "[ServerRegistry]")
-// {
-//   std::string raw = "http {\n"
-//                     "  server {\n"
-//                     "    listen 120.0.0.120:8081;\n"
-//                     "    listen [120::120]:8082;\n"
-//                     "    listen [120:120:0:0:0:0:0:120]:8082;\n"
-//                     "    listen [0:0:0:0:0:0:0:0]:8082;\n"
-//                     "    listen [0:0:0:120:0:0:0:0]:8082;\n"
-//                     "    listen [0:0:0:0:120:0:0:0]:8082;\n"
-//                     "    listen [0000:000:00:0:0:0:0:120]:8082;\n"
-//                     "    listen [::];\n"
-//                     "    listen [0ABC:0:0:0:0:0:0:0]:8082;\n"
-//                     "    listen [0ABC:DEFF:000A:A000:0:0:0:0]:8082;\n"
-//                     "    listen [0ABC:0:000:A000:0:0:0:F]:8082;\n"
-//                     "    listen [0ABC:0:000:0:A000:0:0:F]:8082;\n"
-//                     "    server_name test.com;\n"
-//                     "  }\n"
-//                     "  server {\n"
-//                     "    listen 120.0.0.120:8081;\n"
-//                     "    listen [120:0:0:0:0:0:0:120]:8082;\n"
-//                     "    listen [120:120::120]:8082;\n"
-//                     "    listen [::]:8082;\n"
-//                     "    listen [0:0:0:120::]:8082;\n"
-//                     "    listen [::120:0:0:0]:8082;\n"
-//                     "    listen [::120]:8082;\n"
-//                     "    listen [::];\n"
-//                     "    listen [abc::]:8082;\n"
-//                     "    listen [0abc:deff:000a:a000:0000:000:00:0]:8082;\n"
-//                     "    listen [0abC:0:000:a000:0:0:0:f]:8082;\n"
-//                     "    listen [0abc:0:000:0:a000:0:0:f]:8082;\n"
-//                     "    server_name test.com;\n"
-//                     "  }\n"
-//                     "}\n";
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
 
-//   std::stringstream buffer;
-//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-//   Lexer lexer(raw);
-//   Parser parser(lexer);
-//   ValidatorIpPort validatorIpPort;
-//   Validator validator(lexer, parser, validatorIpPort);
-//   Builder builder(lexer, parser, validatorIpPort);
-//   ServerRegistry serverRegistry(builder.BuildServerRegistry());
-//   lexer.PrintErrorMessages();
-//   std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+  REQUIRE(output.empty() == false);
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == true);
 
-//   REQUIRE(output.empty() == false);
-//   REQUIRE(lexer.GetError() == false);
-//   REQUIRE(parser.GetError() == false);
-//   REQUIRE(validator.GetError() == false);
-//   REQUIRE(builder.GetError() == true);
+  REQUIRE(serverRegistry.GetServerViewCount() == 24);
 
-//   REQUIRE(serverRegistry.GetServerViewCount() == 2);
+  std::set<std::size_t> errorsIdx{47, 50, 53, 56, 59, 62, 65, 68, 71, 74, 77, 80, 83};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
+    }
+  }
+}
 
-//   const ServerView& serverView0(serverRegistry.GetServerView(0));
-//   // const ServerView& serverView1(serverRegistry.GetServerView(1));
+// jboon's fantastic test case
 
-//   REQUIRE(serverView0.ipPort.ip == "120.0.0.120");
-//   REQUIRE(serverView0.ipPort.port == "8081");
-//   REQUIRE(serverView0.ipPort.ip == "120::120");
-//   REQUIRE(serverView0.ipPort.port == "8082");
-//   REQUIRE(serverView0.ipPort.ip == "120:120::120");
-//   REQUIRE(serverView0.ipPort.port == "8082");
-//   REQUIRE(serverView0.ipPort.ip == "::");
-//   REQUIRE(serverView0.ipPort.port == "8082");
-//   REQUIRE(serverView0.ipPort.ip == "0:0:0:120::");
-//   REQUIRE(serverView0.ipPort.port == "8082");
-//   REQUIRE(serverView0.ipPort.ip == "::120:0:0:0");
-//   REQUIRE(serverView0.ipPort.port == "8082");
-//   REQUIRE(serverView0.ipPort.ip == "::120");
-//   REQUIRE(serverView0.ipPort.port == "8082");
-//   REQUIRE(serverView0.ipPort.ip == "::");
-//   REQUIRE(serverView0.ipPort.port == "8080");
-//   REQUIRE(serverView0.ipPort.ip == "abc::");
-//   REQUIRE(serverView0.ipPort.port == "8082");
-//   REQUIRE(serverView0.ipPort.ip == "abc:deff:a:a000::");
-//   REQUIRE(serverView0.ipPort.port == "8082");
-//   REQUIRE(serverView0.ipPort.ip == "abc:0:0:a000::f");
-//   REQUIRE(serverView0.ipPort.port == "8082");
-//   REQUIRE(serverView0.ipPort.ip == "abc::a000:0:0:f");
-//   REQUIRE(serverView0.ipPort.port == "8082");
+TEST_CASE("Servers with default listen values - duplicate hostname IP:port combinations", "[ServerRegistry]")
+{
+  std::string raw =
+      "\n"
+      "http {\n"
+      "\n"
+      "  server {\n"
+      "    location /a {\n"
+      "     root /root/a;\n"
+      "    }\n"
+      "  }\n"
+      "  server {\n"
+      "    location /b {\n"
+      "     root /root/b;\n"
+      "    }\n"
+      "  }\n"
+      "  server {\n"
+      "    location /c {\n"
+      "     root /root/c;\n"
+      "    }\n"
+      "  }\n"
+      "}\n";
 
-//   std::set<std::size_t> errorsIdx{47, 50, 53, 56, 59, 62, 65, 68, 71, 74, 77, 80, 85};
-//   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
-//   {
-//     if (errorsIdx.count(i) != 0)
-//     {
-//       CAPTURE(i);
-//       REQUIRE(lexer.GetTokenError(i) == true);
-//       REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
-//     }
-//     else
-//     {
-//       CAPTURE(i);
-//       REQUIRE(lexer.GetTokenError(i) == false);
-//       REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
-//     }
-//   }
-// }
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();
+  std::cerr.rdbuf(oldBuf);
 
-// // jboon's fantastic test case
+  REQUIRE(output.empty() == false);
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == true);
 
-// TEST_CASE("Servers with default listen values", "[ServerRegistry]")
-// {
-//   std::string raw =
-//       "\n"
-//       "http {\n"
-//       "\n"
-//       "  server {\n"
-//       "    location /a {\n"
-//       "     root /root/a;\n"
-//       "    }\n"
-//       "  }\n"
-//       "  server {\n"
-//       "    location /b {\n"
-//       "     root /root/b;\n"
-//       "    }\n"
-//       "  }\n"
-//       "  server {\n"
-//       "    location /c {\n"
-//       "     root /root/c;\n"
-//       "    }\n"
-//       "  }\n"
-//       "}\n";
+  std::set<std::size_t> errorsIdx{21, 31};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
+    }
+  }
+}
 
-//   std::stringstream buffer;
-//   auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
-//   Lexer lexer(raw);
-//   Parser parser(lexer);
-//   ValidatorIpPort validatorIpPort;
-//   Validator validator(lexer, parser, validatorIpPort);
-//   Builder builder(lexer, parser, validatorIpPort);
-//   ServerRegistry serverRegistry(builder.BuildServerRegistry());
-//   lexer.PrintErrorMessages();
-//   std::string output = buffer.str();
-//   std::cerr.rdbuf(oldBuf);
-
-//   REQUIRE(output.empty() == false);
-//   REQUIRE(lexer.GetError() == false);
-//   REQUIRE(parser.GetError() == false);
-//   REQUIRE(validator.GetError() == false);
-//   REQUIRE(builder.GetError() == true);
-
-//   std::set<std::size_t> errorsIdx{21, 31};
-//   for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
-//   {
-//     if (errorsIdx.count(i) != 0)
-//     {
-//       CAPTURE(i);
-//       REQUIRE(lexer.GetTokenError(i) == true);
-//       REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
-//     }
-//     else
-//     {
-//       CAPTURE(i);
-//       REQUIRE(lexer.GetTokenError(i) == false);
-//       REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
-//     }
-//   }
-// }
-
-TEST_CASE("server_name", "[ServerRegistry]")
+TEST_CASE("server_name - valid", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -1114,6 +1079,76 @@ TEST_CASE("server_name", "[ServerRegistry]")
   REQUIRE(serverView1.hostNames.at(2) == "name5");
   REQUIRE(serverView2.hostNames.size() == 1);
   REQUIRE(serverView2.hostNames.at(0) == "");
+}
+
+TEST_CASE("server_name - invalid", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8081;\n"
+                    "    server_name name0 name0 name2;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8082;\n"
+                    "    server_name name3 name4 name4;\n"
+                    "  }\n"
+                    "  server {\n"
+                    "  }\n"
+                    "\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == true);
+
+  REQUIRE(serverRegistry.GetServerViewCount() == 3);
+
+  const ServerView& serverView0(serverRegistry.GetServerView(0));
+  const ServerView& serverView1(serverRegistry.GetServerView(1));
+  const ServerView& serverView2(serverRegistry.GetServerView(2));
+
+  REQUIRE(serverView0.hostNames.size() == 3);
+  REQUIRE(serverView0.hostNames.at(0) == "name0");
+  REQUIRE(serverView0.hostNames.at(1) == "name0");
+  REQUIRE(serverView0.hostNames.at(2) == "name2");
+  REQUIRE(serverView1.hostNames.size() == 3);
+  REQUIRE(serverView1.hostNames.at(0) == "name3");
+  REQUIRE(serverView1.hostNames.at(1) == "name4");
+  REQUIRE(serverView1.hostNames.at(2) == "name4");
+  REQUIRE(serverView2.hostNames.size() == 1);
+  REQUIRE(serverView2.hostNames.at(0) == "");
+
+  std::set<std::size_t> errorsIdx{9,21};
+  for (size_t i = 0; i < lexer.GetSizeTokenList(); ++i)
+  {
+    if (errorsIdx.count(i) != 0)
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == true);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == false);
+    }
+    else
+    {
+      CAPTURE(i);
+      REQUIRE(lexer.GetTokenError(i) == false);
+      REQUIRE(lexer.GetTokenErrorMessage(i).empty() == true);
+    }
+  }
 }
 
 TEST_CASE("root", "[ServerRegistry]")
