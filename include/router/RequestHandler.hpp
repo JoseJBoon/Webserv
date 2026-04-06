@@ -35,7 +35,7 @@ namespace request_handler
   using Method = RouteView::MethodMask;
   using Status = HTTP::Status;
 
-  enum class FsResult
+  enum class FileStatusResult
   {
     kOk,
     kPermissionDenied,
@@ -56,14 +56,14 @@ namespace request_handler
   Status MapStatError(const std::error_code& ec);
   Method MethodToMask(std::string_view m);
 
-  FsResult ReadFile(const fs::path& path, std::string& out);
-  FsResult WriteFile(const fs::path& path, std::string_view data);
-  FsResult MoveTempIntoPlace(const fs::path& tmp, const fs::path& target, bool targetExisted);
-  FsResult FinalizeBodyToPath(const HTTPRequest& req, const fs::path& target, bool existed);
+  FileStatusResult ReadFile(const fs::path& path, std::string& out);
+  FileStatusResult WriteFile(const fs::path& path, std::string_view data);
+  FileStatusResult MoveTempIntoPlace(const fs::path& tmp, const fs::path& target, bool targetExisted);
+  FileStatusResult FinalizeBodyToPath(const HTTPRequest& req, const fs::path& target, bool existed);
   PathInfo InspectPath(const fs::path& path);
 
   std::optional<HTTPResponse> ValidatePostTarget(const fs::path& p, const PathInfo& info);
-  std::optional<HTTPResponse> FsToHTTP(FsResult r);
+  std::optional<HTTPResponse> FsToHTTP(FileStatusResult r);
   std::optional<HTTPResponse> FailIfStatError(const PathInfo& info);
   void CleanupTempOnFailure(const HTTPRequest& req);
   std::string BuildAllowHeader(RouteView::MethodMask mask);

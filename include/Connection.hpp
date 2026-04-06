@@ -54,7 +54,6 @@ class Connection
     State HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
                         SessionManager& session_manager);
     State HandleResponse(void);
-    const RouteView* GetMatchedRoute(void) const;
 
   private:
     enum class ReadResult

@@ -30,7 +30,7 @@ namespace request_handler
   namespace Response = HTTP::response;
   using Method = RouteView::MethodMask;
   using Status = HTTP::Status;
-  using FsResult = request_handler::FsResult;
+  using FileStatusResult = request_handler::FileStatusResult;
   using PathInfo = request_handler::PathInfo;
 
   bool HasAnyPerm(const fs::file_status& st, fs::perms owner, fs::perms group, fs::perms others)
@@ -65,38 +65,38 @@ namespace request_handler
   // https://en.cppreference.com/w/cpp/io/basic_istream/tellg -> returns the current position of the read pointer.
   // avoid whitespace issues of >> and single allocation
 
-  FsResult ReadFile(const fs::path& path, std::string& out)
+  FileStatusResult ReadFile(const fs::path& path, std::string& out)
   {
     out.clear();
     std::error_code ec;
 
     fs::file_status st = fs::status(path, ec);
     if (ec)
-      return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
+      return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
 
     if (!HasAnyPerm(st, fs::perms::owner_read, fs::perms::group_read, fs::perms::others_read))
-      return FsResult::kPermissionDenied;
+      return FileStatusResult::kPermissionDenied;
 
     std::uintmax_t size_u = fs::file_size(path, ec);
     if (ec)
-      return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
+      return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
 
     if (size_u > static_cast<std::uintmax_t>(std::numeric_limits<std::size_t>::max()))
-      return FsResult::kIOError;
+      return FileStatusResult::kIOError;
 
     std::ifstream ifs(path, std::ios::binary);
     if (!ifs)
-      return FsResult::kIOError;
+      return FileStatusResult::kIOError;
 
     std::size_t size = static_cast<std::size_t>(size_u);
     out.resize(size);
     if (size > 0 && !ifs.read(&out[0], static_cast<std::streamsize>(size)))
-      return FsResult::kIOError;
+      return FileStatusResult::kIOError;
 
-    return FsResult::kOk;
+    return FileStatusResult::kOk;
   }
 
-  FsResult WriteFile(const fs::path& path, std::string_view data)
+  FileStatusResult WriteFile(const fs::path& path, std::string_view data)
   {
     std::error_code ec;
     // Parent directory checks: need write+exec on parent to create a file.
@@ -105,36 +105,36 @@ namespace request_handler
     {
       fs::file_status pst = fs::status(parent, ec);
       if (ec)
-        return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
+        return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
 
       if (!HasAnyPerm(pst, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write) ||
           !HasAnyPerm(pst, fs::perms::owner_exec, fs::perms::group_exec, fs::perms::others_exec))
-        return FsResult::kPermissionDenied;
+        return FileStatusResult::kPermissionDenied;
     }
 
     if (fs::exists(path, ec))
     {
       if (ec)
-        return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
+        return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
 
       fs::file_status fst = fs::status(path, ec);
       if (ec)
-        return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
+        return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
       if (!HasAnyPerm(fst, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write))
-        return FsResult::kPermissionDenied;
+        return FileStatusResult::kPermissionDenied;
     }
     else
       ec.clear();
 
     std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
     if (!ofs)
-      return FsResult::kIOError;
+      return FileStatusResult::kIOError;
 
     ofs.write(data.data(), static_cast<std::streamsize>(data.size()));
     if (!ofs)
-      return FsResult::kIOError;
+      return FileStatusResult::kIOError;
 
-    return FsResult::kOk;
+    return FileStatusResult::kOk;
   }
 
   /*
@@ -142,17 +142,17 @@ namespace request_handler
     https://lwn.net/Articles/457667/
     https://queue.acm.org/detail.cfm?id=2801719
   */
-  FsResult MoveTempIntoPlace(const fs::path& tmp, const fs::path& target, bool /*targetExisted*/)
+  FileStatusResult MoveTempIntoPlace(const fs::path& tmp, const fs::path& target, bool /*targetExisted*/)
   {
     std::error_code ec;
     fs::rename(tmp, target, ec);
     if (!ec)
-      return FsResult::kOk;
+      return FileStatusResult::kOk;
 
     std::error_code ec2;
     fs::remove(tmp, ec2);
 
-    return IsPermDenied(ec) ? FsResult::kPermissionDenied : FsResult::kIOError;
+    return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
   }
 
   /*
@@ -170,7 +170,7 @@ namespace request_handler
         autoindex ON? → generate HTML
         autoindex OFF? → 403
   */
-  FsResult FinalizeBodyToPath(const HTTPRequest& req, const fs::path& target, bool existed)
+  FileStatusResult FinalizeBodyToPath(const HTTPRequest& req, const fs::path& target, bool existed)
   {
     if (const std::optional<fs::path>& tmpOpt = req.GetBodyFilePath(); tmpOpt)
       return MoveTempIntoPlace(*tmpOpt, target, existed);
@@ -223,15 +223,15 @@ namespace request_handler
     return std::nullopt;
   }
 
-  std::optional<HTTPResponse> FsToHTTP(FsResult r)
+  std::optional<HTTPResponse> FsToHTTP(FileStatusResult r)
   {
     switch (r)
     {
-      case FsResult::kOk:
+      case FileStatusResult::kOk:
         return std::nullopt;
-      case FsResult::kPermissionDenied:
+      case FileStatusResult::kPermissionDenied:
         return Response::MakeError(Status::kForbidden);
-      case FsResult::kIOError:
+      case FileStatusResult::kIOError:
       default:
         return Response::MakeError(Status::kInternalServerError);
     }
@@ -287,9 +287,9 @@ namespace request_handler
     std::string body;
     switch (ReadFile(idx, body))
     {
-      case FsResult::kOk:
+      case FileStatusResult::kOk:
         return Response::MakeFile(Status::kOk, idx.string(), std::move(body));
-      case FsResult::kPermissionDenied:
+      case FileStatusResult::kPermissionDenied:
         return Response::MakeError(Status::kForbidden);
       default:
         return Response::MakeError(Status::kInternalServerError);
@@ -465,7 +465,7 @@ namespace request_handler
       return Response::MakeError(Status::kForbidden);
 
     std::string body;
-    FsResult r = ReadFile(p, body);
+    FileStatusResult r = ReadFile(p, body);
     if (auto err = FsToHTTP(r))
       return *err;
 
@@ -501,7 +501,7 @@ namespace request_handler
 
     const bool existed = info.exists;
 
-    const FsResult r = FinalizeBodyToPath(req, p, existed);
+    const FileStatusResult r = FinalizeBodyToPath(req, p, existed);
 
     if (req.GetBodyFilePath())
       Logger::Log(LogLevel::INFO, "Finalizing from temp {}", req.GetBodyFilePath()->string());

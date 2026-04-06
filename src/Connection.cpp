@@ -119,11 +119,6 @@ const Socket& Connection::GetSocket(void) const
   return socket_;
 }
 
-const RouteView* Connection::GetMatchedRoute() const
-{
-  return matchedRoute_;
-}
-
 void Connection::Clear(void)
 {
   outputQueue_.clear();
