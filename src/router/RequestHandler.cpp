@@ -49,6 +49,14 @@ namespace request_handler
     return IsPermDenied(ec) ? Status::kForbidden : Status::kInternalServerError;
   }
 
+  std::string_view ComputeRemainder(std::string_view path, std::string_view locationPref)
+  {
+    if (locationPref.size() > path.size())
+      return {};
+    std::string_view rem = path.substr(locationPref.size());
+    return rem.empty() ? std::string_view("/") : rem;
+  }
+
   Method MethodToMask(HTTP::Method m)
   {
     if (m == HTTP::Method::kGet)

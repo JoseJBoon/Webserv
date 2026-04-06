@@ -33,13 +33,6 @@ namespace
     return (path.size() == prefix.size() || path[prefix.size()] == '/');
   }
 
-  std::string_view ComputeRemainder(std::string_view path, std::string_view locationPref)
-  {
-    if (locationPref.size() > path.size())
-      return {};
-    std::string_view rem = path.substr(locationPref.size());
-    return rem.empty() ? std::string_view("/") : rem;
-  }
 
   bool IsExternalURL(const std::string& s)
   {
@@ -58,12 +51,19 @@ namespace
   }
 }  // namespace
 
-HTTPResponse Router::DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder) const
+HTTPResponse Router::DispatchHandler(const HTTPRequest& req, const RouteView& route) const
 {
 #ifdef UNIT_TEST
   if (dispatchHook_)
+  {
+    const std::string_view remainder = request_handler::ComputeRemainder(req.GetPath(), route.locationPrefix);
     return dispatchHook_(req, route, remainder);
+  }
 #endif
+
+  const std::string_view remainder = request_handler::ComputeRemainder(req.GetPath(), route.locationPrefix);
+  if (remainder.empty())
+    return Response::MakeError(Status::kInternalServerError);
 
   if (ShouldUseCgi(req, route))
     return request_handler::HandleCgi(req, route, remainder);
@@ -78,13 +78,7 @@ HTTPResponse Router::Dispatch(const HTTPRequest& req, const RouteView& route) co
   if (route.returnRule.has_value())
     res = MakeReturnResponse(*route.returnRule);
   else
-  {
-    const std::string_view remainder = ComputeRemainder(req.GetPath(), route.locationPrefix);
-    if (remainder.empty())
-      return Response::MakeError(Status::kInternalServerError);
-
-    res = DispatchHandler(req, route, remainder);
-  }
+    res = DispatchHandler(req, route);
 
   if (res.GetStatusCode() >= 400 && route.errorPages.find(res.GetStatusCode()) != route.errorPages.end())
     return ApplyErrorPage(req, route, std::move(res));
@@ -113,11 +107,7 @@ HTTPResponse Router::ApplyErrorPage(const HTTPRequest& req, const RouteView& rou
   if (internal.GetPath() == req.GetPath())
     return res;
 
-  const std::string_view remainder = ComputeRemainder(internal.GetPath(), route.locationPrefix);
-  if (remainder.empty())
-    return res;
-
-  HTTPResponse page = DispatchHandler(internal, route, remainder);
+  HTTPResponse page = DispatchHandler(internal, route);
   if (page.GetStatusCode() >= 400)
     return res;
 
@@ -131,9 +121,9 @@ HTTPResponse Router::MakeReturnResponse(const RouteView::ReturnRule& rule) const
 
   if (rule.code >= 300 && rule.code < 400)
   {
-    if (rule.target.empty())
-      return Response::MakeError(Status::kInternalServerError);
-    return Response::MakeRedirect(st, rule.target);
+    if (!rule.target.empty())
+      return Response::MakeRedirect(st, rule.target);
+    return Response::MakeEmpty(st);
   }
 
   if (rule.code >= 400)

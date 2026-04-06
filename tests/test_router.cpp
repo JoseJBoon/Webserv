@@ -90,14 +90,14 @@ TEST_CASE("Router - return rules", "[router][return]")
     REQUIRE(res.GetFirstHeaderValueOf("Location") == "/");
   }
 
-  SECTION("return 3xx with empty target => 500")
+  SECTION("return 3xx with empty target => 302")
   {
     RouteView rr = root;
     rr.locationPrefix = "/bad";
     rr.returnRule = RouteView::ReturnRule{302, ""};
 
     HTTPResponse res = r.Dispatch(MakeGet("/bad"), rr);
-    REQUIRE(static_cast<int>(res.GetStatusCode()) == 500);
+    REQUIRE(static_cast<int>(res.GetStatusCode()) == 302);
   }
 
   SECTION("return 404 uses MakeError body (not empty)")

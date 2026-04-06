@@ -61,6 +61,7 @@ namespace request_handler
   FileStatusResult MoveTempIntoPlace(const fs::path& tmp, const fs::path& target, bool targetExisted);
   FileStatusResult FinalizeBodyToPath(const HTTPRequest& req, const fs::path& target, bool existed);
   PathInfo InspectPath(const fs::path& path);
+  std::string_view ComputeRemainder(std::string_view path, std::string_view locationPref);
 
   std::optional<HTTPResponse> ValidatePostTarget(const fs::path& p, const PathInfo& info);
   std::optional<HTTPResponse> FileStatusToHTTP(FileStatusResult r);
@@ -81,6 +82,7 @@ namespace request_handler
 
   std::optional<std::filesystem::path> ResolvePath(const RouteView& route, const std::string_view path,
                                                    std::string_view remainder);
+
 
 };  // namespace RequestHandler
 

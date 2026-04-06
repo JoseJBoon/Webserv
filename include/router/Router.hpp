@@ -34,7 +34,7 @@ class Router
     HTTPResponse Dispatch(const HTTPRequest& req, const RouteView& route) const;
 
   private:
-    HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route, std::string_view remainder) const;
+    HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route) const;
     HTTPResponse ApplyErrorPage(const HTTPRequest& req, const RouteView& route, HTTPResponse res) const;
     HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule) const;
     bool ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const;
