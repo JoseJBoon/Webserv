@@ -46,7 +46,16 @@ namespace
     fs::create_directories(dir, ec);
     return dir / ("up_" + std::to_string(client_fd) + "_" + std::to_string(++counter) + ".tmp");
   }
+
 }  // namespace
+
+Connection::State Connection::FailRequest(ValidationResult error)
+{
+  QueueError(error);
+  closeAfterSend_ = true;
+  matchedRoute_ = nullptr;
+  return State::kKeepAlive;
+}
 
 Connection::State Connection::ProcessInput(std::string_view in, const Router& router,
                                            const ServerRegistry& serverRegistry, SessionManager& sessionManager)
@@ -60,17 +69,16 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
       return State::kKeepAlive;
 
     if (result == HTTPParser::ParseResult::kError)
-    {
-      QueueError(parser_.GetError());
-      closeAfterSend_ = true;
-      matchedRoute_ = nullptr;
-      return State::kKeepAlive;
-    }
+      return FailRequest(parser_.GetError());
 
     if (result == HTTPParser::ParseResult::kHeadersDone)
     {
-      if (!HandleHeadersDone(serverRegistry))
-        return State::kKeepAlive;
+      std::optional<ValidationResult> headerError = HandleHeadersDone(serverRegistry);
+      if (headerError)
+      {
+        parser_.ResetNextRequest();
+        return FailRequest(*headerError);
+      }
       continue;
     }
 
@@ -223,16 +231,16 @@ void Connection::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
   parser.SetNoBody();
 }
 
-bool Connection::ValidatePartialRequest(HTTPRequest& req)
+std::optional<ValidationResult> Connection::ValidatePartialRequest(HTTPRequest& request)
 {
-  const ValidationResult vr = ValidateRequest(req);
-  if (vr == ValidationResult::kOk)
-    return true;
+  const ValidationResult validationResult = ValidateRequest(request);
+  if (validationResult == ValidationResult::kOk)
+    return std::nullopt;
 
-  Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on req [{} {}] from client {}", static_cast<int>(vr),
-              req.GetMethodString(), req.GetTarget(), socket_.GetFD());
+  Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on req [{} {}] from client {}",
+              static_cast<int>(validationResult), request.GetMethodString(), request.GetTarget(), socket_.GetFD());
 
-  return FailHeadersDone(vr);
+  return validationResult;
 }
 
 void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& req)
@@ -251,60 +259,55 @@ void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, 
     parser_.SetMaxBody(HTTP::kMaxBodySize);
 }
 
-bool Connection::ConfigureBodyStorage(HTTPRequest& req)
+std::optional<ValidationResult> Connection::ConfigureBodyStorage(HTTPRequest& request)
 {
-  const bool isChunked = req.IsChunked();
-  const std::optional<std::size_t> lenOpt = req.GetContentLength();
+  const bool isChunked = request.IsChunked();
+  const std::optional<std::size_t> contentLength = request.GetContentLength();
 
-  if (isChunked || (lenOpt && *lenOpt >= HTTP::kMemoryThreshold))
+  if (isChunked || (contentLength && *contentLength >= HTTP::kMemoryThreshold))
   {
-    const fs::path tmp = MakeUploadTempPath(socket_.GetFD());
-    req.SetBodyFilePath(tmp);
-    std::unique_ptr<FileSink> sink = std::make_unique<FileSink>(tmp);
+    const fs::path tempPath = MakeUploadTempPath(socket_.GetFD());
+    request.SetBodyFilePath(tempPath);
+
+    std::unique_ptr<FileSink> sink = std::make_unique<FileSink>(tempPath);
     if (!sink->IsOpen())
-    {
-      matchedRoute_ = nullptr;
-      return FailHeadersDone(ValidationResult::kInternalServerError);
-    }
+      return ValidationResult::kInternalServerError;
+
+    parser_.SetBodySink(std::move(sink));
   }
   else
-    parser_.SetBodySink(std::make_unique<MemorySink>(req));
-  return true;
+  {
+    parser_.SetBodySink(std::make_unique<MemorySink>(request));
+  }
+
+  return std::nullopt;
 }
 
-bool Connection::AttachRequestCookies(HTTPRequest& req)
+std::optional<ValidationResult> Connection::AttachRequestCookies(HTTPRequest& request)
 {
-  if (HTTP::cookie::AttachCookies(req))
-    return true;
-  matchedRoute_ = nullptr;
-  return FailHeadersDone(ValidationResult::kBadRequest);
+  if (HTTP::cookie::AttachCookies(request))
+    return std::nullopt;
+
+  return ValidationResult::kBadRequest;
 }
 
-bool Connection::FailHeadersDone(ValidationResult vr)
+std::optional<ValidationResult> Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
 {
-  QueueError(vr);
-  closeAfterSend_ = true;
-  parser_.ResetNextRequest();
-  return false;
-}
+  HTTPRequest& request = parser_.GetRequestMutable();
 
-bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
-{
-  HTTPRequest& partial = parser_.GetRequestMutable();
+  if (std::optional<ValidationResult> validationError = ValidatePartialRequest(request))
+    return validationError;
 
-  if (!ValidatePartialRequest(partial))
-    return false;
+  MatchRouteAndApplyLimits(serverRegistry, request);
 
-  MatchRouteAndApplyLimits(serverRegistry, partial);
+  if (std::optional<ValidationResult> storageError = ConfigureBodyStorage(request))
+    return storageError;
 
-  if (!ConfigureBodyStorage(partial))
-    return false;
+  if (std::optional<ValidationResult> cookieError = AttachRequestCookies(request))
+    return cookieError;
 
-  if (!AttachRequestCookies(partial))
-    return false;
-
-  InitBodyParser(parser_, partial);
-  return true;
+  InitBodyParser(parser_, request);
+  return std::nullopt;
 }
 
 bool Connection::CheckConnectionClose(const HTTPRequest& request, const HTTPResponse& response) const
