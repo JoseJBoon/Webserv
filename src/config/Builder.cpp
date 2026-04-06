@@ -64,39 +64,6 @@ ServerRegistry Builder::BuildServerRegistry()
 
 //////////////////// PRIVATE ////////////////////
 
-void Builder::PopulateServerViewMap()
-{
-  for (ServerView& serverView : serverViews_)
-  {
-    serverViewMap_[ServerView::IpPort(serverView.ipPort)].emplace_back(&serverView);
-  }
-}
-
-void Builder::PopulateRouteViewMap()
-{
-  for (ServerView& serverView : serverViews_)
-  {
-    for (std::string& hostName : serverView.hostNames)
-    {
-      for (RouteView& routeView : serverView.routes)
-      {
-        RouteViewMap_[ServerView::IpPort(serverView.ipPort)][hostName].emplace(routeView.locationPrefix, &routeView);
-      }
-    }
-  }
-}
-
-void Builder::PopulateDefaultServerRouteViewMap()
-{
-  for (ServerView& serverView : serverViews_)
-  {
-    for (RouteView& routeView : serverView.routes)
-    {
-      defaultServerRouteViewMap_[ServerView::IpPort(serverView.ipPort)].emplace(routeView.locationPrefix, &routeView);
-    }
-  }
-}
-
 void Builder::SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message, std::size_t tokenIndex)
 {
   std::stringstream ss;
@@ -394,7 +361,7 @@ void Builder::ExtractListenDirectives(Node& serverBlock, ServerView& serverView)
   }
   if (numListenDirectives == 0)
   {
-    SetServerViewDefaults(serverBlock, serverView);
+    SetServerViewDefaults(serverView);
     serverViews_.emplace_back(serverView);
     return;
   }
@@ -406,14 +373,14 @@ void Builder::ExtractListenDirectives(Node& serverBlock, ServerView& serverView)
       if (currentListenDirective == numListenDirectives)
       {
         ExtractListen(dir, serverView);
-        SetServerViewDefaults(serverBlock, serverView);
+        SetServerViewDefaults(serverView);
         serverViews_.emplace_back(serverView);
       }
       else
       {
         ServerView serverViewCopy(serverView);
         ExtractListen(dir, serverViewCopy);
-        SetServerViewDefaults(serverBlock, serverViewCopy);
+        SetServerViewDefaults(serverViewCopy);
         serverViews_.emplace_back(serverViewCopy);
       }
       ++currentListenDirective;
@@ -515,7 +482,7 @@ void Builder::ExtractLocationData(const Node& serverBlock, ServerView& serverVie
   }
 }
 
-void Builder::SetServerViewDefaults(Node& serverBlock, ServerView& serverView)
+void Builder::SetServerViewDefaults(ServerView& serverView)
 {
   if (serverView.hostNames.empty())
   {
@@ -523,11 +490,40 @@ void Builder::SetServerViewDefaults(Node& serverBlock, ServerView& serverView)
   }
   if (serverView.ipPort.ip.empty())
   {
-    // if (ValidateIpPortDuplicate(serverBlock, defaultIp_, defaultPort_, serverView))
+    serverView.ipPort.ip = defaultIp_;
+    serverView.ipPort.port = defaultPort_;
+  }
+}
+
+void Builder::PopulateServerViewMap()
+{
+  for (ServerView& serverView : serverViews_)
+  {
+    serverViewMap_[ServerView::IpPort(serverView.ipPort)].emplace_back(&serverView);
+  }
+}
+
+void Builder::PopulateRouteViewMap()
+{
+  for (ServerView& serverView : serverViews_)
+  {
+    for (std::string& hostName : serverView.hostNames)
     {
-      serverView.ipPort.ip = defaultIp_;
-      serverView.ipPort.port = defaultPort_;
+      for (RouteView& routeView : serverView.routes)
+      {
+        RouteViewMap_[ServerView::IpPort(serverView.ipPort)][hostName].emplace(routeView.locationPrefix, &routeView);
+      }
     }
   }
-  (void)serverBlock;
+}
+
+void Builder::PopulateDefaultServerRouteViewMap()
+{
+  for (ServerView& serverView : serverViews_)
+  {
+    for (RouteView& routeView : serverView.routes)
+    {
+      defaultServerRouteViewMap_[ServerView::IpPort(serverView.ipPort)].emplace(routeView.locationPrefix, &routeView);
+    }
+  }
 }
