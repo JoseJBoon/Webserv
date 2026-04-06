@@ -86,7 +86,9 @@ HTTPResponse Router::Dispatch(const HTTPRequest& req, const RouteView& route) co
     res = DispatchHandler(req, route, remainder);
   }
 
-  return ApplyErrorPage(req, route, std::move(res));
+  if (res.GetStatusCode() >= 400 && route.errorPages.find(res.GetStatusCode()) != route.errorPages.end())
+    return ApplyErrorPage(req, route, std::move(res));
+  return res;
 }
 
 bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) const
@@ -97,15 +99,8 @@ bool Router::ShouldUseCgi(const HTTPRequest& req, const RouteView& /*route*/) co
 // If there's no matching error_page mapping for this status code, return original response.
 HTTPResponse Router::ApplyErrorPage(const HTTPRequest& req, const RouteView& route, HTTPResponse res) const
 {
-  const std::uint16_t origCode = static_cast<std::uint16_t>(res.GetStatusCode());
-  if (origCode < 400)
-    return res;
-
-  auto it = route.errorPages.find(origCode);
-  if (it == route.errorPages.end())
-    return res;
-
-  const std::string& target = it->second;
+  const std::uint16_t origCode = res.GetStatusCode();
+  const std::string& target = route.errorPages.find(origCode)->second;
 
   if (IsExternalURL(target))
     return Response::MakeRedirect(Status::kFound, target);
@@ -121,12 +116,12 @@ HTTPResponse Router::ApplyErrorPage(const HTTPRequest& req, const RouteView& rou
   const std::string_view remainder = ComputeRemainder(internal.GetPath(), route.locationPrefix);
   if (remainder.empty())
     return res;
-  HTTPResponse page = DispatchHandler(internal, route, remainder);
 
-  if (static_cast<std::uint16_t>(page.GetStatusCode()) >= 400)
+  HTTPResponse page = DispatchHandler(internal, route, remainder);
+  if (page.GetStatusCode() >= 400)
     return res;
 
-  page.SetStatus(static_cast<Status>(res.GetStatusCode()));
+  page.SetStatus(static_cast<Status>(origCode));
   return page;
 }
 
