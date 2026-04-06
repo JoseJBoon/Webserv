@@ -5,7 +5,7 @@
 #include "config/RouteView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-#include "router/NamespaceRequestHandler.hpp"
+#include "router/RequestHandler.hpp"
 
 namespace fs = std::filesystem;
 
@@ -43,7 +43,7 @@ TEST_CASE("RequestHandler - POST not allowed returns 405", "[post][methods]")
   RouteView route;
   SetupRoute(route);
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 405);
   REQUIRE(res.GetFirstHeaderValueOf("Allow") == "GET");
@@ -61,7 +61,7 @@ TEST_CASE("RequestHandler - POST creates new file => 201", "[post][fs]")
   HTTPRequest req;
   SetupPostRequest(req, "/new.txt", "hello");
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 201);
   REQUIRE(fs::exists(base / "new.txt"));
@@ -83,7 +83,7 @@ TEST_CASE("RequestHandler - POST / => 400", "[post][root]")
   HTTPRequest req;
   SetupPostRequest(req, "/", "data");
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 400);
 }
@@ -102,7 +102,7 @@ TEST_CASE("RequestHandler - POST overwrites existing file => 204", "[post][fs]")
   HTTPRequest req;
   SetupPostRequest(req, "/a.txt", "new");
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 204);
   REQUIRE(res.GetBody().empty());
@@ -124,7 +124,7 @@ TEST_CASE("RequestHandler - POST with trailing slash => 400", "[post]")
   HTTPRequest req;
   SetupPostRequest(req, "/trailing.txt/", "/");
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 400);
 }
@@ -142,7 +142,7 @@ TEST_CASE("RequestHandler - POST body too large => 413", "[post][limit]")
   HTTPRequest req;
   SetupPostRequest(req, "/large.txt", "Dont expect me less than 3");
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 413);
 }
@@ -160,7 +160,7 @@ TEST_CASE("RequestHandler - POST into missing parent => 404", "[post][fs]")
   HTTPRequest req;
   SetupPostRequest(req, "/no_such_dir/file.txt", "hi");
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 404);
   REQUIRE_FALSE(fs::exists(base / "no_such_dir" / "file.txt"));
@@ -179,7 +179,7 @@ TEST_CASE("RequestHandler - POST to existing directory => 400", "[post][fs]")
   HTTPRequest req;
   SetupPostRequest(req, "/dir", "hi");
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 400);
 }
@@ -197,7 +197,7 @@ TEST_CASE("RequestHandler - POST with alias writes under alias base", "[post][al
   route.alias = aliasBase;
   route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, "/x.txt");  // remainder
+  HTTPResponse res = request_handler::HandleMethods(req, route, "/x.txt");  // remainder
   REQUIRE(res.GetStatusCode() == 201);
   REQUIRE(fs::exists(aliasBase / "x.txt"));
 }
@@ -214,7 +214,7 @@ TEST_CASE("RequestHandler - POST path traversal => 400", "[post][security]")
   HTTPRequest req;
   SetupPostRequest(req, "/../escape.txt", "evil");
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 400);
   REQUIRE_FALSE(fs::exists(base / "escape.txt"));
@@ -232,7 +232,7 @@ TEST_CASE("RequestHandler - POST alias blocks traversal escape", "[post][alias][
   route.alias = aliasBase;
   route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kPost;
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, "/../secret.txt");
+  HTTPResponse res = request_handler::HandleMethods(req, route, "/../secret.txt");
 
   REQUIRE(res.GetStatusCode() == 403);
 }
@@ -249,7 +249,7 @@ TEST_CASE("RequestHandler - POST empty body creates empty file", "[post][fs]")
   HTTPRequest req;
   SetupPostRequest(req, "/empty.txt", "");
 
-  HTTPResponse res = RequestHandler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
 
   REQUIRE(res.GetStatusCode() == 201);
   REQUIRE(fs::exists(base / "empty.txt"));

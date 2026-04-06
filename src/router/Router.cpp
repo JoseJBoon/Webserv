@@ -17,7 +17,7 @@
 
 #include "config/RouteView.hpp"
 #include "http/ResponseFactory.hpp"
-#include "router/NamespaceRequestHandler.hpp"
+#include "router/RequestHandler.hpp"
 
 namespace Response = HTTP::response;
 using Status = HTTP::Status;
@@ -64,9 +64,9 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& req, const RouteView& ro
 #endif
 
   if (ShouldUseCgi(req, route))
-    return RequestHandler::HandleCgi(req, route, remainder);
+    return request_handler::HandleCgi(req, route, remainder);
 
-  return RequestHandler::HandleMethods(req, route, remainder);
+  return request_handler::HandleMethods(req, route, remainder);
 }
 
 HTTPResponse Router::Dispatch(const HTTPRequest& req, const RouteView& route) const

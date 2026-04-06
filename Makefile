@@ -15,7 +15,7 @@ SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp ServerExcepti
 SRCS_IO		:= $(addprefix io/, SharedFD.cpp Socket.cpp TimerFD.cpp)
 SRCS_HTTP	:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp\
 				HTTPValidator.cpp HTTPStatus.cpp ResponseFactory.cpp SessionManager.cpp HTTPCookie.cpp)
-SRCS_ROUTER	:= $(addprefix router/, Router.cpp NamespaceRequestHandler.cpp)
+SRCS_ROUTER	:= $(addprefix router/, Router.cpp RequestHandler.cpp)
 SRCS_CGI	:= $(addprefix cgi/, CGI.cpp CGIParser.cpp CGIProcess.cpp CGIRequest.cpp CGIResponse.cpp)
 SRCS		:= $(SRCS) $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_IO) $(SRCS_HTTP) $(SRCS_ROUTER) $(SRCS_CGI)
 
