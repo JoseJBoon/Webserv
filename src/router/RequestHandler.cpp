@@ -49,15 +49,15 @@ namespace request_handler
     return IsPermDenied(ec) ? Status::kForbidden : Status::kInternalServerError;
   }
 
-  Method MethodToMask(std::string_view m)
+  Method MethodToMask(HTTP::Method m)
   {
-    if (m == "GET")
+    if (m == HTTP::Method::kGet)
       return Method::kGet;
-    if (m == "POST")
+    if (m == HTTP::Method::kPost)
       return Method::kPost;
-    if (m == "DELETE")
+    if (m == HTTP::Method::kDelete)
       return Method::kDelete;
-    return Method::kNone;  // unsupported by server
+    return Method::kNone;
   }
 
   // https://en.cppreference.com/w/cpp/io/basic_istream/seekg -> moves the read position (get pointer) inside the input
@@ -367,7 +367,7 @@ namespace request_handler
 
   HTTPResponse HandleMethods(const HTTPRequest& request, const RouteView& route, std::string_view remainder)
   {
-    const Method method = MethodToMask(request.GetMethodString());
+    const Method method = MethodToMask(request.GetMethod());
 
     if (method == Method::kNone)
       return Response::MakeError(Status::kNotImplemented);
@@ -446,8 +446,8 @@ namespace request_handler
 
     const fs::path& p = *resolved;
     PathInfo info = InspectPath(p);
-    if (auto err = FailIfStatError(info))
-      return *err;
+    if (info.statError)
+      return Response::MakeError(MapStatError(info.ec));
 
     if (!info.exists)
       return Response::MakeError(Status::kNotFound);
@@ -527,8 +527,8 @@ namespace request_handler
     const fs::path& p = *resolved;
     PathInfo info = InspectPath(p);
 
-    if (auto err = FailIfStatError(info))
-      return *err;
+    if (info.statError)
+      return Response::MakeError(MapStatError(info.ec));
 
     if (!info.exists)
       return Response::MakeError(Status::kNotFound);
