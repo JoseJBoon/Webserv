@@ -43,12 +43,12 @@ class Builder
 
   private:
     void ValidateServerNames();
+    void ValidateIpPortHostName();
     void PopulateServerViewMap();
     void PopulateRouteViewMap();
     void PopulateDefaultServerRouteViewMap();
     void SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message, std::size_t tokenIndex);
     void Error(Node& dir, std::string_view message);
-    bool ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::string& port, const ServerView& serverView);
     void ExtractListen(Node& serverBlock, ServerView& serverView);
     void ExtractServerName(Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);
@@ -63,12 +63,12 @@ class Builder
     void ExtractErrorPage(const Node& node, RouteView& routeView);
     void ExtractLocationPrefix(const Node& location, RouteView& routeView);
     void ExtractHttpData();
-    void ExtractServerBlockDirectives(Node& serverBlock, ServerView& serverView, RouteView& routeView);
-    void ExtractListenDirectives(Node& serverBlock, ServerView& serverView);
+    void ExtractServerBlockDirectivesRouteView(const Node& serverBlock, RouteView& routeView);
+    void ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerView& serverView);
     void ExtractServerBlockData(Node& http, RouteView& routeView);
     void ExtractLocationDirectives(const Node& location, RouteView& routeView);
     void ExtractLocationData(const Node& serverBlock, ServerView& serverView, RouteView& routeView);
-    void SetServerViewDefaults(ServerView& serverView);
+    void SetServerViewDefaults(Node& serverBlock, ServerView& serverView);
 
     Lexer& lexer_;
     Parser& parser_;

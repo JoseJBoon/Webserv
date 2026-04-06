@@ -43,7 +43,7 @@ Builder::Builder(Lexer& lexer, Parser& parser, const ValidatorIpPort& validatorI
 {
   ExtractHttpData();
   assert(serverViews_.size() == ipPortNodes_.size());
-  ValidateServerNames();
+  ValidateIpPortHostName();
   PopulateServerViewMap();
   PopulateRouteViewMap();
   PopulateDefaultServerRouteViewMap();
@@ -69,7 +69,7 @@ ServerRegistry Builder::BuildServerRegistry()
 void Builder::SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message, std::size_t tokenIndex)
 {
   std::stringstream ss;
-  ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " unexpected token: `" << kRed_ << lexeme << kReset_ << "`" << message << "\n";
+  ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " unexpected token: `" << kRed_ << lexeme << kReset_ << "` " << message << "\n";
   lexer_.SetTokenErrorMessage(tokenIndex, ss.str());
   lexer_.SetTokenErrorTrue(tokenIndex);
 }
@@ -91,31 +91,6 @@ void Builder::Error(Node& node, std::string_view message)
   node.error = true;
   error_ = true;
 }
-
-// bool Builder::ValidateIpPortDuplicate(Node& node, const std::string& ip, const std::string& port, const ServerView& currentServerView)
-// {
-//   bool valid = true;
-//   for (ServerView& serverView : serverViews_)
-//   {
-//     for (const ServerView::IpPort& ipPort : serverView.ipPortList)
-//     {
-//       if (ipPort.ip == ip && ipPort.port == port)
-//       {
-//         Error(node, " duplicate IP-port pair in different servers");
-//         valid = false;
-//       }
-//     }
-//   }
-//   for (const ServerView::IpPort& ipPort : currentServerView.ipPortList)
-//   {
-//     if (ipPort.ip == ip && ipPort.port == port)
-//     {
-//       Error(node, " duplicate IP-port pair in server");
-//       valid = false;
-//     }
-//   }
-//   return valid;
-// }
 
 void Builder::ExtractListen(Node& dir, ServerView& serverView)
 {
@@ -311,16 +286,15 @@ void Builder::ExtractHttpData()
   ExtractServerBlockData(http, routeView);
 }
 
-void Builder::ExtractServerBlockDirectives(Node& serverBlock, ServerView& serverView, RouteView& routeView)
+void Builder::ExtractServerBlockDirectivesRouteView(const Node& serverBlock, RouteView& routeView)
 {
-  for (Node& dir : serverBlock.directives)
+  for (const Node& dir : serverBlock.directives)
   {
     switch (dir.name)
     {
       case Identifier::kListen:
         break;
       case Identifier::kServerName:
-        ExtractServerName(dir, serverView);
         break;
       case Identifier::kAllowedMethods:
         ExtractAllowedMethods(dir, routeView);
@@ -353,7 +327,7 @@ void Builder::ExtractServerBlockDirectives(Node& serverBlock, ServerView& server
   }
 }
 
-void Builder::ExtractListenDirectives(Node& serverBlock, ServerView& serverView)
+void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerView& serverView)
 {
   std::size_t numListenDirectives = 0;
   for (Node& dir : serverBlock.directives)
@@ -365,7 +339,14 @@ void Builder::ExtractListenDirectives(Node& serverBlock, ServerView& serverView)
   }
   if (numListenDirectives == 0)
   {
-    SetServerViewDefaults(serverView);
+    for (Node& dir : serverBlock.directives)
+    {
+      if (dir.name == Identifier::kServerName)
+      {
+        ExtractServerName(dir, serverView);
+      }
+    }
+    SetServerViewDefaults(serverBlock, serverView);
     serverViews_.emplace_back(serverView);
     return;
   }
@@ -376,15 +357,29 @@ void Builder::ExtractListenDirectives(Node& serverBlock, ServerView& serverView)
     {
       if (currentListenDirective == numListenDirectives)
       {
+        for (Node& dir :serverBlock.directives)
+        {
+          if (dir.name == Identifier::kServerName)
+          {
+            ExtractServerName(dir, serverView);
+          }
+        }
         ExtractListen(dir, serverView);
-        SetServerViewDefaults(serverView);
+        SetServerViewDefaults(serverBlock, serverView);
         serverViews_.emplace_back(serverView);
       }
       else
       {
         ServerView serverViewCopy(serverView);
+        for (Node& dir : serverBlock.directives)
+        {
+          if (dir.name == Identifier::kServerName)
+          {
+            ExtractServerName(dir, serverViewCopy);
+          }
+        }
         ExtractListen(dir, serverViewCopy);
-        SetServerViewDefaults(serverViewCopy);
+        SetServerViewDefaults(serverBlock, serverViewCopy);
         serverViews_.emplace_back(serverViewCopy);
       }
       ++currentListenDirective;
@@ -401,16 +396,16 @@ void Builder::ExtractServerBlockData(Node& http, RouteView& routeView)
     ServerView serverView;
     if (currentServerBlockIdx == lastServerBlockIdx)
     {
-      ExtractServerBlockDirectives(serverBlock, serverView, routeView);
+      ExtractServerBlockDirectivesRouteView(serverBlock, routeView);
       ExtractLocationData(serverBlock, serverView, routeView);
     }
     else
     {
       RouteView routeViewCopy(routeView);
-      ExtractServerBlockDirectives(serverBlock, serverView, routeViewCopy);
+      ExtractServerBlockDirectivesRouteView(serverBlock, routeViewCopy);
       ExtractLocationData(serverBlock, serverView, routeViewCopy);
     }
-    ExtractListenDirectives(serverBlock, serverView);
+    ExtractServerBlockDirectivesServerView(serverBlock, serverView);
     ++currentServerBlockIdx;
   }
 }
@@ -486,24 +481,24 @@ void Builder::ExtractLocationData(const Node& serverBlock, ServerView& serverVie
   }
 }
 
-void Builder::SetServerViewDefaults(ServerView& serverView)
+void Builder::SetServerViewDefaults(Node& serverBlock, ServerView& serverView)
 {
   if (serverView.hostNames.empty())
   {
     serverView.hostNames.emplace_back("");
-    serverNameNodes_.emplace_back(nullptr);
+    serverNameNodes_.emplace_back(&serverBlock);
   }
   if (serverView.ipPort.ip.empty())
   {
     serverView.ipPort.ip = defaultIp_;
     serverView.ipPort.port = defaultPort_;
-    ipPortNodes_.emplace_back(nullptr);
+    ipPortNodes_.emplace_back(&serverBlock);
   }
 }
 
 void Builder::ValidateServerNames()
 {
-  std::size_t serverNameNodes_Idx = 0;
+  std::size_t serverNameNodesIdx = 0;
   for (const ServerView& serverView : serverViews_)
   {
     std::set<std::string> hostNamesSet;
@@ -512,10 +507,45 @@ void Builder::ValidateServerNames()
       auto result = hostNamesSet.insert(serverName);
       if (result.second == false)
       {
-        Error(*serverNameNodes_[serverNameNodes_Idx], " duplicate server name");
+        Error(*serverNameNodes_[serverNameNodesIdx], "- duplicate hostname");
       }
-      ++serverNameNodes_Idx;
+      ++serverNameNodesIdx;
     }
+  }
+}
+
+void Builder::ValidateIpPortHostName()
+{
+  std::size_t serverNameNodesIdx = 0;
+  std::size_t ipPortNodesIdx = 0;
+  std::set<std::array<std::string, 3>> ipPortHostNamesSet;
+  for (const ServerView& serverView : serverViews_)
+  {
+    for (const std::string& hostName : serverView.hostNames)
+    {
+      auto result = ipPortHostNamesSet.insert({serverView.ipPort.ip, serverView.ipPort.port, hostName});
+      if (result.second == false)
+      {
+        if (serverNameNodes_[serverNameNodesIdx]->name == Identifier::kServer)
+        {
+          Error(*serverNameNodes_[serverNameNodesIdx], "expected: `server_name` - duplicate hostname IP:port combination");
+        }
+        else
+        {
+          Error(*serverNameNodes_[serverNameNodesIdx], "- duplicate hostname IP:port combination");
+        }
+        if (ipPortNodes_[ipPortNodesIdx]->name == Identifier::kServer)
+        {
+          Error(*ipPortNodes_[ipPortNodesIdx], "expected: `listen` - duplicate hostname IP:port combination");
+        }
+        else
+        {
+          Error(*ipPortNodes_[ipPortNodesIdx], "- duplicate hostname IP:port combination");
+        }
+      }
+      ++serverNameNodesIdx;
+    }
+    ++ipPortNodesIdx;
   }
 }
 
