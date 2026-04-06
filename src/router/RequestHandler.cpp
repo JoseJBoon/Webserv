@@ -35,8 +35,9 @@ namespace request_handler
 
   bool HasAnyPerm(const fs::file_status& status, fs::perms owner, fs::perms group, fs::perms others)
   {
-    const fs::perms p = status.permissions();
-    return ((p & owner) != fs::perms::none) || ((p & group) != fs::perms::none) || ((p & others) != fs::perms::none);
+    const fs::perms permissions = status.permissions();
+    return ((permissions & owner) != fs::perms::none) || ((permissions & group) != fs::perms::none) ||
+           ((permissions & others) != fs::perms::none);
   }
 
   bool IsPermDenied(const std::error_code& ec)
@@ -49,12 +50,12 @@ namespace request_handler
     return IsPermDenied(ec) ? Status::kForbidden : Status::kInternalServerError;
   }
 
-  std::string_view ComputeRemainder(std::string_view path, std::string_view locationPref)
+  std::string_view ComputeRemainder(std::string_view path, std::string_view locationPrefix)
   {
-    if (locationPref.size() > path.size())
+    if (locationPrefix.size() > path.size())
       return {};
-    std::string_view rem = path.substr(locationPref.size());
-    return rem.empty() ? std::string_view("/") : rem;
+    std::string_view remainder = path.substr(locationPrefix.size());
+    return remainder.empty() ? std::string_view("/") : remainder;
   }
 
   Method MethodToMask(HTTP::Method m)
@@ -78,27 +79,27 @@ namespace request_handler
     out.clear();
     std::error_code ec;
 
-    fs::file_status st = fs::status(path, ec);
+    fs::file_status status = fs::status(path, ec);
     if (ec)
       return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
 
-    if (!HasAnyPerm(st, fs::perms::owner_read, fs::perms::group_read, fs::perms::others_read))
+    if (!HasAnyPerm(status, fs::perms::owner_read, fs::perms::group_read, fs::perms::others_read))
       return FileStatusResult::kPermissionDenied;
 
-    std::uintmax_t size_u = fs::file_size(path, ec);
+    std::uintmax_t file_size = fs::file_size(path, ec);
     if (ec)
       return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
 
-    if (size_u > static_cast<std::uintmax_t>(std::numeric_limits<std::size_t>::max()))
+    if (file_size > static_cast<std::uintmax_t>(std::numeric_limits<std::size_t>::max()))
       return FileStatusResult::kIOError;
 
-    std::ifstream ifs(path, std::ios::binary);
-    if (!ifs)
+    std::ifstream input(path, std::ios::binary);
+    if (!input)
       return FileStatusResult::kIOError;
 
-    std::size_t size = static_cast<std::size_t>(size_u);
+    std::size_t size = static_cast<std::size_t>(file_size);
     out.resize(size);
-    if (size > 0 && !ifs.read(&out[0], static_cast<std::streamsize>(size)))
+    if (size > 0 && !input.read(&out[0], static_cast<std::streamsize>(size)))
       return FileStatusResult::kIOError;
 
     return FileStatusResult::kOk;
@@ -178,12 +179,12 @@ namespace request_handler
         autoindex ON? → generate HTML
         autoindex OFF? → 403
   */
-  FileStatusResult FinalizeBodyToPath(const HTTPRequest& req, const fs::path& target, bool existed)
+  FileStatusResult FinalizeBodyToPath(const HTTPRequest& request, const fs::path& target, bool existed)
   {
-    if (const std::optional<fs::path>& tmpOpt = req.GetBodyFilePath(); tmpOpt)
+    if (const std::optional<fs::path>& tmpOpt = request.GetBodyFilePath(); tmpOpt)
       return MoveTempIntoPlace(*tmpOpt, target, existed);
 
-    return WriteFile(target, req.GetBody());
+    return WriteFile(target, request.GetBody());
   }
 
   PathInfo InspectPath(const fs::path& path)
@@ -245,9 +246,9 @@ namespace request_handler
     }
   }
 
-  void CleanupTempOnFailure(const HTTPRequest& req)
+  void CleanupTempOnFailure(const HTTPRequest& request)
   {
-    if (const auto& tmp = req.GetBodyFilePath(); tmp)
+    if (const auto& tmp = request.GetBodyFilePath(); tmp)
     {
       std::error_code ec;
       fs::remove(*tmp, ec);
@@ -400,7 +401,7 @@ namespace request_handler
   /*
       map a URL path to a filesystem path, enforce a boundary so the request can’t escape the configured root
       The result is inside route_.root
-      1. client req: GET /images/logo.png
+      1. client request: GET /images/logo.png
       2. route_.root = "/srv/www"
       3. result (1+2): /srv/www/images/logo.png
 
@@ -437,16 +438,16 @@ namespace request_handler
    * *************************************************************/
 
   // trailing slash is valid for directories, missing slash for directory gets 301
-  HTTPResponse HandleGet(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
+  HTTPResponse HandleGet(const HTTPRequest& request, const RouteView& route, std::string_view remainder)
   {
-    const std::string_view urlPath = req.GetPath();
+    const std::string_view urlPath = request.GetPath();
 
     std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
     if (!resolved)
       return Response::MakeError(Status::kForbidden);
 
-    const fs::path& p = *resolved;
-    PathInfo info = InspectPath(p);
+    const fs::path& path = *resolved;
+    PathInfo info = InspectPath(path);
     if (info.statError)
       return Response::MakeError(MapStatError(info.ec));
 
@@ -458,7 +459,7 @@ namespace request_handler
     {
       if (!urlPath.empty() && urlPath.back() != '/')
         return Response::MakeRedirect(Status::kMovedPermanently, std::string(urlPath) + "/");
-      return HandleDirectoryGet(route, p, urlPath);
+      return HandleDirectoryGet(route, path, urlPath);
     }
 
     // ---- file ----
@@ -466,12 +467,12 @@ namespace request_handler
       return Response::MakeError(Status::kForbidden);
 
     std::string body;
-    FileStatusResult result = ReadFile(p, body);
+    FileStatusResult result = ReadFile(path, body);
     std::optional<HTTPResponse> errorResponse = FileStatusToHTTP(result);
     if (errorResponse)
       return *errorResponse;
 
-    return Response::MakeFile(Status::kOk, p.string(), body);
+    return Response::MakeFile(Status::kOk, path.string(), body);
   }
 
   /**************************************************** POST
@@ -481,11 +482,11 @@ namespace request_handler
   // test with : curl -i -X POST http://127.0.0.1:8080/b \ --data-binary @./www/a
   // for overwrite : printf "B" > ./www/a  curl - i -X POST http://127.0.0.1:8080/a --data-binary @./www/a
 
-  HTTPResponse HandlePost(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
+  HTTPResponse HandlePost(const HTTPRequest& request, const RouteView& route, std::string_view remainder)
   {
-    const std::string_view urlPath = req.GetPath();
+    const std::string_view urlPath = request.GetPath();
 
-    if (!req.GetBodyFilePath() && req.GetBody().size() > route.clientMaxBody)
+    if (!request.GetBodyFilePath() && request.GetBody().size() > route.clientMaxBody)
       return Response::MakeError(Status::kPayloadTooLarge);
 
     if (urlPath == "/")
@@ -495,24 +496,25 @@ namespace request_handler
     if (!resolved)
       return Response::MakeError(Status::kForbidden);
 
-    const fs::path& p = *resolved;
-    const PathInfo info = InspectPath(p);
+    const fs::path& path = *resolved;
+    const PathInfo info = InspectPath(path);
 
-    if (std::optional<HTTPResponse> bad = ValidatePostTarget(p, info))
-      return std::move(*bad);
+    std::optional<HTTPResponse> errorResponse = ValidatePostTarget(path, info);
+    if (errorResponse)
+      return *errorResponse;
 
     const bool existed = info.exists;
 
-    const FileStatusResult result = FinalizeBodyToPath(req, p, existed);
+    const FileStatusResult result = FinalizeBodyToPath(request, path, existed);
 
-    if (req.GetBodyFilePath())
-      Logger::Log(LogLevel::INFO, "Finalizing from temp {}", req.GetBodyFilePath()->string());
+    if (request.GetBodyFilePath())
+      Logger::Log(LogLevel::INFO, "Finalizing from temp {}", request.GetBodyFilePath()->string());
 
-    std::optional<HTTPResponse> errorResponse = FileStatusToHTTP(result);
-    if (errorResponse)
+    std::optional<HTTPResponse> response = FileStatusToHTTP(result);
+    if (response)
     {
-      CleanupTempOnFailure(req);
-      return *errorResponse;
+      CleanupTempOnFailure(request);
+      return *response;
     }
 
     return Response::MakeEmpty(existed ? Status::kNoContent : Status::kCreated);
@@ -521,9 +523,9 @@ namespace request_handler
   /*************************************************** DELETE
    * ***********************************************************/
 
-  HTTPResponse HandleDelete(const HTTPRequest& req, const RouteView& route, std::string_view remainder)
+  HTTPResponse HandleDelete(const HTTPRequest& request, const RouteView& route, std::string_view remainder)
   {
-    std::optional<fs::path> resolved = ResolvePath(route, req.GetPath(), remainder);
+    std::optional<fs::path> resolved = ResolvePath(route, request.GetPath(), remainder);
     if (!resolved)
       return Response::MakeError(Status::kForbidden);
 
@@ -557,9 +559,9 @@ namespace request_handler
 
   /*************************************************** CGI ***********************************************************/
 
-  HTTPResponse HandleCgi(const HTTPRequest& req, const RouteView& route, std::string_view /*remainder*/)
+  HTTPResponse HandleCgi(const HTTPRequest& request, const RouteView& route, std::string_view /*remainder*/)
   {
-    if (req.GetBody().size() > route.clientMaxBody)
+    if (request.GetBody().size() > route.clientMaxBody)
       return Response::MakeError(Status::kPayloadTooLarge);
 
     return Response::MakeError(Status::kNotImplemented);  // until CGI finished

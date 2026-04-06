@@ -31,8 +31,8 @@ class SessionManager
     SessionManager& operator=(SessionManager&& other) noexcept = default;
     ~SessionManager(void) = default;
 
-    void UseOrCreateSession(HTTPRequest& req, HTTPResponse& res);
-    void UseOrCreateSessionAt(HTTPRequest& req, HTTPResponse& res, std::time_t now);
+    void UseOrCreateSession(HTTPRequest& request, HTTPResponse& res);
+    void UseOrCreateSessionAt(HTTPRequest& request, HTTPResponse& res, std::time_t now);
 
 #ifdef UNIT_TEST
 

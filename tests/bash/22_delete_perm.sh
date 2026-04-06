@@ -14,13 +14,13 @@ chmod 555 "$WEBROOT/t_del_perm/nowrite" || true
 echo "[22] DELETE permission denied (parent not writable) => 403 (may warn if root)"
 wire="$(
 python3 - <<'PY' | send_raw
-req = (
+request = (
   "DELETE /t_del_perm/nowrite/file.txt HTTP/1.1\r\n"
   "Host: localhost\r\n"
   "Connection: close\r\n"
   "\r\n"
 )
-print(req, end="")
+print(request, end="")
 PY
 )"
 

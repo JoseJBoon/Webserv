@@ -57,11 +57,11 @@ namespace HTTP
   }  // namespace validate
 }  // namespace HTTP
 
-ValidationResult ValidateRequest(const HTTPRequest& req);
-ValidationResult ValidateStartLine(const HTTPRequest& req);
-ValidationResult ValidateHeader(const HTTPRequest& req);
-ValidationResult ValidateCookies(const HTTPRequest& req);
-ValidationResult ValidateTransferEncoding(const HTTPRequest& req);
-ValidationResult ValidateContentLength(const HTTPRequest& req);
+ValidationResult ValidateRequest(const HTTPRequest& request);
+ValidationResult ValidateStartLine(const HTTPRequest& request);
+ValidationResult ValidateHeader(const HTTPRequest& request);
+ValidationResult ValidateCookies(const HTTPRequest& request);
+ValidationResult ValidateTransferEncoding(const HTTPRequest& request);
+ValidationResult ValidateContentLength(const HTTPRequest& request);
 
 #endif  // HTTPVALIDATOR_HPP

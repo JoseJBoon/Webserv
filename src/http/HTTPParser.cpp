@@ -104,9 +104,9 @@ void HTTPParser::Reset(void)
 
 HTTPRequest HTTPParser::TakeRequest(void)
 {
-  HTTPRequest req = std::move(req_);
+  HTTPRequest request = std::move(req_);
   state_ = ParserState::kDone;
-  return req;
+  return request;
 }
 
 /************************************************** Setter ***********************************************************/

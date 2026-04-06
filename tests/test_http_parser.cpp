@@ -21,11 +21,11 @@ static ParseRes ParseToCompletion(HTTPParser& parser, std::string_view raw)
 
   while (r == ParseRes::kHeadersDone)
   {
-    const HTTPRequest& req = parser.GetRequest();
+    const HTTPRequest& request = parser.GetRequest();
 
-    if (req.HasHeader("transfer-encoding"))
+    if (request.HasHeader("transfer-encoding"))
       parser.SetChunked();
-    else if (auto len = req.GetContentLength())
+    else if (auto len = request.GetContentLength())
       parser.SetContentLength(*len);
     else
       parser.SetNoBody();
@@ -377,9 +377,9 @@ TEST_CASE("HTTPParser::Parse - Multiple Parses", "[httpparser]")
   REQUIRE(parser.IsComplete() == false);
 
   // decide body mode and continue
-  const HTTPRequest& req = parser.GetRequest();
-  REQUIRE(req.GetContentLength().has_value());
-  parser.SetContentLength(*req.GetContentLength());
+  const HTTPRequest& request = parser.GetRequest();
+  REQUIRE(request.GetContentLength().has_value());
+  parser.SetContentLength(*request.GetContentLength());
 
   result = parser.Parse({});
   REQUIRE(result == ParseRes::kNeedMoreData);
@@ -418,7 +418,7 @@ TEST_CASE("HTTPParser rejects headers section larger than kMaxHeaderSize (comple
 {
   HTTPParser p;
   std::string huge = MakeHugeHeaderValue(HTTP::kMaxHeaderSize + 64);
-  std::string req =
+  std::string request =
       "GET / HTTP/1.1\r\n"
       "Host: localhost\r\n"
       "X-Big: " +
@@ -426,7 +426,7 @@ TEST_CASE("HTTPParser rejects headers section larger than kMaxHeaderSize (comple
       "\r\n"
       "\r\n";
 
-  HTTPParser::ParseResult r = p.Parse(req);
+  HTTPParser::ParseResult r = p.Parse(request);
 
   REQUIRE(r == HTTPParser::ParseResult::kError);
   REQUIRE(p.HasError());
@@ -453,12 +453,12 @@ TEST_CASE("HTTPParser rejects headers larger than kMaxHeaderSize even without CR
 TEST_CASE("HTTPParser accepts cookies header", "[http][parser][cookie]")
 {
   HTTPParser p;
-  std::string req =
+  std::string request =
       "GET / HTTP/1.1\r\n"
       "Host: localhost\r\n"
       "Cookie: SID=31d4d96e407aad42; lang=en-US\r\n"
       "\r\n";
-  auto result = ParseToCompletion(p, req);
+  auto result = ParseToCompletion(p, request);
 
   REQUIRE(result == ParseRes::kDone);
   REQUIRE(p.IsComplete() == true);

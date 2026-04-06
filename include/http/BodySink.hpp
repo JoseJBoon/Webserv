@@ -19,7 +19,6 @@
 
 #include "http/HTTPRequest.hpp"
 
-
 struct IBodySink
 {
     virtual ~IBodySink() = default;
@@ -29,7 +28,7 @@ struct IBodySink
 class MemorySink : public IBodySink
 {
   public:
-    explicit MemorySink(HTTPRequest& req) : req_(req) {}
+    explicit MemorySink(HTTPRequest& request) : req_(request) {}
 
     bool Write(std::string_view chunk) override
     {

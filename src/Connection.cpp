@@ -82,25 +82,25 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
       continue;
     }
 
-    HTTPRequest req = parser_.TakeRequest();
+    HTTPRequest request = parser_.TakeRequest();
     parser_.ResetNextRequest();
 
     const RouteView* route = matchedRoute_;
     matchedRoute_ = nullptr;
 
-    HTTPResponse resp;
+    HTTPResponse response;
     if (route == nullptr)
-      resp = HTTP::response::MakeError(HTTP::Status::kNotFound);
+      response = HTTP::response::MakeError(HTTP::Status::kNotFound);
     else
-      resp = router.Dispatch(req, *route);
+      response = router.Dispatch(request, *route);
 
-    sessionManager.UseOrCreateSession(req, resp);
+    sessionManager.UseOrCreateSession(request, response);
 
-    const bool closeAfter = CheckConnectionClose(req, resp);
+    const bool closeAfter = CheckConnectionClose(request, response);
     if (closeAfter)
-      resp.SetHeader("Connection", "close");
+      response.SetHeader("Connection", "close");
 
-    QueueResponse(resp, closeAfter);
+    QueueResponse(response, closeAfter);
 
     if (closeAfter)
       return State::kKeepAlive;
@@ -147,13 +147,13 @@ Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& 
   ipport_ = ipport;
 
   std::string msg;
-  const ReadResult rr = ReadOnce(msg);
-  if (rr == ReadResult::kClosed)
+  const ReadResult result = ReadOnce(msg);
+  if (result == ReadResult::kClosed)
   {
     peerClosed_ = true;
     return outputQueue_.empty() ? State::kClose : State::kKeepAlive;
   }
-  if (rr == ReadResult::kFatal)
+  if (result == ReadResult::kFatal)
     return State::kError;
   return ProcessInput(msg, router, serverRegistry, sessionManager);
 }
@@ -190,9 +190,9 @@ Connection::State Connection::HandleResponse(void)
 
 /********************************************* Queue Response *********************************************************/
 
-void Connection::QueueResponse(const HTTPResponse& resp, bool closeAfter)
+void Connection::QueueResponse(const HTTPResponse& response, bool closeAfter)
 {
-  std::string wire = HTTP::wire::SerializeResponse(resp);
+  std::string wire = HTTP::wire::SerializeResponse(response);
 
   if (!outputQueue_.empty())
     wire.insert(0, "\r\n");
@@ -216,16 +216,16 @@ void Connection::QueueError(ValidationResult result)
 
 /*************************************** Parsing / Validation / Body **************************************************/
 
-// After ValidateRequest(req) == kOk:
+// After ValidateRequest(request) == kOk:
 // - transfer-encoding is either absent or exactly "chunked"
 // - transfer-encoding and content-length are not both present
 // - content-length (if present) is valid and within limits
-void Connection::InitBodyParser(HTTPParser& parser, const HTTPRequest& req)
+void Connection::InitBodyParser(HTTPParser& parser, const HTTPRequest& request)
 {
-  if (req.IsChunked())
+  if (request.IsChunked())
     return parser.SetChunked();
 
-  if (auto len = req.GetContentLength())
+  if (auto len = request.GetContentLength())
     return parser.SetContentLength(*len);
 
   parser.SetNoBody();
@@ -237,16 +237,16 @@ std::optional<ValidationResult> Connection::ValidatePartialRequest(HTTPRequest& 
   if (validationResult == ValidationResult::kOk)
     return std::nullopt;
 
-  Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on req [{} {}] from client {}",
+  Logger::Log(LogLevel::ERROR, "Connection: Validation error ({}) on request [{} {}] from client {}",
               static_cast<int>(validationResult), request.GetMethodString(), request.GetTarget(), socket_.GetFD());
 
   return validationResult;
 }
 
-void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& req)
+void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& request)
 {
-  const std::string hostName(req.GetHost());
-  const std::string targetPath(req.GetPath());
+  const std::string hostName(request.GetHost());
+  const std::string targetPath(request.GetPath());
 
   Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ipport_.ip, ipport_.port, hostName,
               targetPath);

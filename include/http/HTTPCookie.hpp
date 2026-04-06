@@ -22,7 +22,7 @@ namespace HTTP
   namespace cookie
   {
     bool ParseCookieHeader(std::string_view header, HTTPRequest::CookieMap* out = nullptr);
-    bool AttachCookies(HTTPRequest& req);
+    bool AttachCookies(HTTPRequest& request);
   }  // namespace cookie
 }  // namespace HTTP
 

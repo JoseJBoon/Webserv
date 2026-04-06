@@ -64,16 +64,16 @@ class Connection
     };
 
     ReadResult ReadOnce(std::string& out);
-    void InitBodyParser(HTTPParser& parser, const HTTPRequest& req);
+    void InitBodyParser(HTTPParser& parser, const HTTPRequest& request);
     std::optional<ValidationResult> HandleHeadersDone(const ServerRegistry& serverRegistry);
     bool CheckConnectionClose(const HTTPRequest& request, const HTTPResponse& response) const;
-    void QueueResponse(const HTTPResponse& resp, bool closeAfter);
+    void QueueResponse(const HTTPResponse& response, bool closeAfter);
     void QueueError(ValidationResult result);
     State ProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
                        SessionManager& sessionManager);
     Connection::State FailRequest(ValidationResult error);
     std::optional<ValidationResult> ValidatePartialRequest(HTTPRequest& request);
-    void MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& req);
+    void MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& request);
     std::optional<ValidationResult> ConfigureBodyStorage(HTTPRequest& request);
     std::optional<ValidationResult> AttachRequestCookies(HTTPRequest& request);
 

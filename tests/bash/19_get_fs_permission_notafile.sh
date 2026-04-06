@@ -27,13 +27,13 @@ chmod 000 "$SECRET" || true
 echo "[19] GET not-a-file (fifo) => 403"
 wire="$(
 python3 - <<'PY' | send_raw
-req = (
+request = (
   "GET /t_fs/notafile HTTP/1.1\r\n"
   "Host: localhost\r\n"
   "Connection: close\r\n"
   "\r\n"
 )
-print(req, end="")
+print(request, end="")
 PY
 )"
 ASSERT_STATUS 403 "$wire"
@@ -41,13 +41,13 @@ ASSERT_STATUS 403 "$wire"
 echo "[19] GET permission denied => 403 (may warn if running as root)"
 wire="$(
 python3 - <<'PY' | send_raw
-req = (
+request = (
   "GET /t_fs/secret.txt HTTP/1.1\r\n"
   "Host: localhost\r\n"
   "Connection: close\r\n"
   "\r\n"
 )
-print(req, end="")
+print(request, end="")
 PY
 )"
 

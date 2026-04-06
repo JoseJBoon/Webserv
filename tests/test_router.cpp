@@ -12,11 +12,11 @@ namespace
 
   HTTPRequest MakeGet(std::string_view target)
   {
-    HTTPRequest req;
-    req.SetMethod(HTTP::Method::kGet);
-    REQUIRE(req.SetTarget(target));
-    req.SetComplete(true);
-    return req;
+    HTTPRequest request;
+    request.SetMethod(HTTP::Method::kGet);
+    REQUIRE(request.SetTarget(target));
+    request.SetComplete(true);
+    return request;
   }
 
 }  // namespace
@@ -125,11 +125,11 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
     root.errorPages[404] = "/err.html";
 
     r.SetDispatchHookForTest(
-        [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
+        [](const HTTPRequest& request, const RouteView&, std::string_view) -> HTTPResponse
         {
-          if (req.GetPath() == "/missing")
+          if (request.GetPath() == "/missing")
             return HTTP::response::MakeError(HTTP::Status::kNotFound);
-          if (req.GetPath() == "/err.html")
+          if (request.GetPath() == "/err.html")
             return HTTP::response::MakeText(HTTP::Status::kOk, "ERRORPAGE", "text/plain");
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
@@ -145,9 +145,9 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
     root.errorPages[404] = "/missing";
 
     r.SetDispatchHookForTest(
-        [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
+        [](const HTTPRequest& request, const RouteView&, std::string_view) -> HTTPResponse
         {
-          if (req.GetPath() == "/missing")
+          if (request.GetPath() == "/missing")
             return HTTP::response::MakeError(HTTP::Status::kNotFound);
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
@@ -163,9 +163,9 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
     root.errorPages[404] = "/missing_err.html";
 
     r.SetDispatchHookForTest(
-        [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
+        [](const HTTPRequest& request, const RouteView&, std::string_view) -> HTTPResponse
         {
-          if (req.GetPath() == "/missing" || req.GetPath() == "/missing_err.html")
+          if (request.GetPath() == "/missing" || request.GetPath() == "/missing_err.html")
             return HTTP::response::MakeError(HTTP::Status::kNotFound);
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
@@ -181,9 +181,9 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
     root.errorPages[404] = "https://example.com/404.html";
 
     r.SetDispatchHookForTest(
-        [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
+        [](const HTTPRequest& request, const RouteView&, std::string_view) -> HTTPResponse
         {
-          if (req.GetPath() == "/missing")
+          if (request.GetPath() == "/missing")
             return HTTP::response::MakeError(HTTP::Status::kNotFound);
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
@@ -202,9 +202,9 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
     rr.errorPages[404] = "/err.html";
 
     r.SetDispatchHookForTest(
-        [](const HTTPRequest& req, const RouteView&, std::string_view) -> HTTPResponse
+        [](const HTTPRequest& request, const RouteView&, std::string_view) -> HTTPResponse
         {
-          if (req.GetPath() == "/err.html")
+          if (request.GetPath() == "/err.html")
             return HTTP::response::MakeText(HTTP::Status::kOk, "ERRORPAGE", "text/plain");
           return HTTP::response::MakeText(HTTP::Status::kOk, "OK", "text/plain");
         });
@@ -235,12 +235,12 @@ TEST_CASE("Router - longest prefix wins", "[router][match]")
         return HTTP::response::MakeText(HTTP::Status::kOk, "ok", "text/plain");
       });
 
-  HTTPRequest req;
-  req.SetMethod("GET");
-  REQUIRE(req.SetTarget("/static/images/logo.png"));
-  req.SetComplete(true);
+  HTTPRequest request;
+  request.SetMethod("GET");
+  REQUIRE(request.SetTarget("/static/images/logo.png"));
+  request.SetComplete(true);
 
-  HTTPResponse res = r.Dispatch(req, b);
+  HTTPResponse res = r.Dispatch(request, b);
 
   REQUIRE(static_cast<int>(res.GetStatusCode()) == 200);
 }

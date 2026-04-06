@@ -42,8 +42,8 @@ static ParsedAndValidated ParseAndValidate(std::string_view raw)
   }
   if (pres != HTTPParser::ParseResult::kDone)
     return {pres, std::nullopt};
-  HTTPRequest req = parser.TakeRequest();
-  return {pres, ValidateRequest(req)};
+  HTTPRequest request = parser.TakeRequest();
+  return {pres, ValidateRequest(request)};
 }
 
 TEST_CASE("Parser + Validator: valid chunked request", "[http][integration]")

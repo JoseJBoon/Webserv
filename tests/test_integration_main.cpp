@@ -102,39 +102,39 @@ struct TestFailure : std::runtime_error
     using std::runtime_error::runtime_error;
 };
 
-static void fail(const std::string& msg, const std::string& resp = "")
+static void fail(const std::string& msg, const std::string& response = "")
 {
   std::ostringstream oss;
   oss << "FAIL: " << msg;
-  if (!resp.empty())
-    oss << "\n---- response ----\n" << resp << "\n------------------\n";
+  if (!response.empty())
+    oss << "\n---- response ----\n" << response << "\n------------------\n";
   throw TestFailure(oss.str());
 }
 
-static int parse_status_code(const std::string& resp)
+static int parse_status_code(const std::string& response)
 {
-  std::istringstream iss(resp);
+  std::istringstream iss(response);
   std::string httpver;
   int code = 0;
   iss >> httpver >> code;
   return code;
 }
 
-static bool response_contains(const std::string& resp, const std::string& needle)
+static bool response_contains(const std::string& response, const std::string& needle)
 {
-  return resp.find(needle) != std::string::npos;
+  return response.find(needle) != std::string::npos;
 }
 
-static void expect_one_of(const std::string& resp, const char* name, std::initializer_list<int> allowed)
+static void expect_one_of(const std::string& response, const char* name, std::initializer_list<int> allowed)
 {
-  int code = parse_status_code(resp);
+  int code = parse_status_code(response);
   for (int x : allowed)
     if (code == x)
       return;
 
   std::ostringstream oss;
   oss << name << ": unexpected status " << code;
-  fail(oss.str(), resp);
+  fail(oss.str(), response);
 }
 
 // --------------------------- Filesystem Fixtures ---------------------------
@@ -256,15 +256,15 @@ static int connect_with_retry(const std::string& host, int port, int timeout_ms)
   }
 }
 
-static std::string send_and_recv_close(const std::string& host, int port, const std::string& req)
+static std::string send_and_recv_close(const std::string& host, int port, const std::string& request)
 {
   int fd = connect_with_retry(host, port, 2500);
 
   // SEND ALL
   size_t total = 0;
-  while (total < req.size())
+  while (total < request.size())
   {
-    ssize_t sent = ::send(fd, req.data() + total, req.size() - total, 0);
+    ssize_t sent = ::send(fd, request.data() + total, request.size() - total, 0);
     if (sent > 0)
     {
       total += static_cast<size_t>(sent);
@@ -278,7 +278,7 @@ static std::string send_and_recv_close(const std::string& host, int port, const 
   ::shutdown(fd, SHUT_WR);
 
   // RECV UNTIL CLOSE
-  std::string resp;
+  std::string response;
   char buf[4096];
 
   while (true)
@@ -286,18 +286,18 @@ static std::string send_and_recv_close(const std::string& host, int port, const 
     ssize_t n = ::recv(fd, buf, sizeof(buf), 0);
     if (n > 0)
     {
-      resp.append(buf, (size_t)n);
+      response.append(buf, (size_t)n);
       continue;
     }
     if (n == 0)
       break;
-    if (!resp.empty())
+    if (!response.empty())
       break;  // error after partial response → accept partial
     fail("recv failed before any response");
   }
 
   ::close(fd);
-  return resp;
+  return response;
 }
 
 static std::string post_big_streaming(const std::string& host, int port, const std::string& path, size_t totalBytes)
@@ -328,25 +328,25 @@ static std::string post_big_streaming(const std::string& host, int port, const s
   }
 
   // recv response
-  std::string resp;
+  std::string response;
   char buf[4096];
   while (true)
   {
     ssize_t n = ::recv(fd, buf, sizeof(buf), 0);
     if (n > 0)
     {
-      resp.append(buf, (size_t)n);
+      response.append(buf, (size_t)n);
       continue;
     }
     if (n == 0)
       break;
-    if (!resp.empty())
+    if (!response.empty())
       break;
     fail("recv failed before any response");
   }
 
   ::close(fd);
-  return resp;
+  return response;
 }
 // --------------------------- Main Tests ---------------------------
 
@@ -371,67 +371,67 @@ int main(int argc, char** argv)
 
   // GET missing -> 404
   {
-    std::string resp = send_and_recv_close(host, port, Get("/nofile"));
-    expect_one_of(resp, "GET missing", {404});
+    std::string response = send_and_recv_close(host, port, Get("/nofile"));
+    expect_one_of(response, "GET missing", {404});
   }
 
   // GET file -> 200 + body contains "hello"
   write_file("./www/file.txt", "hello");
   {
-    std::string resp = send_and_recv_close(host, port, Get("/file.txt"));
-    expect_one_of(resp, "GET file", {200});
-    if (!response_contains(resp, "hello"))
-      fail("GET file body mismatch", resp);
+    std::string response = send_and_recv_close(host, port, Get("/file.txt"));
+    expect_one_of(response, "GET file", {200});
+    if (!response_contains(response, "hello"))
+      fail("GET file body mismatch", response);
   }
 
   // Directory redirect (no trailing slash) -> 301
   fs::create_directories("./www/dir");
   {
-    std::string resp = send_and_recv_close(host, port, Get("/dir"));
-    expect_one_of(resp, "GET dir redirect", {301});
+    std::string response = send_and_recv_close(host, port, Get("/dir"));
+    expect_one_of(response, "GET dir redirect", {301});
   }
 
   // Directory with missing index and autoindex OFF -> 403
   {
-    std::string resp = send_and_recv_close(host, port, Get("/dir/"));
-    expect_one_of(resp, "GET dir no index (autoindex off)", {403});
+    std::string response = send_and_recv_close(host, port, Get("/dir/"));
+    expect_one_of(response, "GET dir no index (autoindex off)", {403});
   }
 
   // Directory with index -> 200 and contains "IDX"
   write_file("./www/dir/index.html", "<h1>IDX</h1>");
   {
-    std::string resp = send_and_recv_close(host, port, Get("/dir/"));
-    expect_one_of(resp, "GET dir index", {200});
-    if (!response_contains(resp, "IDX"))
-      fail("GET dir index body mismatch", resp);
+    std::string response = send_and_recv_close(host, port, Get("/dir/"));
+    expect_one_of(response, "GET dir index", {200});
+    if (!response_contains(response, "IDX"))
+      fail("GET dir index body mismatch", response);
   }
 
   // -------------------- Method tests --------------------
 
   // UNKNOWN method -> 501
   {
-    std::string resp = send_and_recv_close(host, port, UnknownMethodReq("/"));
-    expect_one_of(resp, "UNKNOWN method", {501});
+    std::string response = send_and_recv_close(host, port, UnknownMethodReq("/"));
+    expect_one_of(response, "UNKNOWN method", {501});
   }
 
   // PUT -> 501 (your MethodToMask returns None for PUT)
   {
-    std::string resp = send_and_recv_close(host, port, PutReq("/"));
-    expect_one_of(resp, "PUT method", {501});
+    std::string response = send_and_recv_close(host, port, PutReq("/"));
+    expect_one_of(response, "PUT method", {501});
   }
 
   // -------------------- POST tests --------------------
 
   // POST / -> 400
   {
-    std::string resp = send_and_recv_close(host, port, PostUploadRequest("/", "x"));
-    expect_one_of(resp, "POST /", {400});
+    std::string response = send_and_recv_close(host, port, PostUploadRequest("/", "x"));
+    expect_one_of(response, "POST /", {400});
   }
 
   // POST trailing slash -> 400 (checked in HandleMethods)
   {
-    std::string resp = send_and_recv_close(host, port, PostUploadRequest("/dir/", "x"));
-    expect_one_of(resp, "POST trailing slash", {400});
+    std::string response = send_and_recv_close(host, port, PostUploadRequest("/dir/", "x"));
+    expect_one_of(response, "POST trailing slash", {400});
   }
 
   // POST create file -> 201
@@ -440,53 +440,53 @@ int main(int argc, char** argv)
     std::error_code ec;
     fs::remove("./www/.upload_tmp/test.txt", ec);
     const std::string body = "hello webserv\nline2\n";
-    std::string resp = send_and_recv_close(host, port, PostUploadRequest("/.upload_tmp/test.txt", body));
-    expect_one_of(resp, "POST create file", {201});
+    std::string response = send_and_recv_close(host, port, PostUploadRequest("/.upload_tmp/test.txt", body));
+    expect_one_of(response, "POST create file", {201});
     expect_file_equals("./www/.upload_tmp/test.txt", body);
   }
 
   //   POST overwrite file -> 204
   {
     const std::string body = "NEW";
-    std::string resp = send_and_recv_close(host, port, PostUploadRequest("/.upload_tmp/test.txt", body));
-    expect_one_of(resp, "POST overwrite file", {204});
+    std::string response = send_and_recv_close(host, port, PostUploadRequest("/.upload_tmp/test.txt", body));
+    expect_one_of(response, "POST overwrite file", {204});
     expect_file_equals("./www/.upload_tmp/test.txt", body);
   }
 
   // POST parent missing -> 404 (ValidatePostTarget)
   {
-    std::string resp = send_and_recv_close(host, port, PostUploadRequest("/no_such_dir/a.txt", "x"));
-    expect_one_of(resp, "POST parent missing", {404});
+    std::string response = send_and_recv_close(host, port, PostUploadRequest("/no_such_dir/a.txt", "x"));
+    expect_one_of(response, "POST parent missing", {404});
   }
 
   // POST too big -> ideally 413.
   {
     std::string big((1u << 20) + 1, 'a');
-    std::string resp = send_and_recv_close(host, port, PostUploadRequest("/.upload_tmp/big.txt", big));
-    if (resp.empty())
+    std::string response = send_and_recv_close(host, port, PostUploadRequest("/.upload_tmp/big.txt", big));
+    if (response.empty())
       fail("POST too big: server closed without response; implement 413 check at header-stage (Content-Length)");
 
-    expect_one_of(resp, "POST too big", {413});
+    expect_one_of(response, "POST too big", {413});
   }
 
   {
-    std::string resp = post_big_streaming(host, port, "/.upload_tmp/big.txt", (1u << 20) + 1);
-    expect_one_of(resp, "POST too big", {413});
+    std::string response = post_big_streaming(host, port, "/.upload_tmp/big.txt", (1u << 20) + 1);
+    expect_one_of(response, "POST too big", {413});
   }
 
   // -------------------- DELETE tests --------------------
 
   // DELETE missing -> 404
   {
-    std::string resp = send_and_recv_close(host, port, DeleteReq("/nope.txt"));
-    expect_one_of(resp, "DELETE missing", {404});
+    std::string response = send_and_recv_close(host, port, DeleteReq("/nope.txt"));
+    expect_one_of(response, "DELETE missing", {404});
   }
 
   // DELETE file -> 204 and file removed
   {
     write_file("./www/todel.txt", "x");
-    std::string resp = send_and_recv_close(host, port, DeleteReq("/todel.txt"));
-    expect_one_of(resp, "DELETE file", {204});
+    std::string response = send_and_recv_close(host, port, DeleteReq("/todel.txt"));
+    expect_one_of(response, "DELETE file", {204});
     if (fs::exists("./www/todel.txt"))
       fail("DELETE file: still exists");
   }
@@ -494,8 +494,8 @@ int main(int argc, char** argv)
   // DELETE directory -> 403
   {
     fs::create_directories("./www/deldir");
-    std::string resp = send_and_recv_close(host, port, DeleteReq("/deldir"));
-    expect_one_of(resp, "DELETE directory forbidden", {403});
+    std::string response = send_and_recv_close(host, port, DeleteReq("/deldir"));
+    expect_one_of(response, "DELETE directory forbidden", {403});
   }
 
   std::cerr << "kOk: integration tests passed\n";

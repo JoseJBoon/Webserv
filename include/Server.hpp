@@ -15,8 +15,6 @@
 
 #include <netdb.h>
 
-#include <unordered_map>
-
 #include <string>
 #include <unordered_map>
 
@@ -48,7 +46,7 @@ class Server
     using sockaddr_storage_t = struct sockaddr_storage;
     using ConnectionIterator = std::unordered_map<int, Connection>::iterator;
 
-    std::string ExtractHostName(const HTTPRequest& req) const;
+    std::string ExtractHostName(const HTTPRequest& request) const;
     void Accept(EpollManager& manager, const struct epoll_event& event);
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
     void CloseConnection(EpollManager& manager, ConnectionIterator connection);

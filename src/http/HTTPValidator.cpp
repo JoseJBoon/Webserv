@@ -126,22 +126,22 @@ namespace HTTP::validate
 
 }  // namespace HTTP::validate
 
-ValidationResult ValidateStartLine(const HTTPRequest& req)
+ValidationResult ValidateStartLine(const HTTPRequest& request)
 {
-  if (!HTTP::validate::IsValidVersion(req.GetVersion()))
+  if (!HTTP::validate::IsValidVersion(request.GetVersion()))
     return ValidationResult::kVersionNotSupported;
-  if (!HTTP::validate::IsValidMethod(req.GetMethodString()))
+  if (!HTTP::validate::IsValidMethod(request.GetMethodString()))
     return ValidationResult::kNotImplemented;
-  if (!HTTP::validate::IsValidTarget(req.GetMethodString(), req.GetTarget()))
+  if (!HTTP::validate::IsValidTarget(request.GetMethodString(), request.GetTarget()))
     return ValidationResult::kBadRequest;
   return ValidationResult::kOk;
 }
 
-ValidationResult ValidateHeader(const HTTPRequest& req)
+ValidationResult ValidateHeader(const HTTPRequest& request)
 {
-  if (req.GetHeaderValueCountOf("host") != 1)
+  if (request.GetHeaderValueCountOf("host") != 1)
     return ValidationResult::kBadRequest;
-  for (const auto& [name, values] : req.GetHeaders())
+  for (const auto& [name, values] : request.GetHeaders())
   {
     if (!HTTP::validate::IsValidHeaderName(name))
       return ValidationResult::kBadRequest;
@@ -160,9 +160,9 @@ ValidationResult ValidateHeader(const HTTPRequest& req)
     cookie-pair   = cookie-name "=" cookie-value
     e.g Cookie: SID=31d4d96e407aad42; lang=en-US
 */
-ValidationResult ValidateCookies(const HTTPRequest& req)
+ValidationResult ValidateCookies(const HTTPRequest& request)
 {
-  const auto* vals = req.GetHeaderValuesOf("cookie");
+  const auto* vals = request.GetHeaderValuesOf("cookie");
   if (!vals || vals->empty())
     return ValidationResult::kOk;
   if (vals->size() != 1)
@@ -177,9 +177,9 @@ ValidationResult ValidateCookies(const HTTPRequest& req)
     Handles comma-separated values
     Rejects unsupported encodings
 */
-ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
+ValidationResult ValidateTransferEncoding(const HTTPRequest& request)
 {
-  const auto* vals = req.GetHeaderValuesOf("transfer-encoding");
+  const auto* vals = request.GetHeaderValuesOf("transfer-encoding");
   if (!vals || vals->empty())
     return ValidationResult::kOk;
   std::vector<std::string> tokens;
@@ -194,10 +194,10 @@ ValidationResult ValidateTransferEncoding(const HTTPRequest& req)
 }
 
 // may appear multiple times, but only if all values are identical
-ValidationResult ValidateContentLength(const HTTPRequest& req)
+ValidationResult ValidateContentLength(const HTTPRequest& request)
 {
-  const auto* te = req.GetHeaderValuesOf("transfer-encoding");
-  const auto* cl = req.GetHeaderValuesOf("content-length");
+  const auto* te = request.GetHeaderValuesOf("transfer-encoding");
+  const auto* cl = request.GetHeaderValuesOf("content-length");
 
   const bool has_te = te && !te->empty();
   const bool has_cl = cl && !cl->empty();
@@ -206,7 +206,7 @@ ValidationResult ValidateContentLength(const HTTPRequest& req)
     return ValidationResult::kBadRequest;
   if (!has_cl)
     return ValidationResult::kOk;
-  auto len = req.GetContentLength();
+  auto len = request.GetContentLength();
   if (!len)
     return ValidationResult::kBadRequest;
   if (*len > HTTP::kMaxBodySize)
@@ -214,17 +214,17 @@ ValidationResult ValidateContentLength(const HTTPRequest& req)
   return ValidationResult::kOk;
 }
 
-ValidationResult ValidateRequest(const HTTPRequest& req)
+ValidationResult ValidateRequest(const HTTPRequest& request)
 {
-  if (auto r = ValidateStartLine(req); r != ValidationResult::kOk)
+  if (auto r = ValidateStartLine(request); r != ValidationResult::kOk)
     return r;
-  if (auto r = ValidateHeader(req); r != ValidationResult::kOk)
+  if (auto r = ValidateHeader(request); r != ValidationResult::kOk)
     return r;
-  if (auto r = ValidateCookies(req); r != ValidationResult::kOk)
+  if (auto r = ValidateCookies(request); r != ValidationResult::kOk)
     return r;
-  if (auto r = ValidateTransferEncoding(req); r != ValidationResult::kOk)
+  if (auto r = ValidateTransferEncoding(request); r != ValidationResult::kOk)
     return r;
-  if (auto r = ValidateContentLength(req); r != ValidationResult::kOk)
+  if (auto r = ValidateContentLength(request); r != ValidationResult::kOk)
     return r;
   return ValidationResult::kOk;
 }

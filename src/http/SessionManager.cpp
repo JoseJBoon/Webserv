@@ -22,17 +22,17 @@
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPValidator.hpp"
 
-void SessionManager::UseOrCreateSession(HTTPRequest& req, HTTPResponse& res)
+void SessionManager::UseOrCreateSession(HTTPRequest& request, HTTPResponse& res)
 {
-  UseOrCreateSessionAt(req, res, std::time(nullptr));
+  UseOrCreateSessionAt(request, res, std::time(nullptr));
 }
 
 // if the client keeps sending the same session id, it will be refreshed
-void SessionManager::UseOrCreateSessionAt(HTTPRequest& req, HTTPResponse& res, std::time_t now)
+void SessionManager::UseOrCreateSessionAt(HTTPRequest& request, HTTPResponse& res, std::time_t now)
 {
   CleanupExpired(now);
 
-  std::string_view sid = req.GetCookieOr("session_id", "");
+  std::string_view sid = request.GetCookieOr("session_id", "");
 
   if (HTTP::validate::IsValidSid(sid))
   {

@@ -17,9 +17,9 @@
 #include <string_view>
 
 #include "config/RouteView.hpp"
-#include "config/RouteView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
+
 
 class Router
 {
@@ -31,13 +31,13 @@ class Router
     Router& operator=(Router&& other) noexcept = default;
     ~Router(void) = default;
 
-    HTTPResponse Dispatch(const HTTPRequest& req, const RouteView& route) const;
+    HTTPResponse Dispatch(const HTTPRequest& request, const RouteView& route) const;
 
   private:
-    HTTPResponse DispatchHandler(const HTTPRequest& req, const RouteView& route) const;
-    HTTPResponse ApplyErrorPage(const HTTPRequest& req, const RouteView& route, HTTPResponse res) const;
+    HTTPResponse DispatchHandler(const HTTPRequest& request, const RouteView& route) const;
+    HTTPResponse ApplyErrorPage(const HTTPRequest& request, const RouteView& route, HTTPResponse res) const;
     HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule) const;
-    bool ShouldUseCgi(const HTTPRequest& req, const RouteView& route) const;
+    bool ShouldUseCgi(const HTTPRequest& request, const RouteView& route) const;
 
 #ifdef UNIT_TEST
   public:

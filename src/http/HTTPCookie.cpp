@@ -47,9 +47,9 @@ namespace HTTP
       return true;
     }
 
-    bool AttachCookies(HTTPRequest& req)
+    bool AttachCookies(HTTPRequest& request)
     {
-      const auto* vals = req.GetHeaderValuesOf("cookie");
+      const auto* vals = request.GetHeaderValuesOf("cookie");
       if (!vals || vals->empty())
         return true;
       if (vals->size() != 1)
@@ -59,7 +59,7 @@ namespace HTTP
       if (!HTTP::cookie::ParseCookieHeader((*vals)[0], &cookies))
         return false;
 
-      req.SetCookies(std::move(cookies));
+      request.SetCookies(std::move(cookies));
       return true;
     }
   }  // namespace cookie

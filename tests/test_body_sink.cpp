@@ -8,13 +8,13 @@ namespace fs = std::filesystem;
 
 TEST_CASE("BodySink - MemorySink", "[BodySink][MemorySink]")
 {
-  HTTPRequest req;
-  MemorySink sink(req);
+  HTTPRequest request;
+  MemorySink sink(request);
 
   REQUIRE(sink.Write("Write into memory sink. "));
   REQUIRE(sink.Write("Write more into memory sink."));
 
-  REQUIRE(req.GetBody() == "Write into memory sink. Write more into memory sink.");
+  REQUIRE(request.GetBody() == "Write into memory sink. Write more into memory sink.");
 }
 
 TEST_CASE("BodySink - FileSink", "[BodySink][FileSink]")
@@ -111,14 +111,14 @@ TEST_CASE("BodySink - FileSink accepts empty chunk", "[BodySink][FileSink]")
 
 TEST_CASE("BodySink - MemorySink supports binary including null bytes", "[BodySink][MemorySink]")
 {
-  HTTPRequest req;
-  MemorySink sink(req);
+  HTTPRequest request;
+  MemorySink sink(request);
 
   const std::string data = std::string("X\0Y", 3);
   REQUIRE(sink.Write(std::string_view(data.data(), data.size())));
 
-  REQUIRE(req.GetBody().size() == data.size());
-  REQUIRE(req.GetBody() == data);
+  REQUIRE(request.GetBody().size() == data.size());
+  REQUIRE(request.GetBody() == data);
 }
 
 TEST_CASE("FileSink fails if parent directory doesn't exist", "[BodySink][FileSink]")

@@ -24,8 +24,7 @@
 
 class HTTPRequest : public HTTPMessage
 {
-	
-	public:
+  public:
     using Path = std::filesystem::path;
     using CookieMap = std::map<std::string, std::string, std::less<>>;
 
@@ -61,7 +60,7 @@ class HTTPRequest : public HTTPMessage
 
   private:
     bool NormalizePath(std::string_view in, std::string& out);
-    bool ValidateRequest(const HTTPRequest& req);
+    bool ValidateRequest(const HTTPRequest& request);
 
     std::optional<Path> bodyFilePath_;
     HTTP::Method method_ = HTTP::Method::kUnsupported;

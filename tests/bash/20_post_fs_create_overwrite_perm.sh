@@ -10,13 +10,13 @@ mkdir -p "$WEBROOT/t_fs/dir"
 mkdir -p "$WEBROOT/t_fs/nowrite"
 chmod 555 "$WEBROOT/t_fs/nowrite" || true
 
-rm -f "$WEBROOT/t_fs/upload.txt" 
+rm -f "$WEBROOT/t_fs/upload.txt"
 
 echo "[20] POST create new file => 201"
 wire="$(
 python3 - <<'PY' | send_raw
 body = "abc"
-req = (
+request = (
   "POST /t_fs/upload.txt HTTP/1.1\r\n"
   "Host: localhost\r\n"
   f"Content-Length: {len(body)}\r\n"
@@ -24,7 +24,7 @@ req = (
   "\r\n"
   + body
 )
-print(req, end="")
+print(request, end="")
 PY
 )"
 ASSERT_STATUS 201 "$wire"
@@ -34,7 +34,7 @@ echo "[20] POST overwrite existing => 204"
 wire="$(
 python3 - <<'PY' | send_raw
 body = "zzz"
-req = (
+request = (
   "POST /t_fs/upload.txt HTTP/1.1\r\n"
   "Host: localhost\r\n"
   f"Content-Length: {len(body)}\r\n"
@@ -42,7 +42,7 @@ req = (
   "\r\n"
   + body
 )
-print(req, end="")
+print(request, end="")
 PY
 )"
 ASSERT_STATUS 204 "$wire"
@@ -52,7 +52,7 @@ echo "[20] POST to directory path => 400"
 wire="$(
 python3 - <<'PY' | send_raw
 body = "x"
-req = (
+request = (
   "POST /t_fs/dir HTTP/1.1\r\n"
   "Host: localhost\r\n"
   f"Content-Length: {len(body)}\r\n"
@@ -60,7 +60,7 @@ req = (
   "\r\n"
   + body
 )
-print(req, end="")
+print(request, end="")
 PY
 )"
 ASSERT_STATUS 400 "$wire"
@@ -69,7 +69,7 @@ echo "[20] POST parent missing => 404"
 wire="$(
 python3 - <<'PY' | send_raw
 body = "x"
-req = (
+request = (
   "POST /t_fs/no_such_dir/file.txt HTTP/1.1\r\n"
   "Host: localhost\r\n"
   f"Content-Length: {len(body)}\r\n"
@@ -77,7 +77,7 @@ req = (
   "\r\n"
   + body
 )
-print(req, end="")
+print(request, end="")
 PY
 )"
 ASSERT_STATUS 404 "$wire"
@@ -86,7 +86,7 @@ echo "[20] POST permission denied (parent not writable) => 403 (may warn if runn
 wire="$(
 python3 - <<'PY' | send_raw
 body = "x"
-req = (
+request = (
   "POST /t_fs/nowrite/file.txt HTTP/1.1\r\n"
   "Host: localhost\r\n"
   f"Content-Length: {len(body)}\r\n"
@@ -94,7 +94,7 @@ req = (
   "\r\n"
   + body
 )
-print(req, end="")
+print(request, end="")
 PY
 )"
 

@@ -7,7 +7,6 @@
 #include "http/HTTPResponse.hpp"
 #include "router/RequestHandler.hpp"
 
-
 namespace fs = std::filesystem;
 
 static void SetupRoute(RouteView& route)
@@ -18,12 +17,12 @@ static void SetupRoute(RouteView& route)
   route.allowedMask = RouteView::MethodMask::kGet;
 }
 
-static void SetupDeleteRequest(HTTPRequest& req, const std::string& target)
+static void SetupDeleteRequest(HTTPRequest& request, const std::string& target)
 {
-  req.SetMethod("DELETE");
-  req.SetTarget(target);
-  req.SetVersion("HTTP/1.1");
-  req.AddHeader("Host", "localhost");
+  request.SetMethod("DELETE");
+  request.SetTarget(target);
+  request.SetVersion("HTTP/1.1");
+  request.AddHeader("Host", "localhost");
 }
 
 static fs::path MakeDeleteSandbox(const char* name)
@@ -37,13 +36,13 @@ static fs::path MakeDeleteSandbox(const char* name)
 
 TEST_CASE("RequestHandler - DELETE not allowed => 405", "[delete][methods]")
 {
-  HTTPRequest req;
-  SetupDeleteRequest(req, "/dir/a.txt");
+  HTTPRequest request;
+  SetupDeleteRequest(request, "/dir/a.txt");
 
   RouteView route;
   SetupRoute(route);
 
-  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(request, route, request.GetPath());
 
   REQUIRE(res.GetStatusCode() == 405);
   REQUIRE(res.GetFirstHeaderValueOf("Allow") == "GET");
@@ -59,10 +58,10 @@ TEST_CASE("RequestHandler - DELETE allowed => 204", "[delete][methods]")
   std::ofstream(base / "delete.txt") << "delete";
   REQUIRE(fs::exists(base / "delete.txt"));
 
-  HTTPRequest req;
-  SetupDeleteRequest(req, "/delete.txt");
+  HTTPRequest request;
+  SetupDeleteRequest(request, "/delete.txt");
 
-  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(request, route, request.GetPath());
 
   REQUIRE(res.GetStatusCode() == 204);
   REQUIRE(!fs::exists(base / "delete.txt"));
@@ -70,14 +69,14 @@ TEST_CASE("RequestHandler - DELETE allowed => 204", "[delete][methods]")
 
 TEST_CASE("RequestHandler - DELETE non-existent file", "[delete][non-existent]")
 {
-  HTTPRequest req;
-  SetupDeleteRequest(req, "/non_existent_file");
+  HTTPRequest request;
+  SetupDeleteRequest(request, "/non_existent_file");
 
   RouteView route;
   SetupRoute(route);
   route.allowedMask = RouteView::MethodMask::kDelete;
 
-  HTTPResponse res = request_handler::HandleMethods(req, route, /*remainder=*/req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(request, route, /*remainder=*/request.GetPath());
 
   REQUIRE(res.GetStatusCode() == 404);
 }
@@ -91,10 +90,10 @@ TEST_CASE("RequestHandler - DELETE with trailing slash => 400", "[delete][method
   route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
   std::ofstream(base / "slash.txt") << "delete";
 
-  HTTPRequest req;
-  SetupDeleteRequest(req, "/slash.txt/");
+  HTTPRequest request;
+  SetupDeleteRequest(request, "/slash.txt/");
 
-  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(request, route, request.GetPath());
 
   REQUIRE(res.GetStatusCode() == 400);
   REQUIRE(!fs::exists(base / "delete.txt"));
@@ -109,10 +108,10 @@ TEST_CASE("RequestHandler - DELETE / => 403", "[delete][root]")
   route.root = base.string();
   route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
 
-  HTTPRequest req;
-  SetupDeleteRequest(req, "/");
+  HTTPRequest request;
+  SetupDeleteRequest(request, "/");
 
-  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(request, route, request.GetPath());
 
   REQUIRE(res.GetStatusCode() == 403);
 }
@@ -127,10 +126,10 @@ TEST_CASE("RequestHandler - DELETE directory => 403", "[delete][dir]")
   route.root = base.string();
   route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
 
-  HTTPRequest req;
-  SetupDeleteRequest(req, "/dir");
+  HTTPRequest request;
+  SetupDeleteRequest(request, "/dir");
 
-  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(request, route, request.GetPath());
 
   REQUIRE(res.GetStatusCode() == 403);
 }
@@ -145,10 +144,10 @@ TEST_CASE("RequestHandler - DELETE path traversal => 403", "[delete][path-traver
   route.root = base.string();
   route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
 
-  HTTPRequest req;
-  SetupDeleteRequest(req, "../../dir");
+  HTTPRequest request;
+  SetupDeleteRequest(request, "../../dir");
 
-  HTTPResponse res = request_handler::HandleMethods(req, route, req.GetPath());
+  HTTPResponse res = request_handler::HandleMethods(request, route, request.GetPath());
 
   REQUIRE(res.GetStatusCode() == 403);
 }
@@ -159,15 +158,15 @@ TEST_CASE("RequestHandler - DELETE with alias removes file under alias base", "[
   std::ofstream(aliasBase / "dead.txt") << "bye";
   REQUIRE(fs::exists(aliasBase / "dead.txt"));
 
-  HTTPRequest req;
-  SetupDeleteRequest(req, "/static/dead.txt");
+  HTTPRequest request;
+  SetupDeleteRequest(request, "/static/dead.txt");
 
   RouteView route;
   SetupRoute(route);
   route.alias = aliasBase;
   route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
 
-  HTTPResponse res = request_handler::HandleMethods(req, route, "/dead.txt");  // remainder
+  HTTPResponse res = request_handler::HandleMethods(request, route, "/dead.txt");  // remainder
 
   REQUIRE(res.GetStatusCode() == 204);
   REQUIRE_FALSE(fs::exists(aliasBase / "dead.txt"));
@@ -177,15 +176,15 @@ TEST_CASE("RequestHandler - DELETE alias blocks traversal escape", "[delete][ali
 {
   const fs::path aliasBase = MakeDeleteSandbox("alias_delete_escape");
 
-  HTTPRequest req;
-  SetupDeleteRequest(req, "/static/../secret.txt");
+  HTTPRequest request;
+  SetupDeleteRequest(request, "/static/../secret.txt");
 
   RouteView route;
   SetupRoute(route);
   route.alias = aliasBase;
   route.allowedMask = RouteView::MethodMask::kGet | RouteView::MethodMask::kDelete;
 
-  HTTPResponse res = request_handler::HandleMethods(req, route, "/../secret.txt");  // remainder
+  HTTPResponse res = request_handler::HandleMethods(request, route, "/../secret.txt");  // remainder
 
   REQUIRE(res.GetStatusCode() == 403);
 }
