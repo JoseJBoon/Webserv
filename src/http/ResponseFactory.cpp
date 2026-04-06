@@ -19,11 +19,11 @@
 
 namespace HTTP::response
 {
-  HTTPResponse MakeText(HTTP::Status st, std::string body, std::string_view ct)
+  HTTPResponse MakeText(HTTP::Status st, std::string body, std::string_view content_type)
   {
     HTTPResponse r;
     r.SetStatus(st);
-    r.SetHeader(kDefaultCTHeader, ct.empty() ? kDefaultCT : ct);
+    r.SetHeader(kDefaultCTHeader, content_type.empty() ? kDefaultCT : content_type);
     r.SetBody(std::move(body));
     return r;
   }
