@@ -42,7 +42,7 @@ class Builder
     ServerRegistry BuildServerRegistry();
 
   private:
-    void ValidateServerNames();
+    void ValidateServerNames(Node& serverBlock);
     void ValidateIpPortHostName();
     void PopulateServerViewMap();
     void PopulateRouteViewMap();

@@ -42,11 +42,16 @@ Builder::Builder(Lexer& lexer, Parser& parser, const ValidatorIpPort& validatorI
   , defaultReturnCode_(302)
 {
   ExtractHttpData();
-  assert(serverViews_.size() == ipPortNodes_.size());
-  ValidateIpPortHostName();
-  PopulateServerViewMap();
-  PopulateRouteViewMap();
-  PopulateDefaultServerRouteViewMap();
+  if (error_ == false)
+  {
+    ValidateIpPortHostName();
+  }
+  if (error_ == false)
+  {
+    PopulateServerViewMap();
+    PopulateRouteViewMap();
+    PopulateDefaultServerRouteViewMap();
+  }
 }
 
 //////////////////// PUBLIC ////////////////////
@@ -329,6 +334,7 @@ void Builder::ExtractServerBlockDirectivesRouteView(const Node& serverBlock, Rou
 
 void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerView& serverView)
 {
+  ValidateServerNames(serverBlock);
   std::size_t numListenDirectives = 0;
   for (Node& dir : serverBlock.directives)
   {
@@ -496,20 +502,21 @@ void Builder::SetServerViewDefaults(Node& serverBlock, ServerView& serverView)
   }
 }
 
-void Builder::ValidateServerNames()
+void Builder::ValidateServerNames(Node& serverBlock)
 {
-  std::size_t serverNameNodesIdx = 0;
-  for (const ServerView& serverView : serverViews_)
+  std::set<std::string> serverNamesSet;
+  for (Node& dir : serverBlock.directives)
   {
-    std::set<std::string> hostNamesSet;
-    for (const std::string& serverName : serverView.hostNames)
+    if (dir.name == Identifier::kServerName)
     {
-      auto result = hostNamesSet.insert(serverName);
-      if (result.second == false)
+      for (Node& param : dir.params)
       {
-        Error(*serverNameNodes_[serverNameNodesIdx], "- duplicate hostname");
+        auto result = serverNamesSet.insert(param.lexeme);
+        if (result.second == false)
+        {
+          Error(param, "- duplicate hostname");
+        }
       }
-      ++serverNameNodesIdx;
     }
   }
 }
