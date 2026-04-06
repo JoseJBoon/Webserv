@@ -507,7 +507,7 @@ void Builder::ValidateServerNames(Node& serverBlock)
         auto result = serverNamesSet.insert(param.lexeme);
         if (result.second == false)
         {
-          Error(param, "- duplicate hostname");
+          Error(param, "- duplicate hostname in server");
         }
       }
     }
