@@ -21,9 +21,9 @@
 #include "config/ServerRegistry.hpp"
 
 ServerRegistry::ServerRegistry(std::vector<ServerView> serverViews,
-      std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap,
-      std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap,
-      std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap)
+  std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap,
+  std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap,
+  std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap)
   : serverViews_(std::move(serverViews))
   , serverViewMap_(std::move(serverViewMap))
   , RouteViewMap_(std::move(RouteViewMap))
@@ -46,6 +46,11 @@ const ServerView& ServerRegistry::GetServerView(std::size_t i) const
 {
   assert(i < serverViews_.size());
   return serverViews_[i];
+}
+
+const std::map<ServerView::IpPort, std::vector<ServerView*>>& ServerRegistry::GetServerViewMap() const
+{
+  return serverViewMap_;
 }
 
 const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::string& port, const std::string& hostName, const std::string& targetPath) const

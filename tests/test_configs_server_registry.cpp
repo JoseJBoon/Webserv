@@ -55,6 +55,48 @@ TEST_CASE("GetServerViewCount()", "[ServerRegistry]")
   REQUIRE(serverRegistry.GetServerViewCount() == 3);
 }
 
+TEST_CASE("GetServerCount()", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example1.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example2.com;\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == false);
+
+  REQUIRE(serverRegistry.GetServerCount() == 1);
+}
+
 TEST_CASE("GetServerView()", "[ServerRegistry]")
 {
   std::string raw = "\n"
@@ -76,17 +118,17 @@ TEST_CASE("GetServerView()", "[ServerRegistry]")
                     "\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8083;\n"
+                    "    listen 8080;\n"
                     "    server_name example3.com;\n"
                     "\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8084;\n"
+                    "    listen 8081;\n"
                     "    server_name example4.com;\n"
                     "\n"
                     "  }\n"
                     "  server {\n"
-                    "    listen 8085;\n"
+                    "    listen 8082;\n"
                     "    server_name example5.com;\n"
                     "\n"
                     "  }\n"
@@ -136,17 +178,123 @@ TEST_CASE("GetServerView()", "[ServerRegistry]")
   REQUIRE(serverView3.hostNames.size() == 1);
   REQUIRE(serverView3.hostNames.at(0) == "example3.com");
   REQUIRE(serverView3.ipPort.ip == "::");
-  REQUIRE(serverView3.ipPort.port == "8083");
+  REQUIRE(serverView3.ipPort.port == "8080");
   
   REQUIRE(serverView4.hostNames.size() == 1);
   REQUIRE(serverView4.hostNames.at(0) == "example4.com");
   REQUIRE(serverView4.ipPort.ip == "::");
-  REQUIRE(serverView4.ipPort.port == "8084");
+  REQUIRE(serverView4.ipPort.port == "8081");
   
   REQUIRE(serverView5.hostNames.size() == 1);
   REQUIRE(serverView5.hostNames.at(0) == "example5.com");
   REQUIRE(serverView5.ipPort.ip == "::");
-  REQUIRE(serverView5.ipPort.port == "8085");
+  REQUIRE(serverView5.ipPort.port == "8082");
+}
+
+TEST_CASE("GetServerViewMap()", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8081;\n"
+                    "    server_name example1.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8082;\n"
+                    "    server_name example2.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example3.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8081;\n"
+                    "    server_name example4.com;\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8082;\n"
+                    "    server_name example5.com;\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty());
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == false);
+
+  REQUIRE(serverRegistry.GetServerViewCount() == 6);
+  REQUIRE(serverRegistry.GetServerCount() == 3);
+
+  std::size_t i = 0;
+  for (const auto& serverData : serverRegistry.GetServerViewMap())
+  {
+    if (i == 0)
+    {
+      REQUIRE(serverData.first.ip == "::");
+      REQUIRE(serverData.first.port == "8080");
+      REQUIRE(serverData.second.size() == 2);
+      REQUIRE(serverData.second[0]->hostNames.size() == 1);
+      REQUIRE(serverData.second[0]->hostNames[0] == "example0.com");
+      REQUIRE(serverData.second[1]->hostNames.size() == 1);
+      REQUIRE(serverData.second[1]->hostNames[0] == "example3.com");
+      REQUIRE(serverData.second[0]->ipPort.ip == "::");
+      REQUIRE(serverData.second[0]->ipPort.port == "8080");
+      REQUIRE(serverData.second[1]->ipPort.ip == "::");
+      REQUIRE(serverData.second[1]->ipPort.port == "8080");
+    }
+    else if (i == 1)
+    {
+      REQUIRE(serverData.first.ip == "::");
+      REQUIRE(serverData.first.port == "8081");
+      REQUIRE(serverData.second.size() == 2);
+      REQUIRE(serverData.second[0]->hostNames.size() == 1);
+      REQUIRE(serverData.second[0]->hostNames[0] == "example1.com");
+      REQUIRE(serverData.second[1]->hostNames.size() == 1);
+      REQUIRE(serverData.second[1]->hostNames[0] == "example4.com");
+      REQUIRE(serverData.second[0]->ipPort.ip == "::");
+      REQUIRE(serverData.second[0]->ipPort.port == "8081");
+      REQUIRE(serverData.second[1]->ipPort.ip == "::");
+      REQUIRE(serverData.second[1]->ipPort.port == "8081");
+    }
+    else if (i == 2)
+    {
+      REQUIRE(serverData.first.ip == "::");
+      REQUIRE(serverData.first.port == "8082");
+      REQUIRE(serverData.second.size() == 2);
+      REQUIRE(serverData.second[0]->hostNames.size() == 1);
+      REQUIRE(serverData.second[0]->hostNames[0] == "example2.com");
+      REQUIRE(serverData.second[1]->hostNames.size() == 1);
+      REQUIRE(serverData.second[1]->hostNames[0] == "example5.com");
+      REQUIRE(serverData.second[0]->ipPort.ip == "::");
+      REQUIRE(serverData.second[0]->ipPort.port == "8082");
+      REQUIRE(serverData.second[1]->ipPort.ip == "::");
+      REQUIRE(serverData.second[1]->ipPort.port == "8082");
+    }
+    ++i;
+  }
 }
 
 TEST_CASE("GetRouteView(ip, port, hostName, targetPath)", "[ServerRegistry]")
@@ -1599,7 +1747,7 @@ TEST_CASE("cgi_extension", "[ServerRegistry]")
 
 // SOMEWHAT REALISTIC TEST CASE
 
-TEST_CASE("one server, four locations", "[ServerRegistry]")
+TEST_CASE("one server, four locations, lots of inheritance", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
