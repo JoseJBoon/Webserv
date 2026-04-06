@@ -389,7 +389,6 @@ bool HTTPParser::WriteBodyChunk(std::string_view chunk)
   {
     if (!bodySink_->Write(chunk))
     {
-      Logger::Log(LogLevel::LDEBUG, "BodySink write failed");
       state_ = ParserState::kError;
       return false;
     }

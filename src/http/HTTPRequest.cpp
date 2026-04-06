@@ -109,16 +109,14 @@ std::string_view HTTPRequest::GetHost(void) const
   if (host.empty())
     return {};
 
-  if (!host.empty() && host.front() == '[')
+  if (host.front() == '[')
   {
     auto end = host.find(']');
-    if (end == std::string_view::npos)
-      return {};
-    return host.substr(1, end - 1);
+    return end == std::string_view::npos ? std::string_view{} : host.substr(1, end - 1);
   }
 
   auto colon = host.find(':');
-  return (colon == std::string_view::npos) ? host : host.substr(0, colon);
+  return colon == std::string_view::npos ? host : host.substr(0, colon);
 }
 
 const std::optional<HTTPRequest::Path>& HTTPRequest::GetBodyFilePath(void) const
