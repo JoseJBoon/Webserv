@@ -240,7 +240,6 @@ void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, 
   const std::string hostName(req.GetHost());
   const std::string targetPath(req.GetPath());
 
-  Logger::Log(LogLevel::INFO, "Connection Partial: Host name: {}", hostName);
   Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ipport_.ip, ipport_.port, hostName,
               targetPath);
 
@@ -291,8 +290,6 @@ bool Connection::FailHeadersDone(ValidationResult vr)
 
 bool Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
 {
-  matchedRoute_ = nullptr;
-
   HTTPRequest& partial = parser_.GetRequestMutable();
 
   if (!ValidatePartialRequest(partial))

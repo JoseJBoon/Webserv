@@ -223,7 +223,7 @@ namespace request_handler
     return std::nullopt;
   }
 
-  std::optional<HTTPResponse> FsToHTTP(FileStatusResult r)
+  std::optional<HTTPResponse> FileStatusToHTTP(FileStatusResult r)
   {
     switch (r)
     {
@@ -466,7 +466,7 @@ namespace request_handler
 
     std::string body;
     FileStatusResult r = ReadFile(p, body);
-    if (auto err = FsToHTTP(r))
+    if (auto err = FileStatusToHTTP(r))
       return *err;
 
     return Response::MakeFile(Status::kOk, p.string(), body);
@@ -506,7 +506,7 @@ namespace request_handler
     if (req.GetBodyFilePath())
       Logger::Log(LogLevel::INFO, "Finalizing from temp {}", req.GetBodyFilePath()->string());
 
-    if (auto err = FsToHTTP(r))
+    if (auto err = FileStatusToHTTP(r))
     {
       CleanupTempOnFailure(req);
       return *err;

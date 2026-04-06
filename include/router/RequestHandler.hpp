@@ -63,7 +63,7 @@ namespace request_handler
   PathInfo InspectPath(const fs::path& path);
 
   std::optional<HTTPResponse> ValidatePostTarget(const fs::path& p, const PathInfo& info);
-  std::optional<HTTPResponse> FsToHTTP(FileStatusResult r);
+  std::optional<HTTPResponse> FileStatusToHTTP(FileStatusResult r);
   std::optional<HTTPResponse> FailIfStatError(const PathInfo& info);
   void CleanupTempOnFailure(const HTTPRequest& req);
   std::string BuildAllowHeader(RouteView::MethodMask mask);
