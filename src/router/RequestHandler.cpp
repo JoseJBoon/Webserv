@@ -33,9 +33,9 @@ namespace request_handler
   using FileStatusResult = request_handler::FileStatusResult;
   using PathInfo = request_handler::PathInfo;
 
-  bool HasAnyPerm(const fs::file_status& st, fs::perms owner, fs::perms group, fs::perms others)
+  bool HasAnyPerm(const fs::file_status& status, fs::perms owner, fs::perms group, fs::perms others)
   {
-    const fs::perms p = st.permissions();
+    const fs::perms p = status.permissions();
     return ((p & owner) != fs::perms::none) || ((p & group) != fs::perms::none) || ((p & others) != fs::perms::none);
   }
 
@@ -107,39 +107,39 @@ namespace request_handler
   FileStatusResult WriteFile(const fs::path& path, std::string_view data)
   {
     std::error_code ec;
-    // Parent directory checks: need write+exec on parent to create a file.
     fs::path parent = path.parent_path();
+
     if (!parent.empty())
     {
-      fs::file_status pst = fs::status(parent, ec);
+      fs::file_status parentStatus = fs::status(parent, ec);
       if (ec)
         return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
 
-      if (!HasAnyPerm(pst, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write) ||
-          !HasAnyPerm(pst, fs::perms::owner_exec, fs::perms::group_exec, fs::perms::others_exec))
+      if (!HasAnyPerm(parentStatus, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write) ||
+          !HasAnyPerm(parentStatus, fs::perms::owner_exec, fs::perms::group_exec, fs::perms::others_exec))
         return FileStatusResult::kPermissionDenied;
     }
 
-    if (fs::exists(path, ec))
+    const bool exists = fs::exists(path, ec);
+    if (ec)
+      return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
+
+    if (exists)
     {
+      fs::file_status fileStatus = fs::status(path, ec);
       if (ec)
         return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
 
-      fs::file_status fst = fs::status(path, ec);
-      if (ec)
-        return IsPermDenied(ec) ? FileStatusResult::kPermissionDenied : FileStatusResult::kIOError;
-      if (!HasAnyPerm(fst, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write))
+      if (!HasAnyPerm(fileStatus, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write))
         return FileStatusResult::kPermissionDenied;
     }
-    else
-      ec.clear();
 
-    std::ofstream ofs(path, std::ios::binary | std::ios::trunc);
-    if (!ofs)
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    if (!output)
       return FileStatusResult::kIOError;
 
-    ofs.write(data.data(), static_cast<std::streamsize>(data.size()));
-    if (!ofs)
+    output.write(data.data(), static_cast<std::streamsize>(data.size()));
+    if (!output)
       return FileStatusResult::kIOError;
 
     return FileStatusResult::kOk;
@@ -191,9 +191,9 @@ namespace request_handler
     PathInfo info;
 
     std::error_code ec;
-    fs::file_status st = fs::status(path, ec);
+    fs::file_status file_status = fs::status(path, ec);
 
-    if (st.type() == fs::file_type::not_found)
+    if (file_status.type() == fs::file_type::not_found)
       return info;
 
     if (ec)
@@ -203,13 +203,13 @@ namespace request_handler
       return info;
     }
 
-    info.exists = fs::exists(st);
-    info.isDir = fs::is_directory(st);
-    info.isFile = fs::is_regular_file(st);
+    info.exists = fs::exists(file_status);
+    info.isDir = fs::is_directory(file_status);
+    info.isFile = fs::is_regular_file(file_status);
     return info;
   }
 
-  std::optional<HTTPResponse> ValidatePostTarget(const fs::path& p, const PathInfo& info)
+  std::optional<HTTPResponse> ValidatePostTarget(const fs::path& path, const PathInfo& info)
   {
     if (info.statError)
       return Response::MakeError(MapStatError(info.ec));
@@ -218,7 +218,7 @@ namespace request_handler
     if (info.exists && !info.isFile && !info.isDir)
       return Response::MakeError(Status::kForbidden);
 
-    const fs::path parent = p.parent_path();
+    const fs::path parent = path.parent_path();
     if (!parent.empty())
     {
       const PathInfo parentInfo = InspectPath(parent);
@@ -243,13 +243,6 @@ namespace request_handler
       default:
         return Response::MakeError(Status::kInternalServerError);
     }
-  }
-
-  std::optional<HTTPResponse> FailIfStatError(const PathInfo& info)
-  {
-    if (!info.statError)
-      return std::nullopt;
-    return Response::MakeError(MapStatError(info.ec));
   }
 
   void CleanupTempOnFailure(const HTTPRequest& req)
@@ -473,9 +466,10 @@ namespace request_handler
       return Response::MakeError(Status::kForbidden);
 
     std::string body;
-    FileStatusResult r = ReadFile(p, body);
-    if (auto err = FileStatusToHTTP(r))
-      return *err;
+    FileStatusResult result = ReadFile(p, body);
+    std::optional<HTTPResponse> errorResponse = FileStatusToHTTP(result);
+    if (errorResponse)
+      return *errorResponse;
 
     return Response::MakeFile(Status::kOk, p.string(), body);
   }
@@ -509,15 +503,16 @@ namespace request_handler
 
     const bool existed = info.exists;
 
-    const FileStatusResult r = FinalizeBodyToPath(req, p, existed);
+    const FileStatusResult result = FinalizeBodyToPath(req, p, existed);
 
     if (req.GetBodyFilePath())
       Logger::Log(LogLevel::INFO, "Finalizing from temp {}", req.GetBodyFilePath()->string());
 
-    if (auto err = FileStatusToHTTP(r))
+    std::optional<HTTPResponse> errorResponse = FileStatusToHTTP(result);
+    if (errorResponse)
     {
       CleanupTempOnFailure(req);
-      return *err;
+      return *errorResponse;
     }
 
     return Response::MakeEmpty(existed ? Status::kNoContent : Status::kCreated);
@@ -532,8 +527,8 @@ namespace request_handler
     if (!resolved)
       return Response::MakeError(Status::kForbidden);
 
-    const fs::path& p = *resolved;
-    PathInfo info = InspectPath(p);
+    const fs::path& path = *resolved;
+    PathInfo info = InspectPath(path);
 
     if (info.statError)
       return Response::MakeError(MapStatError(info.ec));
@@ -545,7 +540,7 @@ namespace request_handler
       return Response::MakeError(Status::kForbidden);
 
     std::error_code ec;
-    const bool removed = fs::remove(p, ec);
+    const bool removed = fs::remove(path, ec);
 
     if (ec)
     {

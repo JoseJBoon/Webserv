@@ -51,7 +51,7 @@ namespace request_handler
       std::error_code ec{};
   };
 
-  bool HasAnyPerm(const fs::file_status& st, fs::perms owner, fs::perms group, fs::perms others);
+  bool HasAnyPerm(const fs::file_status& status, fs::perms owner, fs::perms group, fs::perms others);
   bool IsPermDenied(const std::error_code& ec);
   Status MapStatError(const std::error_code& ec);
   Method MethodToMask(std::string_view m);
@@ -63,9 +63,8 @@ namespace request_handler
   PathInfo InspectPath(const fs::path& path);
   std::string_view ComputeRemainder(std::string_view path, std::string_view locationPref);
 
-  std::optional<HTTPResponse> ValidatePostTarget(const fs::path& p, const PathInfo& info);
-  std::optional<HTTPResponse> FileStatusToHTTP(FileStatusResult r);
-  std::optional<HTTPResponse> FailIfStatError(const PathInfo& info);
+  std::optional<HTTPResponse> ValidatePostTarget(const fs::path& path, const PathInfo& info);
+  std::optional<HTTPResponse> FileStatusToHTTP(FileStatusResult result);
   void CleanupTempOnFailure(const HTTPRequest& req);
   std::string BuildAllowHeader(RouteView::MethodMask mask);
 
