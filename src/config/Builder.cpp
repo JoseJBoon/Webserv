@@ -102,7 +102,6 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
   const std::string& lexeme = dir.params[0].lexeme;
   std::string ip;
   std::string port;
-
   if (lexeme[0] == '[')
   {
     std::size_t startIp = 1;
@@ -144,15 +143,6 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
   serverView.ipPort.ip = ip;
   serverView.ipPort.port = port;
   ipPortNodes_.emplace_back(&dir.params[0]);
-}
-
-void Builder::ExtractServerName(Node& dir, ServerView& serverView)
-{
-  for (Node& param : dir.params)
-  {
-    serverView.hostNames.emplace_back(param.lexeme);
-    serverNameNodes_.emplace_back(&param);
-  }
 }
 
 void Builder::ExtractCgi(const Node& dir, RouteView& routeView)
@@ -332,26 +322,41 @@ void Builder::ExtractServerBlockDirectivesRouteView(const Node& serverBlock, Rou
   }
 }
 
-void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerView& serverView)
+std::size_t Builder::GetNumListenDirectives(const Node& serverBlock)
 {
-  ValidateServerNames(serverBlock);
   std::size_t numListenDirectives = 0;
-  for (Node& dir : serverBlock.directives)
+  for (const Node& dir : serverBlock.directives)
   {
     if (dir.name == Identifier::kListen)
     {
       ++numListenDirectives;
     }
   }
-  if (numListenDirectives == 0)
+  return numListenDirectives;
+}
+
+void Builder::ExtractServerNames(Node& serverBlock, ServerView& serverView)
+{
+  for (Node& dir : serverBlock.directives)
   {
-    for (Node& dir : serverBlock.directives)
+    if (dir.name == Identifier::kServerName)
     {
-      if (dir.name == Identifier::kServerName)
+      for (Node& param : dir.params)
       {
-        ExtractServerName(dir, serverView);
+        serverView.hostNames.emplace_back(param.lexeme);
+        serverNameNodes_.emplace_back(&param);
       }
     }
+  }
+}
+
+void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerView& serverView)
+{
+  ValidateServerNames(serverBlock);
+  std::size_t numListenDirectives = GetNumListenDirectives(serverBlock);
+  if (numListenDirectives == 0)
+  {
+    ExtractServerNames(serverBlock,serverView);
     SetServerViewDefaults(serverBlock, serverView);
     serverViews_.emplace_back(serverView);
     return;
@@ -363,13 +368,7 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
     {
       if (currentListenDirective == numListenDirectives)
       {
-        for (Node& dir :serverBlock.directives)
-        {
-          if (dir.name == Identifier::kServerName)
-          {
-            ExtractServerName(dir, serverView);
-          }
-        }
+        ExtractServerNames(serverBlock, serverView);
         ExtractListen(dir, serverView);
         SetServerViewDefaults(serverBlock, serverView);
         serverViews_.emplace_back(serverView);
@@ -377,13 +376,7 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
       else
       {
         ServerView serverViewCopy(serverView);
-        for (Node& dir : serverBlock.directives)
-        {
-          if (dir.name == Identifier::kServerName)
-          {
-            ExtractServerName(dir, serverViewCopy);
-          }
-        }
+        ExtractServerNames(serverBlock, serverViewCopy);
         ExtractListen(dir, serverViewCopy);
         SetServerViewDefaults(serverBlock, serverViewCopy);
         serverViews_.emplace_back(serverViewCopy);
