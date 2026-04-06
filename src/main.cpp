@@ -25,43 +25,35 @@
 
 static void ConstructServers(std::vector<Server>& servers, const ServerRegistry& serverRegistry)
 {
-  assert(serverRegistry.GetServerCount() > 0);
-
-  std::cout << "number of ipPortPairs: " << serverRegistry.GetServerCount() << "\n";
+  assert(serverRegistry.GetServerViewCount() > 0);
 
   servers.reserve(serverRegistry.GetServerViewCount());
   for (std::size_t i = 0; i < serverRegistry.GetServerViewCount(); ++i)
   {
-    // assert(serverRegistry.GetServerView(i).ipPortList.size() > 0);
-
     const ServerView& serverView = serverRegistry.GetServerView(i);
-    // for (const auto& ipPortPair : serverView.ipPortList)
-    // {
-    //   assert(ipPortPair.ip.empty() == false && ipPortPair.port.empty() == false);
-      try
+    try
+    {
+      if (serverView.ipPort.ip.find_first_of(':') != std::string::npos)
       {
-        if (serverView.ipPort.ip.find_first_of(':') != std::string::npos)
-        {
-          servers.emplace_back(serverView.ipPort, Socket::Type::kIPv6, serverRegistry);
-        }
-        else if (serverView.ipPort.ip.find_first_of('.') != std::string::npos)
-        {
-          servers.emplace_back(serverView.ipPort, Socket::Type::kIPv4, serverRegistry);
-        }
-        else
-        {
-          Logger::Log(LogLevel::WARNING,
+        servers.emplace_back(serverView.ipPort, Socket::Type::kIPv6, serverRegistry);
+      }
+      else if (serverView.ipPort.ip.find_first_of('.') != std::string::npos)
+      {
+        servers.emplace_back(serverView.ipPort, Socket::Type::kIPv4, serverRegistry);
+      }
+      else
+      {
+        Logger::Log(LogLevel::WARNING,
                       "(ﾉ☉ヮ⚆)ﾉ ⌒*:･ﾟ✧ Skipped server <{}:{}>/{}: Unknown configurations for constructing the server.",
                       serverView.ipPort.ip, serverView.ipPort.port, *serverView.hostNames.begin());
-        }
-      }
-      catch (const FileDescriptorException& ex)
-      {
-        Logger::Log(LogLevel::ERROR, "(҂◡_◡) ᕤ Failure to construct the server <{}:{}>/{}: {}", serverView.ipPort.ip,
-                    serverView.ipPort.port, *serverView.hostNames.begin(), ex.what());
       }
     }
-  // }
+    catch (const FileDescriptorException& ex)
+    {
+      Logger::Log(LogLevel::ERROR, "(҂◡_◡) ᕤ Failure to construct the server <{}:{}>/{}: {}", serverView.ipPort.ip,
+                    serverView.ipPort.port, *serverView.hostNames.begin(), ex.what());
+    }
+  }
 }
 
 int main(int argc, char* argv[])

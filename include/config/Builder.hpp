@@ -78,6 +78,7 @@ class Builder
     const std::string defaultPort_;
     const std::string defaultIp_;
     const std::uint16_t defaultReturnCode_;
+
     std::vector<ServerView> serverViews_;
     std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap_;
     std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap_;
