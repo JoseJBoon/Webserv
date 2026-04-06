@@ -35,6 +35,8 @@ namespace
 
   std::string_view ComputeRemainder(std::string_view path, std::string_view locationPref)
   {
+    if (locationPref.size() > path.size())
+      return {};
     std::string_view rem = path.substr(locationPref.size());
     return rem.empty() ? std::string_view("/") : rem;
   }
@@ -78,6 +80,9 @@ HTTPResponse Router::Dispatch(const HTTPRequest& req, const RouteView& route) co
   else
   {
     const std::string_view remainder = ComputeRemainder(req.GetPath(), route.locationPrefix);
+    if (remainder.empty())
+      return Response::MakeError(Status::kInternalServerError);
+
     res = DispatchHandler(req, route, remainder);
   }
 
@@ -114,6 +119,8 @@ HTTPResponse Router::ApplyErrorPage(const HTTPRequest& req, const RouteView& rou
     return res;
 
   const std::string_view remainder = ComputeRemainder(internal.GetPath(), route.locationPrefix);
+  if (remainder.empty())
+    return res;
   HTTPResponse page = DispatchHandler(internal, route, remainder);
 
   if (static_cast<std::uint16_t>(page.GetStatusCode()) >= 400)
