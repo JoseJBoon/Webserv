@@ -20,6 +20,8 @@
 #include <cctype>
 #include <string_view>
 #include <sstream>
+#include <set>
+#include <array>
 
 #include <iostream>
 
@@ -42,6 +44,8 @@ Builder::Builder(Lexer& lexer, Parser& parser, const ValidatorIpPort& validatorI
   , defaultReturnCode_(302)
 {
   ExtractHttpData();
+  assert(ipPortNodes_.size() == hasDefaultServerFlagVector_.size());
+  assert(ipPortNodes_.size() == serverViews_.size());
   if (error_ == false)
   {
     ValidateIpPortHostName();
@@ -143,6 +147,19 @@ void Builder::ExtractListen(Node& dir, ServerView& serverView)
   serverView.ipPort.ip = ip;
   serverView.ipPort.port = port;
   ipPortNodes_.emplace_back(&dir.params[0]);
+  if (dir.params.size() == 2)
+  {
+    hasDefaultServerFlagVector_.push_back(true);
+    auto result = hasDefaultServerFlagSet_.insert({ip, port});
+    if (result.second == false)
+    {
+      Error(dir.params[1], "expected `;` - repeat use of `default_server`");
+    }
+  }
+  else
+  {
+    hasDefaultServerFlagVector_.push_back(false);
+  }
 }
 
 void Builder::ExtractCgi(const Node& dir, RouteView& routeView)
@@ -372,6 +389,7 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
         ExtractListen(dir, serverView);
         SetServerViewDefaults(serverBlock, serverView);
         serverViews_.emplace_back(serverView);
+        break;
       }
       else
       {
@@ -492,6 +510,7 @@ void Builder::SetServerViewDefaults(Node& serverBlock, ServerView& serverView)
     serverView.ipPort.ip = defaultIp_;
     serverView.ipPort.port = defaultPort_;
     ipPortNodes_.emplace_back(&serverBlock);
+    hasDefaultServerFlagVector_.push_back(false);
   }
 }
 
@@ -573,11 +592,19 @@ void Builder::PopulateRouteViewMap()
 
 void Builder::PopulateDefaultServerRouteViewMap()
 {
+  std::size_t idx = 0;
   for (ServerView& serverView : serverViews_)
   {
-    for (RouteView& routeView : serverView.routes)
+    if (defaultServerRouteViewMap_.count(ServerView::IpPort(serverView.ipPort)) == 0 || hasDefaultServerFlagVector_[idx] == true)
     {
-      defaultServerRouteViewMap_[ServerView::IpPort(serverView.ipPort)].emplace(routeView.locationPrefix, &routeView);
+      if (hasDefaultServerFlagVector_[idx] == true)
+      {
+        defaultServerRouteViewMap_.erase(ServerView::IpPort(serverView.ipPort));
+      }
+      for (RouteView& routeView : serverView.routes)
+      {        defaultServerRouteViewMap_[ServerView::IpPort(serverView.ipPort)].emplace(routeView.locationPrefix, &routeView);
+      }
     }
+    ++idx;
   }
 }

@@ -20,6 +20,7 @@
 #include <map>
 #include <vector>
 #include <utility>
+#include <set>
 
 #include "Lexer.hpp"
 #include "Parser.hpp"
@@ -86,6 +87,8 @@ class Builder
 
     std::vector<Node*> serverNameNodes_;
     std::vector<Node*> ipPortNodes_;
+    std::vector<bool> hasDefaultServerFlagVector_;
+    std::set<ServerView::IpPort> hasDefaultServerFlagSet_;
 
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";

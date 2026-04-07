@@ -546,29 +546,35 @@ TEST_CASE("GetRouteView() implicit default server", "[ServerRegistry]")
                     "http {\n"
                     "\n"
                     "  server {\n"
-                    "    listen 8080;\n"
-                    "    server_name default.com;\n"
-                    "    location /path {\n"
-                    "      root defaultRoot0;\n"
+                    "    listen 8080 default_server;\n"
+                    "    server_name server0;\n"
+                    "    location /server0path0 {\n"
+                    "      root server0root0;\n"
                     "    }\n"
-                    "    location /pathpath {\n"
-                    "      root defaultRoot1;\n"
-                    "    }\n"
-                    "\n"
-                    "  }\n"
-                    "  server {\n"
-                    "    listen 8080;\n"
-                    "    server_name notDefault0.com;\n"
-                    "    location /pathpath {\n"
-                    "      root notDefaultRoot0;\n"
+                    "    location /server0path1 {\n"
+                    "      root server0root1;\n"
                     "    }\n"
                     "\n"
                     "  }\n"
                     "  server {\n"
                     "    listen 8080;\n"
-                    "    server_name notDefault1.com;\n"
-                    "      location /{\n"
-                    "        root notDefaultRoot1;\n"
+                    "    server_name server1;\n"
+                    "    location /server1path0 {\n"
+                    "      root server1root0;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name server2;\n"
+                    "      location /server2path0{\n"
+                    "        root server2root0;\n"
+                    "      }\n"
+                    "      location /server2path1{\n"
+                    "        root server2root1;\n"
+                    "      }\n"
+                    "      location /server2path2{\n"
+                    "        root server2root2;\n"
                     "      }\n"
                     "\n"
                     "  }\n"
@@ -584,21 +590,367 @@ TEST_CASE("GetRouteView() implicit default server", "[ServerRegistry]")
   REQUIRE(serverRegistry.GetServerViewCount() == 3);
   REQUIRE(serverRegistry.GetServerCount() == 1);
 
-  const RouteView* routeView = serverRegistry.GetRouteView("::", "8080", "notDefault0.com", "/pathpath");
+  // name matches
+  const RouteView* routeView = serverRegistry.GetRouteView("::", "8080", "server0", "/server0path0");
   REQUIRE(routeView != nullptr);
-  REQUIRE(routeView->root == "notDefaultRoot0");
+  REQUIRE(routeView->root == "server0root0");
 
-  routeView = serverRegistry.GetRouteView("::", "8080", "notDefault1.com", "/");
+  routeView = serverRegistry.GetRouteView("::", "8080", "server0", "/server0path1");
   REQUIRE(routeView != nullptr);
-  REQUIRE(routeView->root == "notDefaultRoot1");
+  REQUIRE(routeView->root == "server0root1");
 
-  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/pathpath");
+  routeView = serverRegistry.GetRouteView("::", "8080", "server1", "/server1path0");
   REQUIRE(routeView != nullptr);
-  REQUIRE(routeView->root == "defaultRoot1");
+  REQUIRE(routeView->root == "server1root0");
 
-  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/path");
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path0");
   REQUIRE(routeView != nullptr);
-  REQUIRE(routeView->root == "defaultRoot0");
+  REQUIRE(routeView->root == "server2root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path1");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path2");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root2");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "noMatch");
+  REQUIRE(routeView == nullptr);
+
+
+  // name does not match
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server0path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server0root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server0path1");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server0root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server1path0");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path0");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path1");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path2");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "noMatch");
+  REQUIRE(routeView == nullptr);
+}
+
+TEST_CASE("GetRouteView() explicit default server 1", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080 default_server;\n"
+                    "    server_name server0;\n"
+                    "    location /server0path0 {\n"
+                    "      root server0root0;\n"
+                    "    }\n"
+                    "    location /server0path1 {\n"
+                    "      root server0root1;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name server1;\n"
+                    "    location /server1path0 {\n"
+                    "      root server1root0;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name server2;\n"
+                    "      location /server2path0{\n"
+                    "        root server2root0;\n"
+                    "      }\n"
+                    "      location /server2path1{\n"
+                    "        root server2root1;\n"
+                    "      }\n"
+                    "      location /server2path2{\n"
+                    "        root server2root2;\n"
+                    "      }\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
+
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  
+  REQUIRE(serverRegistry.GetServerViewCount() == 3);
+  REQUIRE(serverRegistry.GetServerCount() == 1);
+
+  // name matches
+  const RouteView* routeView = serverRegistry.GetRouteView("::", "8080", "server0", "/server0path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server0root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server0", "/server0path1");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server0root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server1", "/server1path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server1root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path1");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path2");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root2");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "noMatch");
+  REQUIRE(routeView == nullptr);
+
+
+  // name does not match
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server0path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server0root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server0path1");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server0root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server1path0");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path0");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path1");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path2");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "noMatch");
+  REQUIRE(routeView == nullptr);
+}
+
+TEST_CASE("GetRouteView() explicit default server 2", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name server0;\n"
+                    "    location /server0path0 {\n"
+                    "      root server0root0;\n"
+                    "    }\n"
+                    "    location /server0path1 {\n"
+                    "      root server0root1;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080 default_server;\n"
+                    "    server_name server1;\n"
+                    "    location /server1path0 {\n"
+                    "      root server1root0;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name server2;\n"
+                    "      location /server2path0{\n"
+                    "        root server2root0;\n"
+                    "      }\n"
+                    "      location /server2path1{\n"
+                    "        root server2root1;\n"
+                    "      }\n"
+                    "      location /server2path2{\n"
+                    "        root server2root2;\n"
+                    "      }\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
+
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  
+  REQUIRE(serverRegistry.GetServerViewCount() == 3);
+  REQUIRE(serverRegistry.GetServerCount() == 1);
+
+  // name matches
+  const RouteView* routeView = serverRegistry.GetRouteView("::", "8080", "server0", "/server0path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server0root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server0", "/server0path1");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server0root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server1", "/server1path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server1root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path1");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path2");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root2");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "noMatch");
+  REQUIRE(routeView == nullptr);
+
+
+  // name does not match
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server0path0");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server0path1");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server1path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server1root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path0");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path1");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path2");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "noMatch");
+  REQUIRE(routeView == nullptr);
+}
+
+TEST_CASE("GetRouteView() explicit default server 3", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name server0;\n"
+                    "    location /server0path0 {\n"
+                    "      root server0root0;\n"
+                    "    }\n"
+                    "    location /server0path1 {\n"
+                    "      root server0root1;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name server1;\n"
+                    "    location /server1path0 {\n"
+                    "      root server1root0;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080 default_server;\n"
+                    "    server_name server2;\n"
+                    "      location /server2path0{\n"
+                    "        root server2root0;\n"
+                    "      }\n"
+                    "      location /server2path1{\n"
+                    "        root server2root1;\n"
+                    "      }\n"
+                    "      location /server2path2{\n"
+                    "        root server2root2;\n"
+                    "      }\n"
+                    "\n"
+                    "  }\n"
+                    "}\n";
+
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+  
+  REQUIRE(serverRegistry.GetServerViewCount() == 3);
+  REQUIRE(serverRegistry.GetServerCount() == 1);
+
+  // name matches
+  const RouteView* routeView = serverRegistry.GetRouteView("::", "8080", "server0", "/server0path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server0root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server0", "/server0path1");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server0root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server1", "/server1path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server1root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path1");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "/server2path2");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root2");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "server2", "noMatch");
+  REQUIRE(routeView == nullptr);
+
+
+  // name does not match
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server0path0");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server0path1");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server1path0");
+  REQUIRE(routeView == nullptr);
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path0");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path1");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "/server2path2");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "server2root2");
 
   routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "noMatch");
   REQUIRE(routeView == nullptr);
