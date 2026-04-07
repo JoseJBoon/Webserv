@@ -50,7 +50,7 @@ TEST_CASE("GetError() -> false", "[ServerRegistry]")
   REQUIRE(builder.GetError() == false);
 }
 
-TEST_CASE("GetError() -> true", "[ServerRegistry]")
+TEST_CASE("GetError() -> true: duplicate IP:port hostname combinations", "[ServerRegistry]")
 {
   std::string raw = "\n"
                     "http {\n"
@@ -62,6 +62,91 @@ TEST_CASE("GetError() -> true", "[ServerRegistry]")
                     "  server {\n"
                     "    listen 8080;\n"
                     "    server_name example0.com;\n"
+                    "  }\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == true);
+}
+
+TEST_CASE("GetError() -> true: duplicate hostnames", "[ServerRegistry]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name example0.com example0.com;\n"
+                    "  }\n"
+                    "}\n";
+
+  std::stringstream buffer;
+  auto* oldBuf = std::cerr.rdbuf(buffer.rdbuf());
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  lexer.PrintErrorMessages();
+  std::string output = buffer.str();std::cerr.rdbuf(oldBuf);
+
+  REQUIRE(output.empty() == false);
+  REQUIRE(lexer.GetError() == false);
+  REQUIRE(parser.GetError() == false);
+  REQUIRE(validator.GetError() == false);
+  REQUIRE(builder.GetError() == true);
+}
+
+TEST_CASE("GetError() -> true - duplicate 'default_server'", "[Builder]")
+{
+  std::string raw = "\n"
+                    "http {\n"
+                    "\n"
+                    "  server {\n"
+                    "    listen 8080 default_server;\n"
+                    "    server_name server0;\n"
+                    "    location /server0path0 {\n"
+                    "      root server0root0;\n"
+                    "    }\n"
+                    "    location /server0path1 {\n"
+                    "      root server0root1;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080;\n"
+                    "    server_name server1;\n"
+                    "    location /server1path0 {\n"
+                    "      root server1root0;\n"
+                    "    }\n"
+                    "\n"
+                    "  }\n"
+                    "  server {\n"
+                    "    listen 8080 default_server;\n"
+                    "    server_name server2;\n"
+                    "      location /server2path0{\n"
+                    "        root server2root0;\n"
+                    "      }\n"
+                    "      location /server2path1{\n"
+                    "        root server2root1;\n"
+                    "      }\n"
+                    "      location /server2path2{\n"
+                    "        root server2root2;\n"
+                    "      }\n"
+                    "\n"
                     "  }\n"
                     "}\n";
 

@@ -85,17 +85,23 @@ void Builder::SetErrorMessage(std::size_t line, std::size_t col, std::string_vie
 
 void Builder::Error(Node& node, std::string_view message)
 {
-  if (node.name == Identifier::kListen)
+  switch (node.name)
   {
-    SetErrorMessage(lexer_.GetLine(node.params[0].idxTokenListStart), lexer_.GetCol(node.params[0].idxTokenListStart), node.params[0].lexeme, message, node.params[0].idxTokenListStart);
-  }
-  else if (node.name == Identifier::kServer)
-  {
-    SetErrorMessage(lexer_.GetLine(node.idxTokenListEnd), lexer_.GetCol(node.idxTokenListEnd), lexer_.GetLexeme(node.idxTokenListEnd), message, node.idxTokenListEnd);
-  }
-  else if (node.name == Identifier::kParam)
-  {
-    SetErrorMessage(lexer_.GetLine(node.idxTokenListStart), lexer_.GetCol(node.idxTokenListStart), lexer_.GetLexeme(node.idxTokenListStart), message, node.idxTokenListStart);
+    case Identifier::kListen:
+      SetErrorMessage(lexer_.GetLine(node.params[0].idxTokenListStart), lexer_.GetCol(node.params[0].idxTokenListStart), node.params[0].lexeme, message, node.params[0].idxTokenListStart);
+      break;
+    case Identifier::kServer:
+      SetErrorMessage(lexer_.GetLine(node.idxTokenListEnd), lexer_.GetCol(node.idxTokenListEnd), lexer_.GetLexeme(node.idxTokenListEnd), message, node.idxTokenListEnd);
+      break;
+    case Identifier::kParam:
+      SetErrorMessage(lexer_.GetLine(node.idxTokenListStart), lexer_.GetCol(node.idxTokenListStart), lexer_.GetLexeme(node.idxTokenListStart), message, node.idxTokenListStart);
+      break;
+    case Identifier::kDefaultServer:
+      SetErrorMessage(lexer_.GetLine(node.idxTokenListStart), lexer_.GetCol(node.idxTokenListStart), lexer_.GetLexeme(node.idxTokenListStart), message, node.idxTokenListStart);
+      break;
+    default:
+      assert("invalid Node type in Error()");
+      __builtin_unreachable();
   }
   node.error = true;
   error_ = true;
