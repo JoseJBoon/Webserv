@@ -1,0 +1,349 @@
+html,
+body {
+	background: #000;
+	color: #fff;
+	overflow: hidden;
+	height: 100%;
+	margin: 0;
+	user-select: none;
+	font-size: medium;
+}
+
+body {
+	position: relative;
+	min-height: 100vh;
+}
+
+.error {
+	position: absolute;
+	inset: 0;
+	font-family: 'Gilda Display', serif;
+	animation: noise-3 1s linear infinite;
+}
+
+body::before,
+body::after {
+	content: 'error 404';
+	font-family: 'Share Tech Mono', monospace;
+	font-size: clamp(52px, 9vw, 100px);
+	text-align: center;
+	width: min(90vw, 550px);
+	position: absolute;
+	top: 15%;
+	left: 0;
+	right: 35%;
+	margin: auto;
+	opacity: 0;
+	color: white;
+	pointer-events: none;
+}
+
+body::before {
+	animation: noise-2 .2s linear infinite;
+}
+
+body::after {
+	animation: noise-1 .2s linear infinite;
+}
+
+.wrap {
+	position: absolute;
+	top: 30%;
+	left: 25%;
+	width: min(90vw, 700px);
+	margin-top: -100px;
+}
+
+.cat-shouting {
+	position: absolute;
+	top: -8px;
+	left: calc(100% + 8px);
+	width: clamp(70px, 12vw, 120px);
+}
+
+.cat-shouting img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.code-block {
+	position: relative;
+}
+
+pre,
+code {
+	margin: 0;
+	color: white;
+	font-family: 'Share Tech Mono', monospace;
+	font-size: clamp(12px, 1.5vw, 16px);
+	line-height: 1.35;
+}
+
+pre {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.code-line {
+	display: block;
+}
+
+.info {
+	position: absolute;
+	top: 280px;
+	left: 20px;
+	right: 0;
+	width: min(92vw, 200px);
+	height: 60px;
+	text-align: center;
+	animation: noise-3 1s linear infinite;
+}
+
+.info::before,
+.info::after {
+	content: 'file not found';
+	position: absolute;
+	top: 20px;
+	left: 40px;
+	color: white;
+	font-family: 'Share Tech Mono', monospace;
+	font-size: clamp(42px, 8vw, 100px);
+	text-align: center;
+	width: min(92vw, 800px);
+	opacity: 0;
+	pointer-events: none;
+}
+
+.info::before {
+	right: 100px;
+	animation: noise-2 .2s linear infinite;
+}
+
+.info::after {
+	right: 0;
+	animation: noise-1 .2s linear infinite;
+}
+
+.info-markup {
+	display: block;
+	font-family: 'Share Tech Mono', monospace;
+	color: #f39c12;
+}
+
+.blue {
+	color: #48beef;
+}
+
+.comment {
+	color: #7f8c8d;
+}
+
+.orange {
+	color: #f39c12;
+}
+
+.green {
+	color: #33cc33;
+}
+
+@keyframes noise-1 {
+
+	0%,
+	20%,
+	40%,
+	60%,
+	70%,
+	90% {
+		opacity: 0;
+	}
+
+	10% {
+		opacity: .1;
+	}
+
+	50% {
+		opacity: .5;
+		left: -6px;
+	}
+
+	80% {
+		opacity: .3;
+	}
+
+	100% {
+		opacity: .6;
+		left: 2px;
+	}
+}
+
+@keyframes noise-2 {
+
+	0%,
+	20%,
+	40%,
+	60%,
+	70%,
+	90% {
+		opacity: 0;
+	}
+
+	10% {
+		opacity: .1;
+	}
+
+	50% {
+		opacity: .5;
+		left: 6px;
+	}
+
+	80% {
+		opacity: .3;
+	}
+
+	100% {
+		opacity: .6;
+		left: -2px;
+	}
+}
+
+@keyframes noise {
+
+	0%,
+	3%,
+	5%,
+	42%,
+	44%,
+	100% {
+		opacity: 1;
+		transform: scaleY(1);
+	}
+
+	4.3% {
+		opacity: 1;
+		transform: scaleY(1.7);
+	}
+
+	43% {
+		opacity: 1;
+		transform: scaleX(1.5);
+	}
+}
+
+@keyframes noise-3 {
+
+	0%,
+	3%,
+	5%,
+	42%,
+	44%,
+	100% {
+		opacity: 1;
+		transform: scaleY(1);
+	}
+
+	4.3% {
+		opacity: 1;
+		transform: scaleY(4);
+	}
+
+	43% {
+		opacity: 1;
+		transform: scaleX(10) rotate(60deg);
+	}
+}
+
+@media (max-width: 900px) {
+	.wrap {
+		left: 16%;
+		width: 78vw;
+	}
+
+	.info {
+		top: 300px;
+		left: 0;
+		width: 90vw;
+	}
+
+	.info::before,
+	.info::after {
+		left: 0;
+		right: 0;
+		width: 90vw;
+	}
+
+	.cat-shouting {
+		left: auto;
+		right: -40px;
+	}
+}
+
+@media (max-width: 768px) {
+
+	body::before,
+	body::after {
+		top: 11%;
+		left: 0;
+		right: 0;
+		width: 90vw;
+		margin: auto;
+	}
+
+	.wrap {
+		top: 34%;
+		left: 8%;
+		width: 84vw;
+		margin-top: -60px;
+	}
+
+	.info {
+		top: 240px;
+		left: 0;
+		right: 0;
+		width: 92vw;
+	}
+
+	.info::before,
+	.info::after {
+		top: 10px;
+		left: 0;
+		right: 0;
+		width: 92vw;
+	}
+
+	.cat-shouting {
+		right: -20px;
+		width: 84px;
+	}
+}
+
+@media (max-width: 500px) {
+
+	body::before,
+	body::after {
+		top: 8%;
+		right: 10%;
+	}
+
+	.wrap {
+		top: 33%;
+		left: 6%;
+		width: 88vw;
+		margin-top: 0;
+	}
+
+	.info {
+		top: 210px;
+	}
+
+	pre,
+	code {
+		font-size: 12px;
+		line-height: 1.28;
+	}
+
+	.cat-shouting {
+		width: 72px;
+		right: -10px;
+	}
+}
