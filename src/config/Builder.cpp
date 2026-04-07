@@ -94,13 +94,11 @@ void Builder::Error(Node& node, std::string_view message)
       SetErrorMessage(lexer_.GetLine(node.idxTokenListEnd), lexer_.GetCol(node.idxTokenListEnd), lexer_.GetLexeme(node.idxTokenListEnd), message, node.idxTokenListEnd);
       break;
     case Identifier::kParam:
-      SetErrorMessage(lexer_.GetLine(node.idxTokenListStart), lexer_.GetCol(node.idxTokenListStart), lexer_.GetLexeme(node.idxTokenListStart), message, node.idxTokenListStart);
-      break;
     case Identifier::kDefaultServer:
       SetErrorMessage(lexer_.GetLine(node.idxTokenListStart), lexer_.GetCol(node.idxTokenListStart), lexer_.GetLexeme(node.idxTokenListStart), message, node.idxTokenListStart);
       break;
     default:
-      assert("invalid Node type in Error()");
+      assert(false && "invalid Node type in Builder::Error()");
       __builtin_unreachable();
   }
   node.error = true;
