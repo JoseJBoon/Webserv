@@ -13,13 +13,14 @@
 #ifndef ROUTER_HPP
 #define ROUTER_HPP
 
+#ifdef UNIT_TEST
 #include <functional>
 #include <string_view>
+#endif
 
 #include "config/RouteView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
-
 
 class Router
 {

@@ -19,11 +19,36 @@
 #include "http/ResponseFactory.hpp"
 #include "router/RequestHandler.hpp"
 
-namespace Response = HTTP::response;
-using Status = HTTP::Status;
+// server
+// {
+//   root / var / www;
+
+//   location / images
+//   {
+//     root / data / images;
+//   }
+// }
+
+// 1. request : / images / logo.png
+// -> the request starts with /images match with /images
+// -> root = /data/images
+// -> final path: /data/images/logo.png
+
+// 2. request : /index.html
+// -> .index.html doesnt start with /images
+// -> no location match -> router falls back to root
+// -> final path: /var/www/index.html
+
+// 3. request : /foo/bar.txt
+// -> no location match
+// -> use server root
+// -> final path: /var/www/foo/bar.txt
 
 namespace
 {
+  namespace Response = HTTP::response;
+  using Status = HTTP::Status;
+
   bool MatchLocationPrefix(std::string_view path, std::string_view prefix)
   {
     if (prefix == "/")
@@ -130,28 +155,3 @@ HTTPResponse Router::MakeReturnResponse(const RouteView::ReturnRule& rule) const
 
   return Response::MakeEmpty(st);
 }
-
-// server
-// {
-//   root / var / www;
-
-//   location / images
-//   {
-//     root / data / images;
-//   }
-// }
-
-// 1. request : / images / logo.png
-// -> the request starts with /images match with /images
-// -> root = /data/images
-// -> final path: /data/images/logo.png
-
-// 2. request : /index.html
-// -> .index.html doesnt start with /images
-// -> no location match -> router falls back to root
-// -> final path: /var/www/index.html
-
-// 3. request : /foo/bar.txt
-// -> no location match
-// -> use server root
-// -> final path: /var/www/foo/bar.txt
