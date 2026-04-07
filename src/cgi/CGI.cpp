@@ -23,7 +23,11 @@
 #include "cgi/CGIError.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "cgi/CGIRequest.hpp"
+#include "config/RouteView.hpp"
+#include "config/ServerRegistry.hpp"
+#include "config/ServerView.hpp"
 #include "http/HTTPRequest.hpp"
+#include "router/RequestHandler.hpp"
 #include "string.hpp"
 #include "webserv.hpp"
 
@@ -117,50 +121,52 @@ namespace cgi
     return {};
   }
 
-  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& target, const Path& root,
-                                                 std::string_view mapping) noexcept
+  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(std::string_view target, const RouteView& route) noexcept
   {
     namespace fs = std::filesystem;
+    namespace reqHandler = request_handler;
 
-    Path script{ReplaceScriptRoot(target.generic_string(), mapping, root)};
+    std::string_view remainder = reqHandler::ComputeRemainder(target, route.locationPrefix);
+    std::optional<Path> fullScriptPath = reqHandler::ResolvePath(route, target, remainder);
+    if (!fullScriptPath.has_value())
+    {
+      return CGIErrorCode::kScriptForbidden;
+    }
+
+    Path& script = *fullScriptPath;
     std::error_code error_code;
     while (script != "/" && !script.empty())
     {
-      if (fs::is_symlink(script, error_code))
+      fs::file_status script_status{fs::symlink_status(script, error_code)};
+      if (!error_code && fs::exists(script_status) && fs::is_regular_file(script_status))
       {
-        return CGIErrorCode::kScriptIsSymlinkError;  // TODO: allow for symlinks that are still within the root
-      }
-
-      fs::file_status script_status{fs::status(script, error_code)};
-      if (!error_code && fs::exists(script_status))
-      {
-        if (fs::is_regular_file(script_status))
+        if ((script_status.permissions() & fs::perms::owner_exec) == fs::perms::owner_exec)
         {
-          if ((script_status.permissions() & fs::perms::owner_exec) == fs::perms::owner_exec)
-          {
-            return CGIRoute{script, ExtractResourcePath(script.generic_string(), target.generic_string()), ""};
-          }
-          return CGIErrorCode::kScriptMissingPermissionsError;
+          std::string pathPrefix = script.generic_string();  // ":sadface:"
+          return CGIRoute{script, script, reqHandler::ComputeRemainder(target, pathPrefix)};
         }
+        return CGIErrorCode::kScriptMissingPermissionsError;
       }
-
       script = script.parent_path();
     }
     return CGIErrorCode::kScriptNotFoundError;
   }
 
+  // Expected<CGIRoute, CGIErrorCode>
+
   /// @brief Execute script in a new process
-  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, Route route,
-                                                std::string_view server_info, std::string_view client_info)
+  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, const RouteView& route, IpPort ipPort,
+                                                std::string_view client_info)
   {
     // TODO: ROOOOOOOT and MAPPING
-    auto cgi_route = SetupCGIRoute(http_request.GetPath(), route.root, "/cgi-bin");
+    auto cgi_route = SetupCGIRoute(http_request.GetPath(), route);
     if (!cgi_route.HasValue())
       return std::move(cgi_route.GetError());
 
     // TODO: Find resource location block here or before ExecuteCGI is called
 
-    auto process = Fork(CGIRequest{http_request, cgi_route.GetValue(), server_info, client_info});
+    auto process =
+        Fork(CGIRequest{http_request, cgi_route.GetValue(), ipPort.ip, client_info});  // TODO: ipPort must used proper
     if (!process.HasValue())
       return std::move(process.GetError());
     if (process->IsParent())

@@ -19,10 +19,14 @@
 #include "Expected.hpp"
 #include "cgi/CGIError.hpp"
 #include "cgi/CGIProcess.hpp"
+#include "config/RouteView.hpp"
+#include "config/ServerRegistry.hpp"
+#include "config/ServerView.hpp"
 #include "http/HTTPRequest.hpp"
 
 namespace cgi
 {
+  using IpPort = ServerView::IpPort;
   using Path = std::filesystem::path;
 
   struct CGIRoute
@@ -30,12 +34,6 @@ namespace cgi
       Path script_;
       Path resource_;
       Path full_resource_;
-  };
-
-  // TODO: temp struct...
-  struct Route
-  {
-      Path root;
   };
 
   bool inline IsChildProcessFailure(const CGIErrorCode error_code) noexcept
@@ -53,7 +51,7 @@ namespace cgi
   Path ReplaceScriptRoot(std::string_view script, std::string_view mapping, const Path& root) noexcept;
   Path ExtractResourcePath(std::string_view script, std::string_view target) noexcept;
   Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& url, const Path& root, std::string_view mapping) noexcept;
-  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, Route route,
-                                                std::string_view server_info, std::string_view client_info);
+  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, const RouteView& route, IpPort ipPort,
+                                                std::string_view client_info);
 }  // namespace cgi
 #endif  // CGI_H_
