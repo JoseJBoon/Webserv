@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/02 19:00:40 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/07 09:53:24 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -225,7 +226,8 @@ void Connection::InitBodyParser(HTTPParser& parser, const HTTPRequest& request)
   if (request.IsChunked())
     return parser.SetChunked();
 
-  if (auto len = request.GetContentLength())
+  std::optional<std::size_t> len = request.GetContentLength();
+  if (len)
     return parser.SetContentLength(*len);
 
   parser.SetNoBody();
