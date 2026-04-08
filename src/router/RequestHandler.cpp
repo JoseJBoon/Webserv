@@ -399,26 +399,43 @@ namespace request_handler
    * *********************************************************/
 
   /*
-      map a URL path to a filesystem path, enforce a boundary so the request can’t escape the configured root
-      The result is inside route_.root
-      1. client request: GET /images/logo.png
-      2. route_.root = "/srv/www"
-      3. result (1+2): /srv/www/images/logo.png
+  There are two mapping modes:
 
-      The join result is normalized and then checked to ensure it stays inside the chosen base
-      directory (root/alias). If the request would escape the base (e.g. via ".."), the function
-      returns std::nullopt (caller should treat as 403).
-    - weakly_canonical protects against symlink escapes by resolving the existing parts of the path before the boundary
-    check.
-  */
+  1. Root location "/"
+     - use the full normalized request path
+     - example:
+         request path = /images/logo.png
+         route.root   = /srv/www
+         result       = /srv/www/images/logo.png
+
+  2. Non-root location or alias
+     - use only the matched-location remainder
+     - example:
+         locationPrefix = /static
+         request path   = /static/logo.png
+         remainder      = /logo.png
+         route.root     = /srv/www/static
+         result         = /srv/www/static/logo.png
+
+     - alias behaves the same way: it maps the remainder under the alias base.
+*/
 
   std::optional<fs::path> ResolvePath(const RouteView& route, std::string_view path, std::string_view remainder)
   {
-    std::string_view tail = route.alias ? remainder : path;
+    std::string_view tail;
+
+    if (route.alias.has_value())
+      tail = remainder;
+    else if (route.locationPrefix == "/")
+      tail = path;
+    else
+      tail = remainder;
+
     while (!tail.empty() && tail.front() == '/')
       tail.remove_prefix(1);
 
     const fs::path base = route.alias ? fs::path(*route.alias) : fs::path(route.root);
+
     std::error_code ec;
     fs::path root = fs::weakly_canonical(base, ec);
     if (ec)
