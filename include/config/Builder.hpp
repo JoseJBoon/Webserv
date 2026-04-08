@@ -15,11 +15,8 @@
 
 #include <cstdint>
 #include <string>
-#include <filesystem>
-#include <optional>
 #include <map>
 #include <vector>
-#include <utility>
 #include <set>
 
 #include "Lexer.hpp"
@@ -44,7 +41,6 @@ class Builder
 
   private:
     std::size_t GetNumListenDirectives(const Node& serverBlock);
-    void ValidateServerNames(Node& serverBlock);
     void ValidateIpPortHostName();
     void PopulateServerViewMap();
     void PopulateRouteViewMap();
@@ -52,7 +48,7 @@ class Builder
     void SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message, std::size_t tokenIndex);
     void Error(Node& dir, std::string_view message);
     void ExtractListen(Node& serverBlock, ServerView& serverView);
-    void ExtractServerNames(Node& serverBlock, ServerView& serverView);
+    void ValidateAndExtractServerNames(Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);
     void ExtractCgiExtension(const Node& httpBlock, RouteView& routeView);
     void ExtractIndex(const Node& node, RouteView& routeView);
@@ -82,7 +78,7 @@ class Builder
 
     std::vector<ServerView> serverViews_;
     std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap_;
-    std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap_;
+    std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMap_;
     std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap_;
 
     std::vector<Node*> serverNameNodes_;
@@ -101,7 +97,7 @@ class Builder
     }
     const std::map<std::string, std::map<std::string, RouteView*>>* GetAddressValue(const ServerView::IpPort& key) const
     {
-      return &RouteViewMap_.at(key);
+      return &routeViewMap_.at(key);
     }
 #endif
 };

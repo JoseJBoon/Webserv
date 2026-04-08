@@ -26,7 +26,7 @@ ServerRegistry::ServerRegistry(std::vector<ServerView> serverViews,
   std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap)
   : serverViews_(std::move(serverViews))
   , serverViewMap_(std::move(serverViewMap))
-  , RouteViewMap_(std::move(RouteViewMap))
+  , routeViewMap_(std::move(RouteViewMap))
   , defaultServerRouteViewMap_(std::move(defaultServerRouteViewMap))
 {}
 
@@ -55,8 +55,8 @@ const std::map<ServerView::IpPort, std::vector<ServerView*>>& ServerRegistry::Ge
 
 const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::string& port, const std::string& hostName, const std::string& targetPath) const
 {
-  auto ipPortIt = RouteViewMap_.find(ServerView::IpPort{ip, port});
-  if (ipPortIt == RouteViewMap_.end())
+  auto ipPortIt = routeViewMap_.find(ServerView::IpPort{ip, port});
+  if (ipPortIt == routeViewMap_.end())
   {
     return nullptr;
   }

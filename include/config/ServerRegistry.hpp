@@ -46,7 +46,7 @@ class ServerRegistry
     const RouteView* GetDefaultServerRouteView(const std::string& ip, const std::string& port, const std::string& targetPath) const;
     std::vector<ServerView> serverViews_;
     std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap_;
-    std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap_;
+    std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMap_;
     std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap_;
 
 #ifdef UNIT_TEST
@@ -57,7 +57,7 @@ class ServerRegistry
     }
     const std::map<std::string, std::map<std::string, RouteView*>>* GetAddressValue(const ServerView::IpPort& key) const
     {
-      return &RouteViewMap_.at(key);
+      return &routeViewMap_.at(key);
     }
 #endif
 };

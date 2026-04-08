@@ -69,7 +69,7 @@ ServerRegistry Builder::BuildServerRegistry()
 {
   return ServerRegistry(std::move(serverViews_),
     std::move(serverViewMap_),
-    std::move(RouteViewMap_),
+    std::move(routeViewMap_),
     std::move(defaultServerRouteViewMap_));
 }
 
@@ -356,14 +356,20 @@ std::size_t Builder::GetNumListenDirectives(const Node& serverBlock)
   return numListenDirectives;
 }
 
-void Builder::ExtractServerNames(Node& serverBlock, ServerView& serverView)
+void Builder::ValidateAndExtractServerNames(Node& serverBlock, ServerView& serverView)
 {
+  std::set<std::string> serverNamesSet;
   for (Node& dir : serverBlock.directives)
   {
     if (dir.name == Identifier::kServerName)
     {
       for (Node& param : dir.params)
       {
+        auto result = serverNamesSet.insert(param.lexeme);
+        if (result.second == false)
+        {
+          Error(param, "- duplicate hostname in server");
+        }   
         serverView.hostNames.emplace_back(param.lexeme);
         serverNameNodes_.emplace_back(&param);
       }
@@ -373,11 +379,10 @@ void Builder::ExtractServerNames(Node& serverBlock, ServerView& serverView)
 
 void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerView& serverView)
 {
-  ValidateServerNames(serverBlock);
   std::size_t numListenDirectives = GetNumListenDirectives(serverBlock);
   if (numListenDirectives == 0)
   {
-    ExtractServerNames(serverBlock,serverView);
+    ValidateAndExtractServerNames(serverBlock,serverView);
     SetServerViewDefaults(serverBlock, serverView);
     serverViews_.emplace_back(serverView);
     return;
@@ -389,7 +394,7 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
     {
       if (currentListenDirective == numListenDirectives)
       {
-        ExtractServerNames(serverBlock, serverView);
+        ValidateAndExtractServerNames(serverBlock, serverView);
         ExtractListen(dir, serverView);
         SetServerViewDefaults(serverBlock, serverView);
         serverViews_.emplace_back(serverView);
@@ -398,7 +403,7 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
       else
       {
         ServerView serverViewCopy(serverView);
-        ExtractServerNames(serverBlock, serverViewCopy);
+        ValidateAndExtractServerNames(serverBlock, serverViewCopy);
         ExtractListen(dir, serverViewCopy);
         SetServerViewDefaults(serverBlock, serverViewCopy);
         serverViews_.emplace_back(serverViewCopy);
@@ -518,25 +523,6 @@ void Builder::SetServerViewDefaults(Node& serverBlock, ServerView& serverView)
   }
 }
 
-void Builder::ValidateServerNames(Node& serverBlock)
-{
-  std::set<std::string> serverNamesSet;
-  for (Node& dir : serverBlock.directives)
-  {
-    if (dir.name == Identifier::kServerName)
-    {
-      for (Node& param : dir.params)
-      {
-        auto result = serverNamesSet.insert(param.lexeme);
-        if (result.second == false)
-        {
-          Error(param, "- duplicate hostname in server");
-        }
-      }
-    }
-  }
-}
-
 void Builder::ValidateIpPortHostName()
 {
   std::size_t serverNameNodesIdx = 0;
@@ -576,7 +562,7 @@ void Builder::PopulateServerViewMap()
 {
   for (ServerView& serverView : serverViews_)
   {
-    serverViewMap_[ServerView::IpPort(serverView.ipPort)].emplace_back(&serverView);
+    serverViewMap_[serverView.ipPort].emplace_back(&serverView);
   }
 }
 
@@ -584,11 +570,13 @@ void Builder::PopulateRouteViewMap()
 {
   for (ServerView& serverView : serverViews_)
   {
-    for (std::string& hostName : serverView.hostNames)
+    ServerView::IpPort& ipPort = serverView.ipPort;
+    for (const std::string& hostName : serverView.hostNames)
     {
+      std::map<std::string, RouteView*>& routes = routeViewMap_[ipPort][hostName];
       for (RouteView& routeView : serverView.routes)
       {
-        RouteViewMap_[ServerView::IpPort(serverView.ipPort)][hostName].emplace(routeView.locationPrefix, &routeView);
+        routes.emplace(routeView.locationPrefix, &routeView);
       }
     }
   }
@@ -599,12 +587,14 @@ void Builder::PopulateDefaultServerRouteViewMap()
   std::size_t idx = 0;
   for (ServerView& serverView : serverViews_)
   {
-    if (defaultServerRouteViewMap_.count(ServerView::IpPort(serverView.ipPort)) == 0 || hasDefaultServerFlagVector_[idx] == true)
+    ServerView::IpPort& ipPort = serverView.ipPort;
+    if (defaultServerRouteViewMap_.count(ipPort) == 0 || hasDefaultServerFlagVector_[idx] == true)
     {
-      defaultServerRouteViewMap_.erase(ServerView::IpPort(serverView.ipPort));
+      defaultServerRouteViewMap_.erase(ipPort);
+      std::map<std::string, RouteView*>& routes = defaultServerRouteViewMap_[ipPort]; 
       for (RouteView& routeView : serverView.routes)
       {        
-        defaultServerRouteViewMap_[ServerView::IpPort(serverView.ipPort)].emplace(routeView.locationPrefix, &routeView);
+        routes.emplace(routeView.locationPrefix, &routeView);
       }
     }
     ++idx;
