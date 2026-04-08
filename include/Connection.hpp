@@ -81,6 +81,7 @@ class Connection
     HTTPParser parser_;
     IpPort ipport_;
     const RouteView* matchedRoute_;
+    std::string matchedHost_;
 
     std::deque<std::string> outputQueue_;  // queued responses (pipeline)
     std::size_t remaining_ = 0;            // number of bytes already sent

@@ -3,6 +3,8 @@
 #include <iostream>
 
 #include "catch_amalgamated.hpp"
+#include "config/ServerRegistry.hpp"
+#include "config/ServerView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "router/RequestHandler.hpp"
 #include "router/Router.hpp"
@@ -74,6 +76,25 @@ static void CreatePermissionDeniedFile(const fs::path& p)
   }
   fs::permissions(p, fs::perms::owner_read | fs::perms::group_read | fs::perms::others_read, fs::perm_options::remove);
 }
+
+static ServerRegistry MakeRouterRegistry(const ServerView::IpPort& ipPort, const std::string& hostName,
+                                         std::vector<RouteView> routes)
+{
+  std::vector<ServerView> serverViews(1);
+  serverViews[0].ipPortList.push_back(ipPort);
+  serverViews[0].hostNames.push_back(hostName);
+  serverViews[0].routes = std::move(routes);
+
+  std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*> > > routeViewMap;
+  for (std::string& host : serverViews[0].hostNames)
+  {
+    for (RouteView& route : serverViews[0].routes)
+      routeViewMap[ipPort][host].emplace(route.locationPrefix, &route);
+  }
+
+  return ServerRegistry(std::move(serverViews), std::move(routeViewMap));
+}
+
 //************************************************** without alias ****************************************************/
 
 TEST_CASE("RequestHandler - GET / uses index", "[HandleGet]")
@@ -391,7 +412,11 @@ TEST_CASE("Router::Dispatch - alias serves file (end-to-end)", "[alias][router]"
   HTTPRequest request;
   SetupGetRequest(request, "/static/hello.txt");
 
-  HTTPResponse res = router.Dispatch(request, route);
+  const ServerView::IpPort ipPort = {"127.0.0.1", "8080"};
+  const std::string hostName = "localhost";
+  ServerRegistry registry = MakeRouterRegistry(ipPort, hostName, {route});
+
+  HTTPResponse res = router.Dispatch(request, route, registry, ipPort, hostName);
 
   REQUIRE(res.GetStatusCode() == 200);
   REQUIRE(res.GetBody().find("hi") != std::string::npos);
@@ -415,7 +440,11 @@ TEST_CASE("Router::Dispatch - alias dir without slash redirects (end-to-end)", "
   HTTPRequest request;
   SetupGetRequest(request, "/static/dir");  // no trailing slash
 
-  HTTPResponse res = router.Dispatch(request, route);
+  const ServerView::IpPort ipPort = {"127.0.0.1", "8080"};
+  const std::string hostName = "localhost";
+  ServerRegistry registry = MakeRouterRegistry(ipPort, hostName, {route});
+
+  HTTPResponse res = router.Dispatch(request, route, registry, ipPort, hostName);
 
   REQUIRE(res.GetStatusCode() == 301);
   REQUIRE(res.GetFirstHeaderValueOf("Location") == "/static/dir/");
@@ -438,7 +467,11 @@ TEST_CASE("Router::Dispatch - alias blocks traversal escape (end-to-end)", "[ali
   HTTPRequest request;
   SetupGetRequest(request, "/static/../secret.txt");
 
-  HTTPResponse res = router.Dispatch(request, route);
+  const ServerView::IpPort ipPort = {"127.0.0.1", "8080"};
+  const std::string hostName = "localhost";
+  ServerRegistry registry = MakeRouterRegistry(ipPort, hostName, {route});
+
+  HTTPResponse res = router.Dispatch(request, route, registry, ipPort, hostName);
 
   REQUIRE(res.GetStatusCode() == 404);
 }
@@ -460,7 +493,11 @@ TEST_CASE("Router::Dispatch - normalized .. escapes alias match", "[alias][route
   HTTPRequest request;
   SetupGetRequest(request, "/static/../secret.txt");
 
-  HTTPResponse res = router.Dispatch(request, route);
+  const ServerView::IpPort ipPort = {"127.0.0.1", "8080"};
+  const std::string hostName = "localhost";
+  ServerRegistry registry = MakeRouterRegistry(ipPort, hostName, {route});
+
+  HTTPResponse res = router.Dispatch(request, route, registry, ipPort, hostName);
 
   REQUIRE(res.GetStatusCode() == 404);
 }
