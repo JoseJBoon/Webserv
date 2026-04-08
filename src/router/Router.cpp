@@ -16,8 +16,11 @@
 #include <string_view>
 
 #include "config/RouteView.hpp"
+#include "config/ServerRegistry.hpp"
+#include "config/ServerView.hpp"
 #include "http/ResponseFactory.hpp"
 #include "router/RequestHandler.hpp"
+
 
 // server
 // {
@@ -95,7 +98,8 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& request, const RouteView
   return request_handler::HandleMethods(request, route, remainder);
 }
 
-HTTPResponse Router::Dispatch(const HTTPRequest& request, const RouteView& route) const
+HTTPResponse Router::Dispatch(const HTTPRequest& request, const RouteView& route, const ServerRegistry& serverRegistry,
+                              const ServerView::IpPort& ipPort, std::string_view hostName) const
 {
   HTTPResponse res;
 
@@ -105,7 +109,8 @@ HTTPResponse Router::Dispatch(const HTTPRequest& request, const RouteView& route
     res = DispatchHandler(request, route);
 
   if (res.GetStatusCode() >= 400 && route.errorPages.find(res.GetStatusCode()) != route.errorPages.end())
-    return ApplyErrorPage(request, route, std::move(res));
+    return ApplyErrorPage(request, route, std::move(res), serverRegistry, ipPort, hostName);
+
   return res;
 }
 
@@ -115,7 +120,9 @@ bool Router::ShouldUseCgi(const HTTPRequest& request, const RouteView& /*route*/
 }
 
 // If there's no matching error_page mapping for this status code, return original response.
-HTTPResponse Router::ApplyErrorPage(const HTTPRequest& request, const RouteView& route, HTTPResponse res) const
+HTTPResponse Router::ApplyErrorPage(const HTTPRequest& request, const RouteView& route, HTTPResponse res,
+                                    const ServerRegistry& serverRegistry, const ServerView::IpPort& ipPort,
+                                    std::string_view hostName) const
 {
   const std::uint16_t origCode = res.GetStatusCode();
   const std::string& target = route.errorPages.find(origCode)->second;
@@ -131,7 +138,13 @@ HTTPResponse Router::ApplyErrorPage(const HTTPRequest& request, const RouteView&
   if (internal.GetPath() == request.GetPath())
     return res;
 
-  HTTPResponse page = DispatchHandler(internal, route);
+  const RouteView* internalRoute =
+      serverRegistry.GetRouteView(ipPort.ip, ipPort.port, std::string(hostName), std::string(internal.GetPath()));
+
+  if (internalRoute == nullptr)
+    return res;
+
+  HTTPResponse page = DispatchHandler(internal, *internalRoute);
   if (page.GetStatusCode() >= 400)
     return res;
 

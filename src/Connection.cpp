@@ -55,6 +55,7 @@ Connection::State Connection::FailRequest(ValidationResult error)
   QueueError(error);
   closeAfterSend_ = true;
   matchedRoute_ = nullptr;
+  matchedHost_.clear();
   return State::kKeepAlive;
 }
 
@@ -87,13 +88,15 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
     parser_.ResetNextRequest();
 
     const RouteView* route = matchedRoute_;
+    const std::string hostName = matchedHost_;
     matchedRoute_ = nullptr;
+    matchedHost_.clear();
 
     HTTPResponse response;
     if (route == nullptr)
       response = HTTP::response::MakeError(HTTP::Status::kNotFound);
     else
-      response = router.Dispatch(request, *route);
+      response = router.Dispatch(request, *route, serverRegistry, ipport_, hostName);
 
     sessionManager.UseOrCreateSession(request, response);
 
@@ -135,6 +138,8 @@ void Connection::Clear(void)
   closeAfterSend_ = false;
   peerClosed_ = false;
   matchedRoute_ = nullptr;
+  matchedHost_.clear();
+  ipport_ = {};
 
   socket_.Reset();
   parser_.Reset();
@@ -247,13 +252,13 @@ std::optional<ValidationResult> Connection::ValidatePartialRequest(HTTPRequest& 
 
 void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& request)
 {
-  const std::string hostName(request.GetHost());
+  matchedHost_ = std::string(request.GetHost());
   const std::string targetPath(request.GetPath());
 
-  Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ipport_.ip, ipport_.port, hostName,
+  Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ipport_.ip, ipport_.port, matchedHost_,
               targetPath);
 
-  matchedRoute_ = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, hostName, targetPath);
+  matchedRoute_ = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, matchedHost_, targetPath);
 
   if (matchedRoute_ != nullptr)
     parser_.SetMaxBody(matchedRoute_->clientMaxBody);
