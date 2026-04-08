@@ -601,12 +601,10 @@ void Builder::PopulateDefaultServerRouteViewMap()
   {
     if (defaultServerRouteViewMap_.count(ServerView::IpPort(serverView.ipPort)) == 0 || hasDefaultServerFlagVector_[idx] == true)
     {
-      if (hasDefaultServerFlagVector_[idx] == true)
-      {
-        defaultServerRouteViewMap_.erase(ServerView::IpPort(serverView.ipPort));
-      }
+      defaultServerRouteViewMap_.erase(ServerView::IpPort(serverView.ipPort));
       for (RouteView& routeView : serverView.routes)
-      {        defaultServerRouteViewMap_[ServerView::IpPort(serverView.ipPort)].emplace(routeView.locationPrefix, &routeView);
+      {        
+        defaultServerRouteViewMap_[ServerView::IpPort(serverView.ipPort)].emplace(routeView.locationPrefix, &routeView);
       }
     }
     ++idx;
