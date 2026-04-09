@@ -25,39 +25,6 @@
 
 static void ConstructServers(std::vector<Server>& servers, const ServerRegistry& serverRegistry)
 {
-  assert(serverRegistry.GetServerViewCount() > 0);
-  servers.reserve(serverRegistry.GetServerViewCount());
-  for (std::size_t i = 0; i < serverRegistry.GetServerViewCount(); ++i)
-  {
-    const ServerView& serverView = serverRegistry.GetServerView(i);
-    assert(serverView.ipPort.ip.empty() == false);
-    assert(serverView.ipPort.port.empty() == false);
-    const std::string& ip = serverView.ipPort.ip;
-    const std::string& port = serverView.ipPort.port;
-    try
-    {
-      if (ip.find_first_of(':') != std::string::npos)
-      {
-        servers.emplace_back(serverView.ipPort, Socket::Type::kIPv6, serverRegistry);
-      }
-      else if (ip.find_first_of('.') != std::string::npos)
-      {
-        servers.emplace_back(serverView.ipPort, Socket::Type::kIPv4, serverRegistry);
-      }
-      else
-      {
-        Logger::Log(LogLevel::WARNING,
-                      "(ﾉ☉ヮ⚆)ﾉ ⌒*:･ﾟ✧ Skipped server <{}:{}>/{}: Unknown configurations for constructing the server.",
-                      ip, port, *serverView.hostNames.begin());
-      }
-    }
-    catch (const FileDescriptorException& ex)
-    {
-      Logger::Log(LogLevel::ERROR, "(҂◡_◡) ᕤ Failure to construct the server <{}:{}>/{}: {}", ip,
-                    port, *serverView.hostNames.begin(), ex.what());
-    }
-  }
-
   assert(serverRegistry.GetServerCount() > 0);
   servers.reserve(serverRegistry.GetServerCount());
   for (const auto& serverData : serverRegistry.GetServerViewMap())
@@ -67,30 +34,20 @@ static void ConstructServers(std::vector<Server>& servers, const ServerRegistry&
     assert(serverData.second.size() > 0);
     const std::string& ip = serverData.first.ip;
     const std::string& port = serverData.first.port;
-    for (const ServerView* serverView : serverData.second)
+    try
     {
-      try
+      if (ip.find_first_of(':') != std::string::npos)
       {
-        if (ip.find_first_of(':') != std::string::npos)
-        {
-          servers.emplace_back(serverView->ipPort, Socket::Type::kIPv6, serverRegistry);
-        }
-        else if (ip.find_first_of('.') != std::string::npos)
-        {
-          servers.emplace_back(serverView->ipPort, Socket::Type::kIPv4, serverRegistry);
-        }
-        else
-        {
-          Logger::Log(LogLevel::WARNING,
-                      "(ﾉ☉ヮ⚆)ﾉ ⌒*:･ﾟ✧ Skipped server <{}:{}>/{}: Unknown configurations for constructing the server.",
-                      ip, port, *serverView->hostNames.begin());
-        }
+        servers.emplace_back(serverData.first, Socket::Type::kIPv6, serverRegistry);
       }
-      catch (const FileDescriptorException& ex)
+      else
       {
-        Logger::Log(LogLevel::ERROR, "(҂◡_◡) ᕤ Failure to construct the server <{}:{}>/{}: {}", ip,
-                    port, *serverView->hostNames.begin(), ex.what());
+        servers.emplace_back(serverData.first, Socket::Type::kIPv4, serverRegistry);
       }
+    }
+    catch (const FileDescriptorException& ex)
+    {
+      Logger::Log(LogLevel::ERROR, "(҂◡_◡) ᕤ Failure to construct the server <{}:{}>: {}", ip, port, ex.what());
     }
   }
 }
