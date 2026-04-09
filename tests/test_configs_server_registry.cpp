@@ -309,10 +309,11 @@ TEST_CASE("GetRouteView()", "[ServerRegistry]")
                     "    client_max_body_size 2m;\n"
                     "\n"
                     "    location /test {\n"
+                    "      root /test;\n"
                     "\n"
                     "    }\n"
                     "    location /test/ {\n"
-                    "\n"
+                    "      root /test/;\n"
                     "    }\n"
                     "\n"
                     "    location /teeest/test {\n"
@@ -432,11 +433,13 @@ TEST_CASE("GetRouteView()", "[ServerRegistry]")
   routeView = serverRegistry.GetRouteView("::", "8080", "ex0.com", "/test/");
   REQUIRE(routeView != nullptr);
   REQUIRE(routeView->locationPrefix == "/test/");
+  REQUIRE(routeView->root == "/test/");
 
   // location parameter and request URI identical, neither ending in '/': valid
   routeView = serverRegistry.GetRouteView("::", "8080","ex0.com", "/test");
   REQUIRE(routeView != nullptr);
   REQUIRE(routeView->locationPrefix == "/test");
+  REQUIRE(routeView->root == "/test");
 
   // location parameter is prefix of request URI, location parameter ending in '/': valid
   routeView = serverRegistry.GetRouteView("::", "8080", "ex0.com", "/test/test");

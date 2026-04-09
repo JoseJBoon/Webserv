@@ -105,7 +105,7 @@ void Builder::Error(Node& node, std::string_view message)
   error_ = true;
 }
 
-void Builder::ExtractListen(Node& dir, ServerView& serverView)
+void Builder::ValidateAndExtractListen(Node& dir, ServerView& serverView)
 {
   const std::string& lexeme = dir.params[0].lexeme;
   std::string ip;
@@ -269,9 +269,15 @@ void Builder::ExtractErrorPage(const Node& dir, RouteView& routeView)
   }
 }
 
-void Builder::ExtractLocationPrefix(const Node& location, RouteView& routeView)
+void Builder::ValidateAndExtractLocationPrefix(Node& location, RouteView& routeView, std::set<std::string>& locationPrefixSet)
 {
-  routeView.locationPrefix = location.params[0].lexeme;
+  const std::string& locationPrefix = location.params[0].lexeme;
+  auto result = locationPrefixSet.insert(locationPrefix);
+  if (result.second == false)
+  {
+    Error(location.params[0], "duplicate location prefix in server");
+  }
+  routeView.locationPrefix = locationPrefix;
 }
 
 void Builder::ExtractHttpData()
@@ -395,7 +401,7 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
       if (currentListenDirective == numListenDirectives)
       {
         ValidateAndExtractServerNames(serverBlock, serverView);
-        ExtractListen(dir, serverView);
+        ValidateAndExtractListen(dir, serverView);
         SetServerViewDefaults(serverBlock, serverView);
         serverViews_.emplace_back(serverView);
         break;
@@ -404,7 +410,7 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
       {
         ServerView serverViewCopy(serverView);
         ValidateAndExtractServerNames(serverBlock, serverViewCopy);
-        ExtractListen(dir, serverViewCopy);
+        ValidateAndExtractListen(dir, serverViewCopy);
         SetServerViewDefaults(serverBlock, serverViewCopy);
         serverViews_.emplace_back(serverViewCopy);
       }
@@ -420,16 +426,17 @@ void Builder::ExtractServerBlockData(Node& http, RouteView& routeView)
   for (Node& serverBlock : http.nestedBlocks)
   {
     ServerView serverView;
+    std::set<std::string> locationPrefixSet;
     if (currentServerBlockIdx == lastServerBlockIdx)
     {
       ExtractServerBlockDirectivesRouteView(serverBlock, routeView);
-      ExtractLocationData(serverBlock, serverView, routeView);
+      ExtractLocationData(serverBlock, serverView, routeView, locationPrefixSet);
     }
     else
     {
       RouteView routeViewCopy(routeView);
       ExtractServerBlockDirectivesRouteView(serverBlock, routeViewCopy);
-      ExtractLocationData(serverBlock, serverView, routeViewCopy);
+      ExtractLocationData(serverBlock, serverView, routeViewCopy, locationPrefixSet);
     }
     ExtractServerBlockDirectivesServerView(serverBlock, serverView);
     ++currentServerBlockIdx;
@@ -479,7 +486,7 @@ void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeVi
   }
 }
 
-void Builder::ExtractLocationData(const Node& serverBlock, ServerView& serverView, RouteView& routeView)
+void Builder::ExtractLocationData(Node& serverBlock, ServerView& serverView, RouteView& routeView, std::set<std::string>& locationPrefixSet)
 {
   if (serverBlock.nestedBlocks.empty())
   {
@@ -488,18 +495,18 @@ void Builder::ExtractLocationData(const Node& serverBlock, ServerView& serverVie
   }
   std::size_t currentRouteIdx = 0;
   std::size_t lastRouteIdx = serverBlock.nestedBlocks.size() - 1;
-  for (const Node& location : serverBlock.nestedBlocks)
+  for (Node& location : serverBlock.nestedBlocks)
   {
     if (currentRouteIdx == lastRouteIdx)
     {
-      ExtractLocationPrefix(location, routeView);
+      ValidateAndExtractLocationPrefix(location, routeView, locationPrefixSet);
       ExtractLocationDirectives(location, routeView);
       serverView.routes.emplace_back(routeView);
     }
     else
     {
       RouteView routeViewCopy(routeView);
-      ExtractLocationPrefix(location, routeViewCopy);
+      ValidateAndExtractLocationPrefix(location, routeViewCopy, locationPrefixSet);
       ExtractLocationDirectives(location, routeViewCopy);
       serverView.routes.emplace_back(routeViewCopy);
     }

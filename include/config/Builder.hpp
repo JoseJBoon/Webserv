@@ -47,7 +47,7 @@ class Builder
     void PopulateDefaultServerRouteViewMap();
     void SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message, std::size_t tokenIndex);
     void Error(Node& dir, std::string_view message);
-    void ExtractListen(Node& serverBlock, ServerView& serverView);
+    void ValidateAndExtractListen(Node& serverBlock, ServerView& serverView);
     void ValidateAndExtractServerNames(Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);
     void ExtractCgiExtension(const Node& httpBlock, RouteView& routeView);
@@ -59,13 +59,13 @@ class Builder
     void ExtractRoot(const Node& node, RouteView& routeView);
     void ExtractAlias(const Node& node, RouteView& routeView);
     void ExtractErrorPage(const Node& node, RouteView& routeView);
-    void ExtractLocationPrefix(const Node& location, RouteView& routeView);
+    void ValidateAndExtractLocationPrefix(Node& location, RouteView& routeView, std::set<std::string>& locationPrefixSet);
     void ExtractHttpData();
     void ExtractServerBlockDirectivesRouteView(const Node& serverBlock, RouteView& routeView);
     void ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerView& serverView);
     void ExtractServerBlockData(Node& http, RouteView& routeView);
     void ExtractLocationDirectives(const Node& location, RouteView& routeView);
-    void ExtractLocationData(const Node& serverBlock, ServerView& serverView, RouteView& routeView);
+    void ExtractLocationData(Node& serverBlock, ServerView& serverView, RouteView& routeView, std::set<std::string>& locationPrefixSet);
     void SetServerViewDefaults(Node& serverBlock, ServerView& serverView);
 
     Lexer& lexer_;
