@@ -32,11 +32,9 @@ static void ConstructServers(std::vector<Server>& servers, const ServerRegistry&
     assert(serverData.first.ip.empty() == false);
     assert(serverData.first.port.empty() == false);
     assert(serverData.second.size() > 0);
-    const std::string& ip = serverData.first.ip;
-    const std::string& port = serverData.first.port;
     try
     {
-      if (ip.find_first_of(':') != std::string::npos)
+      if (serverData.first.ip.find_first_of(':') != std::string::npos)
       {
         servers.emplace_back(serverData.first, Socket::Type::kIPv6, serverRegistry);
       }
@@ -47,7 +45,8 @@ static void ConstructServers(std::vector<Server>& servers, const ServerRegistry&
     }
     catch (const FileDescriptorException& ex)
     {
-      Logger::Log(LogLevel::ERROR, "(҂◡_◡) ᕤ Failure to construct the server <{}:{}>: {}", ip, port, ex.what());
+      Logger::Log(LogLevel::ERROR, "(҂◡_◡) ᕤ Failure to construct the server <{}:{}>: {}", serverData.first.ip,
+        serverData.first.port, ex.what());
     }
   }
 }
