@@ -36,35 +36,33 @@ enum class Identifier
   kAutoindex,
   kCgi,
   kCgiExtension,
+  kDefaultServer,
   kParam
 };
 
 struct Node
 {
-  Identifier name;
-  Identifier context;
-  std::string lexeme;
-  std::vector<Node> params;
-  std::vector<Node> directives;
-  std::vector<Node> nestedBlocks;
-  std::size_t idxTokenListStart;
-  std::size_t idxTokenListEnd;
-  bool error;
+    Identifier name;
+    Identifier context;
+    std::string lexeme;
+    std::vector<Node> params;
+    std::vector<Node> directives;
+    std::vector<Node> nestedBlocks;
+    std::size_t idxTokenListStart;
+    std::size_t idxTokenListEnd;
+    bool error;
 
-  Node(Identifier name, Identifier context, const Lexer& lexer, std::size_t currentTokenIdx)
-    : name(name)
-    , context(context)
-    , lexeme(lexer.GetLexeme(currentTokenIdx))
-    , idxTokenListStart(currentTokenIdx)
-    , idxTokenListEnd(currentTokenIdx)
-    , error(false)
-  {}
+    Node(Identifier name, Identifier context, const Lexer& lexer, std::size_t currentTokenIdx)
+        : name(name),
+          context(context),
+          lexeme(lexer.GetLexeme(currentTokenIdx)),
+          idxTokenListStart(currentTokenIdx),
+          idxTokenListEnd(currentTokenIdx),
+          error(false)
+    {
+    }
 
-  Node()
-    : idxTokenListStart(0)
-    , idxTokenListEnd(0)
-    , error(false)
-  {}
+    Node() : idxTokenListStart(0), idxTokenListEnd(0), error(false) {}
 };
 
 class Parser

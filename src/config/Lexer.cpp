@@ -18,13 +18,13 @@
 #include <string>
 
 Lexer::Lexer(std::string buffer)
-  : line_(1)
-  , col_(1)
-  , posBuffer_(0)
-  , idxCurrentToken_(0)
-  , madeEofToken_(false)
-  , error_(false)
-  , buffer_(std::move(buffer))
+    : line_(1),
+      col_(1),
+      posBuffer_(0),
+      idxCurrentToken_(0),
+      madeEofToken_(false),
+      error_(false),
+      buffer_(std::move(buffer))
 {
   while (!madeEofToken_)
   {
@@ -231,6 +231,10 @@ TokenKind Lexer::DetermineKind() const
       if (Is("cgi_extension"))
         return TokenKind::kCgiExtension;
       break;
+    case 14:
+      if (Is("default_server"))
+        return TokenKind::kDefaultServer;
+      break;
     case 15:
       if (Is("allowed_methods"))
         return TokenKind::kAllowedMethods;
@@ -318,7 +322,9 @@ std::string Lexer::TokenKindToString(TokenKind kind) const
     case TokenKind::kCgi:
       return "Cgi";
     case TokenKind::kCgiExtension:
-    	return "Cgi_extension";
+      return "Cgi_extension";
+    case TokenKind::kDefaultServer:
+      return "Default_server";
     case TokenKind::kHttp:
       return "Http";
     case TokenKind::kServer:
@@ -358,7 +364,7 @@ void Lexer::MakeToken()
   Traverse(leadingTrivia);
   TokenKind kind = DetermineKind();
   std::string lexeme = ExtractLexeme();
-	Token token(kind, std::move(lexeme), std::move(leadingTrivia), line_, col_, idxCurrentToken_);
+  Token token(kind, std::move(lexeme), std::move(leadingTrivia), line_, col_, idxCurrentToken_);
   Traverse(token.lexeme);
   if (token.kind == TokenKind::kString)
   {

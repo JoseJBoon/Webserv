@@ -34,6 +34,7 @@ enum class TokenKind
   kAutoindex,
   kCgi,
   kCgiExtension,
+  kDefaultServer,
   kHttp,
   kLocation,
   kServer,
@@ -43,24 +44,26 @@ enum class TokenKind
 
 struct Token
 {
-  TokenKind kind;
-  std::string lexeme;
-  std::string leadingTrivia;
-  std::size_t line;
-  std::size_t col;
-  std::size_t idxTokenList;
-  bool error;
-  std::string errorMessage;
+    TokenKind kind;
+    std::string lexeme;
+    std::string leadingTrivia;
+    std::size_t line;
+    std::size_t col;
+    std::size_t idxTokenList;
+    bool error;
+    std::string errorMessage;
 
-  Token(TokenKind kind, std::string lexeme, std::string leadingTrivia, std::size_t line, std::size_t col, std::size_t idxCurrentToken_)
-  	: kind(kind)
-  	, lexeme(std::move(lexeme))
-  	, leadingTrivia(std::move(leadingTrivia))
-  	, line(line)
-  	, col(col)
-  	, idxTokenList(idxCurrentToken_)
-  	, error(false)
-  {}
+    Token(TokenKind kind, std::string lexeme, std::string leadingTrivia, std::size_t line, std::size_t col,
+          std::size_t idxCurrentToken_)
+        : kind(kind),
+          lexeme(std::move(lexeme)),
+          leadingTrivia(std::move(leadingTrivia)),
+          line(line),
+          col(col),
+          idxTokenList(idxCurrentToken_),
+          error(false)
+    {
+    }
 };
 
 class Lexer

@@ -81,18 +81,27 @@ static ServerRegistry MakeRouterRegistry(const ServerView::IpPort& ipPort, const
                                          std::vector<RouteView> routes)
 {
   std::vector<ServerView> serverViews(1);
-  serverViews[0].ipPortList.push_back(ipPort);
+  serverViews[0].ipPort = ipPort;
   serverViews[0].hostNames.push_back(hostName);
   serverViews[0].routes = std::move(routes);
 
-  std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*> > > routeViewMap;
+  std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap;
+  std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMap;
+  std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap;
+
+  serverViewMap[ipPort].push_back(&serverViews[0]);
+
   for (std::string& host : serverViews[0].hostNames)
   {
     for (RouteView& route : serverViews[0].routes)
       routeViewMap[ipPort][host].emplace(route.locationPrefix, &route);
   }
 
-  return ServerRegistry(std::move(serverViews), std::move(routeViewMap));
+  for (RouteView& route : serverViews[0].routes)
+    defaultServerRouteViewMap[ipPort].emplace(route.locationPrefix, &route);
+
+  return ServerRegistry(std::move(serverViews), std::move(serverViewMap), std::move(routeViewMap),
+                        std::move(defaultServerRouteViewMap));
 }
 
 //************************************************** without alias ****************************************************/
