@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/12 10:14:00 by jstuhrin      #+#    #+#                 */
-/*   Updated: 2026/04/02 11:12:45 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/10 10:50:02 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,9 +14,11 @@
 #define BUILDER_HPP
 
 #include <cstdint>
+#include <string>
 #include <map>
 #include <string>
 #include <vector>
+#include <set>
 
 #include "Lexer.hpp"
 #include "Parser.hpp"
@@ -39,14 +41,15 @@ class Builder
     ServerRegistry BuildServerRegistry();
 
   private:
+    std::size_t GetNumListenDirectives(const Node& serverBlock);
+    void ValidateIpPortHostName();
+    void PopulateServerViewMap();
     void PopulateRouteViewMap();
-    void SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message,
-                         std::size_t tokenIndex);
+    void PopulateDefaultServerRouteViewMap();
+    void SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message, std::size_t tokenIndex);
     void Error(Node& dir, std::string_view message);
-    bool ValidateIpPortDuplicate(Node& dir, const std::string& ip, const std::string& port,
-                                 const ServerView& serverView);
-    void ExtractListen(Node& serverBlock, ServerView& serverView);
-    void ExtractServerName(const Node& serverBlock, ServerView& serverView);
+    void ValidateAndExtractListen(Node& serverBlock, ServerView& serverView);
+    void ValidateAndExtractServerNames(Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);
     void ExtractCgiExtension(const Node& httpBlock, RouteView& routeView);
     void ExtractIndex(const Node& node, RouteView& routeView);
@@ -57,13 +60,14 @@ class Builder
     void ExtractRoot(const Node& node, RouteView& routeView);
     void ExtractAlias(const Node& node, RouteView& routeView);
     void ExtractErrorPage(const Node& node, RouteView& routeView);
-    void ExtractLocationPrefix(const Node& location, RouteView& routeView);
+    void ValidateAndExtractLocationPrefix(Node& location, RouteView& routeView, std::set<std::string>& locationPrefixSet);
     void ExtractHttpData();
-    void ExtractServerDirectives(Node& server, ServerView& serverView, RouteView& routeView);
-    void ExtractServerData(Node& http, RouteView& routeView);
+    void ExtractServerBlockDirectivesRouteView(const Node& serverBlock, RouteView& routeView);
+    void ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerView& serverView);
+    void ExtractServerBlockData(Node& http, RouteView& routeView);
     void ExtractLocationDirectives(const Node& location, RouteView& routeView);
-    void ExtractLocationData(const Node& server, RouteView& routeView, std::size_t i);
-    void SetServerViewDefaults(Node& server, ServerView& serverView);
+    void ExtractLocationData(Node& serverBlock, ServerView& serverView, RouteView& routeView, std::set<std::string>& locationPrefixSet);
+    void SetServerViewDefaults(Node& serverBlock, ServerView& serverView);
 
     Lexer& lexer_;
     Parser& parser_;
@@ -72,8 +76,16 @@ class Builder
     const std::string defaultPort_;
     const std::string defaultIp_;
     const std::uint16_t defaultReturnCode_;
+
     std::vector<ServerView> serverViews_;
-    std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap_;
+    std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap_;
+    std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMap_;
+    std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap_;
+
+    std::vector<Node*> serverNameNodes_;
+    std::vector<Node*> ipPortNodes_;
+    std::vector<bool> hasDefaultServerFlagVector_;
+    std::set<ServerView::IpPort> hasDefaultServerFlagSet_;
 
     static constexpr std::string_view kRed_ = "\033[31m";
     static constexpr std::string_view kReset_ = "\033[0m";
@@ -86,7 +98,7 @@ class Builder
     }
     const std::map<std::string, std::map<std::string, RouteView*>>* GetAddressValue(const ServerView::IpPort& key) const
     {
-      return &RouteViewMap_.at(key);
+      return &routeViewMap_.at(key);
     }
 #endif
 };

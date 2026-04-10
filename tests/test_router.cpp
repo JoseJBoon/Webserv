@@ -25,24 +25,36 @@ namespace
     return request;
   }
 
-  ServerRegistry MakeRegistry(const ServerView::IpPort& ipPort, std::string hostName, std::vector<RouteView> routes)
+  static ServerRegistry MakeRegistry(const ServerView::IpPort& ipPort, std::string hostName,
+                                     std::vector<RouteView> routes)
   {
     std::vector<ServerView> serverViews(1);
-    serverViews[0].ipPortList.push_back(ipPort);
+    serverViews[0].ipPort = ipPort;
     serverViews[0].hostNames.push_back(std::move(hostName));
     serverViews[0].routes = std::move(routes);
 
-    std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*> > > routeViewMap;
+    std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap;
+    std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMap;
+    std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap;
 
-    for (std::string& host : serverViews[0].hostNames)
+    ServerView& sv = serverViews[0];
+    serverViewMap[ipPort].push_back(&sv);
+
+    for (std::string& host : sv.hostNames)
     {
-      for (RouteView& route : serverViews[0].routes)
+      for (RouteView& route : sv.routes)
       {
-        routeViewMap[ipPort][host].emplace(route.locationPrefix, &route);
+        routeViewMap[ipPort][host][route.locationPrefix] = &route;
       }
     }
 
-    return ServerRegistry(std::move(serverViews), std::move(routeViewMap));
+    for (RouteView& route : sv.routes)
+    {
+      defaultServerRouteViewMap[ipPort][route.locationPrefix] = &route;
+    }
+
+    return ServerRegistry(std::move(serverViews), std::move(serverViewMap), std::move(routeViewMap),
+                          std::move(defaultServerRouteViewMap));
   }
 
   struct RouterFixture
