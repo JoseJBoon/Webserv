@@ -36,8 +36,7 @@ namespace request_handler
   bool HasAnyPerm(const fs::file_status& status, fs::perms owner, fs::perms group, fs::perms others)
   {
     const fs::perms permissions = status.permissions();
-    return ((permissions & owner) != fs::perms::none) || ((permissions & group) != fs::perms::none) ||
-           ((permissions & others) != fs::perms::none);
+    return (permissions & (owner | group | others)) != fs::perms::none;
   }
 
   bool IsPermDenied(const std::error_code& ec)
@@ -60,13 +59,17 @@ namespace request_handler
 
   Method MethodToMask(HTTP::Method m)
   {
-    if (m == HTTP::Method::kGet)
-      return Method::kGet;
-    if (m == HTTP::Method::kPost)
-      return Method::kPost;
-    if (m == HTTP::Method::kDelete)
-      return Method::kDelete;
-    return Method::kNone;
+    switch (m)
+    {
+      case HTTP::Method::kGet:
+        return Method::kGet;
+      case HTTP::Method::kPost:
+        return Method::kPost;
+      case HTTP::Method::kDelete:
+        return Method::kDelete;
+      default:
+        return Method::kNone;
+    }
   }
 
   // https://en.cppreference.com/w/cpp/io/basic_istream/seekg -> moves the read position (get pointer) inside the input
