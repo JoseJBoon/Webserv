@@ -25,7 +25,6 @@
 #include "cgi/CGIRequest.hpp"
 #include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
-#include "config/ServerView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "router/RequestHandler.hpp"
 #include "string.hpp"
@@ -73,52 +72,22 @@ namespace cgi
     }
   }  // namespace
 
-  Path ReplaceScriptRoot(std::string_view script, std::string_view mapping, const Path& root) noexcept
+  Expected<std::string, CGIErrorCode> GetFullResourcePath(const std::string& resource, const IpPort& ipPort,
+                                                          const std::string& hostname,
+                                                          const ServerRegistry& serverRegistery) noexcept
   {
-    if (!mapping.empty())
-      mapping.remove_prefix(mapping[0] == '/');
-    if (!script.empty())
-      script.remove_prefix(script[0] == '/');
-
-    if (script.compare(0, mapping.length(), mapping) != 0)
-      return {};
-
-    if (script.length() > mapping.length())
-      script.remove_prefix(mapping.length() + (script[mapping.length()] == '/'));
-    else
-      script.remove_prefix(mapping.length());
-    return root / script;
-  }
-
-  Path ExtractResourcePath(std::string_view script, std::string_view target) noexcept
-  {
-    if (script.empty() || target.empty())
+    const RouteView* route = serverRegistery.GetRouteView(ipPort.ip, ipPort.port, hostname, resource);
+    if (route == nullptr)
     {
-      return {};
+      return CGIErrorCode::kScriptNotFoundError;
     }
-
-    script.remove_prefix(script[0] == '/');
-    target.remove_prefix(target[0] == '/');
-    while (!script.empty() && target.compare(0, script.length(), script) != 0)
+    std::string_view remainder = request_handler::ComputeRemainder(resource, route->locationPrefix);
+    auto fullResourcePath = request_handler::ResolvePath(*route, resource, remainder);
+    if (!fullResourcePath.has_value())
     {
-      std::size_t slash = script.find_first_of('/');
-      if (slash == std::string_view::npos)
-      {
-        slash = script.length();
-      }
-      else
-      {
-        slash += 1;
-      }
-      script.remove_prefix(slash);
+      return CGIErrorCode::kScriptForbidden;  // TODO: or 404?
     }
-
-    if (!script.empty())
-    {
-      target.remove_prefix(script.length());
-      return Path{target};
-    }
-    return {};
+    return fullResourcePath->generic_string();
   }
 
   Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(std::string_view target, const RouteView& route) noexcept
@@ -133,17 +102,20 @@ namespace cgi
       return CGIErrorCode::kScriptForbidden;
     }
 
+    const Path& root = route.alias ? *route.alias : route.root;
     Path& script = *fullScriptPath;
     std::error_code error_code;
-    while (script != "/" && !script.empty())
+    while (script.compare(root) > 0)
     {
       fs::file_status script_status{fs::symlink_status(script, error_code)};
       if (!error_code && fs::exists(script_status) && fs::is_regular_file(script_status))
       {
         if ((script_status.permissions() & fs::perms::owner_exec) == fs::perms::owner_exec)
         {
-          std::string pathPrefix = script.generic_string();  // ":sadface:"
-          return CGIRoute{script, script, reqHandler::ComputeRemainder(target, pathPrefix)};
+          std::string scriptTarget = script.generic_string();
+          std::string fullScriptTarget = fullScriptPath->generic_string();
+          return CGIRoute{scriptTarget, std::string(request_handler::ComputeRemainder(fullScriptTarget, scriptTarget)),
+                          ""};
         }
         return CGIErrorCode::kScriptMissingPermissionsError;
       }
@@ -152,21 +124,27 @@ namespace cgi
     return CGIErrorCode::kScriptNotFoundError;
   }
 
-  // Expected<CGIRoute, CGIErrorCode>
-
   /// @brief Execute script in a new process
-  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, const RouteView& route, IpPort ipPort,
+  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, const RouteView& route,
+                                                const ServerRegistry& serverRegistery, IpPort ipPort,
                                                 std::string_view client_info)
   {
-    // TODO: ROOOOOOOT and MAPPING
     auto cgi_route = SetupCGIRoute(http_request.GetPath(), route);
     if (!cgi_route.HasValue())
       return std::move(cgi_route.GetError());
 
-    // TODO: Find resource location block here or before ExecuteCGI is called
+    if (!cgi_route->resource_.empty())
+    {
+      const std::string hostName(http_request.GetHost());
+      auto fullResourcePath = GetFullResourcePath(cgi_route->resource_, ipPort, hostName, serverRegistery);
+      if (!fullResourcePath.HasValue())
+      {
+        return std::move(fullResourcePath.GetError());
+      }
+      cgi_route->fullResource_ = fullResourcePath.GetValue();
+    }
 
-    auto process =
-        Fork(CGIRequest{http_request, cgi_route.GetValue(), ipPort.ip, client_info});  // TODO: ipPort must used proper
+    auto process = Fork(CGIRequest{http_request, cgi_route.GetValue(), ipPort, client_info});
     if (!process.HasValue())
       return std::move(process.GetError());
     if (process->IsParent())
@@ -181,10 +159,9 @@ namespace cgi
     const char* path{*argv.data()};
 
     if (setpgid(0, 0) == 0)  // Create own process group for cgi script
-    {
       execve(path, argv.data(), envp.data());
-    }
+
     Logger::Log(LogLevel::ERROR, "execve({}) failed: {}", path, errno);
-    return CGIErrorCode::kScriptExecveError;
+    return CGIErrorCode::kScriptExecveError;  // TODO: should we use std::_exit instead?
   }
 }  // namespace cgi

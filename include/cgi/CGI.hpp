@@ -31,9 +31,9 @@ namespace cgi
 
   struct CGIRoute
   {
-      Path script_;
-      Path resource_;
-      Path full_resource_;
+      std::string script_;
+      std::string resource_;
+      std::string fullResource_;
   };
 
   bool inline IsChildProcessFailure(const CGIErrorCode error_code) noexcept
@@ -50,6 +50,9 @@ namespace cgi
 
   Path ReplaceScriptRoot(std::string_view script, std::string_view mapping, const Path& root) noexcept;
   Path ExtractResourcePath(std::string_view script, std::string_view target) noexcept;
+  Expected<std::string, CGIErrorCode> GetFullResourcePath(const std::string& resource, const IpPort& ipPort,
+                                                          const std::string& hostname,
+                                                          const ServerRegistry& serverRegistery) noexcept;
   Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& url, const Path& root, std::string_view mapping) noexcept;
   Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, const RouteView& route, IpPort ipPort,
                                                 std::string_view client_info);

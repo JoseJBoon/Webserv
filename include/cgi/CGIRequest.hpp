@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <vector>
 
+#include "config/ServerView.hpp"
 #include "http/HTTPRequest.hpp"
 
 #define CGI_SERVER_SOFTWARE "webserv/0.1"
@@ -27,9 +28,10 @@ namespace cgi
   {
     public:
       using Path = std::filesystem::path;
+      using IpPort = ServerView::IpPort;
 
       CGIRequest(void) = default;
-      CGIRequest(const HTTPRequest& http_request, const struct CGIRoute& route, std::string_view server_info,
+      CGIRequest(const HTTPRequest& http_request, const struct CGIRoute& route, const IpPort& ipPortServer,
                  std::string_view client_info);
       CGIRequest(const CGIRequest& other) = default;
       CGIRequest(CGIRequest&& other) noexcept = default;
