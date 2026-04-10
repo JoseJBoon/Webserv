@@ -1,4 +1,4 @@
-/* *4************************************************************************* */
+/* ************************************************************************** */
 /*                                                                            */
 /*                                                        ::::::::            */
 /*   Server.hpp                                         :+:    :+:            */
@@ -20,6 +20,7 @@
 
 #include "Connection.hpp"
 #include "EpollManager.hpp"
+#include "cgi/CGIProcess.hpp"
 #include "config/ServerRegistry.hpp"
 #include "config/ServerView.hpp"
 #include "http/SessionManager.hpp"
@@ -48,7 +49,9 @@ class Server
 
     std::string ExtractHostName(const HTTPRequest& request) const;
     void Accept(EpollManager& manager, const struct epoll_event& event);
+    void StoreCGIProcesses(std::vector<cgi::CGIProcess>& processes);
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
+    void HandleCGI(EpollManager& manager, const struct epoll_event& event);
     void CloseConnection(EpollManager& manager, ConnectionIterator connection);
 
     IpPort ipPort_;

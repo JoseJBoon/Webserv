@@ -20,6 +20,7 @@
 #include "Connection.hpp"
 #include "EpollManager.hpp"
 #include "Logger.hpp"
+#include "cgi/CGIProcess.hpp"
 #include "config/ServerRegistry.hpp"
 #include "exception/ServerException.hpp"
 #include "io/Socket.hpp"
@@ -129,15 +130,16 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
     }
   }
 
-  Connection::State connection_state =
+  Connection::State connectionState =
       (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
-  if (event.events & EPOLLIN && connection_state == Connection::State::kKeepAlive)
+  if (event.events & EPOLLIN && connectionState == Connection::State::kKeepAlive)
   {
-    connection_state = connection.HandleRequest(ipPort_, router_, serverRegistry_, sessionManager_);
+    auto connectionResult = connection.HandleRequest(ipPort_, router_, serverRegistry_, sessionManager_);
+    connectionState = connectionResult.first;
   }
-  if (event.events & EPOLLOUT && connection_state == Connection::State::kKeepAlive)
+  if (event.events & EPOLLOUT && connectionState == Connection::State::kKeepAlive)
   {
-    connection_state = connection.HandleResponse();
+    connectionState = connection.HandleResponse();
   }
 
   if (connection.HasPendingOutput())
@@ -149,19 +151,23 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
     manager.ModifyFd(fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN);
   }
 
-  if (connection_state == Connection::State::kError)
+  if (connectionState == Connection::State::kError)
   {
     Logger::Log(LogLevel::INFO, "Server <{}>: Internal server error: Connection closed with client <{}>", socket_,
                 connection.GetSocket());
     CloseConnection(manager, it);
   }
 
-  if (connection_state == Connection::State::kClose)
+  if (connectionState == Connection::State::kClose)
   {
     Logger::Log(LogLevel::INFO, "Server <{}>: Connection closed with client <{}>", socket_, connection.GetSocket());
     CloseConnection(manager, it);
   }
 }
+
+void Server::StoreCGIProcesses(std::vector<cgi::CGIProcess>& processes) {}
+
+void Server::HandleCGI(EpollManager& manager, const epoll_event& event) {}
 
 void Server::CloseConnection(EpollManager& manager, ConnectionIterator connection)
 {

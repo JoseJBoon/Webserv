@@ -16,7 +16,10 @@
 #include <deque>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
+#include "cgi/CGIProcess.hpp"
 #include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
 #include "http/HTTPParser.hpp"
@@ -47,12 +50,14 @@ class Connection
       kError
     };
 
+    using ConnectionResult = std::pair<Connection::State, std::vector<cgi::CGIProcess>>;
+
     const Socket& GetSocket(void) const;
     void SetPeerClosed(bool close);
     bool HasPendingOutput(void) const;
     void Clear(void);
-    State HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
-                        SessionManager& session_manager);
+    ConnectionResult HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
+                                   SessionManager& session_manager);
     State HandleResponse(void);
 
   private:
@@ -69,8 +74,8 @@ class Connection
     bool CheckConnectionClose(const HTTPRequest& request, const HTTPResponse& response) const;
     void QueueResponse(const HTTPResponse& response, bool closeAfter);
     void QueueError(ValidationResult result);
-    State ProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
-                       SessionManager& sessionManager);
+    ConnectionResult ProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
+                                  SessionManager& sessionManager);
     Connection::State FailRequest(ValidationResult error);
     std::optional<ValidationResult> ValidatePartialRequest(HTTPRequest& request);
     void MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& request);

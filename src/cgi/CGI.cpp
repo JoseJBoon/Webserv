@@ -13,6 +13,7 @@
 #include "cgi/CGI.hpp"
 
 #include <cerrno>
+#include <cstdlib>
 #include <filesystem>
 #include <string_view>
 #include <system_error>
@@ -162,6 +163,7 @@ namespace cgi
       execve(path, argv.data(), envp.data());
 
     Logger::Log(LogLevel::ERROR, "execve({}) failed: {}", path, errno);
-    return CGIErrorCode::kScriptExecveError;  // TODO: should we use std::_exit instead?
+    std::exit(126);
+    return CGIErrorCode::kScriptExecveError;
   }
 }  // namespace cgi

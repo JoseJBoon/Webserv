@@ -23,7 +23,6 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
 
-
 class Router
 {
   public:
@@ -36,6 +35,8 @@ class Router
 
     HTTPResponse Dispatch(const HTTPRequest& request, const RouteView& route, const ServerRegistry& serverRegistry,
                           const ServerView::IpPort& ipPort, std::string_view hostName) const;
+    HTTPResponse ApplyErrorPage(HTTP::Status statusCode, const RouteView& route, const ServerRegistry& serverRegistry,
+                                const ServerView::IpPort& ipPort, std::string_view hostName) const;
 
   private:
     HTTPResponse DispatchHandler(const HTTPRequest& request, const RouteView& route) const;

@@ -20,13 +20,18 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include "Logger.hpp"
+#include "cgi/CGI.hpp"
+#include "cgi/CGIProcess.hpp"
 #include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
 #include "http/HTTPCookie.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
+#include "http/HTTPStatus.hpp"
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
 #include "http/ResponseFactory.hpp"
@@ -59,19 +64,22 @@ Connection::State Connection::FailRequest(ValidationResult error)
   return State::kKeepAlive;
 }
 
-Connection::State Connection::ProcessInput(std::string_view in, const Router& router,
-                                           const ServerRegistry& serverRegistry, SessionManager& sessionManager)
+Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const Router& router,
+                                                      const ServerRegistry& serverRegistry,
+                                                      SessionManager& sessionManager)
 {
+  std::vector<cgi::CGIProcess> cgiProcesses;
+
   while (true)
   {
     HTTPParser::ParseResult result = parser_.Parse(in);
     in = {};
 
     if (result == HTTPParser::ParseResult::kNeedMoreData)
-      return State::kKeepAlive;
+      return {State::kKeepAlive, cgiProcesses};
 
     if (result == HTTPParser::ParseResult::kError)
-      return FailRequest(parser_.GetError());
+      return {FailRequest(parser_.GetError()), cgiProcesses};
 
     if (result == HTTPParser::ParseResult::kHeadersDone)
     {
@@ -79,7 +87,7 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
       if (headerError)
       {
         parser_.ResetNextRequest();
-        return FailRequest(*headerError);
+        return {FailRequest(*headerError), cgiProcesses};
       }
       continue;
     }
@@ -94,9 +102,27 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
 
     HTTPResponse response;
     if (route == nullptr)
+    {
       response = HTTP::response::MakeError(HTTP::Status::kNotFound);
+    }
+    else if (route->cgiExePaths.has_value())
+    {
+      // TODO: IMPLEMENT ME!!!!!!!!!!!!
+      response = HTTP::response::MakeEmpty(HTTP::Status::kInternalServerError);
+    }
+    else if (route->cgi)
+    {
+      auto cgiProcess = cgi::ExecuteCGI(request, *route, ipport_, socket_.GetSocketInfo());
+      if (!cgiProcess.HasValue())
+      {
+        response = router.ApplyErrorPage(HTTP::Status::kNotFound, *route, serverRegistry, ipport_, hostName);
+      }
+      cgiProcesses.emplace_back(std::move(cgiProcess.ExtractValue()));
+    }
     else
+    {
       response = router.Dispatch(request, *route, serverRegistry, ipport_, hostName);
+    }
 
     sessionManager.UseOrCreateSession(request, response);
 
@@ -107,7 +133,7 @@ Connection::State Connection::ProcessInput(std::string_view in, const Router& ro
     QueueResponse(response, closeAfter);
 
     if (closeAfter)
-      return State::kKeepAlive;
+      return {State::kKeepAlive, cgiProcesses};
   }
 }
 
@@ -147,8 +173,9 @@ void Connection::Clear(void)
 
 /********************************************* Event Handlers *********************************************************/
 
-Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& router,
-                                            const ServerRegistry& serverRegistry, SessionManager& sessionManager)
+Connection::ConnectionResult Connection::HandleRequest(const IpPort& ipport, const Router& router,
+                                                       const ServerRegistry& serverRegistry,
+                                                       SessionManager& sessionManager)
 {
   ipport_ = ipport;
 
@@ -157,10 +184,10 @@ Connection::State Connection::HandleRequest(const IpPort& ipport, const Router& 
   if (result == ReadResult::kClosed)
   {
     peerClosed_ = true;
-    return outputQueue_.empty() ? State::kClose : State::kKeepAlive;
+    return {outputQueue_.empty() ? State::kClose : State::kKeepAlive, {}};
   }
   if (result == ReadResult::kFatal)
-    return State::kError;
+    return {State::kError, {}};
   return ProcessInput(msg, router, serverRegistry, sessionManager);
 }
 

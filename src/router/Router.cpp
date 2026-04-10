@@ -12,12 +12,15 @@
 
 #include "router/Router.hpp"
 
+#include <cstdint>
 #include <optional>
 #include <string_view>
 
 #include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
 #include "config/ServerView.hpp"
+#include "http/HTTPResponse.hpp"
+#include "http/HTTPStatus.hpp"
 #include "http/ResponseFactory.hpp"
 #include "router/RequestHandler.hpp"
 
@@ -148,6 +151,33 @@ HTTPResponse Router::ApplyErrorPage(const HTTPRequest& request, const RouteView&
     return res;
 
   page.SetStatus(static_cast<Status>(origCode));
+  return page;
+}
+
+HTTPResponse Router::ApplyErrorPage(HTTP::Status statusCode, const RouteView& route,
+                                    const ServerRegistry& serverRegistry, const ServerView::IpPort& ipPort,
+                                    std::string_view hostName) const
+{
+  const uint16_t code = static_cast<uint16_t>(statusCode);
+  const std::string& target = route.errorPages.find(code)->second;
+  if (IsExternalURL(target))
+    return Response::MakeRedirect(Status::kFound, target);
+
+  std::optional<HTTPRequest> internalOpt = MakeInternalGet(target);
+  if (!internalOpt)
+    return Response::MakeError(Status::kInternalServerError);
+
+  HTTPRequest internal = std::move(*internalOpt);
+  const RouteView* internalRoute =
+      serverRegistry.GetRouteView(ipPort.ip, ipPort.port, std::string(hostName), std::string(internal.GetPath()));
+
+  if (internalRoute == nullptr)
+    return Response::MakeError(HTTP::Status::kNotFound);
+
+  HTTPResponse page = DispatchHandler(internal, *internalRoute);
+  if (page.GetStatusCode() >= 400)
+    return page;  // TODO: Correct to return page instead of making new response::MakeError()
+  page.SetStatus(statusCode);
   return page;
 }
 
