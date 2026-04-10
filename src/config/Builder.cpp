@@ -403,7 +403,7 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
   std::size_t numListenDirectives = GetNumListenDirectives(serverBlock);
   if (numListenDirectives == 0)
   {
-    ExtractServerNames(serverBlock,serverView);
+    ExtractServerNames(serverBlock, serverView);
     SetServerViewDefaults(serverBlock, serverView);
     serverViews_.emplace_back(serverView);
     return;
