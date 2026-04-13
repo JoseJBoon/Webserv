@@ -16,9 +16,9 @@
 #include <netdb.h>
 
 #include <string>
-#include <unordered_map>
 
 #include "Connection.hpp"
+#include "ConnectionRegistry.hpp"
 #include "EpollManager.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "config/ServerRegistry.hpp"
@@ -52,6 +52,7 @@ class Server
     void StoreCGIProcesses(std::vector<cgi::CGIProcess>& processes);
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
     void HandleCGI(EpollManager& manager, const struct epoll_event& event);
+    void HandleTimeout(EpollManager& manager, const struct epoll_event& event);
     void CloseConnection(EpollManager& manager, ConnectionIterator connection);
 
     IpPort ipPort_;
@@ -59,6 +60,6 @@ class Server
     const ServerRegistry& serverRegistry_;
     Router router_;
     SessionManager sessionManager_;
-    std::unordered_map<int, Connection> connections_;
+    ConnectionRegistry connectionRegistry_;
 };
 #endif  // SERVER_H_

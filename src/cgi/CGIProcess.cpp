@@ -91,6 +91,11 @@ namespace cgi
     return *this;
   }
 
+  bool CGIProcess::operator<(const CGIProcess& rhs) const noexcept
+  {
+    return socket_.GetFD() < rhs.socket_.GetFD();
+  }
+
   bool CGIProcess::IsParent(void) const noexcept
   {
     return child_pid_ > 0;

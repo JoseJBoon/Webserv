@@ -35,6 +35,7 @@ namespace cgi
 
       CGIProcess& operator=(const CGIProcess& rhs) = delete;
       CGIProcess& operator=(CGIProcess&& rhs) noexcept;
+      bool operator<(const CGIProcess& rhs) const noexcept;
 
       enum class CGIState
       {
