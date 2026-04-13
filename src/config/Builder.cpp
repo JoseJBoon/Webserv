@@ -436,7 +436,7 @@ void Builder::ValidateAndExtractListen(Node& dir, ServerView& serverView)
   if (dir.params.size() == 2)
   {
     hasDefaultServerFlagVector_.push_back(true);
-    const auto result = hasDefaultServerFlagSet_.insert({ip, port});
+    auto result = hasDefaultServerFlagSet_.insert({ip, port});
     if (result.second == false)
     {
       Error(dir.params[1], "expected `;` - repeat use of `default_server`");
@@ -477,7 +477,7 @@ void Builder::ExtractClientMaxBodySize(const Node& dir, RouteView& routeView)
   const std::string& numberLexeme = dir.params[0].lexeme;
   std::size_t number{};
   std::from_chars(numberLexeme.data(), numberLexeme.data() + numberLexeme.size(), number);
-  const char last = std::tolower(numberLexeme.back());
+  char last = std::tolower(numberLexeme.back());
   switch (last)
   {
     case 'k':
@@ -552,10 +552,6 @@ void Builder::ExtractErrorPage(const Node& dir, RouteView& routeView)
   }
 }
 
-
-
-////////// validate IP:port hostname combinations //////////
-
 void Builder::ValidateIpPortHostName()
 {
   std::size_t serverNameNodesIdx = 0;
@@ -565,18 +561,24 @@ void Builder::ValidateIpPortHostName()
   {
     for (const std::string& hostName : serverView.hostNames)
     {
-      const auto result = ipPortHostNamesSet.insert({serverView.ipPort.ip, serverView.ipPort.port, hostName});
+      auto result = ipPortHostNamesSet.insert({serverView.ipPort.ip, serverView.ipPort.port, hostName});
       if (result.second == false)
       {
         if (serverNameNodes_[serverNameNodesIdx]->name == Identifier::kServer)
         {
           Error(*serverNameNodes_[serverNameNodesIdx],
                 "expected: `server_name` - duplicate hostname IP:port combination");
-          Error(*ipPortNodes_[ipPortNodesIdx], "expected: `listen` - duplicate hostname IP:port combination");
         }
         else
         {
           Error(*serverNameNodes_[serverNameNodesIdx], "- duplicate hostname IP:port combination");
+        }
+        if (ipPortNodes_[ipPortNodesIdx]->name == Identifier::kServer)
+        {
+          Error(*ipPortNodes_[ipPortNodesIdx], "expected: `listen` - duplicate hostname IP:port combination");
+        }
+        else
+        {
           Error(*ipPortNodes_[ipPortNodesIdx], "- duplicate hostname IP:port combination");
         }
       }
@@ -600,7 +602,7 @@ void Builder::PopulateRouteViewMap()
 {
   for (ServerView& serverView : serverViews_)
   {
-    const ServerView::IpPort& ipPort = serverView.ipPort;
+    ServerView::IpPort& ipPort = serverView.ipPort;
     for (const std::string& hostName : serverView.hostNames)
     {
       std::map<std::string, RouteView*>& routes = routeViewMap_[ipPort][hostName];
@@ -617,7 +619,7 @@ void Builder::PopulateDefaultServerRouteViewMap()
   std::size_t idx = 0;
   for (ServerView& serverView : serverViews_)
   {
-    const ServerView::IpPort& ipPort = serverView.ipPort;
+    ServerView::IpPort& ipPort = serverView.ipPort;
     if (defaultServerRouteViewMap_.count(ipPort) == 0 || hasDefaultServerFlagVector_[idx] == true)
     {
       defaultServerRouteViewMap_.erase(ipPort);
