@@ -287,7 +287,8 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
   }
 }
 
-void Builder::ValidateAndExtractServerNames(Node& serverBlock, ServerView& serverView, std::vector<Node*>& currentServerNameNodes)
+void Builder::ValidateAndExtractServerNames(Node& serverBlock, ServerView& serverView,
+                                            std::vector<Node*>& currentServerNameNodes)
 {
   std::set<std::string> serverNamesSet;
   for (Node& dir : serverBlock.directives)
@@ -321,7 +322,8 @@ std::size_t Builder::GetNumListenDirectives(const Node& serverBlock) const
   return numListenDirectives;
 }
 
-void Builder::CopyServerNameNodes(const std::size_t numListenDirectives, const std::vector<Node*>& currentServerNameNodes)
+void Builder::CopyServerNameNodes(const std::size_t numListenDirectives,
+                                  const std::vector<Node*>& currentServerNameNodes)
 {
   for (std::size_t num = 0; num < numListenDirectives; ++num)
   {
