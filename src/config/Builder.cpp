@@ -393,7 +393,7 @@ void Builder::CopyServerNameNodes(const std::size_t numListenDirectives, const s
   {
     for (Node* node : currentServerNameNodes)
     {
-      serverNameNodes_.push_back(node);
+      serverNameNodes_.emplace_back(node);
     }
   }
 }
