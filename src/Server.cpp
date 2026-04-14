@@ -78,13 +78,9 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
       break;
 
     const int client_fd = client.GetFD();
-
-    auto [it, inserted] = connections_.emplace(client_fd, Connection{std::move(client)});
-    if (!inserted)
+    if (!connectionRegistry_.CreateConnection(std::move(client)))
     {
-      Logger::Log(LogLevel::CRITICAL, "Server <{}>: duplicate client <{}> found! Dropped the connection...", socket_,
-                  client_fd);
-      connections_.erase(it);
+      Logger::Log(LogLevel::CRITICAL, "Server <{}>: Dropped connection {}: Failed to register!", socket_, client_fd);
       continue;
     }
 

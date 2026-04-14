@@ -43,6 +43,9 @@ class Connection
     Connection& operator=(Connection&& rhs) noexcept = default;
     ~Connection(void) = default;
 
+    bool operator==(const Connection& rhs) const noexcept;
+    bool operator==(const int rhs) const noexcept;
+
     enum class State
     {
       kKeepAlive,

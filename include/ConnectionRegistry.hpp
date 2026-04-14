@@ -13,7 +13,10 @@
 #ifndef CONNECTIONREGISTRY_H_
 #define CONNECTIONREGISTRY_H_
 
-#include <map>
+#include <algorithm>
+#include <chrono>
+#include <set>
+#include <unordered_map>
 
 #include "Connection.hpp"
 #include "cgi/CGIProcess.hpp"
@@ -27,6 +30,9 @@
 // to the Connection and/or CGIProcess
 class ConnectionRegistry
 {
+    using steady_clock = std::chrono::steady_clock;
+    using steady_point = std::chrono::time_point<steady_clock>;
+
   public:
     enum class KeyType
     {
@@ -34,10 +40,20 @@ class ConnectionRegistry
       kProcess
     };
 
+    struct TimerData
+    {
+        TimerFD timer_;
+        steady_point connectionTimestamp_;
+        std::map<int, steady_point> processTimestamps_;
+
+        const int kProcessTimeOut = 10;
+        const int kConnectionTimeOut = 120;
+    };
+
     struct ConnectionPair
     {
-        std::map<cgi::CGIProcess, TimerFD> processes;
-        TimerFD timer;
+        std::set<cgi::CGIProcess> processes;
+        TimerData timerData;
     };
 
     struct TimerPair
@@ -48,33 +64,52 @@ class ConnectionRegistry
 
     struct ConnectionHash
     {
+        using is_transparent = void;  // heterogeneous loopup :smile:
+
         std::size_t operator()(const Connection& connection) const noexcept
         {
           return std::hash<int>{}(connection.GetSocket().GetFD());
         }
+
+        std::size_t operator()(int fd) const noexcept
+        {
+          return std::hash<int>{}(fd);
+        }
     };
 
-    Connection& GetConnection(int key);
-    ConnectionPair& GetConnectionPair(const Connection& connection);
-    cgi::CGIProcess& GetCGIProcess(int key);
+    struct ConnectionEqual
+    {
+        using is_transparent = void;  // heterogeneous loopup :smile:
 
-    void CreateConnection(Socket&& socket);
+        bool operator()(const Connection& lhs, const Connection& rhs) const noexcept
+        {
+          return lhs.GetSocket().GetFD() == rhs.GetSocket().GetFD();
+        }
 
-    void RegisterCgiProcesses(const Connection& connection, std::vector<cgi::CGIProcess>&& processes);
+        bool operator()(const Connection& connection, int fd) const noexcept
+        {
+          return connection.GetSocket().GetFD() == fd;
+        }
+
+        bool operator()(int fd, const Connection& connection) const noexcept
+        {
+          return fd == connection.GetSocket().GetFD();
+        }
+    };
+
+    using ConnectionIterator =
+        std::unordered_map<Connection, ConnectionPair, ConnectionHash, ConnectionEqual>::iterator;
+
+    bool CreateConnection(Socket&& socket);
+    void EraseConnection(int connectionFd);
+    bool RegisterCgiProcesses(const Connection& connection, std::vector<cgi::CGIProcess>&& processes);
+    ConnectionIterator& GetConnection(int connectionFd);
+    cgi::CGIProcess& GetCGIProcess(int cgiFd);
 
   private:
-    // IDEA: Single TimerData struct per connection that polls in short intervals (or nearest "timeout")
-    // IDEA: have a single TimerFD that polls the cgi processes per Connection instead of TimerFD per cgi process
-    struct TimerData
-    {
-        TimerFD timer_;
-        std::vector<int> timestamps;  // 0 = Connection, >0 processes
-        const int connectionTimeOut;
-        const int processTimeOut;
-    };
-
     std::unordered_map<Connection, ConnectionPair, ConnectionHash> connections_;
-    std::map<int, int> processToConnection_;
+    std::unordered_map<int, int> processToConnection_;
     std::unordered_map<int, TimerPair> timerToKey_;
 };
+
 #endif  //  CONNECTIONREGISTRY_H_
