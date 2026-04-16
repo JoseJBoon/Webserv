@@ -17,10 +17,8 @@
 
 #include <string>
 
-#include "Connection.hpp"
 #include "ConnectionRegistry.hpp"
 #include "EpollManager.hpp"
-#include "cgi/CGIProcess.hpp"
 #include "config/ServerRegistry.hpp"
 #include "config/ServerView.hpp"
 #include "http/SessionManager.hpp"
@@ -45,15 +43,16 @@ class Server
   private:
     using addrinfo_t = struct addrinfo;
     using sockaddr_storage_t = struct sockaddr_storage;
-    using ConnectionIterator = std::unordered_map<int, Connection>::iterator;
 
     std::string ExtractHostName(const HTTPRequest& request) const;
     void Accept(EpollManager& manager, const struct epoll_event& event);
-    void StoreCGIProcesses(std::vector<cgi::CGIProcess>& processes);
+    void RegisterCGIProcesses(EpollManager& manager, ConnectionRegistry::iterator it,
+                              std::vector<cgi::CGIProcess>& processes);
+
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
     void HandleCGI(EpollManager& manager, const struct epoll_event& event);
     void HandleTimeout(EpollManager& manager, const struct epoll_event& event);
-    void CloseConnection(EpollManager& manager, ConnectionIterator connection);
+    void CloseConnection(EpollManager& manager, ConnectionRegistry::iterator it);
 
     IpPort ipPort_;
     Socket socket_;

@@ -55,16 +55,6 @@ namespace
 
 }  // namespace
 
-bool Connection::operator==(const Connection& rhs) const noexcept
-{
-  return socket_.GetFD() == rhs.socket_.GetFD();
-}
-
-bool Connection::operator==(const int rhs) const noexcept
-{
-  return socket_.GetFD() == rhs;
-}
-
 Connection::State Connection::FailRequest(ValidationResult error)
 {
   QueueError(error);
