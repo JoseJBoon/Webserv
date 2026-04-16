@@ -20,7 +20,12 @@
 
 #include "config/Lexer.hpp"
 
-Parser::Parser(Lexer& lexer) : lexer_(lexer), currentTokenIdx_{}, error_(false)
+Parser::Parser(Lexer& lexer)
+  : lexer_(lexer)
+  , currentTokenIdx_{}
+  , error_(false)
+  , recursionDepth_(0)
+  , recursionTooDeep_(false)
 {
   ast_.name = Identifier::kMain;
   ast_.context = Identifier::kMain;
@@ -238,6 +243,11 @@ void Parser::Next()
   ++currentTokenIdx_;
 }
 
+void Parser::JumpToEof()
+{
+  currentTokenIdx_ = lexer_.GetSizeTokenList() - 1;
+}
+
 std::string Parser::BuildErrorMessage(std::string_view errorType, std::string_view expectedMessage)
 {
   std::stringstream ss;
@@ -257,6 +267,10 @@ std::string Parser::BuildErrorMessage(std::string_view errorType, std::string_vi
 
 void Parser::Error(std::string_view error_type, std::string_view message, bool skip, Node& node)
 {
+  if (recursionTooDeep_)
+  {
+    return;
+  }
   lexer_.SetTokenErrorMessage(currentTokenIdx_, BuildErrorMessage(error_type, message));
   lexer_.SetTokenErrorTrue(currentTokenIdx_);
   node.error = true;
@@ -375,9 +389,18 @@ void Parser::ParseLocationParam(Node& blockDirective)
 Node Parser::ParseBlockDirective(Identifier context)
 {
   Node blockDirective(TokenKindToIdentifier(lexer_.GetTokenKind(currentTokenIdx_)), context, lexer_, currentTokenIdx_);
+  ++recursionDepth_;
+  if (recursionDepth_ > 42)
+  {
+    Error("unexpected token", " blocks nested too deep", false, blockDirective);
+    recursionTooDeep_ = true;
+    JumpToEof();
+    return blockDirective;
+  }
   Next();
   ParseLocationParam(blockDirective);
   ParseBlock(blockDirective);
+  --recursionDepth_;
   return blockDirective;
 }
 
