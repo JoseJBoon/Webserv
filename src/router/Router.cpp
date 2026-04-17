@@ -21,7 +21,6 @@
 #include "http/ResponseFactory.hpp"
 #include "router/RequestHandler.hpp"
 
-
 // server
 // {
 //   root / var / www;

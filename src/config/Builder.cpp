@@ -1,51 +1,46 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Builder.cpp                                        :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/02/12 10:14:00 by jstuhrin      #+#    #+#                 */
-/*   Updated: 2026/04/10 10:49:40 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Builder.cpp                                        :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/02/12 10:14:00 by jstuhrin          #+#    #+#             */
+/*   Updated: 2026/04/17 14:45:42 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "config/Builder.hpp"
 
+#include <array>
 #include <cassert>
 #include <cctype>
 #include <charconv>
 #include <cstdint>
 #include <filesystem>
-#include <map>
-#include <vector>
-#include <cassert>
-#include <charconv>
-#include <cctype>
-#include <string_view>
-#include <sstream>
-#include <set>
-#include <array>
-
 #include <iostream>
+#include <map>
+#include <set>
+#include <sstream>
+#include <string_view>
+#include <vector>
 
+#include "config/Builder.hpp"
 #include "config/Lexer.hpp"
 #include "config/Parser.hpp"
-#include "config/Validator.hpp"
-#include "config/ValidatorIpPort.hpp"
-#include "config/Builder.hpp"
-#include "config/ServerRegistry.hpp"
 #include "config/RouteView.hpp"
+#include "config/ServerRegistry.hpp"
 #include "config/ServerView.hpp"
+#include "config/ValidatorIpPort.hpp"
 
 Builder::Builder(Lexer& lexer, Parser& parser, const ValidatorIpPort& validatorIpPort)
-  : lexer_(lexer)
-  , parser_(parser)
-  , validatorIpPort_(validatorIpPort)
-  , error_(false)
-  , defaultPort_("8080")
-  , defaultIp_("::")
-  , defaultReturnCode_(302)
+    : lexer_(lexer),
+      parser_(parser),
+      validatorIpPort_(validatorIpPort),
+      error_(false),
+      defaultPort_("8080"),
+      defaultIp_("::"),
+      defaultReturnCode_(302)
 {
   ExtractHttpData();
   assert(ipPortNodes_.size() == hasDefaultServerFlagVector_.size());
@@ -71,18 +66,18 @@ bool Builder::GetError() const
 
 ServerRegistry Builder::BuildServerRegistry()
 {
-  return ServerRegistry(std::move(serverViews_),
-    std::move(serverViewMap_),
-    std::move(routeViewMap_),
-    std::move(defaultServerRouteViewMap_));
+  return ServerRegistry(std::move(serverViews_), std::move(serverViewMap_), std::move(routeViewMap_),
+                        std::move(defaultServerRouteViewMap_));
 }
 
 //////////////////// PRIVATE ////////////////////
 
-void Builder::SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message, std::size_t tokenIndex)
+void Builder::SetErrorMessage(std::size_t line, std::size_t col, std::string_view lexeme, std::string_view message,
+                              std::size_t tokenIndex)
 {
   std::stringstream ss;
-  ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " unexpected token: `" << kRed_ << lexeme << kReset_ << "` " << message << "\n";
+  ss << line << ":" << col << ": " << kRed_ << "error:" << kReset_ << " unexpected token: `" << kRed_ << lexeme
+     << kReset_ << "` " << message << "\n";
   lexer_.SetTokenErrorMessage(tokenIndex, ss.str());
   lexer_.SetTokenErrorTrue(tokenIndex);
 }
@@ -92,14 +87,17 @@ void Builder::Error(Node& node, std::string_view message)
   switch (node.name)
   {
     case Identifier::kListen:
-      SetErrorMessage(lexer_.GetLine(node.params[0].idxTokenListStart), lexer_.GetCol(node.params[0].idxTokenListStart), node.params[0].lexeme, message, node.params[0].idxTokenListStart);
+      SetErrorMessage(lexer_.GetLine(node.params[0].idxTokenListStart), lexer_.GetCol(node.params[0].idxTokenListStart),
+                      node.params[0].lexeme, message, node.params[0].idxTokenListStart);
       break;
     case Identifier::kServer:
-      SetErrorMessage(lexer_.GetLine(node.idxTokenListEnd), lexer_.GetCol(node.idxTokenListEnd), lexer_.GetLexeme(node.idxTokenListEnd), message, node.idxTokenListEnd);
+      SetErrorMessage(lexer_.GetLine(node.idxTokenListEnd), lexer_.GetCol(node.idxTokenListEnd),
+                      lexer_.GetLexeme(node.idxTokenListEnd), message, node.idxTokenListEnd);
       break;
     case Identifier::kParam:
     case Identifier::kDefaultServer:
-      SetErrorMessage(lexer_.GetLine(node.idxTokenListStart), lexer_.GetCol(node.idxTokenListStart), lexer_.GetLexeme(node.idxTokenListStart), message, node.idxTokenListStart);
+      SetErrorMessage(lexer_.GetLine(node.idxTokenListStart), lexer_.GetCol(node.idxTokenListStart),
+                      lexer_.GetLexeme(node.idxTokenListStart), message, node.idxTokenListStart);
       break;
     default:
       assert(false && "invalid Node type in Builder::Error()");
@@ -274,7 +272,8 @@ void Builder::ExtractErrorPage(const Node& dir, RouteView& routeView)
   }
 }
 
-void Builder::ValidateAndExtractLocationPrefix(Node& location, RouteView& routeView, std::set<std::string>& locationPrefixSet)
+void Builder::ValidateAndExtractLocationPrefix(Node& location, RouteView& routeView,
+                                               std::set<std::string>& locationPrefixSet)
 {
   const std::string& locationPrefix = location.params[0].lexeme;
   auto result = locationPrefixSet.insert(locationPrefix);
@@ -367,7 +366,7 @@ std::size_t Builder::GetNumListenDirectives(const Node& serverBlock)
   return numListenDirectives;
 }
 
-void Builder::ValidateAndExtractServerNames(Node& serverBlock, ServerView& serverView)
+void Builder::ValidateServerNames(Node& serverBlock)
 {
   std::set<std::string> serverNamesSet;
   for (Node& dir : serverBlock.directives)
@@ -380,7 +379,21 @@ void Builder::ValidateAndExtractServerNames(Node& serverBlock, ServerView& serve
         if (result.second == false)
         {
           Error(param, "- duplicate hostname in server");
-        }   
+        }
+      }
+    }
+  }
+}
+
+void Builder::ExtractServerNames(Node& serverBlock, ServerView& serverView)
+{
+  std::set<std::string> serverNamesSet;
+  for (Node& dir : serverBlock.directives)
+  {
+    if (dir.name == Identifier::kServerName)
+    {
+      for (Node& param : dir.params)
+      {
         serverView.hostNames.emplace_back(param.lexeme);
         serverNameNodes_.emplace_back(&param);
       }
@@ -390,10 +403,11 @@ void Builder::ValidateAndExtractServerNames(Node& serverBlock, ServerView& serve
 
 void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerView& serverView)
 {
+  ValidateServerNames(serverBlock);
   std::size_t numListenDirectives = GetNumListenDirectives(serverBlock);
   if (numListenDirectives == 0)
   {
-    ValidateAndExtractServerNames(serverBlock,serverView);
+    ExtractServerNames(serverBlock, serverView);
     SetServerViewDefaults(serverBlock, serverView);
     serverViews_.emplace_back(serverView);
     return;
@@ -405,7 +419,7 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
     {
       if (currentListenDirective == numListenDirectives)
       {
-        ValidateAndExtractServerNames(serverBlock, serverView);
+        ExtractServerNames(serverBlock, serverView);
         ValidateAndExtractListen(dir, serverView);
         SetServerViewDefaults(serverBlock, serverView);
         serverViews_.emplace_back(serverView);
@@ -414,7 +428,7 @@ void Builder::ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerVi
       else
       {
         ServerView serverViewCopy(serverView);
-        ValidateAndExtractServerNames(serverBlock, serverViewCopy);
+        ExtractServerNames(serverBlock, serverViewCopy);
         ValidateAndExtractListen(dir, serverViewCopy);
         SetServerViewDefaults(serverBlock, serverViewCopy);
         serverViews_.emplace_back(serverViewCopy);
@@ -491,7 +505,8 @@ void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeVi
   }
 }
 
-void Builder::ExtractLocationData(Node& serverBlock, ServerView& serverView, RouteView& routeView, std::set<std::string>& locationPrefixSet)
+void Builder::ExtractLocationData(Node& serverBlock, ServerView& serverView, RouteView& routeView,
+                                  std::set<std::string>& locationPrefixSet)
 {
   if (serverBlock.nestedBlocks.empty())
   {
@@ -549,7 +564,8 @@ void Builder::ValidateIpPortHostName()
       {
         if (serverNameNodes_[serverNameNodesIdx]->name == Identifier::kServer)
         {
-          Error(*serverNameNodes_[serverNameNodesIdx], "expected: `server_name` - duplicate hostname IP:port combination");
+          Error(*serverNameNodes_[serverNameNodesIdx],
+                "expected: `server_name` - duplicate hostname IP:port combination");
         }
         else
         {
@@ -603,9 +619,9 @@ void Builder::PopulateDefaultServerRouteViewMap()
     if (defaultServerRouteViewMap_.count(ipPort) == 0 || hasDefaultServerFlagVector_[idx] == true)
     {
       defaultServerRouteViewMap_.erase(ipPort);
-      std::map<std::string, RouteView*>& routes = defaultServerRouteViewMap_[ipPort]; 
+      std::map<std::string, RouteView*>& routes = defaultServerRouteViewMap_[ipPort];
       for (RouteView& routeView : serverView.routes)
-      {        
+      {
         routes.emplace(routeView.locationPrefix, &routeView);
       }
     }

@@ -79,7 +79,7 @@ namespace request_handler
   HTTPResponse HandlePost(const HTTPRequest& request, const RouteView& route, std::string_view remainder);
   HTTPResponse HandleDelete(const HTTPRequest& request, const RouteView& route, std::string_view remainder);
 
-  std::optional<std::filesystem::path> ResolvePath(const RouteView& route, const std::string_view path,
+  std::optional<fs::path> ResolvePath(const RouteView& route, const std::string_view path,
                                                    std::string_view remainder);
 
 };  // namespace request_handler

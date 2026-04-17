@@ -46,7 +46,7 @@ static void ConstructServers(std::vector<Server>& servers, const ServerRegistry&
     catch (const FileDescriptorException& ex)
     {
       Logger::Log(LogLevel::ERROR, "(҂◡_◡) ᕤ Failure to construct the server <{}:{}>: {}", serverData.first.ip,
-        serverData.first.port, ex.what());
+                  serverData.first.port, ex.what());
     }
   }
 }
