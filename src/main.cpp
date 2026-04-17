@@ -78,11 +78,17 @@ int main(int argc, char* argv[])
 
     Logger::Log(LogLevel::INFO, "Start listing on the sockets and adding them to the poll manager...");
     EpollManager manager;
+    if (manager.Init() != EpollManager::Result::kOk)
+    {
+      Logger::Log(LogLevel::CRITICAL, "ヽ(°〇°)ﾉ Webserv failed to initialize!");
+      return (1);
+    }
     for (auto& server : servers)
       server.RegisterFD(manager);
 
     Logger::Log(LogLevel::INFO, "(⌒ω⌒)ﾉ Webserv is now running!");
     manager.EventLoop();
+
   }
   catch (const std::exception& e)
   {
