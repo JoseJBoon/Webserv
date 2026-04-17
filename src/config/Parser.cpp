@@ -83,51 +83,6 @@ bool Parser::GetError() const
   return error_;
 }
 
-std::string Parser::IdentifierToString(Identifier identifier) const
-{
-  switch (identifier)
-  {
-    case Identifier::kMain:
-      return "main";
-    case Identifier::kListen:
-      return "listen";
-    case Identifier::kServerName:
-      return "server_name";
-    case Identifier::kRoot:
-      return "root";
-    case Identifier::kIndex:
-      return "index";
-    case Identifier::kAlias:
-      return "alias";
-    case Identifier::kClientMaxBodySize:
-      return "client_max_body_size";
-    case Identifier::kErrorPage:
-      return "error_page";
-    case Identifier::kReturn:
-      return "return";
-    case Identifier::kAllowedMethods:
-      return "allowed_methods";
-    case Identifier::kAutoindex:
-      return "autoindex";
-    case Identifier::kCgi:
-      return "cgi";
-    case Identifier::kCgiExtension:
-      return "cgi_extension";
-    case Identifier::kDefaultServer:
-      return "default_server";
-    case Identifier::kHttp:
-      return "http";
-    case Identifier::kServer:
-      return "server";
-    case Identifier::kLocation:
-      return "location";
-    case Identifier::kParam:
-      return "param";
-  }
-  assert(false && "Invalid Identifier passed to IdentifierToString");
-  __builtin_unreachable();
-}
-
 //////////////////// PRIVATE ////////////////////
 //////////////////// helper functions ////////////////////
 bool Parser::IsEof() const
@@ -236,6 +191,51 @@ Identifier Parser::TokenKindToIdentifier(TokenKind kind) const
       assert(false && "Invalid TokenKind passed to TokenKindToIdentifier");
       __builtin_unreachable();
   }
+}
+
+std::string Parser::IdentifierToString(Identifier identifier) const
+{
+  switch (identifier)
+  {
+    case Identifier::kMain:
+      return "main";
+    case Identifier::kListen:
+      return "listen";
+    case Identifier::kServerName:
+      return "server_name";
+    case Identifier::kRoot:
+      return "root";
+    case Identifier::kIndex:
+      return "index";
+    case Identifier::kAlias:
+      return "alias";
+    case Identifier::kClientMaxBodySize:
+      return "client_max_body_size";
+    case Identifier::kErrorPage:
+      return "error_page";
+    case Identifier::kReturn:
+      return "return";
+    case Identifier::kAllowedMethods:
+      return "allowed_methods";
+    case Identifier::kAutoindex:
+      return "autoindex";
+    case Identifier::kCgi:
+      return "cgi";
+    case Identifier::kCgiExtension:
+      return "cgi_extension";
+    case Identifier::kDefaultServer:
+      return "default_server";
+    case Identifier::kHttp:
+      return "http";
+    case Identifier::kServer:
+      return "server";
+    case Identifier::kLocation:
+      return "location";
+    case Identifier::kParam:
+      return "param";
+  }
+  assert(false && "Invalid Identifier passed to IdentifierToString");
+  __builtin_unreachable();
 }
 
 void Parser::Next()
