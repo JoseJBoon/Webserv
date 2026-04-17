@@ -27,12 +27,12 @@
 class Router
 {
   public:
-    Router(void) = default;
+    Router() = default;
     Router(const Router& other) = delete;
     Router(Router&& other) noexcept = default;
     Router& operator=(const Router& other) = delete;
     Router& operator=(Router&& other) noexcept = default;
-    ~Router(void) = default;
+    ~Router() = default;
 
     HTTPResponse Dispatch(const HTTPRequest& request, const RouteView& route, const ServerRegistry& serverRegistry,
                           const ServerView::IpPort& ipPort, std::string_view hostName) const;

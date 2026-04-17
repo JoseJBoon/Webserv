@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   ServerRegistry.hpp                                 :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: jstuhrin <jstuhrin@student.codam.nl>         +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/03/24 15:04:18 by jstuhrin      #+#    #+#                 */
-/*   Updated: 2026/04/02 12:29:37 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   ServerRegistry.hpp                                 :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/03/24 15:04:18 by jstuhrin          #+#    #+#             */
+/*   Updated: 2026/04/17 15:05:53 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,7 +32,7 @@ class ServerRegistry
     ServerRegistry(const ServerRegistry& other) = delete;
     ServerRegistry(ServerRegistry&& other) = default;
     ServerRegistry& operator=(const ServerRegistry& other) = delete;
-    ServerRegistry& operator=(ServerRegistry&& other) = default;
+    ServerRegistry& operator=(ServerRegistry&& other) = delete;
     ~ServerRegistry() = default;
 
     std::size_t GetServerViewCount() const;

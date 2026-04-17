@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   Connection.hpp                                     :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/03/17 11:33:36 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/02 12:40:12 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   Connection.hpp                                     :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/03/17 11:33:36 by jboon             #+#    #+#             */
+/*   Updated: 2026/04/17 15:09:14 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -33,12 +33,12 @@ class Connection
 
   public:
     Connection(Socket socket);
-    Connection(void) = delete;
+    Connection() = delete;
     Connection(const Connection& other) = delete;
     Connection(Connection&& other) noexcept = default;
     Connection& operator=(const Connection& rhs) = delete;
     Connection& operator=(Connection&& rhs) noexcept = default;
-    ~Connection(void) = default;
+    ~Connection() = default;
 
     enum class State
     {

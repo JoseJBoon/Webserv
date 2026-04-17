@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   EpollManager.hpp                                   :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2025/11/14 15:42:09 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/06 17:11:46 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   EpollManager.hpp                                   :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/11/14 15:42:09 by bewong            #+#    #+#             */
+/*   Updated: 2026/04/17 15:09:24 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,12 +25,12 @@ class EpollManager : private SharedFD
   public:
     using EventCallback = std::function<void(EpollManager&, const struct epoll_event&)>;
 
-    EpollManager(void);
+    EpollManager();
     EpollManager(const EpollManager& other) = delete;
     EpollManager(EpollManager&& other) noexcept = delete;
     EpollManager& operator=(const EpollManager& other) = delete;
     EpollManager& operator=(EpollManager&& other) noexcept = delete;
-    ~EpollManager(void) = default;
+    ~EpollManager() = default;
 
     void AddFd(int fd, uint32_t events, EventCallback cb);
     void ModifyFd(int fd, uint32_t events);

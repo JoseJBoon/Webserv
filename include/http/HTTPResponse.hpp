@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        ::::::::            */
-/*   HTTPResponse.hpp                                   :+:    :+:            */
-/*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
-/*                                                   +#+                      */
-/*   Created: 2026/01/14 10:48:28 by bewong        #+#    #+#                 */
-/*   Updated: 2026/03/17 10:04:08 by bewong        ########   odam.nl         */
+/*                                                        :::      ::::::::   */
+/*   HTTPResponse.hpp                                   :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/01/14 10:48:28 by bewong            #+#    #+#             */
+/*   Updated: 2026/04/17 15:06:30 by bewong           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,15 +22,15 @@
 class HTTPResponse : public HTTPMessage
 {
   public:
-    HTTPResponse(void) = default;
+    HTTPResponse() = default;
     HTTPResponse(const HTTPResponse& other) = default;
     HTTPResponse(HTTPResponse&& other) noexcept = default;
     HTTPResponse& operator=(const HTTPResponse& other) = default;
     HTTPResponse& operator=(HTTPResponse&& other) noexcept = default;
-    ~HTTPResponse(void) override = default;
+    ~HTTPResponse() override = default;
 
-    std::uint16_t GetStatusCode(void) const;
-    const std::string& GetReason(void) const;
+    std::uint16_t GetStatusCode() const;
+    const std::string& GetReason() const;
 
     void SetStatus(HTTP::Status status);
 
