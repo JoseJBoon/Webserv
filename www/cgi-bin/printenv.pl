@@ -32,7 +32,7 @@ print $cgi->header(
 #
 
 my $env_entries = join("\n",
-map { "<tr><td>$_</td><td>$ENV{$_}</td></tr>" }
+map { "    <tr><td>$_</td><td>$ENV{$_}</td></tr>" }
 sort keys %ENV);
 
 print <<HTML;
