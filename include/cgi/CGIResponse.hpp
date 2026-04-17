@@ -32,11 +32,11 @@ namespace cgi
     public:
       CGIResponse(void) = default;
       CGIResponse(const CGIResponse&) = default;
-      CGIResponse(CGIResponse&&) = default;
+      CGIResponse(CGIResponse&&) noexcept = default;
       ~CGIResponse(void) = default;
 
       CGIResponse& operator=(const CGIResponse&) = default;
-      CGIResponse& operator=(CGIResponse&&) = default;
+      CGIResponse& operator=(CGIResponse&&) noexcept = default;
 
       bool IsLocalRedirect(void) const noexcept;
       const std::string& LocalTarget(void) const noexcept;

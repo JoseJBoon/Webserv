@@ -54,7 +54,8 @@ namespace cgi
                                                           const std::string& hostname,
                                                           const ServerRegistry& serverRegistery) noexcept;
   Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& url, const Path& root, std::string_view mapping) noexcept;
-  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, const RouteView& route, IpPort ipPort,
+  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, const RouteView& route,
+                                                const ServerRegistry& serverRegistery, IpPort ipPort,
                                                 std::string_view client_info);
 }  // namespace cgi
 #endif  // CGI_H_

@@ -32,7 +32,9 @@ EpollManager::EpollManager(void) : SharedFD()
 /// @brief Add the fd (or modify if already present) to the poll
 void EpollManager::AddFd(int fd, uint32_t events, EventCallback cb)
 {
-  struct epoll_event ev{};
+  struct epoll_event ev
+  {
+  };
 
   ev.data.fd = fd;
   ev.events = events;
@@ -48,7 +50,9 @@ void EpollManager::AddFd(int fd, uint32_t events, EventCallback cb)
 
 void EpollManager::ModifyFd(int fd, uint32_t events)
 {
-  struct epoll_event ev{};
+  struct epoll_event ev
+  {
+  };
 
   ev.data.fd = fd;
   ev.events = events;
@@ -93,7 +97,13 @@ void EpollManager::EventLoop(void)
     for (int i = 0; i < n; i++)
     {
       int fd = events[i].data.fd;
-      callbacks_.find(fd)->second(*this, events[i]);
+      // TODO: Connection now removes the all listing fds (some might be ready to respond)
+      auto callback = callbacks_.find(fd);
+      if (callback == callbacks_.end())
+      {
+        continue;
+      }
+      callback->second(*this, events[i]);
     }
   }
 }

@@ -51,7 +51,8 @@ Server::Server(const IpPort& ipPort, Socket::Type type, const ServerRegistry& se
 
 Server::~Server(void)
 {
-  Logger::Log(LogLevel::INFO, "Server <{}> shutting down with {} active connections", socket_, connections_.size());
+  Logger::Log(LogLevel::INFO, "Server <{}> shutting down with {} active connections", socket_,
+              connectionRegistry_.ConnectionCount());
 }
 
 void Server::RegisterFD(EpollManager& manager)
@@ -105,7 +106,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
   }
 }
 
-void Server::RegisterCGIProcesses(EpollManager& manager, ConnectionRegistry::iterator it,
+void Server::RegisterCGIProcesses(EpollManager& manager, ConnectionRegistry::iterator connectionIterator,
                                   std::vector<cgi::CGIProcess>& processes)
 {
   auto callback = [this](EpollManager& manager, const epoll_event& event)
@@ -115,8 +116,8 @@ void Server::RegisterCGIProcesses(EpollManager& manager, ConnectionRegistry::ite
 
   for (auto& process : processes)
   {
-    manager.AddFd(process.GetSocket().GetFD(), EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, callback);
-    it->second.processes.emplace(std::move(process));
+    manager.AddFd(process.GetSocket().GetFD(), EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | EPOLLOUT, callback);
+    connectionRegistry_.EmplaceCGIProcess(connectionIterator, std::move(process));
   }
 }
 
@@ -145,6 +146,7 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
   {
     auto connectionResult = connection.HandleRequest(ipPort_, router_, serverRegistry_, sessionManager_);
     connectionState = connectionResult.first;
+    RegisterCGIProcesses(manager, *it, connectionResult.second);
   }
   if (event.events & EPOLLOUT && connectionState == Connection::State::kKeepAlive)
   {
@@ -174,7 +176,19 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
   }
 }
 
-void Server::HandleCGI(EpollManager& manager, const epoll_event& event) {}
+void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
+{
+  // TODO: Implementation missing!
+  (void)manager;
+  (void)event;
+}
+
+void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
+{
+  // TODO: Implementation missing!
+  (void)manager;
+  (void)event;
+}
 
 void Server::CloseConnection(EpollManager& manager, ConnectionRegistry::iterator it)
 {

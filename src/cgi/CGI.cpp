@@ -91,6 +91,7 @@ namespace cgi
     return fullResourcePath->generic_string();
   }
 
+  // TODO: Create unit test that ensures the target won't leave the root directory
   Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(std::string_view target, const RouteView& route) noexcept
   {
     namespace fs = std::filesystem;
@@ -103,7 +104,14 @@ namespace cgi
       return CGIErrorCode::kScriptForbidden;
     }
 
-    const Path& root = route.alias ? *route.alias : route.root;
+    std::error_code errorCode;
+    const Path& root =
+        route.alias ? fs::weakly_canonical(*route.alias, errorCode) : fs::weakly_canonical(route.root, errorCode);
+    if (errorCode)
+    {
+      return CGIErrorCode::kScriptForbidden;
+    }
+
     Path& script = *fullScriptPath;
     std::error_code error_code;
     while (script.compare(root) > 0)
@@ -149,7 +157,7 @@ namespace cgi
     if (!process.HasValue())
       return std::move(process.GetError());
     if (process->IsParent())
-      return std::move(process.GetValue());
+      return process.ExtractValue();
 
     auto std_io = RedirectStandardIO(process->GetSocket());
     if (std_io.first.GetFD() < 0 || std_io.second.GetFD() < 0)
@@ -159,10 +167,11 @@ namespace cgi
     const std::vector<char*> envp{ConvertToCstrVector(process->GetRequest().GetEnvp())};
     const char* path{*argv.data()};
 
+    Logger::Log(LogLevel::LDEBUG, "Child: execve({})", path);
     if (setpgid(0, 0) == 0)  // Create own process group for cgi script
       execve(path, argv.data(), envp.data());
 
-    Logger::Log(LogLevel::ERROR, "execve({}) failed: {}", path, errno);
+    Logger::Log(LogLevel::ERROR, "Child: execve({}) failed: {}", path, errno);
     std::exit(126);
     return CGIErrorCode::kScriptExecveError;
   }

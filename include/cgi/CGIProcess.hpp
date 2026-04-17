@@ -39,6 +39,10 @@ namespace cgi
       bool operator<(const CGIProcess& rhs) const noexcept;
       bool operator==(const CGIProcess& rhs) const noexcept;
 
+      friend bool operator<(const CGIProcess& lhs, const CGIProcess& rhs) noexcept;
+      friend bool operator<(const CGIProcess& lhs, const int rhs) noexcept;
+      friend bool operator<(const int lhs, const CGIProcess& rhs) noexcept;
+
       enum class CGIState
       {
         kNone,

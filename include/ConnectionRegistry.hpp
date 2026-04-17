@@ -15,7 +15,6 @@
 
 #include <chrono>
 #include <optional>
-#include <set>
 #include <unordered_map>
 
 #include "Connection.hpp"
@@ -48,19 +47,24 @@ class ConnectionRegistry
     struct ConnectionData
     {
         Connection connection;
-        std::set<cgi::CGIProcess> processes;
+        std::map<int, cgi::CGIProcess, std::less<>> processes;
         TimerData timerData;
     };
 
     using iterator = std::unordered_map<int, ConnectionData>::iterator;
+    using cgiIterator = std::map<int, cgi::CGIProcess>::iterator;
 
     Expected<iterator, bool> CreateConnection(Socket&& socket);
     std::optional<iterator> FindConnection(int connectionFd);
+    std::optional<iterator> FindConnection(cgiIterator processIterator);
     void EmplaceCGIProcess(iterator it, cgi::CGIProcess&& process);
+    cgiIterator FindCGIProcess(int cgiFd);
 
     void EraseConnection(int connectionFd);
     void EraseConnection(iterator connectionIterator);
-    cgi::CGIProcess& GetCGIProcess(int cgiFd);
+    void EraseCgiProcess(cgiIterator processIterator);
+
+    std::size_t ConnectionCount(void);
 
   private:
     std::unordered_map<int, ConnectionData> connections_;

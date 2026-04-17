@@ -13,6 +13,7 @@
 #ifndef EXPECTED_H_
 #define EXPECTED_H_
 
+#include <cassert>
 #include <utility>
 
 /*
@@ -137,6 +138,7 @@ class Expected
 
     Val&& ExtractValue(void)
     {
+      assert(has_value_ && "ExtractValue has no value");
       return std::move(value_);
     }
 

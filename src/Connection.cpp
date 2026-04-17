@@ -76,10 +76,10 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     in = {};
 
     if (result == HTTPParser::ParseResult::kNeedMoreData)
-      return {State::kKeepAlive, cgiProcesses};
+      return {State::kKeepAlive, std::move(cgiProcesses)};
 
     if (result == HTTPParser::ParseResult::kError)
-      return {FailRequest(parser_.GetError()), cgiProcesses};
+      return {FailRequest(parser_.GetError()), std::move(cgiProcesses)};
 
     if (result == HTTPParser::ParseResult::kHeadersDone)
     {
@@ -87,7 +87,7 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
       if (headerError)
       {
         parser_.ResetNextRequest();
-        return {FailRequest(*headerError), cgiProcesses};
+        return {FailRequest(*headerError), std::move(cgiProcesses)};
       }
       continue;
     }
@@ -105,19 +105,24 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     {
       response = HTTP::response::MakeError(HTTP::Status::kNotFound);
     }
-    else if (route->cgiExePaths.has_value())
+    else if (route->cgiExePaths.has_value() && false /* && ends with extension */)
     {
       // TODO: IMPLEMENT ME!!!!!!!!!!!!
       response = HTTP::response::MakeEmpty(HTTP::Status::kInternalServerError);
     }
     else if (route->cgi)
     {
-      auto cgiProcess = cgi::ExecuteCGI(request, *route, ipport_, socket_.GetSocketInfo());
+      auto cgiProcess = cgi::ExecuteCGI(request, *route, serverRegistry, ipport_, socket_.GetSocketInfo());
       if (!cgiProcess.HasValue())
       {
+        Logger::Log(LogLevel::LDEBUG, "WHAT {}???????", static_cast<int>(cgiProcess.GetError()));
         response = router.ApplyErrorPage(HTTP::Status::kNotFound, *route, serverRegistry, ipport_, hostName);
       }
-      cgiProcesses.emplace_back(std::move(cgiProcess.ExtractValue()));
+      else
+      {
+        cgiProcesses.emplace_back(cgiProcess.ExtractValue());
+        // TODO: Queue up cgi reponse
+      }
     }
     else
     {
@@ -133,7 +138,7 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     QueueResponse(response, closeAfter);
 
     if (closeAfter)
-      return {State::kKeepAlive, cgiProcesses};
+      return {State::kKeepAlive, std::move(cgiProcesses)};
   }
 }
 
@@ -178,16 +183,17 @@ Connection::ConnectionResult Connection::HandleRequest(const IpPort& ipport, con
                                                        SessionManager& sessionManager)
 {
   ipport_ = ipport;
+  std::vector<cgi::CGIProcess> cgiProcesses;
 
   std::string msg;
   const ReadResult result = ReadOnce(msg);
   if (result == ReadResult::kClosed)
   {
     peerClosed_ = true;
-    return {outputQueue_.empty() ? State::kClose : State::kKeepAlive, {}};
+    return {outputQueue_.empty() ? State::kClose : State::kKeepAlive, std::move(cgiProcesses)};
   }
   if (result == ReadResult::kFatal)
-    return {State::kError, {}};
+    return {State::kError, std::move(cgiProcesses)};
   return ProcessInput(msg, router, serverRegistry, sessionManager);
 }
 
