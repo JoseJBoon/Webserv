@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   HTTPResponse.hpp                                   :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/01/14 10:48:28 by bewong            #+#    #+#             */
-/*   Updated: 2026/04/17 15:06:30 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   HTTPResponse.hpp                                   :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2026/01/14 10:48:28 by bewong        #+#    #+#                 */
+/*   Updated: 2026/04/17 16:38:17 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,7 +36,7 @@ class HTTPResponse : public HTTPMessage
 
   private:
     HTTP::Status status_{HTTP::Status::kOk};
-    std::string reason_{"kOk"};
+    std::string reason_{"Ok"};
 };
 
 #endif

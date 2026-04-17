@@ -16,53 +16,58 @@
 
 #include "http/HTTPStatus.hpp"
 #include "http/HTTPUtils.hpp"
+#include "http/ResponseFactory.hpp"
+
 
 namespace HTTP::response
 {
+  namespace
+  {
+    HTTPResponse MakeBaseResponse(HTTP::Status st, std::string body)
+    {
+      HTTPResponse r;
+      r.SetStatus(st);
+      r.SetBody(std::move(body));
+      return r;
+    }
+
+    HTTPResponse MakeTypedResponse(HTTP::Status st, std::string body, std::string_view content_type)
+    {
+      HTTPResponse r = MakeBaseResponse(st, std::move(body));
+      r.SetHeader(kDefaultCTHeader, content_type.empty() ? kDefaultCT : content_type);
+      return r;
+    }
+  }  // namespace
+
   HTTPResponse MakeText(HTTP::Status st, std::string body, std::string_view content_type)
   {
-    HTTPResponse r;
-    r.SetStatus(st);
-    r.SetHeader(kDefaultCTHeader, content_type.empty() ? kDefaultCT : content_type);
-    r.SetBody(std::move(body));
-    return r;
+    return MakeTypedResponse(st, std::move(body), content_type);
   }
 
   HTTPResponse MakeHTML(HTTP::Status st, std::string body)
   {
-    HTTPResponse r;
-    r.SetStatus(st);
-    r.SetHeader(kDefaultCTHeader, kDefaultHTMLCT);
-    r.SetBody(std::move(body));
-    return r;
+    return MakeTypedResponse(st, std::move(body), kDefaultHTMLCT);
   }
 
   HTTPResponse MakeFile(HTTP::Status st, const std::string& filepath, std::string body)
   {
-    HTTPResponse r;
-    r.SetStatus(st);
-    r.SetHeader(kDefaultCTHeader, HTTP::wire::GetMimeType(filepath));
-    r.SetBody(std::move(body));
+    HTTPResponse r = MakeTypedResponse(st, std::move(body), HTTP::wire::GetMimeType(filepath));
 
-    auto lm = HTTP::wire::GetLastModifiedHttpDate(filepath);
-    if (!lm.empty())
-      r.SetHeader("last-modified", lm);
+    const std::string last_modified = HTTP::wire::GetLastModifiedHttpDate(filepath);
+    if (!last_modified.empty())
+      r.SetHeader("Last-Modified", last_modified);
 
     return r;
   }
 
   HTTPResponse MakeEmpty(HTTP::Status st)
   {
-    HTTPResponse r;
-    r.SetStatus(st);
-    r.SetBody("");
-    return r;
+    return MakeBaseResponse(st, "");
   }
 
   HTTPResponse MakeError(HTTP::Status st)
   {
-    HTTPResponse r;
-    r.SetStatus(st);
+    HTTPResponse r = MakeBaseResponse(st, "");
     r.SetHeader(kDefaultCTHeader, kDefaultCT);
     r.SetBody(std::to_string(static_cast<int>(st)) + " " + std::string(r.GetReason()) + "\n");
     return r;
@@ -70,11 +75,9 @@ namespace HTTP::response
 
   HTTPResponse MakeRedirect(HTTP::Status st, std::string location)
   {
-    HTTPResponse r;
-    r.SetStatus(st);
+    HTTPResponse r = MakeTypedResponse(st, std::string{}, kDefaultCT);
     r.SetHeader("Location", std::move(location));
-    r.SetHeader(kDefaultCTHeader, kDefaultCT);
-    r.SetBody(std::string(r.GetReason()) + "\n");  // optional but helpful
+    r.SetBody(std::string(r.GetReason()) + "\n");
     return r;
   }
 
