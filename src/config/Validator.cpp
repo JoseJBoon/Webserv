@@ -185,11 +185,7 @@ void Validator::ValidateNumBlocks(Node& block)
     }
     if (server == 0)
     {
-      if (block.idxTokenListEnd == block.idxTokenListStart)
-      {
-        Error("unexpected token", " expected `server`", block, block.idxTokenListEnd + 1);
-      }
-      else
+      if (block.idxTokenListEnd != block.idxTokenListStart)
       {
         Error("unexpected token", " expected `server`", block, block.idxTokenListEnd);
       }

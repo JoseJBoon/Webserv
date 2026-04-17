@@ -41,7 +41,7 @@ Parser::Parser(Lexer& lexer)
     }
     else
     {
-      Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true, ast_);
+      Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE or EOF", true, ast_);
     }
   }
   ast_.idxTokenListEnd = currentTokenIdx_;
@@ -358,7 +358,7 @@ void Parser::ParseBlock(Node& blockDirective)
     }
     else
     {
-      Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE", true, blockDirective);
+      Error("unexpected token", " expected: DIRECTIVE or BLOCKDIRECTIVE or `}`", true, blockDirective);
     }
   }
   ParseRBrace(blockDirective);
