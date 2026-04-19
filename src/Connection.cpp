@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Connection.cpp                                     :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/07 09:53:24 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/19 21:33:07 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -261,15 +261,15 @@ void Connection::UpdateCgiErrorResponse(const int cgiFd)
 {
   // TODO: No generic response, but use route.ErrorPage(500);
   // TODO: we have a valid route that can result in a valid response... continue (unless cgi fails?)
-  HTTPResponse response;
-  response.SetStatus(HTTP::ToHTTPStatus(ValidationResult::kInternalServerError));
-  response.SetHeader("Content-Type", "text/plain");
-  response.SetBody(response.GetReason() + "\n");
-  response.SetHeader("Connection", "close");
-  // UpdateCgiResponse(cgiFd, HTTP::wire::SerializeResponse(response), true);
+  cgi::CGIResponse response;
+  response.SetStatus({500, "Internal Server Error"});
+  response.EmplaceHeader("Content-Type", "text/plain");
+  response.EmplaceHeader("Connection", "close");
+  response.SetBody("Internal Server Error\n");
+  UpdateCgiResponse(cgiFd, response, true);  // close yes/no?
 }
 
-void Connection::UpdateCgiResponse(const int cgiFd, cgi::CGIResponse& response, bool closeAfter)
+void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& response, bool closeAfter)
 {
   // TODO: LocalRedirect, back to routing boys!!!! if still cgi....... than replace the current queue
 
@@ -282,7 +282,7 @@ void Connection::UpdateCgiResponse(const int cgiFd, cgi::CGIResponse& response, 
   auto it = std::find(outputQueue_.begin(), outputQueue_.end(),
                       [cgiFd](const PendingResponse& output)
                       {
-                        return output.cgiFd_ == cgiFd;
+                        return output.cgiFd_ == cgiFd;  // TODO: weird stuff here :smile:
                       });
   it->wire_ = std::move(wire);
   it->state_ = PendingResponse::State::kReady;

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/04/14 14:53:43 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/14 14:53:45 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/19 21:10:09 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -89,8 +89,7 @@ void ConnectionRegistry::EmplaceCGIProcess(ConnectionRegistry::iterator it, cgi:
   processes.emplace(cgiFd, std::move(process));
 }
 
-// TODO: optional? return pair<connection, process>?
-ConnectionRegistry::cgiIterator ConnectionRegistry::FindCGIProcess(const int cgiFd)
+std::optional<ConnectionRegistry::cgiIterator> ConnectionRegistry::FindCGIProcess(const int cgiFd)
 {
   auto it = FdToConnection_.find(cgiFd);
   assert(it != FdToConnection_.end() && "cgiFD not found in FdToConnection");

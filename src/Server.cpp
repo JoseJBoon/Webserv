@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/02 12:40:32 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/19 21:30:43 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -195,19 +195,19 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
   auto cgiIterator = connectionRegistry_.FindCGIProcess(cgiFd);
   assert(cgiIterator.has_value() && "Server could not find the cgi process");
 
-  auto connectionIterator = connectionRegistry_.FindConnection(cgiIterator);
+  auto connectionIterator = connectionRegistry_.FindConnection(*cgiIterator);
   assert(cgiIterator.has_value() && "Server could not find the associated connection");
-  Connection& connection = connectionIterator->second->connection_;
+  Connection& connection = connectionIterator.value()->second.connection;
 
   if (event.events & EPOLLERR)
   {
     connection.UpdateCgiErrorResponse(cgiFd);
-    connectionRegistry_.EraseCgiProcess(cgiIterator);
+    connectionRegistry_.EraseCgiProcess(*cgiIterator);
     manager.RemoveFd(cgiFd);
     return;
   }
 
-  cgi::CGIProcess& process = cgiIterator->second;
+  cgi::CGIProcess& process = cgiIterator.value()->second;
   if (event.events & EPOLLOUT && process.SendRequest() != CGIState::kSendRequest)
   {
     if (process.GetState() == CGIState::kError)
@@ -218,13 +218,13 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
   }
   if (event.events & EPOLLIN && process.AwaitResponse() != CGIState::kAwaitResponse)
   {
-    if (process.GetState() == GCIState::kError)
+    if (process.GetState() == CGIState::kError)
     {
       connection.UpdateCgiErrorResponse(cgiFd);
     }
     else
     {
-      connection.UpdateCgiResponse(cgiFd, process.GetResponse().SerializeAsHttp(), false);
+      connection.UpdateCgiResponse(cgiFd, process.GetResponse(), false);
     }
     manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP);
   }
@@ -236,55 +236,55 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
 
   if (process.GetState() == CGIState::kComplete)
   {
-    connectionRegistry_.EraseCgiProcess(cgiIterator);
+    connectionRegistry_.EraseCgiProcess(*cgiIterator);
     manager.RemoveFd(cgiFd);
   }
   else if (process.GetState() == CGIState::kError)
   {
-    connectionRegistry_.EraseCgiProcess(cgiIterator);
+    connectionRegistry_.EraseCgiProcess(*cgiIterator);
     manager.RemoveFd(cgiFd);
   }
 }
 
 void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
 {
-  using steady_clock = std::chrono::steady_clock;
-  using steady_point = std::chrono::time_point<steady_clock>;
-  using duration = std::chrono::duration_cast<std::chrono::milliseconds>;
+  namespace chrono = std::chrono;
+  using steady_clock = chrono::steady_clock;
+  using steady_point = chrono::time_point<steady_clock>;
   using CGIState = cgi::CGIProcess::CGIState;
 
   const int& timerFd = event.data.fd;
   auto connectionIterator = connectionRegistry_.FindConnection(timerFd);
   assert(connectionIterator.has_value() && "HandleTimeout: could not find the associated connection");
 
-  Connection& connection = connectionIterator->second.connection;
+  Connection& connection = connectionIterator.value()->second.connection;
   if (event.events & (EPOLLERR | EPOLLHUP | EPOLLRDHUP))
   {
     Logger::Log(LogLevel::ERROR, "Server <{}>: Connection <{}> dropped: timerfd error", socket_,
                 connection.GetSocket());
-    CloseConnection(manager, connectionIterator);
+    CloseConnection(manager, *connectionIterator);
   }
 
   const steady_point now = steady_clock::now();
-  ConnectionRegistry::TimerData& timerData = connectionIterator->second.timerData;
-  if (duration(now - timerData.connectionTimestamp_) > timerData.kConnectionTimeOut)
+  ConnectionRegistry::TimerData& timerData = connectionIterator.value()->second.timerData;
+  if (chrono::duration_cast<chrono::milliseconds>(now - timerData.connectionTimestamp_).count() >
+      timerData.kConnectionTimeOut)
   {
     Logger::Log(LogLevel::INFO, "Server <{}>: Connection <{}> time-out occurred", socket_, connection.GetSocket());
-    CloseConnection(manager, connectionIterator);
+    CloseConnection(manager, *connectionIterator);
     return;
   }
 
   std::map<int, steady_point>& processTimestamps = timerData.processTimestamps_;
-  auto& processes = connectionIterator->second.processes;
-  for (auto it {processTimestamps_.begin()}; it < processTimestamps.end();)
+  for (auto it{processTimestamps.begin()}; it != processTimestamps.end();)
   {
-    auto& [cgiFd, timestamp] = it;
-    if (duration(now - timestamp) > timerData.kProcessTimeOut)
+    auto& [cgiFd, timestamp] = *it;
+    if (chrono::duration_cast<chrono::milliseconds>(now - timestamp).count() > timerData.kProcessTimeOut)
     {
       auto cgiIterator = connectionRegistry_.FindCGIProcess(cgiFd);
       assert(cgiIterator.has_value() && "HandleTimeout: cgi process not found");
 
-      cgi::CGIProcess process = cgiIterator->second;
+      cgi::CGIProcess& process = cgiIterator.value()->second;
       switch (process.GetState())
       {
         case CGIState::kSendRequest:
@@ -295,8 +295,10 @@ void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
           break;
         case CGIState::kWaitPid:
           process.WaitPid();
+          [[fallthrough]];
         case CGIState::kComplete:
         case CGIState::kError:
+          [[fallthrough]];
         default:
           Logger::Log(LogLevel::INFO, "Server <{}>: process {} time-out occurred at closing ({})", socket_, cgiFd,
                       static_cast<int>(process.GetState()));
@@ -305,7 +307,7 @@ void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
       manager.RemoveFd(cgiFd);
       // TODO: double check if this is fine. EraseCgiProcess also erases the timestamp, but does not return the iterator
       it = processTimestamps.erase(it);
-      connectionRegistry_.EraseCgiProcess(cgiIterator);
+      connectionRegistry_.EraseCgiProcess(*cgiIterator);
     }
     else
     {
@@ -318,11 +320,11 @@ void Server::CloseConnection(EpollManager& manager, ConnectionRegistry::iterator
 {
   const int connectionFd = it->first;
   ConnectionRegistry::ConnectionData& connectionData = it->second;
-  auto& processes = connectionData.processes;
+  const auto& processes = connectionData.processes;
 
   manager.RemoveFd(connectionFd);
   manager.RemoveFd(connectionData.timerData.timer_.GetFD());
-  for (auto process : processes)
+  for (const auto& process : processes)
   {
     manager.RemoveFd(process.first);
   }

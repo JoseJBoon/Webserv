@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/04/13 18:26:09 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/13 18:26:12 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/19 21:10:33 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,10 +38,10 @@ class ConnectionRegistry
     {
         TimerFD timer_;
         steady_point connectionTimestamp_;
-        std::map<int, steady_point> processTimestamps_; // deque; emplace_back would by default be sorted in asc order
+        std::map<int, steady_point> processTimestamps_;  // deque; emplace_back would by default be sorted in asc order
 
-        const int kProcessTimeOut = 10000; // ms
-        const int kConnectionTimeOut = 120000; // ms
+        const int kProcessTimeOut = 10000;      // ms
+        const int kConnectionTimeOut = 120000;  // ms
     };
 
     struct ConnectionData
@@ -58,7 +58,7 @@ class ConnectionRegistry
     std::optional<iterator> FindConnection(int Fd);
     std::optional<iterator> FindConnection(cgiIterator processIterator);
     void EmplaceCGIProcess(iterator it, cgi::CGIProcess&& process);
-    cgiIterator FindCGIProcess(int cgiFd);
+    std::optional<cgiIterator> FindCGIProcess(int cgiFd);
 
     void EraseConnection(int connectionFd);
     void EraseConnection(iterator connectionIterator);

@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Connection.hpp                                     :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:33:36 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/02 12:40:12 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/19 21:19:36 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -55,17 +55,18 @@ class Connection
     {
         enum class State
         {
-            kWaiting,
-            kReady
+          kWaiting,
+          kReady
         };
 
         PendingResponse(State state, int cgiFd, std::string wire, bool closeAfter)
-        : state_(state), cgiFd_(cgiFd), wire_(wire), closeAfter_(closeAfter), remaining_(wire.length())
-        {}
+            : state_(state), cgiFd_(cgiFd), wire_(wire), closeAfter_(closeAfter), remaining_(wire.length())
+        {
+        }
 
         State state_;
-        int cgiFd_;              // valid only for CGI-backed items
-        std::string wire_;       // valid when ready
+        int cgiFd_;         // valid only for CGI-backed items
+        std::string wire_;  // valid when ready
         bool closeAfter_;
         std::size_t remaining_;
     };
@@ -79,7 +80,7 @@ class Connection
     ConnectionResult HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
                                    SessionManager& session_manager);
     State HandleResponse(void);
-    void UpdateCgiResponse(const int cgiFd, cgi::CGIResponse& response, bool closeAfter);
+    void UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& response, bool closeAfter);
     void UpdateCgiErrorResponse(const int cgiFd);
 
   private:
@@ -112,7 +113,7 @@ class Connection
     std::string matchedHost_;
 
     std::deque<PendingResponse> outputQueue_;  // queued responses (pipeline)
-    std::size_t remaining_ = 0;            // number of bytes already sent
+    std::size_t remaining_ = 0;                // number of bytes already sent
     bool closeAfterSend_ = false;
     bool peerClosed_ = false;
 
