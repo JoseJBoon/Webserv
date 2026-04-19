@@ -36,6 +36,7 @@ namespace cgi
       std::string fullResource_;
   };
 
+  // TODO: Delete these helper functions (unused?)
   bool inline IsChildProcessFailure(const CGIErrorCode error_code) noexcept
   {
     return error_code == CGIErrorCode::kRedirectionError || error_code == cgi::CGIErrorCode::kScriptExecveError;

@@ -14,6 +14,7 @@
 
 #include <sys/epoll.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -26,6 +27,7 @@
 #include "Logger.hpp"
 #include "cgi/CGI.hpp"
 #include "cgi/CGIProcess.hpp"
+#include "cgi/CGIResponse.hpp"
 #include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
 #include "http/HTTPCookie.hpp"
@@ -109,19 +111,19 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     {
       // TODO: IMPLEMENT ME!!!!!!!!!!!!
       response = HTTP::response::MakeEmpty(HTTP::Status::kInternalServerError);
+      // QueueCgiResponse(cgiProcess->GetSocket().GetFD());
     }
     else if (route->cgi)
     {
       auto cgiProcess = cgi::ExecuteCGI(request, *route, serverRegistry, ipport_, socket_.GetSocketInfo());
       if (!cgiProcess.HasValue())
       {
-        Logger::Log(LogLevel::LDEBUG, "WHAT {}???????", static_cast<int>(cgiProcess.GetError()));
         response = router.ApplyErrorPage(HTTP::Status::kNotFound, *route, serverRegistry, ipport_, hostName);
       }
       else
       {
+        QueueCgiResponse(cgiProcess->GetSocket().GetFD());
         cgiProcesses.emplace_back(cgiProcess.ExtractValue());
-        // TODO: Queue up cgi reponse
       }
     }
     else
@@ -204,11 +206,12 @@ Connection::State Connection::HandleResponse(void)
     return (closeAfterSend_ || peerClosed_) ? State::kClose : State::kKeepAlive;
   }
 
-  const std::string& out = outputQueue_.front();
-  if (remaining_ == 0)
-    remaining_ = out.length();
-
-  const ssize_t ret = socket_.Send(out, remaining_);
+  PendingResponse& output = outputQueue_.front();
+  if (output.state_ == PendingResponse::State::kWaiting)
+  {
+    return State::kKeepAlive;
+  }
+  const ssize_t ret = socket_.Send(output.wire_, output.remaining_);
   if (ret < 0)
   {
     return State::kError;
@@ -219,7 +222,7 @@ Connection::State Connection::HandleResponse(void)
   }
 
   // If fully sent current front item, pop and continue finishing.
-  if (remaining_ == 0)
+  if (output.remaining_ == 0)
   {
     outputQueue_.pop_front();
     return (outputQueue_.empty() && (closeAfterSend_ || peerClosed_)) ? State::kClose : State::kKeepAlive;
@@ -231,16 +234,12 @@ Connection::State Connection::HandleResponse(void)
 
 void Connection::QueueResponse(const HTTPResponse& response, bool closeAfter)
 {
-  std::string wire = HTTP::wire::SerializeResponse(response);
-
+  std::string wire{HTTP::wire::SerializeResponse(response)};
   if (!outputQueue_.empty())
     wire.insert(0, "\r\n");
 
-  outputQueue_.push_back(std::move(wire));
   closeAfterSend_ = closeAfterSend_ || closeAfter;
-
-  if (outputQueue_.size() == 1)
-    remaining_ = 0;
+  outputQueue_.emplace_back(PendingResponse::State::kReady, -1, std::move(wire), closeAfterSend_);
 }
 
 void Connection::QueueError(ValidationResult result)
@@ -251,6 +250,42 @@ void Connection::QueueError(ValidationResult result)
   response.SetBody(response.GetReason() + "\n");
   response.SetHeader("Connection", "close");
   QueueResponse(response, true);
+}
+
+void Connection::QueueCgiResponse(const int cgiFd)
+{
+  outputQueue_.emplace_back(PendingResponse::State::kWaiting, cgiFd, "", closeAfterSend_);
+}
+
+void Connection::UpdateCgiErrorResponse(const int cgiFd)
+{
+  // TODO: No generic response, but use route.ErrorPage(500);
+  // TODO: we have a valid route that can result in a valid response... continue (unless cgi fails?)
+  HTTPResponse response;
+  response.SetStatus(HTTP::ToHTTPStatus(ValidationResult::kInternalServerError));
+  response.SetHeader("Content-Type", "text/plain");
+  response.SetBody(response.GetReason() + "\n");
+  response.SetHeader("Connection", "close");
+  // UpdateCgiResponse(cgiFd, HTTP::wire::SerializeResponse(response), true);
+}
+
+void Connection::UpdateCgiResponse(const int cgiFd, cgi::CGIResponse& response, bool closeAfter)
+{
+  // TODO: LocalRedirect, back to routing boys!!!! if still cgi....... than replace the current queue
+
+  std::string wire{response.SerializeAsHttp()};
+  if (!outputQueue_.empty())
+  {
+    wire.insert(0, "\r\n");
+  }
+  closeAfterSend_ = closeAfterSend_ || closeAfter;
+  auto it = std::find(outputQueue_.begin(), outputQueue_.end(),
+                      [cgiFd](const PendingResponse& output)
+                      {
+                        return output.cgiFd_ == cgiFd;
+                      });
+  it->wire_ = std::move(wire);
+  it->state_ = PendingResponse::State::kReady;
 }
 
 /*************************************** Parsing / Validation / Body **************************************************/

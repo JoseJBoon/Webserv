@@ -13,10 +13,10 @@
 #ifndef CGIPROCESS_H_
 #define CGIPROCESS_H_
 
-#include <bits/types/error_t.h>
 #include <unistd.h>
 
 #include <utility>
+#include <string>
 
 #include "cgi/CGIRequest.hpp"
 #include "cgi/CGIResponse.hpp"
@@ -46,7 +46,7 @@ namespace cgi
       enum class CGIState
       {
         kNone,
-        kSendRequest,
+        kSendRequest, // TODO: No need for Send/Await states, use a flag to indicate that there is data to be sent
         kAwaitResponse,
         kWaitPid,
         kComplete,

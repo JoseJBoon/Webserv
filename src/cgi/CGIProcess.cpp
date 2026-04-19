@@ -224,7 +224,6 @@ namespace cgi
   CGIProcess::CGIState CGIProcess::AwaitResponse(void) noexcept
   {
     ssize_t bytes = socket_.Recv(body_, MSG_DONTWAIT);
-
     if (bytes > 0)
       return state_;
 

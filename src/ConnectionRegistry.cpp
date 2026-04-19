@@ -43,9 +43,19 @@ Expected<ConnectionRegistry::iterator, bool> ConnectionRegistry::CreateConnectio
   return std::move(it);
 }
 
-std::optional<ConnectionRegistry::iterator> ConnectionRegistry::FindConnection(int connectionFd)
+std::optional<ConnectionRegistry::iterator> ConnectionRegistry::FindConnection(int Fd)
 {
-  auto connectionIterator = connections_.find(connectionFd);
+  auto connectionIterator = connections_.find(Fd);
+  if (connectionIterator != connections_.end())
+  {
+    return connectionIterator;
+  }
+  auto iterator = FdToConnection_.find(Fd);
+  if (iterator == FdToConnection_.end())
+  {
+    return std::nullopt;
+  }
+  connectionIterator = connections_.find(iterator->second);
   if (connectionIterator == connections_.end())
   {
     return std::nullopt;
@@ -53,6 +63,7 @@ std::optional<ConnectionRegistry::iterator> ConnectionRegistry::FindConnection(i
   return connectionIterator;
 }
 
+// TODO: Remove this!
 std::optional<ConnectionRegistry::iterator> ConnectionRegistry::FindConnection(
     ConnectionRegistry::cgiIterator processIterator)
 {
@@ -69,13 +80,13 @@ std::optional<ConnectionRegistry::iterator> ConnectionRegistry::FindConnection(
 
 void ConnectionRegistry::EmplaceCGIProcess(ConnectionRegistry::iterator it, cgi::CGIProcess&& process)
 {
-  const int fd = process.GetSocket().GetFD();
+  const int cgiFd = process.GetSocket().GetFD();
   auto& processes = it->second.processes;
   TimerData& timerData = it->second.timerData;
 
-  timerData.processTimestamps_.emplace(fd, steady_clock::now());
-  FdToConnection_.emplace(fd, it->second.connection.GetSocket().GetFD());
-  processes.emplace(fd, std::move(process));
+  timerData.processTimestamps_.emplace(cgiFd, steady_clock::now());
+  FdToConnection_.emplace(cgiFd, it->second.connection.GetSocket().GetFD());
+  processes.emplace(cgiFd, std::move(process));
 }
 
 // TODO: optional? return pair<connection, process>?
@@ -94,9 +105,10 @@ ConnectionRegistry::cgiIterator ConnectionRegistry::FindCGIProcess(const int cgi
   return cgiIterator;
 }
 
-void ConnectionRegistry::EraseConnection(int fd)
+// TODO: Remove this?
+void ConnectionRegistry::EraseConnection(int connectionFd)
 {
-  connections_.erase(fd);
+  connections_.erase(connectionFd);
 }
 
 void ConnectionRegistry::EraseConnection(ConnectionRegistry::iterator connectionIterator)
@@ -106,6 +118,7 @@ void ConnectionRegistry::EraseConnection(ConnectionRegistry::iterator connection
 
 void ConnectionRegistry::EraseCgiProcess(ConnectionRegistry::cgiIterator processIterator)
 {
+  // TODO: Use FindConnection instead... use assert on the optional
   auto it = FdToConnection_.find(processIterator->first);
   assert(it != FdToConnection_.end() && "cgiFD not found in FdToConnection");
 

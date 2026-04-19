@@ -38,10 +38,10 @@ class ConnectionRegistry
     {
         TimerFD timer_;
         steady_point connectionTimestamp_;
-        std::map<int, steady_point> processTimestamps_;
+        std::map<int, steady_point> processTimestamps_; // deque; emplace_back would by default be sorted in asc order
 
-        const int kProcessTimeOut = 10;
-        const int kConnectionTimeOut = 120;
+        const int kProcessTimeOut = 10000; // ms
+        const int kConnectionTimeOut = 120000; // ms
     };
 
     struct ConnectionData
@@ -55,7 +55,7 @@ class ConnectionRegistry
     using cgiIterator = std::map<int, cgi::CGIProcess>::iterator;
 
     Expected<iterator, bool> CreateConnection(Socket&& socket);
-    std::optional<iterator> FindConnection(int connectionFd);
+    std::optional<iterator> FindConnection(int Fd);
     std::optional<iterator> FindConnection(cgiIterator processIterator);
     void EmplaceCGIProcess(iterator it, cgi::CGIProcess&& process);
     cgiIterator FindCGIProcess(int cgiFd);

@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "cgi/CGIProcess.hpp"
+#include "cgi/CGIResponse.hpp"
 #include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
 #include "http/HTTPParser.hpp"
@@ -50,6 +51,25 @@ class Connection
       kError
     };
 
+    struct PendingResponse
+    {
+        enum class State
+        {
+            kWaiting,
+            kReady
+        };
+
+        PendingResponse(State state, int cgiFd, std::string wire, bool closeAfter)
+        : state_(state), cgiFd_(cgiFd), wire_(wire), closeAfter_(closeAfter), remaining_(wire.length())
+        {}
+
+        State state_;
+        int cgiFd_;              // valid only for CGI-backed items
+        std::string wire_;       // valid when ready
+        bool closeAfter_;
+        std::size_t remaining_;
+    };
+
     using ConnectionResult = std::pair<Connection::State, std::vector<cgi::CGIProcess>>;
 
     const Socket& GetSocket(void) const;
@@ -59,6 +79,8 @@ class Connection
     ConnectionResult HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
                                    SessionManager& session_manager);
     State HandleResponse(void);
+    void UpdateCgiResponse(const int cgiFd, cgi::CGIResponse& response, bool closeAfter);
+    void UpdateCgiErrorResponse(const int cgiFd);
 
   private:
     enum class ReadResult
@@ -74,6 +96,7 @@ class Connection
     bool CheckConnectionClose(const HTTPRequest& request, const HTTPResponse& response) const;
     void QueueResponse(const HTTPResponse& response, bool closeAfter);
     void QueueError(ValidationResult result);
+    void QueueCgiResponse(const int cgiFd);
     ConnectionResult ProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
                                   SessionManager& sessionManager);
     Connection::State FailRequest(ValidationResult error);
@@ -88,7 +111,7 @@ class Connection
     const RouteView* matchedRoute_;
     std::string matchedHost_;
 
-    std::deque<std::string> outputQueue_;  // queued responses (pipeline)
+    std::deque<PendingResponse> outputQueue_;  // queued responses (pipeline)
     std::size_t remaining_ = 0;            // number of bytes already sent
     bool closeAfterSend_ = false;
     bool peerClosed_ = false;
