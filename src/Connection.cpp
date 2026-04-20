@@ -74,26 +74,28 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
 
   while (true)
   {
-    HTTPParser::ParseResult result = parser_.Parse(in);
-    in = {};
-
-    if (result == HTTPParser::ParseResult::kNeedMoreData)
-      return {State::kKeepAlive, std::move(cgiProcesses)};
-
-    if (result == HTTPParser::ParseResult::kError)
-      return {FailRequest(parser_.GetError()), std::move(cgiProcesses)};
-
-    if (result == HTTPParser::ParseResult::kHeadersDone)
+    // Parse And Validate request
     {
-      std::optional<ValidationResult> headerError = HandleHeadersDone(serverRegistry);
-      if (headerError)
-      {
-        parser_.ResetNextRequest();
-        return {FailRequest(*headerError), std::move(cgiProcesses)};
-      }
-      continue;
-    }
+      HTTPParser::ParseResult result = parser_.Parse(in);
+      in = {};
 
+      if (result == HTTPParser::ParseResult::kNeedMoreData)
+        return {State::kKeepAlive, std::move(cgiProcesses)};
+
+      if (result == HTTPParser::ParseResult::kError)
+        return {FailRequest(parser_.GetError()), std::move(cgiProcesses)};
+
+      if (result == HTTPParser::ParseResult::kHeadersDone)
+      {
+        std::optional<ValidationResult> headerError = HandleHeadersDone(serverRegistry);
+        if (headerError)
+        {
+          parser_.ResetNextRequest();
+          return {FailRequest(*headerError), std::move(cgiProcesses)};
+        }
+        continue;
+      }
+    }
     HTTPRequest request = parser_.TakeRequest();
     parser_.ResetNextRequest();
 
@@ -124,6 +126,7 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
       {
         QueueCgiResponse(cgiProcess->GetSocket().GetFD());
         cgiProcesses.emplace_back(cgiProcess.ExtractValue());
+        continue;  // TODO: Temporary for testing
       }
     }
     else
@@ -132,13 +135,11 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     }
 
     sessionManager.UseOrCreateSession(request, response);
-
     const bool closeAfter = CheckConnectionClose(request, response);
     if (closeAfter)
       response.SetHeader("Connection", "close");
 
     QueueResponse(response, closeAfter);
-
     if (closeAfter)
       return {State::kKeepAlive, std::move(cgiProcesses)};
   }
@@ -284,8 +285,10 @@ void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& resp
                          {
                            return output.cgiFd_ == cgiFd;
                          });
+  assert(it != outputQueue_.end());
   it->wire_ = std::move(wire);
   it->state_ = PendingResponse::State::kReady;
+  it->closeAfter_ = closeAfterSend_;
 }
 
 /*************************************** Parsing / Validation / Body **************************************************/

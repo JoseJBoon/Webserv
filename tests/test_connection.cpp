@@ -16,6 +16,7 @@
 
 namespace
 {
+  using PendingQueue = std::deque<Connection::PendingResponse>;
 
   ServerRegistry BuildRegistry(const std::string& raw)
   {
@@ -114,9 +115,9 @@ TEST_CASE("Connection - parse error queues error response", "[connection][error]
   Connection conn = MakeConnection();
   conn.TestSetIpPort(MakeIpPort());
 
-  Connection::State st = conn.TestProcessInput(MakeBadRequest(), router, registry, sessionManager);
+  auto [status, processes] = conn.TestProcessInput(MakeBadRequest(), router, registry, sessionManager);
 
-  REQUIRE(st == Connection::State::kKeepAlive);
+  REQUIRE(status == Connection::State::kKeepAlive);
   REQUIRE_FALSE(conn.TestGetOutputQueue().empty());
   REQUIRE(conn.TestGetCloseAfterSend() == true);
 }
@@ -131,16 +132,16 @@ TEST_CASE("Connection - pipelines two requests from one input buffer", "[connect
 
   const std::string input = MakeGet("/") + MakeGet("/");
 
-  Connection::State st = conn.TestProcessInput(input, router, registry, sessionManager);
+  auto [status, processes] = conn.TestProcessInput(input, router, registry, sessionManager);
 
-  REQUIRE(st == Connection::State::kKeepAlive);
+  REQUIRE(status == Connection::State::kKeepAlive);
   REQUIRE(conn.TestGetOutputQueue().size() == 2);
-  REQUIRE(conn.TestGetOutputQueue().front().find("HTTP/1.1") != std::string::npos);
+  REQUIRE(conn.TestGetOutputQueue().front().wire_.find("HTTP/1.1") != std::string::npos);
 
-  std::deque<std::string>::const_iterator it = conn.TestGetOutputQueue().begin();
+  PendingQueue::const_iterator it = conn.TestGetOutputQueue().begin();
   ++it;
   REQUIRE(it != conn.TestGetOutputQueue().end());
-  REQUIRE(it->rfind("\r\nHTTP/1.1", 0) == 0);
+  REQUIRE(it->wire_.rfind("\r\nHTTP/1.1", 0) == 0);
 }
 
 TEST_CASE("Connection - request Connection close is respected", "[connection][close]")
@@ -157,12 +158,12 @@ TEST_CASE("Connection - request Connection close is respected", "[connection][cl
       "Connection: close\r\n"
       "\r\n";
 
-  Connection::State st = conn.TestProcessInput(input, router, registry, sessionManager);
+  auto [status, processes] = conn.TestProcessInput(input, router, registry, sessionManager);
 
-  REQUIRE(st == Connection::State::kKeepAlive);
+  REQUIRE(status == Connection::State::kKeepAlive);
   REQUIRE(conn.TestGetOutputQueue().size() == 1);
   REQUIRE(conn.TestGetCloseAfterSend() == true);
-  REQUIRE(conn.TestGetOutputQueue().front().find("Connection: close") != std::string::npos);
+  REQUIRE(conn.TestGetOutputQueue().front().wire_.find("Connection: close") != std::string::npos);
 }
 
 TEST_CASE("Connection - matched route body limit is applied", "[connection][body-limit]")
@@ -175,10 +176,10 @@ TEST_CASE("Connection - matched route body limit is applied", "[connection][body
 
   const std::string input = MakePost("/upload/file.txt", "hello world");
 
-  Connection::State st = conn.TestProcessInput(input, router, registry, sessionManager);
+  auto [status, processes] = conn.TestProcessInput(input, router, registry, sessionManager);
 
-  REQUIRE(st == Connection::State::kKeepAlive);
+  REQUIRE(status == Connection::State::kKeepAlive);
   REQUIRE(conn.TestGetOutputQueue().size() == 1);
   REQUIRE(conn.TestGetCloseAfterSend() == true);
-  REQUIRE(conn.TestGetOutputQueue().front().find("413") != std::string::npos);
+  REQUIRE(conn.TestGetOutputQueue().front().wire_.find("413") != std::string::npos);
 }

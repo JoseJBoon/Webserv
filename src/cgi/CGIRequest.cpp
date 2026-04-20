@@ -33,7 +33,7 @@ namespace cgi
       {
         return path;
       }
-      return path.substr(divider);
+      return path.substr(divider + 1);
     }
 
     std::string GetServerName(std::string_view hostname, std::string_view ip)
@@ -72,7 +72,7 @@ namespace cgi
     envp_.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
     envp_.emplace_back("SCRIPT_NAME=" + std::string(GetFileName(route.script_)));
 
-    if (!route.resource_.empty())
+    if (!route.resource_.empty() && route.resource_ != "/")
     {
       envp_.emplace_back("PATH_INFO=" + route.resource_);
       envp_.emplace_back("PATH_TRANSLATED=" + route.fullResource_);

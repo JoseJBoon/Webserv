@@ -121,8 +121,8 @@ class Connection
   public:
     using TestIpPort = ServerView::IpPort;
 
-    State TestProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
-                           SessionManager& sessionManager)
+    ConnectionResult TestProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
+                                      SessionManager& sessionManager)
     {
       return ProcessInput(in, router, serverRegistry, sessionManager);
     }
@@ -132,7 +132,7 @@ class Connection
       ipport_ = ipport;
     }
 
-    const std::deque<std::string>& TestGetOutputQueue() const
+    const std::deque<PendingResponse>& TestGetOutputQueue() const
     {
       return outputQueue_;
     }

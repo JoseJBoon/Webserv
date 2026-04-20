@@ -49,14 +49,12 @@ namespace cgi
     return 1;
   }
 
-  Path ReplaceScriptRoot(std::string_view script, std::string_view mapping, const Path& root) noexcept;
-  Path ExtractResourcePath(std::string_view script, std::string_view target) noexcept;
   Expected<std::string, CGIErrorCode> GetFullResourcePath(const std::string& resource, const IpPort& ipPort,
                                                           const std::string& hostname,
                                                           const ServerRegistry& serverRegistery) noexcept;
-  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(const Path& url, const Path& root, std::string_view mapping) noexcept;
-  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, const RouteView& route,
+  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(std::string_view target, const RouteView& route) noexcept;
+  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& httpRequest, const RouteView& route,
                                                 const ServerRegistry& serverRegistery, IpPort ipPort,
-                                                std::string_view client_info);
+                                                std::string_view clientInfo);
 }  // namespace cgi
 #endif  // CGI_H_

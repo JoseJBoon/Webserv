@@ -23,6 +23,7 @@
 Expected<ConnectionRegistry::iterator, bool> ConnectionRegistry::CreateConnection(Socket&& socket)
 {
   const int interval = 1;
+  const int connectionFd = socket.GetFD();
 
   auto timer = TimerFD::CreateMonotonicClock(0, interval);
   if (!timer.HasValue())
@@ -30,8 +31,9 @@ Expected<ConnectionRegistry::iterator, bool> ConnectionRegistry::CreateConnectio
     // TODO: PRINT ERROR
     return false;
   }
+  const int timerFd = timer->GetFD();
   auto [it, inserted] = connections_.emplace(
-      socket.GetFD(),
+      connectionFd,
       ConnectionData{Connection{std::move(socket)}, {}, TimerData{timer.ExtractValue(), steady_clock::now(), {}}});
   if (!inserted)
   {
@@ -39,7 +41,7 @@ Expected<ConnectionRegistry::iterator, bool> ConnectionRegistry::CreateConnectio
     connections_.erase(it);
     return false;
   }
-  FdToConnection_.emplace(timer->GetFD(), socket.GetFD());
+  FdToConnection_.emplace(timerFd, connectionFd);
   return std::move(it);
 }
 

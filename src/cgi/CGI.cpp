@@ -98,6 +98,7 @@ namespace cgi
     namespace reqHandler = request_handler;
 
     std::string_view remainder = reqHandler::ComputeRemainder(target, route.locationPrefix);
+    // TODO: ResolvePath follows follows symbolic links
     std::optional<Path> fullScriptPath = reqHandler::ResolvePath(route, target, remainder);
     if (!fullScriptPath.has_value())
     {
@@ -112,7 +113,7 @@ namespace cgi
       return CGIErrorCode::kScriptForbidden;
     }
 
-    Path& script = *fullScriptPath;
+    Path script = *fullScriptPath;
     std::error_code error_code;
     while (script.compare(root) > 0)
     {
@@ -134,26 +135,26 @@ namespace cgi
   }
 
   /// @brief Execute script in a new process
-  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& http_request, const RouteView& route,
+  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& httpRequest, const RouteView& route,
                                                 const ServerRegistry& serverRegistery, IpPort ipPort,
-                                                std::string_view client_info)
+                                                std::string_view clientInfo)
   {
-    auto cgi_route = SetupCGIRoute(http_request.GetPath(), route);
-    if (!cgi_route.HasValue())
-      return std::move(cgi_route.GetError());
+    auto cgiRoute = SetupCGIRoute(httpRequest.GetPath(), route);
+    if (!cgiRoute.HasValue())
+      return std::move(cgiRoute.GetError());
 
-    if (!cgi_route->resource_.empty())
+    if (!cgiRoute->resource_.empty() && cgiRoute->resource_ != "/")
     {
-      const std::string hostName(http_request.GetHost());
-      auto fullResourcePath = GetFullResourcePath(cgi_route->resource_, ipPort, hostName, serverRegistery);
+      const std::string hostName(httpRequest.GetHost());
+      auto fullResourcePath = GetFullResourcePath(cgiRoute->resource_, ipPort, hostName, serverRegistery);
       if (!fullResourcePath.HasValue())
       {
         return std::move(fullResourcePath.GetError());
       }
-      cgi_route->fullResource_ = fullResourcePath.GetValue();
+      cgiRoute->fullResource_ = fullResourcePath.GetValue();
     }
 
-    auto process = Fork(CGIRequest{http_request, cgi_route.GetValue(), ipPort, client_info});
+    auto process = Fork(CGIRequest{httpRequest, cgiRoute.GetValue(), ipPort, clientInfo});
     if (!process.HasValue())
       return std::move(process.GetError());
     if (process->IsParent())
