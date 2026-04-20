@@ -259,6 +259,7 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
     manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP);
   }
 
+  // TODO: DOUBLE MANAGER REMOVE FD HAPPENING!!!!!
   if (process.GetState() == CGIState::kWaitPid /*&& process.WaitPid() == CGIState::kWaitPid*/)
   {
     process.WaitPid();  // if not done; let the timeout process clean it up
