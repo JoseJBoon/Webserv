@@ -279,11 +279,11 @@ void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& resp
     wire.insert(0, "\r\n");
   }
   closeAfterSend_ = closeAfterSend_ || closeAfter;
-  auto it = std::find(outputQueue_.begin(), outputQueue_.end(),
-                      [cgiFd](const PendingResponse& output)
-                      {
-                        return output.cgiFd_ == cgiFd;  // TODO: weird stuff here :smile:
-                      });
+  auto it = std::find_if(outputQueue_.begin(), outputQueue_.end(),
+                         [cgiFd](const PendingResponse& output)
+                         {
+                           return output.cgiFd_ == cgiFd;
+                         });
   it->wire_ = std::move(wire);
   it->state_ = PendingResponse::State::kReady;
 }
