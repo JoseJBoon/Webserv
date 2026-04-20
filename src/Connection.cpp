@@ -273,12 +273,7 @@ void Connection::UpdateCgiErrorResponse(const int cgiFd)
 void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& response, bool closeAfter)
 {
   // TODO: LocalRedirect, back to routing boys!!!! if still cgi....... than replace the current queue
-
   std::string wire{response.SerializeAsHttp()};
-  if (!outputQueue_.empty())
-  {
-    wire.insert(0, "\r\n");
-  }
   closeAfterSend_ = closeAfterSend_ || closeAfter;
   auto it = std::find_if(outputQueue_.begin(), outputQueue_.end(),
                          [cgiFd](const PendingResponse& output)
@@ -286,6 +281,11 @@ void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& resp
                            return output.cgiFd_ == cgiFd;
                          });
   assert(it != outputQueue_.end());
+  if (it != outputQueue_.begin())
+  {
+    wire.insert(0, "\r\n");
+  }
+  it->remaining_ = wire.length();
   it->wire_ = std::move(wire);
   it->state_ = PendingResponse::State::kReady;
   it->closeAfter_ = closeAfterSend_;

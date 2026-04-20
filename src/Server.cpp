@@ -17,6 +17,7 @@
 
 #include <cassert>
 #include <chrono>
+#include <cstdint>
 #include <map>
 
 #include "Connection.hpp"
@@ -186,6 +187,33 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
   }
 }
 
+std::string EventToString(uint32_t event)
+{
+  std::string str;
+  if (event & EPOLLERR)
+  {
+    str.append("EPOLLERR, ");
+  }
+  if (event & EPOLLHUP)
+  {
+    str.append("EPOLLHUP, ");
+  }
+  if (event & EPOLLRDHUP)
+  {
+    str.append("EPOLLRDHUP, ");
+  }
+  if (event & EPOLLIN)
+  {
+    str.append("EPOLLIN, ");
+  }
+  if (event & EPOLLOUT)
+  {
+    str.append("EPOLLOUT, ");
+  }
+  str.resize(str.length() - 2);
+  return str;
+}
+
 void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
 {
   using CGIState = cgi::CGIProcess::CGIState;
@@ -197,6 +225,8 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
   auto connectionIterator = connectionRegistry_.FindConnection(*cgiIterator);
   assert(cgiIterator.has_value() && "Server could not find the associated connection");
   Connection& connection = connectionIterator.value()->second.connection;
+
+  Logger::Log(LogLevel::LDEBUG, "{} => {}", cgiFd, EventToString(event.events));
 
   if (event.events & EPOLLERR)
   {
@@ -223,6 +253,7 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
     }
     else
     {
+      Logger::Log(LogLevel::LDEBUG, "+={}=+", process.GetResponse().SerializeAsHttp());
       connection.UpdateCgiResponse(cgiFd, process.GetResponse(), false);
     }
     manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP);
