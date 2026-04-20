@@ -55,14 +55,11 @@ class ConnectionRegistry
     using cgiIterator = std::map<int, cgi::CGIProcess>::iterator;
 
     Expected<iterator, bool> CreateConnection(Socket&& socket);
-    std::optional<iterator> FindConnection(int Fd);
-    std::optional<iterator> FindConnection(cgiIterator processIterator);
     void EmplaceCGIProcess(iterator it, cgi::CGIProcess&& process);
+    std::optional<iterator> FindConnection(int Fd);
     std::optional<cgiIterator> FindCGIProcess(int cgiFd);
-
     void EraseConnection(int connectionFd);
-    void EraseConnection(iterator connectionIterator);
-    void EraseCgiProcess(cgiIterator processIterator);
+    void EraseCgiProcess(int cgiFd);
 
     std::size_t ConnectionCount(void);
 

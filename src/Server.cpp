@@ -222,7 +222,7 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
   auto cgiIterator = connectionRegistry_.FindCGIProcess(cgiFd);
   assert(cgiIterator.has_value() && "Server could not find the cgi process");
 
-  auto connectionIterator = connectionRegistry_.FindConnection(*cgiIterator);
+  auto connectionIterator = connectionRegistry_.FindConnection(cgiFd);
   assert(cgiIterator.has_value() && "Server could not find the associated connection");
   Connection& connection = connectionIterator.value()->second.connection;
 
@@ -232,7 +232,7 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
   {
     connection.UpdateCgiErrorResponse(cgiFd);
     manager.RemoveFd(cgiFd);
-    connectionRegistry_.EraseCgiProcess(*cgiIterator);
+    connectionRegistry_.EraseCgiProcess(cgiFd);
     return;
   }
 
@@ -267,12 +267,12 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
   if (process.GetState() == CGIState::kComplete)
   {
     manager.RemoveFd(cgiFd);
-    connectionRegistry_.EraseCgiProcess(*cgiIterator);
+    connectionRegistry_.EraseCgiProcess(cgiFd);
   }
   else if (process.GetState() == CGIState::kError)
   {
     manager.RemoveFd(cgiFd);
-    connectionRegistry_.EraseCgiProcess(*cgiIterator);
+    connectionRegistry_.EraseCgiProcess(cgiFd);
   }
 }
 
@@ -336,7 +336,7 @@ void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
       }
       manager.RemoveFd(cgiFd);
       it = processTimestamps.erase(it);
-      connectionRegistry_.EraseCgiProcess(*cgiIterator);
+      connectionRegistry_.EraseCgiProcess(cgiFd);
     }
     else
     {
@@ -357,5 +357,5 @@ void Server::CloseConnection(EpollManager& manager, ConnectionRegistry::iterator
   {
     manager.RemoveFd(process.first);
   }
-  connectionRegistry_.EraseConnection(it);
+  connectionRegistry_.EraseConnection(connectionFd);
 }

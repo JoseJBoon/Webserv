@@ -22,7 +22,6 @@
 #include <cstdlib>
 #include <utility>
 
-#include "Logger.hpp"
 #include "cgi/CGIParser.hpp"
 #include "cgi/CGIRequest.hpp"
 #include "cgi/CGIResponse.hpp"
@@ -247,6 +246,7 @@ namespace cgi
       else
       {
         response_.SetStatus({500, "Internal Server Error"});
+        response->SetBody("Internal Server Error");
       }
       socket_.Shutdown(Socket::ShutdownState::kShutRd);
       state_ = CGIState::kWaitPid;
