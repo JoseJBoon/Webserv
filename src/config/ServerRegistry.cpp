@@ -33,20 +33,11 @@ ServerRegistry::ServerRegistry(
 
 //////////////////// PUBLIC ////////////////////
 
-std::size_t ServerRegistry::GetServerViewCount() const
-{
-  return serverViews_.size();
-}
+
 
 std::size_t ServerRegistry::GetServerCount() const
 {
   return serverViewMap_.size();
-}
-
-const ServerView& ServerRegistry::GetServerView(std::size_t i) const
-{
-  assert(i < serverViews_.size());
-  return serverViews_[i];
 }
 
 const std::map<ServerView::IpPort, std::vector<ServerView*>>& ServerRegistry::GetServerViewMap() const

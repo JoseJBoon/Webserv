@@ -18,6 +18,7 @@
 #include <string>
 #include <type_traits>
 #include <vector>
+#include <cassert>
 
 #include "RouteView.hpp"
 #include "ServerView.hpp"
@@ -35,9 +36,10 @@ class ServerRegistry
     ServerRegistry& operator=(ServerRegistry&& other) = delete;
     ~ServerRegistry() = default;
 
-    std::size_t GetServerViewCount() const;
+    // std::size_t GetServerViewCount() const;
+    // const ServerView& GetServerView(std::size_t i) const;
+
     std::size_t GetServerCount() const;
-    const ServerView& GetServerView(std::size_t i) const;
     const std::map<ServerView::IpPort, std::vector<ServerView*>>& GetServerViewMap() const;
     const RouteView* GetRouteView(const std::string& ip, const std::string& port, const std::string& hostName,
                                   const std::string& targetPath) const;
@@ -53,6 +55,15 @@ class ServerRegistry
 
 #ifdef UNIT_TEST
   public:
+    std::size_t GetServerViewCount() const
+    {
+      return serverViews_.size();
+    }
+    const ServerView& GetServerView(std::size_t i) const
+    {
+      assert(i < serverViews_.size());
+      return serverViews_[i];
+    }
     const ServerView* GetServersData() const
     {
       return serverViews_.data();
