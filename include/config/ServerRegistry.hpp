@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 #include <cassert>
@@ -28,8 +29,8 @@ class ServerRegistry
   public:
     ServerRegistry(std::vector<ServerView> serverViews,
                    std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap,
-                   std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> RouteViewMap,
-                   std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap);
+                   std::map<ServerView::IpPort, std::map<std::string_view, std::map<std::string_view, RouteView*>>> RouteViewMap,
+                   std::map<ServerView::IpPort, std::map<std::string_view, RouteView*>> defaultServerRouteViewMap);
     ServerRegistry(const ServerRegistry& other) = delete;
     ServerRegistry(ServerRegistry&& other) = default;
     ServerRegistry& operator=(const ServerRegistry& other) = delete;
@@ -38,17 +39,17 @@ class ServerRegistry
 
     std::size_t GetServerCount() const;
     const std::map<ServerView::IpPort, std::vector<ServerView*>>& GetServerViewMap() const;
-    const RouteView* GetRouteView(const std::string& ip, const std::string& port, const std::string& hostName,
-                                  const std::string& targetPath) const;
+    const RouteView* GetRouteView(const std::string& ip, const std::string& port, const std::string_view hostName,
+                                  const std::string_view targetPath) const;
 
   private:
-    std::size_t GetLenMatch(const std::string& locationPrefix, const std::string& locationPrefixRouteView) const;
+    std::size_t GetLenMatch(const std::string_view locationPrefix, const std::string_view locationPrefixRouteView) const;
     const RouteView* GetDefaultServerRouteView(const std::string& ip, const std::string& port,
-                                               const std::string& targetPath) const;
+                                               const std::string_view targetPath) const;
     std::vector<ServerView> serverViews_;
     std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap_;
-    std::map<ServerView::IpPort, std::map<std::string, std::map<std::string, RouteView*>>> routeViewMap_;
-    std::map<ServerView::IpPort, std::map<std::string, RouteView*>> defaultServerRouteViewMap_;
+    std::map<ServerView::IpPort, std::map<std::string_view, std::map<std::string_view, RouteView*>>> routeViewMap_;
+    std::map<ServerView::IpPort, std::map<std::string_view, RouteView*>> defaultServerRouteViewMap_;
 
 #ifdef UNIT_TEST
   public:
@@ -65,7 +66,7 @@ class ServerRegistry
     {
       return serverViews_.data();
     }
-    const std::map<std::string, std::map<std::string, RouteView*>>* GetAddressValue(const ServerView::IpPort& key) const
+    const std::map<std::string_view, std::map<std::string_view, RouteView*>>* GetAddressValue(const ServerView::IpPort& key) const
     {
       return &routeViewMap_.at(key);
     }
