@@ -24,6 +24,7 @@
 #include <utility>
 #include <vector>
 
+#include "Expected.hpp"
 #include "Logger.hpp"
 #include "cgi/CGI.hpp"
 #include "cgi/CGIProcess.hpp"
@@ -64,6 +65,44 @@ Connection::State Connection::FailRequest(ValidationResult error)
   matchedRoute_ = nullptr;
   matchedHost_.clear();
   return State::kKeepAlive;
+}
+
+std::filesystem::path GetExtensionScript(const std::map<std::string, std::filesystem::path>& extensionPaths,
+                                         std::string_view target)
+{
+  std::size_t delim{target.rfind(".")};
+  if (delim == target.npos)
+  {
+    return {};
+  }
+  target.remove_prefix(delim);
+  for (const auto& [ext, path] : extensionPaths)
+  {
+    if (ext == target)
+    {
+      return path;
+    }
+  }
+  return {};
+}
+
+Expected<bool, HTTPResponse> HandleCGIRequest(const HTTPRequest& request, const RouteView& route,
+                                              const ServerRegistry& serverRegistry)
+{
+  if (route.cgiExePaths.has_value())
+  {
+    std::filesystem::path scriptPath{GetExtensionScript(*route.cgiExePaths, request.GetTarget())};
+    if (!scriptPath.empty())
+    {
+    }
+  }
+
+  // nullopt = Not Handled
+  // HTTPResponse = Handle, but failed
+  // Handled and queued...
+  return false;           // Not handled by CGI
+  return true;            // Handled by CGI and response is enqueued
+  return HTTPResponse();  // Handled but failed...
 }
 
 Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const Router& router,
