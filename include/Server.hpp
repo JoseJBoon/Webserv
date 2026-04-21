@@ -46,13 +46,13 @@ class Server
 
     std::string ExtractHostName(const HTTPRequest& request) const;
     void Accept(EpollManager& manager, const struct epoll_event& event);
-    void RegisterCGIProcesses(EpollManager& manager, ConnectionRegistry::iterator it,
+    void RegisterCGIProcesses(EpollManager& manager, ConnectionRegistry::ConnectionData& connectionData,
                               std::vector<cgi::CGIProcess>& processes);
 
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
     void HandleCGI(EpollManager& manager, const struct epoll_event& event);
     void HandleTimeout(EpollManager& manager, const struct epoll_event& event);
-    void CloseConnection(EpollManager& manager, ConnectionRegistry::iterator it);
+    void CloseConnection(EpollManager& manager, ConnectionRegistry::ConnectionData& connectionData);
 
     IpPort ipPort_;
     Socket socket_;

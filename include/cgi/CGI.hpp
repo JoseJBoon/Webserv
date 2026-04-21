@@ -36,19 +36,6 @@ namespace cgi
       std::string fullResource_;
   };
 
-  // TODO: Delete these helper functions (unused?)
-  bool inline IsChildProcessFailure(const CGIErrorCode error_code) noexcept
-  {
-    return error_code == CGIErrorCode::kRedirectionError || error_code == cgi::CGIErrorCode::kScriptExecveError;
-  }
-
-  int inline ChildProcessExitCode(const CGIErrorCode error_code) noexcept
-  {
-    if (error_code == cgi::CGIErrorCode::kScriptExecveError)
-      return (errno == ENOENT) ? 127 : 126;
-    return 1;
-  }
-
   Expected<std::string, CGIErrorCode> GetFullResourcePath(const std::string& resource, const IpPort& ipPort,
                                                           const std::string& hostname,
                                                           const ServerRegistry& serverRegistery) noexcept;

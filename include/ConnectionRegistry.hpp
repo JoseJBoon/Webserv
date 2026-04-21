@@ -14,11 +14,9 @@
 #define CONNECTIONREGISTRY_H_
 
 #include <chrono>
-#include <optional>
 #include <unordered_map>
 
 #include "Connection.hpp"
-#include "Expected.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "io/Socket.hpp"
 #include "io/TimerFD.hpp"
@@ -51,13 +49,10 @@ class ConnectionRegistry
         TimerData timerData;
     };
 
-    using iterator = std::unordered_map<int, ConnectionData>::iterator;
-    using cgiIterator = std::map<int, cgi::CGIProcess>::iterator;
-
-    Expected<iterator, bool> CreateConnection(Socket&& socket);
-    void EmplaceCGIProcess(iterator it, cgi::CGIProcess&& process);
-    std::optional<iterator> FindConnection(int Fd);
-    std::optional<cgiIterator> FindCGIProcess(int cgiFd);
+    ConnectionData* CreateConnection(Socket&& socket);
+    void EmplaceCGIProcess(ConnectionData& connectionData, cgi::CGIProcess&& process);
+    ConnectionData* FindConnection(int Fd);
+    cgi::CGIProcess* FindCGIProcess(int cgiFd);
     void EraseConnection(int connectionFd);
     void EraseCgiProcess(int cgiFd);
 

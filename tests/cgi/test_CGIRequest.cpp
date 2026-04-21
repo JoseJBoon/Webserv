@@ -163,7 +163,7 @@ TEST_CASE("POST CGI request", "[cgi][CGIRequest]")
       "SERVER_PORT=8080\n"
       "SERVER_PROTOCOL=HTTP/1.1\n"
       "SERVER_SOFTWARE=webserv/0.1\n"
-      "HTTP_TRANSFER_ENCODING=chunked\n"  // TODO: should this be filtered out?
+      "HTTP_TRANSFER_ENCODING=chunked\n"
       "HTTP_MULTI_VALUE_HEADER=value_a, value_b, value_c\n"
       "HTTP_USER_AGENT=webserv/Catch2\n"
       "HTTP_CONNECTION=keep-alive\n"};
@@ -224,7 +224,7 @@ TEST_CASE("CGI Request with query string", "[cgi][CGIRequest]")
 
   CGIRequest cgiRequest{httpRequest, cgiRoute.GetValue(), serverIpPort, clientInfo};
   REQUIRE(cgiRequest.GetArgv().size() == 1);
-  REQUIRE(cgiRequest.GetArgv().at(0) == fullPath.string());  // TODO: Argv[0] should be full path to script...
+  REQUIRE(cgiRequest.GetArgv().at(0) == fullPath.string());
   REQUIRE(cgiRequest.GetEnvp().size() == 13);
   REQUIRE(CGIRequestEnvpToString(cgiRequest) == cgiRequest_sv);
   REQUIRE(cgiRequest.GetLeftover() == 0);

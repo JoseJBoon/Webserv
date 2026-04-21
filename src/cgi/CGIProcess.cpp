@@ -246,7 +246,7 @@ namespace cgi
       else
       {
         response_.SetStatus({500, "Internal Server Error"});
-        response->SetBody("Internal Server Error");
+        response_.SetBody("Internal Server Error");
       }
       socket_.Shutdown(Socket::ShutdownState::kShutRd);
       state_ = CGIState::kWaitPid;

@@ -97,7 +97,6 @@ void EpollManager::EventLoop(void)
     for (int i = 0; i < n; i++)
     {
       int fd = events[i].data.fd;
-      // TODO: Connection now removes the all listing fds (some might be ready to respond)
       auto callback = callbacks_.find(fd);
       if (callback == callbacks_.end())
       {
