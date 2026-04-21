@@ -36,9 +36,6 @@ class ServerRegistry
     ServerRegistry& operator=(ServerRegistry&& other) = delete;
     ~ServerRegistry() = default;
 
-    // std::size_t GetServerViewCount() const;
-    // const ServerView& GetServerView(std::size_t i) const;
-
     std::size_t GetServerCount() const;
     const std::map<ServerView::IpPort, std::vector<ServerView*>>& GetServerViewMap() const;
     const RouteView* GetRouteView(const std::string& ip, const std::string& port, const std::string& hostName,

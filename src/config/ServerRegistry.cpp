@@ -33,8 +33,6 @@ ServerRegistry::ServerRegistry(
 
 //////////////////// PUBLIC ////////////////////
 
-
-
 std::size_t ServerRegistry::GetServerCount() const
 {
   return serverViewMap_.size();
