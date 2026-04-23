@@ -19,10 +19,12 @@
 #include "Expected.hpp"
 #include "cgi/CGIError.hpp"
 #include "cgi/CGIProcess.hpp"
+#include "cgi/CGIRequest.hpp"
 #include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
 #include "config/ServerView.hpp"
 #include "http/HTTPRequest.hpp"
+#include "http/HTTPStatus.hpp"
 
 namespace cgi
 {
@@ -31,17 +33,20 @@ namespace cgi
 
   struct CGIRoute
   {
+      std::string executable_;
       std::string script_;
       std::string resource_;
       std::string fullResource_;
   };
 
+  HTTP::Status CGIErrorCodeToHTTPCode(const CGIErrorCode errorCode);
   Expected<std::string, CGIErrorCode> GetFullResourcePath(const std::string& resource, const IpPort& ipPort,
                                                           const std::string& hostname,
                                                           const ServerRegistry& serverRegistery) noexcept;
   Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(std::string_view target, const RouteView& route) noexcept;
-  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(const HTTPRequest& httpRequest, const RouteView& route,
-                                                const ServerRegistry& serverRegistery, IpPort ipPort,
-                                                std::string_view clientInfo);
+  Expected<CGIProcess, CGIErrorCode> HandleCGIRequest(const HTTPRequest& httpRequest, const RouteView& route,
+                                                      const ServerRegistry& serverRegistry, IpPort ipPortServer,
+                                                      std::string_view clientInfo);
+  Expected<CGIProcess, CGIErrorCode> ExecuteCGI(CGIRequest&& cgiRequest);
 }  // namespace cgi
 #endif  // CGI_H_

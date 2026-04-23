@@ -31,8 +31,8 @@ namespace cgi
       using IpPort = ServerView::IpPort;
 
       CGIRequest(void) = default;
-      CGIRequest(const HTTPRequest& http_request, const struct CGIRoute& route, const IpPort& ipPortServer,
-                 std::string_view client_info);
+      CGIRequest(const HTTPRequest& httpRequest, const struct CGIRoute& route, const IpPort& ipPortServer,
+                 std::string_view clientInfo);
       CGIRequest(const CGIRequest& other) = default;
       CGIRequest(CGIRequest&& other) noexcept = default;
       ~CGIRequest(void) = default;
@@ -41,17 +41,21 @@ namespace cgi
       CGIRequest& operator=(CGIRequest&& rhs) noexcept = default;
 
       const std::string& GetBody(void) const noexcept;
+      const std::string& GetExecutable(void) const noexcept;
       const std::vector<std::string>& GetArgv(void) const noexcept;
       const std::vector<std::string>& GetEnvp(void) const noexcept;
       std::size_t& GetLeftover(void) noexcept;
+      bool IsClosedConnection(void) const noexcept;
 
     private:
       static std::array<std::string_view, 7> filter_;
 
+      std::string executable_;
       std::vector<std::string> argv_;
       std::vector<std::string> envp_;
       std::string body_;
       std::size_t leftover_{0};
+      bool isClosedConnection_{false};
   };
 }  // namespace cgi
 

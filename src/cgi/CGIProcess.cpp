@@ -248,6 +248,10 @@ namespace cgi
         response_.SetStatus({500, "Internal Server Error"});
         response_.SetBody("Internal Server Error");
       }
+      if (request_.IsClosedConnection())
+      {
+        response_.EmplaceHeader("Connection", "close");
+      }
       socket_.Shutdown(Socket::ShutdownState::kShutRd);
       state_ = CGIState::kWaitPid;
     }

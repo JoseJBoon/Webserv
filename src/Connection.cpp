@@ -67,44 +67,6 @@ Connection::State Connection::FailRequest(ValidationResult error)
   return State::kKeepAlive;
 }
 
-std::filesystem::path GetExtensionScript(const std::map<std::string, std::filesystem::path>& extensionPaths,
-                                         std::string_view target)
-{
-  std::size_t delim{target.rfind(".")};
-  if (delim == target.npos)
-  {
-    return {};
-  }
-  target.remove_prefix(delim);
-  for (const auto& [ext, path] : extensionPaths)
-  {
-    if (ext == target)
-    {
-      return path;
-    }
-  }
-  return {};
-}
-
-Expected<bool, HTTPResponse> HandleCGIRequest(const HTTPRequest& request, const RouteView& route,
-                                              const ServerRegistry& serverRegistry)
-{
-  if (route.cgiExePaths.has_value())
-  {
-    std::filesystem::path scriptPath{GetExtensionScript(*route.cgiExePaths, request.GetTarget())};
-    if (!scriptPath.empty())
-    {
-    }
-  }
-
-  // nullopt = Not Handled
-  // HTTPResponse = Handle, but failed
-  // Handled and queued...
-  return false;           // Not handled by CGI
-  return true;            // Handled by CGI and response is enqueued
-  return HTTPResponse();  // Handled but failed...
-}
-
 Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const Router& router,
                                                       const ServerRegistry& serverRegistry,
                                                       SessionManager& sessionManager)
@@ -135,6 +97,7 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
         continue;
       }
     }
+
     HTTPRequest request = parser_.TakeRequest();
     parser_.ResetNextRequest();
 
@@ -148,24 +111,26 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     {
       response = HTTP::response::MakeError(HTTP::Status::kNotFound);
     }
-    else if (route->cgiExePaths.has_value() && false /* && ends with extension */)
+    if (route->cgiExePaths.has_value() || route->cgi)
     {
-      // TODO: IMPLEMENT ME!!!!!!!!!!!!
-      response = HTTP::response::MakeEmpty(HTTP::Status::kInternalServerError);
-      // QueueCgiResponse(cgiProcess->GetSocket().GetFD());
-    }
-    else if (route->cgi)
-    {
-      auto cgiProcess = cgi::ExecuteCGI(request, *route, serverRegistry, ipport_, socket_.GetSocketInfo());
-      if (!cgiProcess.HasValue())
+      auto cgiProcess = cgi::HandleCGIRequest(request, *route, serverRegistry, ipport_, socket_.GetSocketInfo());
+      if (cgiProcess.HasValue())
       {
-        response = router.ApplyErrorPage(HTTP::Status::kNotFound, *route, serverRegistry, ipport_, hostName);
+        const bool isComplete = cgiProcess->GetRequest().IsClosedConnection();
+        QueueCgiResponse(cgiProcess->GetSocket().GetFD(), isComplete);
+        cgiProcesses.emplace_back(cgiProcess.ExtractValue());
+        if (isComplete)
+        {
+          return {State::kKeepAlive, std::move(cgiProcesses)};
+        }
+        continue;
       }
       else
       {
-        QueueCgiResponse(cgiProcess->GetSocket().GetFD());
-        cgiProcesses.emplace_back(cgiProcess.ExtractValue());
-        continue;  // TODO: Temporary for testing
+        Logger::Log(LogLevel::LDEBUG, "cgi failed! {}", static_cast<int>(cgiProcess.GetError()));
+        response = router.ApplyErrorPage(cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError()), *route, serverRegistry,
+                                         ipport_, request.GetHost());
+        // TODO: close if failed to initialize cgi process?
       }
     }
     else
@@ -177,7 +142,6 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     const bool closeAfter = CheckConnectionClose(request, response);
     if (closeAfter)
       response.SetHeader("Connection", "close");
-
     QueueResponse(response, closeAfter);
     if (closeAfter)
       return {State::kKeepAlive, std::move(cgiProcesses)};
@@ -224,6 +188,8 @@ Connection::ConnectionResult Connection::HandleRequest(const IpPort& ipport, con
                                                        const ServerRegistry& serverRegistry,
                                                        SessionManager& sessionManager)
 {
+  // TODO: closeAfterSend is not checked here. It will interrupt the ProcessInput loop, but if more requests come in it
+  // without the connection close flag it will continue adding messages
   ipport_ = ipport;
   std::vector<cgi::CGIProcess> cgiProcesses;
 
@@ -292,8 +258,9 @@ void Connection::QueueError(ValidationResult result)
   QueueResponse(response, true);
 }
 
-void Connection::QueueCgiResponse(const int cgiFd)
+void Connection::QueueCgiResponse(const int cgiFd, bool closeAfter)
 {
+  closeAfterSend_ = closeAfterSend_ || closeAfter;
   outputQueue_.emplace_back(PendingResponse::State::kWaiting, cgiFd, "", closeAfterSend_);
 }
 

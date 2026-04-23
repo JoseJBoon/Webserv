@@ -97,7 +97,7 @@ class Connection
     bool CheckConnectionClose(const HTTPRequest& request, const HTTPResponse& response) const;
     void QueueResponse(const HTTPResponse& response, bool closeAfter);
     void QueueError(ValidationResult result);
-    void QueueCgiResponse(const int cgiFd);
+    void QueueCgiResponse(const int cgiFd, bool closeAfter);
     ConnectionResult ProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
                                   SessionManager& sessionManager);
     Connection::State FailRequest(ValidationResult error);

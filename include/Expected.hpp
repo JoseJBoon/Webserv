@@ -142,6 +142,12 @@ class Expected
       return std::move(value_);
     }
 
+    Unex&& ExtractError(void)
+    {
+      assert(has_value_ == false && "ExtractError has no error");
+      return std::move(error_);
+    }
+
     bool HasValue(void)
     {
       return has_value_;

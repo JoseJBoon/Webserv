@@ -63,10 +63,12 @@ namespace cgi
       "content-length",     "content-type",        "authorization", "www-authenticate",
       "proxy-authenticate", "proxy-authorization", "host"};
 
-  CGIRequest::CGIRequest(const HTTPRequest& http_request, const struct CGIRoute& route, const IpPort& ipPortServer,
-                         std::string_view client_info)
-      : body_(http_request.GetBody()), leftover_(body_.length())
+  CGIRequest::CGIRequest(const HTTPRequest& httpRequest, const struct CGIRoute& route, const IpPort& ipPortServer,
+                         std::string_view clientInfo)
+      : body_(httpRequest.GetBody()), leftover_(body_.length())
   {
+    isClosedConnection_ = String::IsCloseToken(httpRequest.GetFirstHeaderValueOf("connection"));
+    executable_ = route.executable_;
     argv_.emplace_back(route.script_);
 
     envp_.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
@@ -77,8 +79,13 @@ namespace cgi
       envp_.emplace_back("PATH_INFO=" + route.resource_);
       envp_.emplace_back("PATH_TRANSLATED=" + route.fullResource_);
     }
+    else
+    {
+      envp_.emplace_back("PATH_INFO=");
+      envp_.emplace_back("PATH_TRANSLATED=");
+    }
 
-    const std::string_view query_string{http_request.GetQuery()};
+    const std::string_view query_string{httpRequest.GetQuery()};
     if (query_string.empty())
       envp_.emplace_back("QUERY_STRING=");
     else
@@ -88,7 +95,7 @@ namespace cgi
     {
       envp_.emplace_back("CONTENT_LENGTH=" + std::to_string(body_.length()));
 
-      std::string_view content_type{http_request.GetFirstHeaderValueOf("content-type")};
+      std::string_view content_type{httpRequest.GetFirstHeaderValueOf("content-type")};
       if (!content_type.empty())
         envp_.emplace_back("CONTENT_TYPE=" + std::string(content_type));
       else
@@ -96,21 +103,21 @@ namespace cgi
     }
 
     {
-      envp_.emplace_back("REMOTE_ADDR=" + GetAddressSegment(client_info));
-      envp_.emplace_back("REMOTE_HOST=" + GetAddressSegment(client_info));
-      envp_.emplace_back("REQUEST_METHOD=" + std::string{http_request.GetMethodString()});
+      envp_.emplace_back("REMOTE_ADDR=" + GetAddressSegment(clientInfo));
+      envp_.emplace_back("REMOTE_HOST=" + GetAddressSegment(clientInfo));
+      envp_.emplace_back("REQUEST_METHOD=" + std::string{httpRequest.GetMethodString()});
     }
 
     {
-      envp_.emplace_back("SERVER_NAME=" + GetServerName(http_request.GetHost(), ipPortServer.ip));
+      envp_.emplace_back("SERVER_NAME=" + GetServerName(httpRequest.GetHost(), ipPortServer.ip));
       envp_.emplace_back("SERVER_PORT=" + ipPortServer.port);
-      envp_.emplace_back("SERVER_PROTOCOL=" + std::string{http_request.GetVersion()});
+      envp_.emplace_back("SERVER_PROTOCOL=" + std::string{httpRequest.GetVersion()});
       envp_.emplace_back("SERVER_SOFTWARE=" CGI_SERVER_SOFTWARE);
     }
 
     {
       std::string env_var;
-      const HTTP::Headers& http_headers = http_request.GetHeaders();
+      const HTTP::Headers& http_headers = httpRequest.GetHeaders();
       for (auto& [header, values] : http_headers)
       {
         if (std::find(filter_.begin(), filter_.end(), header) != filter_.end())
@@ -137,6 +144,11 @@ namespace cgi
     return body_;
   }
 
+  const std::string& CGIRequest::GetExecutable(void) const noexcept
+  {
+    return executable_;
+  }
+
   const std::vector<std::string>& CGIRequest::GetArgv(void) const noexcept
   {
     return argv_;
@@ -150,5 +162,10 @@ namespace cgi
   std::size_t& CGIRequest::GetLeftover(void) noexcept
   {
     return leftover_;
+  }
+
+  bool CGIRequest::IsClosedConnection(void) const noexcept
+  {
+    return isClosedConnection_;
   }
 }  // namespace cgi
