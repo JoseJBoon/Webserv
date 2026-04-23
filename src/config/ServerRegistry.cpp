@@ -58,28 +58,23 @@ const RouteView* ServerRegistry::GetRouteView(const std::string& ip, const std::
   {
     return GetDefaultServerRouteView(ip, port, targetPath);
   }
-  std::size_t longestMatch = 0;
-  RouteView* routeView = nullptr;
   for (auto it = hostIt->second.begin(); it != hostIt->second.end(); ++it)
   {
-    std::size_t currentMatch = GetLenMatch(targetPath, it->first);
-    if (currentMatch > longestMatch)
+    if(IsMatch(targetPath, it->first))
     {
-      routeView = it->second;
-      longestMatch = currentMatch;
+      return it->second;
     }
   }
-
-  return routeView;
+  return nullptr;
 }
 
 //////////////////// PRIVATE ////////////////////
 
-std::size_t ServerRegistry::GetLenMatch(const std::string_view targetPath, const std::string_view locationPrefix) const
+bool ServerRegistry::IsMatch(const std::string_view targetPath, const std::string_view locationPrefix) const
 {
   if (locationPrefix.size() > targetPath.size())
   {
-    return 0;
+    return false;
   }
   std::size_t len = 0;
   while (len < targetPath.size() && len < locationPrefix.size())
@@ -92,30 +87,26 @@ std::size_t ServerRegistry::GetLenMatch(const std::string_view targetPath, const
   }
   if (len < locationPrefix.size())
   {
-    return 0;
+    return false;
   }
   if (len == targetPath.size() || targetPath[len] == '/' ||
       (locationPrefix.back() == '/' && targetPath[locationPrefix.size() - 1] == '/'))
   {
-    return locationPrefix.size();
+    return true;
   }
-  return 0;
+  return false;
 }
 
 const RouteView* ServerRegistry::GetDefaultServerRouteView(const std::string& ip, const std::string& port,
                                                            const std::string_view targetPath) const
 {
   auto ipPortIt = defaultServerRouteViewMap_.find(ServerView::IpPort{ip, port});
-  std::size_t longestMatch = 0;
-  RouteView* routeView = nullptr;
   for (auto it = ipPortIt->second.begin(); it != ipPortIt->second.end(); ++it)
   {
-    std::size_t currentMatch = GetLenMatch(targetPath, it->first);
-    if (currentMatch > longestMatch)
+    if(IsMatch(targetPath, it->first))
     {
-      routeView = it->second;
-      longestMatch = currentMatch;
+      return it->second;
     }
   }
-  return routeView;
+  return nullptr;
 }
