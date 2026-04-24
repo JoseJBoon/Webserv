@@ -15,7 +15,6 @@
 #include <sys/epoll.h>
 
 #include <csignal>
-#include <system_error>
 
 #include "webserv.hpp"
 
@@ -38,9 +37,6 @@ EpollManager::Result EpollManager::Init(void)
 /// @brief Add the fd (or modify if already present) to the poll
 EpollManager::Result EpollManager::AddFd(int fd, uint32_t events, EventCallback cb)
 {
-  if (fd_ == -1)
-    return Result::kInvalidState;
-
   struct epoll_event ev{};
   ev.data.fd = fd;
   ev.events = events;
@@ -58,9 +54,6 @@ EpollManager::Result EpollManager::AddFd(int fd, uint32_t events, EventCallback 
 
 EpollManager::Result EpollManager::ModifyFd(int fd, uint32_t events)
 {
-  if (fd_ == -1)
-    return Result::kInvalidState;
-
   struct epoll_event ev{};
   ev.data.fd = fd;
   ev.events = events;
@@ -86,9 +79,6 @@ EpollManager::Result EpollManager::ModifyFd(int fd, uint32_t events, EventCallba
 
 EpollManager::Result EpollManager::RemoveFd(int fd)
 {
-  if (fd_ == -1)
-    return Result::kInvalidState;
-
   if (epoll_ctl(fd_, EPOLL_CTL_DEL, fd, nullptr) < 0)
   {
     if (errno == ENOENT)

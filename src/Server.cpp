@@ -121,7 +121,7 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
   {
     Logger::Log(LogLevel::WARNING, "Server <{}>: Connection FD {} not found", socket_, event.data.fd);
     EpollManager::Result removeResult = manager.RemoveFd(event.data.fd);
-    if (removeResult != EpollManager::Result::kOk && removeResult != EpollManager::Result::kNotFound)
+    if (removeResult != EpollManager::Result::kOk)
     {
       Logger::Log(LogLevel::WARNING, "Server <{}>: failed to remove unknown FD {} from epoll: {}", socket_,
                   event.data.fd, EpollManager::ToString(removeResult));
