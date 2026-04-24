@@ -607,7 +607,7 @@ void Builder::PopulateRouteViewMap()
     ServerView::IpPort& ipPort = serverView.ipPort;
     for (const std::string& hostName : serverView.hostNames)
     {
-      std::map<std::string_view, RouteView*>& routes = routeViewMap_[ipPort][hostName];
+      std::map<std::string_view, RouteView*, ServerRegistry::SizeComparator>& routes = routeViewMap_[ipPort][hostName];
       for (RouteView& routeView : serverView.routes)
       {
         routes.emplace(routeView.locationPrefix, &routeView);
@@ -625,7 +625,7 @@ void Builder::PopulateDefaultServerRouteViewMap()
     if (defaultServerRouteViewMap_.count(ipPort) == 0 || hasDefaultServerFlagVector_[idx] == true)
     {
       defaultServerRouteViewMap_.erase(ipPort);
-      std::map<std::string_view, RouteView*>& routes = defaultServerRouteViewMap_[ipPort];
+      std::map<std::string_view, RouteView*, ServerRegistry::SizeComparator>& routes = defaultServerRouteViewMap_[ipPort];
       for (RouteView& routeView : serverView.routes)
       {
         routes.emplace(routeView.locationPrefix, &routeView);

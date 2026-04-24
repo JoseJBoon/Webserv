@@ -27,10 +27,22 @@
 class ServerRegistry
 {
   public:
+    struct SizeComparator
+    {
+      bool operator()(const std::string_view a, const std::string_view b) const
+      {
+        if (a.size() != b.size())
+        {
+          return a.size() > b.size();
+        }
+        return a > b;
+      }
+    };
+
     ServerRegistry(std::vector<ServerView> serverViews,
                    std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap,
-                   std::map<ServerView::IpPort, std::map<std::string_view, std::map<std::string_view, RouteView*>>> RouteViewMap,
-                   std::map<ServerView::IpPort, std::map<std::string_view, RouteView*>> defaultServerRouteViewMap);
+                   std::map<ServerView::IpPort, std::map<std::string_view, std::map<std::string_view, RouteView*, SizeComparator>>> RouteViewMap,
+                   std::map<ServerView::IpPort, std::map<std::string_view, RouteView*, SizeComparator>> defaultServerRouteViewMap);
     ServerRegistry(const ServerRegistry& other) = delete;
     ServerRegistry(ServerRegistry&& other) = default;
     ServerRegistry& operator=(const ServerRegistry& other) = delete;
@@ -46,10 +58,11 @@ class ServerRegistry
     std::size_t GetLenMatch(const std::string_view locationPrefix, const std::string_view locationPrefixRouteView) const;
     const RouteView* GetDefaultServerRouteView(const std::string& ip, const std::string& port,
                                                const std::string_view targetPath) const;
+
     std::vector<ServerView> serverViews_;
     std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap_;
-    std::map<ServerView::IpPort, std::map<std::string_view, std::map<std::string_view, RouteView*>>> routeViewMap_;
-    std::map<ServerView::IpPort, std::map<std::string_view, RouteView*>> defaultServerRouteViewMap_;
+    std::map<ServerView::IpPort, std::map<std::string_view, std::map<std::string_view, RouteView*, SizeComparator>>> routeViewMap_;
+    std::map<ServerView::IpPort, std::map<std::string_view, RouteView*, SizeComparator>> defaultServerRouteViewMap_;
 
 #ifdef UNIT_TEST
   public:
@@ -66,7 +79,7 @@ class ServerRegistry
     {
       return serverViews_.data();
     }
-    const std::map<std::string_view, std::map<std::string_view, RouteView*>>* GetAddressValue(const ServerView::IpPort& key) const
+    const std::map<std::string_view, std::map<std::string_view, RouteView*, SizeComparator>>* GetAddressValue(const ServerView::IpPort& key) const
     {
       return &routeViewMap_.at(key);
     }
