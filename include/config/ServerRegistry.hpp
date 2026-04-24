@@ -55,7 +55,7 @@ class ServerRegistry
                                   const std::string_view targetPath) const;
 
   private:
-    std::size_t GetLenMatch(const std::string_view locationPrefix, const std::string_view locationPrefixRouteView) const;
+    bool IsMatch(const std::string_view locationPrefix, const std::string_view locationPrefixRouteView) const;
     const RouteView* GetDefaultServerRouteView(const std::string& ip, const std::string& port,
                                                const std::string_view targetPath) const;
 
