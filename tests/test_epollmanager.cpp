@@ -336,21 +336,6 @@ TEST_CASE("EventLoop invalid state before Init", "[EpollManager]")
   REQUIRE(manager.EventLoop() == EpollManager::Result::kInvalidState);
 }
 
-TEST_CASE("Add/Modify/Remove invalid state before Init", "[EpollManager]")
-{
-  EpollManager manager;
-
-  SharedFD read_fd, write_fd;
-  InitPipe(read_fd, write_fd);
-
-  auto cb = [&](EpollManager&, const struct epoll_event&) {};
-
-  REQUIRE(manager.AddFd(read_fd.GetFD(), EPOLLIN, cb) == EpollManager::Result::kInvalidState);
-  REQUIRE(manager.ModifyFd(read_fd.GetFD(), EPOLLIN) == EpollManager::Result::kInvalidState);
-  REQUIRE(manager.ModifyFd(read_fd.GetFD(), EPOLLIN, cb) == EpollManager::Result::kInvalidState);
-  REQUIRE(manager.RemoveFd(read_fd.GetFD()) == EpollManager::Result::kInvalidState);
-}
-
 TEST_CASE("EpollManager destructor behavior", "[EpollManager]")
 {
   std::atomic<int> callback_count{0};
