@@ -22,8 +22,8 @@
 
 ServerRegistry::ServerRegistry(
     std::vector<ServerView> serverViews, std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap,
-    std::map<ServerView::IpPort, std::map<std::string_view, std::map<std::string_view, RouteView*>>> RouteViewMap,
-    std::map<ServerView::IpPort, std::map<std::string_view, RouteView*>> defaultServerRouteViewMap)
+    std::map<ServerView::IpPort, std::map<std::string_view, std::map<std::string_view, RouteView*, SizeComparator>>> RouteViewMap,
+    std::map<ServerView::IpPort, std::map<std::string_view, RouteView*, SizeComparator>> defaultServerRouteViewMap)
     : serverViews_(std::move(serverViews)),
       serverViewMap_(std::move(serverViewMap)),
       routeViewMap_(std::move(RouteViewMap)),
