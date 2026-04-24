@@ -1,12 +1,12 @@
 /* ************************************************************************** */
 /*                                                                            */
-/*                                                        :::      ::::::::   */
-/*   string.cpp                                         :+:      :+:    :+:   */
-/*                                                    +:+ +:+         +:+     */
-/*   By: bewong <bewong@student.codam.nl>           +#+  +:+       +#+        */
-/*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/12/22 16:22:46 by jboon             #+#    #+#             */
-/*   Updated: 2026/04/17 14:48:26 by bewong           ###   ########.fr       */
+/*                                                        ::::::::            */
+/*   string.cpp                                         :+:    :+:            */
+/*                                                     +:+                    */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*                                                   +#+                      */
+/*   Created: 2025/12/22 16:22:46 by jboon         #+#    #+#                 */
+/*   Updated: 2026/04/24 15:58:58 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,7 +20,6 @@
 #include <string>
 #include <string_view>
 #include <system_error>
-#include <ctime>
 
 #include "http/HTTPTypes.hpp"
 

@@ -18,23 +18,14 @@
 #include "http/HTTPUtils.hpp"
 #include "http/ResponseFactory.hpp"
 
-
 namespace HTTP::response
 {
   namespace
   {
-    HTTPResponse MakeBaseResponse(HTTP::Status st, std::string body)
+    HTTPResponse MakeTypedResponse(HTTP::Status st, std::string body, std::string_view contentType)
     {
-      HTTPResponse r;
-      r.SetStatus(st);
-      r.SetBody(std::move(body));
-      return r;
-    }
-
-    HTTPResponse MakeTypedResponse(HTTP::Status st, std::string body, std::string_view content_type)
-    {
-      HTTPResponse r = MakeBaseResponse(st, std::move(body));
-      r.SetHeader(kDefaultCTHeader, content_type.empty() ? kDefaultCT : content_type);
+      HTTPResponse r(st, std::move(body));
+      r.SetHeader(kDefaultCTHeader, contentType.empty() ? kDefaultCT : contentType);
       return r;
     }
   }  // namespace
@@ -62,12 +53,12 @@ namespace HTTP::response
 
   HTTPResponse MakeEmpty(HTTP::Status st)
   {
-    return MakeBaseResponse(st, "");
+    return HTTPResponse(st, "");
   }
 
   HTTPResponse MakeError(HTTP::Status st)
   {
-    HTTPResponse r = MakeBaseResponse(st, "");
+    HTTPResponse r(st, "");
     r.SetHeader(kDefaultCTHeader, kDefaultCT);
     r.SetBody(std::to_string(static_cast<int>(st)) + " " + std::string(r.GetReason()) + "\n");
     return r;
@@ -75,7 +66,8 @@ namespace HTTP::response
 
   HTTPResponse MakeRedirect(HTTP::Status st, std::string location)
   {
-    HTTPResponse r = MakeTypedResponse(st, std::string{}, kDefaultCT);
+    HTTPResponse r(st, "");
+    r.SetHeader(kDefaultCTHeader, kDefaultCT);
     r.SetHeader("Location", std::move(location));
     r.SetBody(std::string(r.GetReason()) + "\n");
     return r;

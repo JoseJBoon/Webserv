@@ -15,7 +15,6 @@
 
 #ifdef UNIT_TEST
 #include <functional>
-#include <string_view>
 #endif
 
 #include <string_view>
