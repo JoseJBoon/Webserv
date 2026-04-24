@@ -64,7 +64,6 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::FindConnection(int Fd)
   return &connectionIterator->second;
 }
 
-// TODO: Add check for the emplace?
 bool ConnectionRegistry::EmplaceCGIProcess(ConnectionData& connectionData, cgi::CGIProcess&& process)
 {
   const int connectionFd = connectionData.connection.GetSocket().GetFD();

@@ -162,6 +162,11 @@ bool Connection::HasPendingOutput(void) const
   return !outputQueue_.empty();
 }
 
+bool Connection::HasPauseReading(void) const
+{
+  return closeAfterSend_ || outputQueue_.size() > 64;
+}
+
 const Socket& Connection::GetSocket(void) const
 {
   return socket_;

@@ -50,7 +50,7 @@ class ConnectionRegistry
     };
 
     ConnectionData* CreateConnection(Socket&& socket);
-    void EmplaceCGIProcess(ConnectionData& connectionData, cgi::CGIProcess&& process);
+    bool EmplaceCGIProcess(ConnectionData& connectionData, cgi::CGIProcess&& process);
     ConnectionData* FindConnection(int Fd);
     cgi::CGIProcess* FindCGIProcess(int cgiFd);
     void EraseConnection(int connectionFd);

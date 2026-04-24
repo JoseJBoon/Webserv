@@ -76,6 +76,7 @@ class Connection
     const Socket& GetSocket(void) const;
     void SetPeerClosed(bool close);
     bool HasPendingOutput(void) const;
+    bool HasPauseReading(void) const;
     void Clear(void);
     ConnectionResult HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
                                    SessionManager& session_manager);

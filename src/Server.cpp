@@ -154,9 +154,7 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
   }
 
   // TODO:
-  // add flag for closeAfterSend
   // add flag to indicated pipeline started (add newlines)
-  // add max queued up responses
   Connection::State connectionState =
       (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
   if (event.events & EPOLLIN && connectionState == Connection::State::kKeepAlive)
@@ -170,26 +168,29 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
     connectionState = connection.HandleResponse();
   }
 
-  if (connection.HasPendingOutput())
-  {
-    manager.ModifyFd(connectionFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | EPOLLOUT);
-  }
-  else
-  {
-    manager.ModifyFd(connectionFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN);
-  }
-
   if (connectionState == Connection::State::kError)
   {
     Logger::Log(LogLevel::INFO, "Server <{}>: Internal server error: Connection closed with client <{}>", socket_,
                 connection.GetSocket());
     CloseConnection(manager, *connectionData);
   }
-
-  if (connectionState == Connection::State::kClose)
+  else if (connectionState == Connection::State::kClose)
   {
     Logger::Log(LogLevel::INFO, "Server <{}>: Connection closed with client <{}>", socket_, connection.GetSocket());
     CloseConnection(manager, *connectionData);
+  }
+  else
+  {
+    uint32_t pollEvents = EPOLLERR | EPOLLHUP | EPOLLRDHUP;
+    if (connection.HasPendingOutput())
+    {
+      pollEvents |= EPOLLOUT;
+    }
+    if (!connection.HasPauseReading())
+    {
+      pollEvents |= EPOLLIN;
+    }
+    manager.ModifyFd(connectionFd, pollEvents);
   }
 }
 
