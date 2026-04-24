@@ -130,7 +130,6 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
         Logger::Log(LogLevel::LDEBUG, "cgi failed! {}", static_cast<int>(cgiProcess.GetError()));
         response = router.ApplyErrorPage(cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError()), *route, serverRegistry,
                                          ipport_, request.GetHost());
-        // TODO: close if failed to initialize cgi process?
       }
     }
     else
@@ -188,8 +187,6 @@ Connection::ConnectionResult Connection::HandleRequest(const IpPort& ipport, con
                                                        const ServerRegistry& serverRegistry,
                                                        SessionManager& sessionManager)
 {
-  // TODO: closeAfterSend is not checked here. It will interrupt the ProcessInput loop, but if more requests come in it
-  // without the connection close flag it will continue adding messages
   ipport_ = ipport;
   std::vector<cgi::CGIProcess> cgiProcesses;
 

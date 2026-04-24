@@ -118,15 +118,19 @@ void Server::RegisterCGIProcesses(EpollManager& manager, ConnectionRegistry::Con
   const uint32_t events = EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN;
   for (auto& process : processes)
   {
+    const int cgiFd = process.GetSocket().GetFD();
     if (process.GetState() == cgi::CGIProcess::CGIState::kSendRequest)
     {
-      manager.AddFd(process.GetSocket().GetFD(), events | EPOLLOUT, callback);
+      manager.AddFd(cgiFd, events | EPOLLOUT, callback);
     }
     else
     {
-      manager.AddFd(process.GetSocket().GetFD(), events, callback);
+      manager.AddFd(cgiFd, events, callback);
     }
-    connectionRegistry_.EmplaceCGIProcess(connectionData, std::move(process));
+    if (!connectionRegistry_.EmplaceCGIProcess(connectionData, std::move(process)))
+    {
+      connectionData.connection.UpdateCgiErrorResponse(cgiFd);
+    }
   }
 }
 
@@ -149,6 +153,10 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
     }
   }
 
+  // TODO:
+  // add flag for closeAfterSend
+  // add flag to indicated pipeline started (add newlines)
+  // add max queued up responses
   Connection::State connectionState =
       (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
   if (event.events & EPOLLIN && connectionState == Connection::State::kKeepAlive)

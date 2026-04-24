@@ -13,6 +13,7 @@
 #include "cgi/CGI.hpp"
 
 #include <cerrno>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <string_view>
@@ -97,6 +98,7 @@ namespace cgi
   {
     switch (errorCode)
     {
+      case CGIErrorCode::kInternalServerError:
       case CGIErrorCode::kForkError:
       case CGIErrorCode::kScriptExecveError:
       case CGIErrorCode::kSocketPairError:
@@ -143,6 +145,10 @@ namespace cgi
     namespace reqHandler = request_handler;
 
     std::string_view remainder = reqHandler::ComputeRemainder(target, route.locationPrefix);
+    if (remainder.empty())
+    {
+      return CGIErrorCode::kInternalServerError;
+    }
     std::optional<Path> fullScriptPath = reqHandler::ResolvePath(route, target, remainder);
     if (!fullScriptPath.has_value())
     {
@@ -179,6 +185,8 @@ namespace cgi
     return CGIErrorCode::kScriptNotFoundError;
   }
 
+  // Expected<CGIRoute, CGIErrorCode>
+
   Expected<CGIProcess, CGIErrorCode> HandleCGIRequest(const HTTPRequest& httpRequest, const RouteView& route,
                                                       const ServerRegistry& serverRegistry, IpPort ipPort,
                                                       std::string_view clientInfo)
@@ -191,6 +199,10 @@ namespace cgi
       {
         // TODO: Check result of remainder...
         std::string_view remainder = request_handler::ComputeRemainder(httpRequest.GetPath(), route.locationPrefix);
+        if (remainder.empty())
+        {
+          return CGIErrorCode::kScriptMissingPermissionsError;  // Should be server internal error
+        }
         std::optional<std::filesystem::path> fullPath =
             request_handler::ResolvePath(route, httpRequest.GetPath(), remainder);
         if (!fullPath.has_value())
@@ -210,7 +222,7 @@ namespace cgi
         {
           return CGIErrorCode::kScriptForbidden;
         }
-        // TODO: has permissions check is missing
+        // TODO: has permissions check is missingo
 
         Logger::Log(LogLevel::LDEBUG, "cgi executable: {}", executablePath);
         CGIRoute cgiRoute{executablePath.generic_string(), *fullPath, "", ""};

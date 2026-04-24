@@ -27,7 +27,6 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::CreateConnection(Socket&
   auto timer = TimerFD::CreateMonotonicClock(0, interval);
   if (!timer.HasValue())
   {
-    // TODO: PRINT ERROR
     Logger::Log(LogLevel::ERROR, "Failed to create TimerFd for connection");
     return nullptr;
   }
@@ -37,7 +36,6 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::CreateConnection(Socket&
       ConnectionData{Connection{std::move(socket)}, {}, TimerData{timer.ExtractValue(), steady_clock::now(), {}}});
   if (!inserted)
   {
-    // TODO: LOG ERROR
     Logger::Log(LogLevel::ERROR, "Failed to insert connection");
     connections_.erase(it);
     return nullptr;
@@ -67,22 +65,23 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::FindConnection(int Fd)
 }
 
 // TODO: Add check for the emplace?
-void ConnectionRegistry::EmplaceCGIProcess(ConnectionData& connectionData, cgi::CGIProcess&& process)
+bool ConnectionRegistry::EmplaceCGIProcess(ConnectionData& connectionData, cgi::CGIProcess&& process)
 {
   const int connectionFd = connectionData.connection.GetSocket().GetFD();
   const int cgiFd = process.GetSocket().GetFD();
 
-  Logger::Log(LogLevel::LDEBUG, "Emplacing {} CGI process into {}", cgiFd, connectionFd);
   auto& processes = connectionData.processes;
   TimerData& timerData = connectionData.timerData;
 
   timerData.processTimestamps_.emplace(cgiFd, steady_clock::now());
   FdToConnection_.emplace(cgiFd, connectionFd);
-  auto it = processes.emplace(cgiFd, std::move(process));
-  if (!it.second)
+  auto [it, inserted] = processes.emplace(cgiFd, std::move(process));
+  if (inserted == false)
   {
-    Logger::Log(LogLevel::LDEBUG, "Failed to emplace {} cgi process", cgiFd);
+    Logger::Log(LogLevel::ERROR, "Failed to emplace {} cgi process", cgiFd);
+    return false;
   }
+  return true;
 }
 
 cgi::CGIProcess* ConnectionRegistry::FindCGIProcess(const int cgiFd)

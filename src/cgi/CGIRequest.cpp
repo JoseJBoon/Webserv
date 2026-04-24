@@ -69,7 +69,11 @@ namespace cgi
   {
     isClosedConnection_ = String::IsCloseToken(httpRequest.GetFirstHeaderValueOf("connection"));
     executable_ = route.executable_;
-    argv_.emplace_back(route.script_);
+    argv_.emplace_back(executable_);
+    if (executable_ != route.script_)
+    {
+      argv_.emplace_back(route.script_);
+    }
 
     envp_.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
     envp_.emplace_back("SCRIPT_NAME=" + std::string(GetFileName(route.script_)));

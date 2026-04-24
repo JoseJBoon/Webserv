@@ -27,7 +27,8 @@ namespace cgi
     kScriptExecveError,
     kSocketPairError,
     kScriptTimeOutError,
-    kScriptForbidden
+    kScriptForbidden,
+    kInternalServerError
   };
 }
 
