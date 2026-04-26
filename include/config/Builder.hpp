@@ -3,7 +3,7 @@
 /*                                                        ::::::::            */
 /*   Builder.hpp                                        :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jstuhrin <jstuhrin@student.codam.nl>         +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/12 10:14:00 by jstuhrin      #+#    #+#                 */
 /*   Updated: 2026/04/10 09:48:18 by bewong        ########   odam.nl         */
