@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Router.cpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/13 10:04:39 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/13 10:04:39 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/26 20:47:12 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -160,6 +160,7 @@ HTTPResponse Router::ApplyErrorPage(HTTP::Status statusCode, const RouteView& ro
 {
   const uint16_t code = static_cast<uint16_t>(statusCode);
   const std::string& target = route.errorPages.find(code)->second;
+
   if (IsExternalURL(target))
     return Response::MakeRedirect(Status::kFound, target);
 

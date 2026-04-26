@@ -18,7 +18,6 @@
 
 #include "http/HTTPResponse.hpp"
 
-
 class HTTPResponse;
 
 namespace HTTP
@@ -29,9 +28,8 @@ namespace HTTP
     std::string URLDecode(std::string_view str);
     std::string SerializeResponse(const HTTPResponse& response);
     std::string_view GetMimeType(const std::string_view path);
-    std::string MakeChunk(const std::string& data);
-    std::string MakeLastChunk(void);
     std::string GetLastModifiedHttpDate(const std::string& filepath);
+    bool NormalizePath(std::string_view in, std::string& out);
   }  // namespace wire
 
 }  // namespace HTTP

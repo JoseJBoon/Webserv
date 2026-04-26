@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:01 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/17 00:24:35 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 15:28:26 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,14 +57,14 @@ namespace cgi
   }
 
   CGIProcess::CGIProcess(CGIProcess&& other) noexcept
+      : state_(std::exchange(other.state_, CGIState::kNone)),
+        child_pid_(std::exchange(other.child_pid_, -1)),
+        wait_status_(std::exchange(other.wait_status_, -1)),
+        socket_(std::move(other.socket_)),
+        body_(std::move(other.body_)),
+        request_(std::move(other.request_)),
+        response_(std::move(other.response_))
   {
-    state_ = std::exchange(other.state_, CGIState::kNone);
-    child_pid_ = std::exchange(other.child_pid_, -1);
-    wait_status_ = std::exchange(other.wait_status_, -1);
-    socket_ = std::move(other.socket_);
-    body_ = std::move(other.body_);
-    request_ = std::move(other.request_);
-    response_ = std::move(other.response_);
   }
 
   CGIProcess::~CGIProcess(void)
@@ -74,21 +74,6 @@ namespace cgi
       KillChild();
       WaitPid(true);
     }
-  }
-
-  CGIProcess& CGIProcess::operator=(CGIProcess&& rhs) noexcept
-  {
-    if (this == &rhs)
-      return *this;
-
-    state_ = std::exchange(rhs.state_, CGIState::kNone);
-    child_pid_ = std::exchange(rhs.child_pid_, -1);
-    wait_status_ = std::exchange(rhs.wait_status_, -1);
-    socket_ = std::move(rhs.socket_);
-    body_ = std::move(rhs.body_);
-    request_ = std::move(rhs.request_);
-    response_ = std::move(rhs.response_);
-    return *this;
   }
 
   bool CGIProcess::operator<(const CGIProcess& rhs) const noexcept
@@ -203,14 +188,8 @@ namespace cgi
     std::size_t& leftover = request_.GetLeftover();
     ssize_t bytes = socket_.Send(request_.GetBody(), leftover, MSG_DONTWAIT);
 
-    if (bytes < 1)
+    if (bytes == -1)
     {
-#ifdef UNIT_TEST
-      // TODO: The process itself relies on working with epoll but with the integration test runs without it (might
-      // change later)
-      if (errno == EWOULDBLOCK || errno == EAGAIN)
-        return state_;
-#endif
       state_ = CGIState::kError;
     }
     else if (leftover == 0)
@@ -229,11 +208,6 @@ namespace cgi
 
     if (bytes == -1)
     {
-#ifdef UNIT_TEST
-      // TODO: Same as TODO above
-      if (errno == EWOULDBLOCK || errno == EAGAIN)
-        return state_;
-#endif
       state_ = CGIState::kError;
     }
     else

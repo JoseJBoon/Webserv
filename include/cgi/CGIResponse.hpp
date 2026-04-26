@@ -6,13 +6,14 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:24 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/17 00:04:04 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 15:21:41 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef CGIRESPONSE_H_
 #define CGIRESPONSE_H_
 
+#include <optional>
 #include <ostream>
 #include <string>
 #include <string_view>
@@ -38,8 +39,7 @@ namespace cgi
       CGIResponse& operator=(const CGIResponse&) = default;
       CGIResponse& operator=(CGIResponse&&) noexcept = default;
 
-      bool IsLocalRedirect(void) const noexcept;
-      const std::string& LocalTarget(void) const noexcept;
+      const std::optional<std::string> LocalRedirectTarget(void) const noexcept;
       std::string SerializeAsHttp(void) const;
       void EmplaceHeader(std::string&& key, std::string&& value) noexcept;
       void AddCookie(std::string&& cookie);

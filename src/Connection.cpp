@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/19 21:33:07 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 20:57:46 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -127,9 +127,16 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
       }
       else
       {
-        Logger::Log(LogLevel::LDEBUG, "cgi failed! {}", static_cast<int>(cgiProcess.GetError()));
-        response = router.ApplyErrorPage(cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError()), *route, serverRegistry,
-                                         ipport_, request.GetHost());
+        HTTP::Status httpCode{cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError())};
+        if (route->errorPages.contains(static_cast<int>(httpCode)) == 1)
+        {
+          response = router.ApplyErrorPage(cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError()), *route, serverRegistry,
+                                           ipport_, request.GetHost());
+        }
+        else
+        {
+          response = HTTP::response::MakeError(httpCode);
+        }
       }
     }
     else
@@ -243,11 +250,12 @@ Connection::State Connection::HandleResponse(void)
 void Connection::QueueResponse(const HTTPResponse& response, bool closeAfter)
 {
   std::string wire{HTTP::wire::SerializeResponse(response)};
-  if (!outputQueue_.empty())
+  if (!isFirstResponse_)
     wire.insert(0, "\r\n");
 
   closeAfterSend_ = closeAfterSend_ || closeAfter;
   outputQueue_.emplace_back(PendingResponse::State::kReady, -1, std::move(wire), closeAfterSend_);
+  isFirstResponse_ = false;
 }
 
 void Connection::QueueError(ValidationResult result)
@@ -264,39 +272,99 @@ void Connection::QueueCgiResponse(const int cgiFd, bool closeAfter)
 {
   closeAfterSend_ = closeAfterSend_ || closeAfter;
   outputQueue_.emplace_back(PendingResponse::State::kWaiting, cgiFd, "", closeAfterSend_);
+  isFirstResponse_ = false;
 }
 
-void Connection::UpdateCgiErrorResponse(const int cgiFd)
+void Connection::UpdateCgiErrorResponse(const int cgiFd, const cgi::CGIRequest& cgiRequest, const Router& router,
+                                        const ServerRegistry& serverRegistry)
 {
-  // TODO: No generic response, but use route.ErrorPage(500);
-  // TODO: we have a valid route that can result in a valid response... continue (unless cgi fails?)
-  cgi::CGIResponse response;
-  response.SetStatus({500, "Internal Server Error"});
-  response.EmplaceHeader("Content-Type", "text/plain");
-  response.EmplaceHeader("Connection", "close");
-  response.SetBody("Internal Server Error\n");
-  UpdateCgiResponse(cgiFd, response, true);  // close yes/no?
-}
+  HTTPResponse httpResponse;
+  if (cgiRequest.GetRouteView().errorPages.count(static_cast<int>(HTTP::Status::kInternalServerError)) > 0)
+  {
+    httpResponse = router.ApplyErrorPage(HTTP::Status::kInternalServerError, cgiRequest.GetRouteView(), serverRegistry,
+                                         cgiRequest.GetIpPortServer(), cgiRequest.GetHostname());
+  }
+  else
+  {
+    httpResponse = HTTP::response::MakeError(HTTP::Status::kInternalServerError);
+  }
 
-void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& response, bool closeAfter)
-{
-  // TODO: LocalRedirect, back to routing boys!!!! if still cgi....... than replace the current queue
-  std::string wire{response.SerializeAsHttp()};
-  closeAfterSend_ = closeAfterSend_ || closeAfter;
   auto it = std::find_if(outputQueue_.begin(), outputQueue_.end(),
                          [cgiFd](const PendingResponse& output)
                          {
                            return output.cgiFd_ == cgiFd;
                          });
   assert(it != outputQueue_.end());
-  if (it != outputQueue_.begin())
+
+  std::string wire;
+  if (!isFirstResponse_)
   {
-    wire.insert(0, "\r\n");
+    wire.append("\r\n");
   }
+  wire.append(HTTP::wire::SerializeResponse(httpResponse));
   it->remaining_ = wire.length();
   it->wire_ = std::move(wire);
   it->state_ = PendingResponse::State::kReady;
-  it->closeAfter_ = closeAfterSend_;
+}
+
+void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& response)
+{
+  auto it = std::find_if(outputQueue_.begin(), outputQueue_.end(),
+                         [cgiFd](const PendingResponse& output)
+                         {
+                           return output.cgiFd_ == cgiFd;
+                         });
+  assert(it != outputQueue_.end());
+
+  std::string wire;
+  if (!isFirstResponse_)
+  {
+    wire.append("\r\n");
+  }
+  wire.append(response.SerializeAsHttp());
+  it->remaining_ = wire.length();
+  it->wire_ = std::move(wire);
+  it->state_ = PendingResponse::State::kReady;
+}
+
+void Connection::UpdateCgiResponse(const int cgiFd, const std::string& localTarget, const IpPort& ipPortServer,
+                                   const std::string& hostname, const Router& router,
+                                   const ServerRegistry& serverRegistry)
+{
+  auto it = std::find_if(outputQueue_.begin(), outputQueue_.end(),
+                         [cgiFd](const PendingResponse& output)
+                         {
+                           return output.cgiFd_ == cgiFd;
+                         });
+  assert(it != outputQueue_.end());
+
+  HTTPResponse httpResponse;
+  const RouteView* route = serverRegistry.GetRouteView(ipPortServer.ip, ipPortServer.port, hostname, localTarget);
+  if (route == nullptr)
+  {
+    httpResponse = HTTP::response::MakeError(HTTP::Status::kNotFound);
+  }
+  else if (route->cgi ||
+           route->cgiExePaths.has_value())  // TODO: To support this we should refactor the ProcessInput function
+  {
+    httpResponse = router.ApplyErrorPage(HTTP::Status::kForbidden, *route, serverRegistry, ipPortServer, hostname);
+  }
+  else
+  {
+    HTTPRequest httpRequest;
+    httpRequest.SetMethod(HTTP::Method::kGet);
+    httpRequest.SetTarget(localTarget);
+    httpResponse = router.Dispatch(httpRequest, *route, serverRegistry, ipPortServer, hostname);
+  }
+  std::string wire;
+  if (!isFirstResponse_)
+  {
+    wire.append("\r\n");
+  }
+  wire.append({HTTP::wire::SerializeResponse(httpResponse)});
+  it->wire_ = wire;
+  it->remaining_ = it->wire_.length();
+  it->state_ = PendingResponse::State::kReady;
 }
 
 /*************************************** Parsing / Validation / Body **************************************************/

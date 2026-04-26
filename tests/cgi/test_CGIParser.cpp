@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/24 17:21:57 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/17 00:26:53 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 15:21:41 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -783,7 +783,7 @@ TEST_CASE("CGI parse with relative Location", "[cgi][CGIParser]")
   REQUIRE(cgi_response->GetStatus().status_code == 302);
   REQUIRE(cgi_response->GetStatus().reason == "Found");
   REQUIRE(cgi_response->IsLocalRedirect());
-  REQUIRE(cgi_response->LocalTarget() == "/index.html");
+  REQUIRE(cgi_response->LocalRedirectTarget() == "/index.html");
 }
 
 TEST_CASE("CGI parse with absolute-uri Location", "[cgi][CGIParser]")

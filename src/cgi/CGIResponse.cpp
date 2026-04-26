@@ -6,41 +6,38 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:16 by jboon         #+#    #+#                 */
-/*   Updated: 2026/03/17 00:24:35 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 20:43:21 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "cgi/CGIResponse.hpp"
 
+#include <optional>
 #include <ostream>
 #include <string>
 #include <string_view>
 
+#include "http/HTTPUtils.hpp"
 #include "string.hpp"
 
 namespace cgi
 {
   /* ============================ PUBLIC  ===================================== */
 
-  /* A Local redirect must be handled by the server as it was a regular HTTP request from the client */
-  bool CGIResponse::IsLocalRedirect(void) const noexcept
+  const std::optional<std::string> CGIResponse::LocalRedirectTarget(void) const noexcept
   {
     auto it = headers_.find("Location");
-    if (it == headers_.end())
+    if (it == headers_.end() || it->second.front() != '/')
     {
-      return false;
+      return std::nullopt;
     }
-    return it->second.front() == '/';
-  }
 
-  const std::string& CGIResponse::LocalTarget(void) const noexcept
-  {
-    auto it = headers_.find("Location");
-    if (it == headers_.end())
+    std::string localTarget;
+    if (HTTP::wire::NormalizePath(HTTP::wire::URLDecode(it->second), localTarget))
     {
-      return kEmpty_;
+      return localTarget;
     }
-    return it->second;
+    return std::nullopt;
   }
 
   std::string CGIResponse::SerializeAsHttp(void) const
@@ -61,7 +58,9 @@ namespace cgi
     }
 
     for (const auto& [key, value] : headers_)
+    {
       message.append(key).append(": ").append(value).append("\r\n");
+    }
 
     for (const auto& cookie : cookies_)
       message.append("Set-Cookie: ").append(cookie).append("\r\n");

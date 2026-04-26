@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:08:10 by jboon         #+#    #+#                 */
-/*   Updated: 2026/01/20 15:08:58 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 15:28:07 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,8 +15,8 @@
 
 #include <unistd.h>
 
-#include <utility>
 #include <string>
+#include <utility>
 
 #include "cgi/CGIRequest.hpp"
 #include "cgi/CGIResponse.hpp"
@@ -34,7 +34,7 @@ namespace cgi
       ~CGIProcess(void);
 
       CGIProcess& operator=(const CGIProcess& rhs) = delete;
-      CGIProcess& operator=(CGIProcess&& rhs) noexcept;
+      CGIProcess& operator=(CGIProcess&& rhs) = delete;
 
       bool operator<(const CGIProcess& rhs) const noexcept;
       bool operator==(const CGIProcess& rhs) const noexcept;
@@ -46,7 +46,7 @@ namespace cgi
       enum class CGIState
       {
         kNone,
-        kSendRequest, // TODO: No need for Send/Await states, use a flag to indicate that there is data to be sent
+        kSendRequest,  // TODO: No need for Send/Await states, use a flag to indicate that there is data to be sent
         kAwaitResponse,
         kWaitPid,
         kComplete,

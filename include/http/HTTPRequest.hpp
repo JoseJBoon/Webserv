@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   HTTPRequest.hpp                                    :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/12 12:12:54 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/02 11:36:06 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/26 14:50:26 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,15 +59,12 @@ class HTTPRequest : public HTTPMessage
     void Clear(void);
 
   private:
-    bool NormalizePath(std::string_view in, std::string& out);
-    bool ValidateRequest(const HTTPRequest& request);
-
     std::optional<Path> bodyFilePath_;
     HTTP::Method method_ = HTTP::Method::kUnsupported;
-    std::string target_;  // "/path/file?x=1&y=2"
-    std::string uri_;     // "/path/file"
-    std::string query_;   // "x=1&y=2"
-    bool isComplete_ = false;
+    std::string target_;       // "/path/file?x=1&y=2"
+    std::string uri_;          // "/path/file"
+    std::string query_;        // "x=1&y=2"
+    bool isComplete_ = false;  // TODO: Completly unused?
     std::string path_;
     CookieMap cookies_;
 };

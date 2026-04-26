@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:33:36 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/19 21:19:36 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 14:55:07 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -81,8 +81,11 @@ class Connection
     ConnectionResult HandleRequest(const IpPort& ipport, const Router& router, const ServerRegistry& serverRegistry,
                                    SessionManager& session_manager);
     State HandleResponse(void);
-    void UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& response, bool closeAfter);
-    void UpdateCgiErrorResponse(const int cgiFd);
+    void UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& cgiResponse);
+    void UpdateCgiErrorResponse(const int cgiFd, const cgi::CGIRequest& cgiRequest, const Router& router,
+                                const ServerRegistry& serverRegistry);
+    void UpdateCgiResponse(const int cgiFd, const std::string& localTarget, const IpPort& ipPortServer,
+                           const std::string& hostname, const Router& router, const ServerRegistry& serverRegistry);
 
   private:
     enum class ReadResult
@@ -117,6 +120,7 @@ class Connection
     std::size_t remaining_ = 0;                // number of bytes already sent
     bool closeAfterSend_ = false;
     bool peerClosed_ = false;
+    bool isFirstResponse_ = true;
 
 #ifdef UNIT_TEST
   public:

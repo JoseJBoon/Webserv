@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:10 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/24 08:39:09 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/25 23:28:25 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "cgi/CGI.hpp"
+#include "config/RouteView.hpp"
 #include "http/HTTPRequest.hpp"
 #include "string.hpp"
 
@@ -63,25 +64,29 @@ namespace cgi
       "content-length",     "content-type",        "authorization", "www-authenticate",
       "proxy-authenticate", "proxy-authorization", "host"};
 
-  CGIRequest::CGIRequest(const HTTPRequest& httpRequest, const struct CGIRoute& route, const IpPort& ipPortServer,
-                         std::string_view clientInfo)
-      : body_(httpRequest.GetBody()), leftover_(body_.length())
+  CGIRequest::CGIRequest(const HTTPRequest& httpRequest, const struct CGIRoute& cgiRoute, const IpPort& ipPortServer,
+                         std::string_view clientInfo, const RouteView& route)
+      : body_(httpRequest.GetBody()),
+        leftover_(body_.length()),
+        routeView_(route),
+        ipPortServer_(ipPortServer),
+        hostname_(httpRequest.GetHost())
   {
     isClosedConnection_ = String::IsCloseToken(httpRequest.GetFirstHeaderValueOf("connection"));
-    executable_ = route.executable_;
+    executable_ = cgiRoute.executable_;
     argv_.emplace_back(executable_);
-    if (executable_ != route.script_)
+    if (executable_ != cgiRoute.script_)
     {
-      argv_.emplace_back(route.script_);
+      argv_.emplace_back(cgiRoute.script_);
     }
 
     envp_.emplace_back("GATEWAY_INTERFACE=CGI/1.1");
-    envp_.emplace_back("SCRIPT_NAME=" + std::string(GetFileName(route.script_)));
+    envp_.emplace_back("SCRIPT_NAME=" + std::string(GetFileName(cgiRoute.script_)));
 
-    if (!route.resource_.empty() && route.resource_ != "/")
+    if (!cgiRoute.resource_.empty() && cgiRoute.resource_ != "/")
     {
-      envp_.emplace_back("PATH_INFO=" + route.resource_);
-      envp_.emplace_back("PATH_TRANSLATED=" + route.fullResource_);
+      envp_.emplace_back("PATH_INFO=" + cgiRoute.resource_);
+      envp_.emplace_back("PATH_TRANSLATED=" + cgiRoute.fullResource_);
     }
     else
     {
@@ -113,7 +118,7 @@ namespace cgi
     }
 
     {
-      envp_.emplace_back("SERVER_NAME=" + GetServerName(httpRequest.GetHost(), ipPortServer.ip));
+      envp_.emplace_back("SERVER_NAME=" + GetServerName(hostname_, ipPortServer.ip));
       envp_.emplace_back("SERVER_PORT=" + ipPortServer.port);
       envp_.emplace_back("SERVER_PROTOCOL=" + std::string{httpRequest.GetVersion()});
       envp_.emplace_back("SERVER_SOFTWARE=" CGI_SERVER_SOFTWARE);
@@ -172,4 +177,20 @@ namespace cgi
   {
     return isClosedConnection_;
   }
+
+  const RouteView& CGIRequest::GetRouteView(void) const noexcept
+  {
+    return routeView_;
+  }
+
+  const IpPort& CGIRequest::GetIpPortServer(void) const noexcept
+  {
+    return ipPortServer_;
+  }
+
+  const std::string& CGIRequest::GetHostname(void) const noexcept
+  {
+    return hostname_;
+  }
+
 }  // namespace cgi

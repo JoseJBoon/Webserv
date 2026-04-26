@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/08 19:15:05 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/24 10:54:44 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 14:04:13 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -185,8 +185,6 @@ namespace cgi
     return CGIErrorCode::kScriptNotFoundError;
   }
 
-  // Expected<CGIRoute, CGIErrorCode>
-
   Expected<CGIProcess, CGIErrorCode> HandleCGIRequest(const HTTPRequest& httpRequest, const RouteView& route,
                                                       const ServerRegistry& serverRegistry, IpPort ipPort,
                                                       std::string_view clientInfo)
@@ -226,7 +224,7 @@ namespace cgi
 
         Logger::Log(LogLevel::LDEBUG, "cgi executable: {}", executablePath);
         CGIRoute cgiRoute{executablePath.generic_string(), *fullPath, "", ""};
-        return ExecuteCGI(CGIRequest(httpRequest, cgiRoute, ipPort, clientInfo));
+        return ExecuteCGI(CGIRequest(httpRequest, cgiRoute, ipPort, clientInfo, route));
       }
     }
 
@@ -246,7 +244,7 @@ namespace cgi
       }
       expCgiRoute->fullResource_ = fullResourcePath.GetValue();
     }
-    return ExecuteCGI(CGIRequest(httpRequest, expCgiRoute.GetValue(), ipPort, clientInfo));
+    return ExecuteCGI(CGIRequest(httpRequest, expCgiRoute.GetValue(), ipPort, clientInfo, route));
   }
 
   /// @brief Execute script in a new process

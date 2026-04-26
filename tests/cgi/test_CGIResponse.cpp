@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/17 15:05:13 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/17 15:05:14 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 15:21:41 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -89,7 +89,7 @@ TEST_CASE("Local redirection", "[cgi][CGIResponse]")
   REQUIRE_THAT(http_message, EndsWith("\r\n"));
 
   REQUIRE(response.IsLocalRedirect());
-  REQUIRE(response.LocalTarget() == "/go-here-instead");
+  REQUIRE(response.LocalRedirectTarget() == "/go-here-instead");
 }
 
 TEST_CASE("Non local redirection", "[cgi][CGIResponse]")

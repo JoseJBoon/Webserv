@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/04/14 14:53:43 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/19 21:10:09 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 16:34:55 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -71,15 +71,15 @@ bool ConnectionRegistry::EmplaceCGIProcess(ConnectionData& connectionData, cgi::
 
   auto& processes = connectionData.processes;
   TimerData& timerData = connectionData.timerData;
+  if (processes.count(cgiFd) == 1)
+  {
+    Logger::Log(LogLevel::ERROR, "EmplaceCGIProcess: cgiFd {} already emplaced", cgiFd);
+    return false;
+  }
 
   timerData.processTimestamps_.emplace(cgiFd, steady_clock::now());
   FdToConnection_.emplace(cgiFd, connectionFd);
-  auto [it, inserted] = processes.emplace(cgiFd, std::move(process));
-  if (inserted == false)
-  {
-    Logger::Log(LogLevel::ERROR, "Failed to emplace {} cgi process", cgiFd);
-    return false;
-  }
+  processes.emplace(cgiFd, std::move(process));
   return true;
 }
 
@@ -111,6 +111,7 @@ void ConnectionRegistry::EraseCgiProcess(const int cgiFd)
   ConnectionData* connectionData = FindConnection(cgiFd);
   assert(connectionData != nullptr && "EraseCgiProcess: cgiFd is not registered");
 
+  FdToConnection_.erase(cgiFd);
   connectionData->timerData.processTimestamps_.erase(cgiFd);
   connectionData->processes.erase(cgiFd);
 }
