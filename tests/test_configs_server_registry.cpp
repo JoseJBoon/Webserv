@@ -1099,6 +1099,72 @@ TEST_CASE("GetRouteView() location prefixes defined in ascending order", "[Serve
   REQUIRE(routeView->root == "root1");
 }
 
+TEST_CASE("GetRouteView() location prefix normalization", "[ServerRegistry]")
+{
+  std::string raw =
+      "\n"
+      "http {\n"
+      "\n"
+      "  server {\n"
+      "    listen 8080;\n"
+      "    location a////b/c {\n"
+      "      root root0;\n"
+      "    }\n"
+      "    location d/./././e {\n"
+      "      root root1;\n"
+      "    }\n"
+      "    location f////g////h/../////////////////////////////////////////////////////////////////../ {\n"
+      "      root root2;\n"
+      "    }\n"
+      "\n"
+      "  }\n"
+      "}\n";
+
+  Lexer lexer(raw);
+  Parser parser(lexer);
+  ValidatorIpPort validatorIpPort;
+  Validator validator(lexer, parser, validatorIpPort);
+  Builder builder(lexer, parser, validatorIpPort);
+  ServerRegistry serverRegistry(builder.BuildServerRegistry());
+
+  REQUIRE(serverRegistry.GetServerViewCount() == 1);
+  REQUIRE(serverRegistry.GetServerCount() == 1);
+
+  // name matches
+  const RouteView* routeView = serverRegistry.GetRouteView("::", "8080", "", "a/b/c");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "", "a/b/c");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "", "d/e");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "", "f/g/h");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "root2");
+
+  // name does not match
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "a/b/c");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "a/b/c");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "root0");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "d/e/f/g");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "root1");
+
+  routeView = serverRegistry.GetRouteView("::", "8080", "noMatch", "f/");
+  REQUIRE(routeView != nullptr);
+  REQUIRE(routeView->root == "root2");
+}
+
 TEST_CASE("ServerRegistry move constructor", "[ServerRegistry]")
 {
   std::string raw =

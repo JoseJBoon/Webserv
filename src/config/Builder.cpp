@@ -205,7 +205,8 @@ void Builder::ValidateAndExtractLocationPrefix(Node& location, RouteView& routeV
   {
     Error(location.params[0], "duplicate location prefix in server");
   }
-  routeView.locationPrefix = locationPrefix;
+  std::filesystem::path locationPrefixPath(locationPrefix);
+  routeView.locationPrefix = locationPrefixPath.lexically_normal();
 }
 
 void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeView)
