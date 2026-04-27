@@ -18,9 +18,9 @@
 
 #include "webserv.hpp"
 
-EpollManager::EpollManager(void) : SharedFD() {}
+EpollManager::EpollManager() : SharedFD() {}
 
-EpollManager::Result EpollManager::Init(void)
+EpollManager::Result EpollManager::Init()
 {
   if (fd_ != -1)
     return Result::kInvalidState;
@@ -90,7 +90,7 @@ EpollManager::Result EpollManager::RemoveFd(int fd)
   return Result::kOk;
 }
 
-EpollManager::Result EpollManager::EventLoop(void)
+EpollManager::Result EpollManager::EventLoop()
 {
   if (fd_ == -1)
     return Result::kInvalidState;
