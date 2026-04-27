@@ -11,8 +11,9 @@
 #include "http/HTTPResponse.hpp"
 #include "http/HTTPStatus.hpp"
 #include "http/ResponseFactory.hpp"
-#include "router/Router.hpp"
 #include "router/RequestHandler.hpp"
+#include "router/Router.hpp"
+
 
 namespace
 {
@@ -90,7 +91,7 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
         [](const HTTPRequest& request, const RouteView& route) -> HTTPResponse
         {
           REQUIRE(route.locationPrefix == "/static");
-          const std::string_view rem = request_handler::ComputeRemainder(request.GetPath(), route.locationPrefix);
+          const std::string_view rem = request_handler::ComputeRouteTail(request.GetPath(), route.locationPrefix);
           REQUIRE(rem == "/");
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
@@ -107,7 +108,7 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
         [](const HTTPRequest& request, const RouteView& route) -> HTTPResponse
         {
           REQUIRE(route.locationPrefix == "/static");
-          const std::string_view rem = request_handler::ComputeRemainder(request.GetPath(), route.locationPrefix);
+          const std::string_view rem = request_handler::ComputeRouteTail(request.GetPath(), route.locationPrefix);
           REQUIRE(rem == "/a/b");
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
@@ -123,7 +124,7 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
         [](const HTTPRequest& request, const RouteView& route) -> HTTPResponse
         {
           REQUIRE(route.locationPrefix == "/");
-          const std::string_view rem = request_handler::ComputeRemainder(request.GetPath(), route.locationPrefix);
+          const std::string_view rem = request_handler::ComputeRouteTail(request.GetPath(), route.locationPrefix);
           REQUIRE(rem == "static/a/b");
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });

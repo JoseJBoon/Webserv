@@ -49,12 +49,12 @@ namespace request_handler
     return IsPermDenied(ec) ? Status::kForbidden : Status::kInternalServerError;
   }
 
-  std::string_view ComputeRemainder(std::string_view path, std::string_view locationPrefix)
+  std::string_view ComputeRouteTail(std::string_view path, std::string_view locationPrefix)
   {
     if (locationPrefix.size() > path.size())
       return {};
-    std::string_view remainder = path.substr(locationPrefix.size());
-    return remainder.empty() ? std::string_view("/") : remainder;
+    std::string_view tail = path.substr(locationPrefix.size());
+    return tail.empty() ? std::string_view("/") : tail;
   }
 
   Method MethodToMask(HTTP::Method m)
@@ -404,24 +404,29 @@ namespace request_handler
   /*
   There are two mapping modes:
 
-  1. Root location "/"
+  1. root
      - use the full normalized request path
-     - example:
-         request path = /images/logo.png
-         route.root   = /srv/www
-         result       = /srv/www/images/logo.png
-
-  2. Non-root location or alias
-     - use only the matched-location remainder
      - example:
          locationPrefix = /static
          request path   = /static/logo.png
-         remainder      = /logo.png
-         route.root     = /srv/www/static
+         route.root     = /srv/www
          result         = /srv/www/static/logo.png
 
-     - alias behaves the same way: it maps the remainder under the alias base.
-*/
+     This matches nginx-style root semantics:
+       filesystem path = root + request path
+
+  2. alias
+     - use only the matched-location tail
+     - example:
+         locationPrefix = /static
+         request path   = /static/logo.png
+         tail           = /logo.png
+         route.alias    = /srv/assets
+         result         = /srv/assets/logo.png
+
+     Alias replaces the matched location prefix with the alias base:
+       filesystem path = alias + tail
+    */
 
   bool IsInsideBase(const fs::path& base, const fs::path& child)
   {
@@ -438,14 +443,14 @@ namespace request_handler
 
   std::optional<fs::path> ResolvePath(const RouteView& route, std::string_view path)
   {
-    const std::string_view remainder = ComputeRemainder(path, route.locationPrefix);
-    if (remainder.empty())
+    const std::string_view tail = ComputeRouteTail(path, route.locationPrefix);
+    if (tail.empty())
       return std::nullopt;
 
-    std::string_view tail = (route.alias.has_value() || route.locationPrefix != "/") ? remainder : path;
+    std::string_view finalTail = route.alias.has_value() ? tail : path;
 
-    while (!tail.empty() && tail.front() == '/')
-      tail.remove_prefix(1);
+    while (!finalTail.empty() && finalTail.front() == '/')
+      finalTail.remove_prefix(1);
 
     const fs::path base = route.alias ? fs::path(*route.alias) : fs::path(route.root);
 
@@ -454,7 +459,7 @@ namespace request_handler
     if (ec)
       return std::nullopt;
 
-    fs::path joined = fs::weakly_canonical(canonBase / fs::path(tail), ec);
+    fs::path joined = fs::weakly_canonical(canonBase / fs::path(finalTail), ec);
     if (ec)
       return std::nullopt;
 
