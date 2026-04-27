@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/04/14 14:53:43 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/26 16:34:55 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 10:09:45 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,10 +24,10 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::CreateConnection(Socket&
   const int interval = 1;
   const int connectionFd = socket.GetFD();
 
-  auto timer = TimerFD::CreateMonotonicClock(0, interval);
+  Expected<TimerFD, int> timer = TimerFD::CreateMonotonicClock(0, interval);
   if (!timer.HasValue())
   {
-    Logger::Log(LogLevel::ERROR, "Failed to create TimerFd for connection");
+    Logger::Log(LogLevel::ERROR, "CreateConnection: Failed to create TimerFd for connection");
     return nullptr;
   }
   const int timerFd = timer->GetFD();
@@ -36,7 +36,7 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::CreateConnection(Socket&
       ConnectionData{Connection{std::move(socket)}, {}, TimerData{timer.ExtractValue(), steady_clock::now(), {}}});
   if (!inserted)
   {
-    Logger::Log(LogLevel::ERROR, "Failed to insert connection");
+    Logger::Log(LogLevel::ERROR, "CreateConnection: Failed to emplace connection");
     connections_.erase(it);
     return nullptr;
   }

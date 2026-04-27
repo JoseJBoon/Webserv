@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:08:10 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/26 15:28:07 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 09:45:50 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -46,21 +46,27 @@ namespace cgi
       enum class CGIState
       {
         kNone,
-        kSendRequest,  // TODO: No need for Send/Await states, use a flag to indicate that there is data to be sent
-        kAwaitResponse,
+        kRunning,
         kWaitPid,
         kComplete,
         kError,
         kIsChild,
       };
 
+      enum class ReturnState
+      {
+        kOk,
+        kDone,
+        kFail
+      };
+
       bool IsParent(void) const noexcept;
       bool IsError(void) const noexcept;
       bool IsCompleted(void) const noexcept;
       void CloseSocket(void) noexcept;
-      CGIState SendRequest(void) noexcept;
-      CGIState AwaitResponse(void) noexcept;
-      CGIState WaitPid(bool wait_for_child = false) noexcept;
+      ReturnState SendRequest(void) noexcept;
+      ReturnState AwaitResponse(void) noexcept;
+      ReturnState WaitPid(bool wait_for_child = false) noexcept;
       bool KillChild(void) noexcept;
 
       const Socket& GetSocket(void) const noexcept;

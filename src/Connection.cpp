@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/26 20:57:46 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 10:15:21 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -128,7 +128,7 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
       else
       {
         HTTP::Status httpCode{cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError())};
-        if (route->errorPages.contains(static_cast<int>(httpCode)) == 1)
+        if (route->errorPages.count(static_cast<uint16_t>(httpCode)) == 1)
         {
           response = router.ApplyErrorPage(cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError()), *route, serverRegistry,
                                            ipport_, request.GetHost());
@@ -356,6 +356,7 @@ void Connection::UpdateCgiResponse(const int cgiFd, const std::string& localTarg
     httpRequest.SetTarget(localTarget);
     httpResponse = router.Dispatch(httpRequest, *route, serverRegistry, ipPortServer, hostname);
   }
+
   std::string wire;
   if (!isFirstResponse_)
   {

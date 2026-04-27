@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:24 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/26 15:21:41 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 10:29:53 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,6 +32,7 @@ namespace cgi
   {
     public:
       CGIResponse(void) = default;
+      CGIResponse(const Status& status, const std::string& body);
       CGIResponse(const CGIResponse&) = default;
       CGIResponse(CGIResponse&&) noexcept = default;
       ~CGIResponse(void) = default;
@@ -51,12 +52,10 @@ namespace cgi
     private:
       using CGIHeaders = std::unordered_map<std::string, std::string>;
 
-      static const std::string kEmpty_;
-
       CGIHeaders headers_;
       std::vector<std::string> cookies_;
-      std::string body_;
       Status status_{200, "OK"};
+      std::string body_;
 
 #ifdef UNIT_TEST
     public:

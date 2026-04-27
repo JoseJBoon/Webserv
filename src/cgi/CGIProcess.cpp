@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:01 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/26 15:28:26 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 09:57:01 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,15 +44,7 @@ namespace cgi
     else
     {
       socket_ = std::move(sockets.first);
-      if (request.GetLeftover() > 0)
-      {
-        state_ = CGIState::kSendRequest;
-      }
-      else
-      {
-        state_ = CGIState::kAwaitResponse;
-        socket_.Shutdown(Socket::ShutdownState::kShutWr);
-      }
+      state_ = CGIState::kRunning;
     }
   }
 
@@ -121,10 +113,10 @@ namespace cgi
     socket_.Reset();
   }
 
-  CGIProcess::CGIState CGIProcess::WaitPid(bool wait_for_child) noexcept
+  CGIProcess::ReturnState CGIProcess::WaitPid(bool wait_for_child) noexcept
   {
     if (child_pid_ == -1)
-      return state_;
+      return ReturnState::kDone;
 
     errno = 0;
     int options = wait_for_child ? 0 : WNOHANG;
@@ -133,18 +125,18 @@ namespace cgi
     {
       child_pid_ = -1;
       state_ = CGIState::kError;
+      return ReturnState::kFail;
     }
-    else if (waited_on == child_pid_)
+
+    if (waited_on == child_pid_)
     {
       child_pid_ = -1;
       state_ = CGIState::kComplete;
-    }
-    else
-    {
-      state_ = CGIState::kWaitPid;
+      return ReturnState::kDone;
     }
 
-    return state_;
+    state_ = CGIState::kWaitPid;
+    return ReturnState::kOk;
   }
 
   bool CGIProcess::KillChild(void) noexcept
@@ -183,52 +175,57 @@ namespace cgi
     return wait_status_;
   }
 
-  CGIProcess::CGIState CGIProcess::SendRequest(void) noexcept
+  CGIProcess::ReturnState CGIProcess::SendRequest(void) noexcept
   {
     std::size_t& leftover = request_.GetLeftover();
-    ssize_t bytes = socket_.Send(request_.GetBody(), leftover, MSG_DONTWAIT);
+    if (leftover > 0)
+    {
+      ssize_t bytes = socket_.Send(request_.GetBody(), leftover, MSG_DONTWAIT);
+      if (bytes == -1)
+      {
+        state_ = CGIState::kError;
+        return ReturnState::kFail;
+      }
+    }
 
-    if (bytes == -1)
+    if (leftover == 0)
     {
-      state_ = CGIState::kError;
-    }
-    else if (leftover == 0)
-    {
-      state_ = CGIState::kAwaitResponse;
       socket_.Shutdown(Socket::ShutdownState::kShutWr);
+      return ReturnState::kDone;
     }
-    return state_;
+
+    return ReturnState::kOk;
   }
 
-  CGIProcess::CGIState CGIProcess::AwaitResponse(void) noexcept
+  CGIProcess::ReturnState CGIProcess::AwaitResponse(void) noexcept
   {
     ssize_t bytes = socket_.Recv(body_, MSG_DONTWAIT);
-    if (bytes > 0)
-      return state_;
-
     if (bytes == -1)
     {
       state_ = CGIState::kError;
+      return ReturnState::kFail;
+    }
+
+    if (bytes > 0)
+    {
+      return ReturnState::kOk;
+    }
+
+    std::optional<CGIResponse> response{CGIParser::Parse(body_)};
+    if (response.has_value())
+    {
+      response_ = std::move(response.value());
     }
     else
     {
-      std::optional<CGIResponse> response = CGIParser::Parse(body_);
-      if (response.has_value())
-      {
-        response_ = std::move(response.value());
-      }
-      else
-      {
-        response_.SetStatus({500, "Internal Server Error"});
-        response_.SetBody("Internal Server Error");
-      }
-      if (request_.IsClosedConnection())
-      {
-        response_.EmplaceHeader("Connection", "close");
-      }
-      socket_.Shutdown(Socket::ShutdownState::kShutRd);
-      state_ = CGIState::kWaitPid;
+      response_ = CGIResponse({500, "Internal Server Error"}, "Internal Server Error");
     }
-    return state_;
+    if (request_.IsClosedConnection())
+    {
+      response_.EmplaceHeader("Connection", "close");
+    }
+    socket_.Shutdown(Socket::ShutdownState::kShutRd);
+    state_ = CGIState::kWaitPid;
+    return ReturnState::kDone;
   }
 }  // namespace cgi

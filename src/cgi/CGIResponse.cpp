@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:16 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/26 20:43:21 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/26 21:20:01 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,8 @@
 namespace cgi
 {
   /* ============================ PUBLIC  ===================================== */
+
+  CGIResponse::CGIResponse(const Status& status, const std::string& body) : status_(status), body_(body) {}
 
   const std::optional<std::string> CGIResponse::LocalRedirectTarget(void) const noexcept
   {
@@ -112,7 +114,4 @@ namespace cgi
     return out << response.SerializeAsHttp();
   }
 
-  /* ============================ PRIVATE ===================================== */
-
-  const std::string CGIResponse::kEmpty_{};
 }  // namespace cgi
