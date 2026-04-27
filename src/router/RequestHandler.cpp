@@ -195,9 +195,9 @@ namespace request_handler
     PathInfo info;
 
     std::error_code ec;
-    fs::file_status file_status = fs::status(path, ec);
+    const fs::file_status status = fs::status(path, ec);
 
-    if (file_status.type() == fs::file_type::not_found)
+    if (status.type() == fs::file_type::not_found)
       return info;
 
     if (ec)
@@ -207,9 +207,14 @@ namespace request_handler
       return info;
     }
 
-    info.exists = fs::exists(file_status);
-    info.isDir = fs::is_directory(file_status);
-    info.isFile = fs::is_regular_file(file_status);
+    info.exists = fs::exists(status);
+    info.isDir = fs::is_directory(status);
+    info.isFile = fs::is_regular_file(status);
+
+    info.canRead = HasAnyPerm(status, fs::perms::owner_read, fs::perms::group_read, fs::perms::others_read);
+    info.canWrite = HasAnyPerm(status, fs::perms::owner_write, fs::perms::group_write, fs::perms::others_write);
+    info.canExecute = HasAnyPerm(status, fs::perms::owner_exec, fs::perms::group_exec, fs::perms::others_exec);
+
     return info;
   }
 
@@ -217,19 +222,26 @@ namespace request_handler
   {
     if (info.statError)
       return Response::MakeError(MapStatError(info.ec));
+
     if (info.exists && info.isDir)
       return Response::MakeError(Status::kBadRequest);
-    if (info.exists && !info.isFile && !info.isDir)
+
+    if ((info.exists && !info.isFile && !info.isDir) || (info.exists && !info.canWrite))
       return Response::MakeError(Status::kForbidden);
 
     const fs::path parent = path.parent_path();
     if (!parent.empty())
     {
       const PathInfo parentInfo = InspectPath(parent);
+
       if (parentInfo.statError)
         return Response::MakeError(MapStatError(parentInfo.ec));
+
       if (!parentInfo.exists || !parentInfo.isDir)
         return Response::MakeError(Status::kNotFound);
+
+      if (!parentInfo.canWrite || !parentInfo.canExecute)
+        return Response::MakeError(Status::kForbidden);
     }
 
     return std::nullopt;
@@ -286,19 +298,19 @@ namespace request_handler
 
     if (idxInfo.statError)
       return Response::MakeError(MapStatError(idxInfo.ec));
+
     if (!idxInfo.exists || !idxInfo.isFile)
       return std::nullopt;
 
+    if (!idxInfo.canRead)
+      return Response::MakeError(Status::kForbidden);
+
     std::string body;
-    switch (ReadFile(idx, body))
-    {
-      case FileStatusResult::kOk:
-        return Response::MakeFile(Status::kOk, idx.string(), std::move(body));
-      case FileStatusResult::kPermissionDenied:
-        return Response::MakeError(Status::kForbidden);
-      default:
-        return Response::MakeError(Status::kInternalServerError);
-    }
+    std::optional<HTTPResponse> errorResponse = FileStatusToHTTP(ReadFile(idx, body));
+    if (errorResponse)
+      return *errorResponse;
+
+    return Response::MakeFile(Status::kOk, idx.string(), std::move(body));
   }
 
   /*
@@ -494,11 +506,15 @@ namespace request_handler
     {
       if (!urlPath.empty() && urlPath.back() != '/')
         return Response::MakeRedirect(Status::kMovedPermanently, std::string(urlPath) + "/");
+
+      if (!info.canRead || !info.canExecute)
+        return Response::MakeError(Status::kForbidden);
+
       return HandleDirectoryGet(route, path, urlPath);
     }
 
     // ---- file ----
-    if (!info.isFile)
+    if (!info.isFile || !info.canRead)
       return Response::MakeError(Status::kForbidden);
 
     std::string body;
@@ -565,7 +581,7 @@ namespace request_handler
       return Response::MakeError(Status::kForbidden);
 
     const fs::path& path = *resolved;
-    PathInfo info = InspectPath(path);
+    const PathInfo info = InspectPath(path);
 
     if (info.statError)
       return Response::MakeError(MapStatError(info.ec));
@@ -580,11 +596,7 @@ namespace request_handler
     const bool removed = fs::remove(path, ec);
 
     if (ec)
-    {
-      if (IsPermDenied(ec))
-        return Response::MakeError(Status::kForbidden);
-      return Response::MakeError(Status::kInternalServerError);
-    }
+      return Response::MakeError(IsPermDenied(ec) ? Status::kForbidden : Status::kInternalServerError);
 
     if (!removed)
       return Response::MakeError(Status::kNotFound);

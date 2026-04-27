@@ -47,6 +47,11 @@ namespace request_handler
       bool exists = false;
       bool isDir = false;
       bool isFile = false;
+
+      bool canRead = false;
+      bool canWrite = false;
+      bool canExecute = false;
+
       bool statError = false;
       std::error_code ec{};
   };
