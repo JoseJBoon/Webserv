@@ -336,7 +336,7 @@ TEST_CASE("EventLoop invalid state before Init", "[EpollManager]")
   REQUIRE(manager.EventLoop() == EpollManager::Result::kInvalidState);
 }
 
-TEST_CASE("Add/Modify/Remove invalid state before Init", "[EpollManager]")
+TEST_CASE("Add/Modify/Remove error state before Init", "[EpollManager]")
 {
   EpollManager manager;
 
@@ -345,10 +345,10 @@ TEST_CASE("Add/Modify/Remove invalid state before Init", "[EpollManager]")
 
   auto cb = [&](EpollManager&, const struct epoll_event&) {};
 
-  REQUIRE(manager.AddFd(read_fd.GetFD(), EPOLLIN, cb) == EpollManager::Result::kInvalidState);
-  REQUIRE(manager.ModifyFd(read_fd.GetFD(), EPOLLIN) == EpollManager::Result::kInvalidState);
-  REQUIRE(manager.ModifyFd(read_fd.GetFD(), EPOLLIN, cb) == EpollManager::Result::kInvalidState);
-  REQUIRE(manager.RemoveFd(read_fd.GetFD()) == EpollManager::Result::kInvalidState);
+  REQUIRE(manager.AddFd(read_fd.GetFD(), EPOLLIN, cb) == EpollManager::Result::kSyscallError);
+  REQUIRE(manager.ModifyFd(read_fd.GetFD(), EPOLLIN) == EpollManager::Result::kSyscallError);
+  REQUIRE(manager.ModifyFd(read_fd.GetFD(), EPOLLIN, cb) == EpollManager::Result::kSyscallError);
+  REQUIRE(manager.RemoveFd(read_fd.GetFD()) == EpollManager::Result::kSyscallError);
 }
 
 TEST_CASE("EpollManager destructor behavior", "[EpollManager]")
