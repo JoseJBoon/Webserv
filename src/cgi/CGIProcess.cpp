@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:01 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/27 09:57:01 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 18:49:57 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -68,31 +68,6 @@ namespace cgi
     }
   }
 
-  bool CGIProcess::operator<(const CGIProcess& rhs) const noexcept
-  {
-    return socket_.GetFD() < rhs.socket_.GetFD();
-  }
-
-  bool CGIProcess::operator==(const CGIProcess& rhs) const noexcept
-  {
-    return socket_.GetFD() == rhs.socket_.GetFD();
-  }
-
-  bool operator<(const CGIProcess& lhs, const CGIProcess& rhs) noexcept
-  {
-    return lhs.socket_.GetFD() < rhs.socket_.GetFD();
-  }
-
-  bool operator<(const CGIProcess& lhs, const int rhs) noexcept
-  {
-    return lhs.socket_.GetFD() < rhs;
-  }
-
-  bool operator<(const int lhs, const CGIProcess& rhs) noexcept
-  {
-    return lhs < rhs.socket_.GetFD();
-  }
-
   bool CGIProcess::IsParent(void) const noexcept
   {
     return child_pid_ > 0;
@@ -116,7 +91,9 @@ namespace cgi
   CGIProcess::ReturnState CGIProcess::WaitPid(bool wait_for_child) noexcept
   {
     if (child_pid_ == -1)
+    {
       return ReturnState::kDone;
+    }
 
     errno = 0;
     int options = wait_for_child ? 0 : WNOHANG;
@@ -193,7 +170,6 @@ namespace cgi
       socket_.Shutdown(Socket::ShutdownState::kShutWr);
       return ReturnState::kDone;
     }
-
     return ReturnState::kOk;
   }
 
@@ -224,6 +200,7 @@ namespace cgi
     {
       response_.EmplaceHeader("Connection", "close");
     }
+
     socket_.Shutdown(Socket::ShutdownState::kShutRd);
     state_ = CGIState::kWaitPid;
     return ReturnState::kDone;

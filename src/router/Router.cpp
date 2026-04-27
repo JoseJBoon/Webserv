@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/13 10:04:39 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/27 12:34:50 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 15:21:39 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -177,7 +177,7 @@ HTTPResponse Router::ApplyErrorPage(HTTP::Status statusCode, const RouteView& ro
 
   HTTPResponse page = DispatchHandler(internal, *internalRoute);
   if (page.GetStatusCode() >= 400)
-    return page;  // TODO: Correct to return page instead of making new response::MakeError()
+    return page;
   page.SetStatus(statusCode);
   return page;
 }

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/04/14 14:53:43 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/27 10:09:45 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 18:44:02 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,6 +30,7 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::CreateConnection(Socket&
     Logger::Log(LogLevel::ERROR, "CreateConnection: Failed to create TimerFd for connection");
     return nullptr;
   }
+
   const int timerFd = timer->GetFD();
   auto [it, inserted] = connections_.emplace(
       connectionFd,
@@ -40,7 +41,15 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::CreateConnection(Socket&
     connections_.erase(it);
     return nullptr;
   }
-  FdToConnection_.emplace(timerFd, connectionFd);
+
+  auto [itFdToConnection, inserted] = FdToConnection_.emplace(timerFd, connectionFd);
+  if (!inserted)
+  {
+    Logger::Log(LogLevel::ERROR, "CreateConnection: Failed to emplace timerFd to connectionFd");
+    FdToConnection_.erase(itFdToConnection);
+    connections_.erase(it);
+    return nullptr;
+  }
   return &it->second;
 }
 
@@ -100,14 +109,25 @@ cgi::CGIProcess* ConnectionRegistry::FindCGIProcess(const int cgiFd)
 
 void ConnectionRegistry::EraseConnection(int connectionFd)
 {
-  Logger::Log(LogLevel::LDEBUG, "Erasing {} connection", connectionFd);
+  auto it = connections_.find(connectionFd);
+  if (it == connections_.end())
+  {
+    return;
+  }
+
+  ConnectionData& connectionData = it->second;
+  FdToConnection_.erase(connectionData.timerData.timer_.GetFD());
+
+  const auto& processes = connectionData.processes;
+  for (const auto& process : processes)
+  {
+    FdToConnection_.erase(process.first);
+  }
   connections_.erase(connectionFd);
 }
 
 void ConnectionRegistry::EraseCgiProcess(const int cgiFd)
 {
-  Logger::Log(LogLevel::LDEBUG, "Erasing {} cgi process", cgiFd);
-
   ConnectionData* connectionData = FindConnection(cgiFd);
   assert(connectionData != nullptr && "EraseCgiProcess: cgiFd is not registered");
 

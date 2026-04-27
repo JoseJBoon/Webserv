@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/04/13 18:26:09 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/19 21:10:33 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 18:47:42 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,11 +21,6 @@
 #include "io/Socket.hpp"
 #include "io/TimerFD.hpp"
 
-// Connection Registry responsible for storing the connections, processes and timers
-// The primary key is the file descriptor
-// connections is the main table
-// processToConnection and timerToKey are two association (relation) tables, with the main goal to always link back
-// to the Connection and/or CGIProcess
 class ConnectionRegistry
 {
     using steady_clock = std::chrono::steady_clock;
@@ -36,7 +31,7 @@ class ConnectionRegistry
     {
         TimerFD timer_;
         steady_point connectionTimestamp_;
-        std::map<int, steady_point> processTimestamps_;  // deque; emplace_back would by default be sorted in asc order
+        std::map<int, steady_point> processTimestamps_;
 
         const int kProcessTimeOut = 10000;      // ms
         const int kConnectionTimeOut = 120000;  // ms
@@ -55,7 +50,6 @@ class ConnectionRegistry
     cgi::CGIProcess* FindCGIProcess(int cgiFd);
     void EraseConnection(int connectionFd);
     void EraseCgiProcess(int cgiFd);
-
     std::size_t ConnectionCount(void);
 
   private:

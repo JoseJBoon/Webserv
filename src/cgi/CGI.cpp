@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/08 19:15:05 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/27 13:03:06 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 18:54:12 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,11 +32,6 @@
 #include "router/RequestHandler.hpp"
 #include "string.hpp"
 #include "webserv.hpp"
-
-/*
-  Currently any url that starts with cgi-bin is considered a cgi request
-  if the cgi does not resolve to a valid script than HTTP 404 should be returned.
-*/
 
 /* =============================== PUBLIC =================================== */
 namespace cgi

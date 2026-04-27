@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/27 13:12:04 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 17:34:51 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -29,8 +29,6 @@
 #include "io/TimerFD.hpp"
 #include "string.hpp"
 
-/******************************************** Server Lifecycle ********************************************************/
-
 Server::Server(const IpPort& ipPort, Socket::Type type, const ServerRegistry& serverRegistry)
     : ipPort_(ipPort),
       socket_(Socket::CreateSocket(ipPort.ip.c_str(), ipPort.port.c_str(), AI_PASSIVE, type)),
@@ -47,7 +45,7 @@ Server::Server(const IpPort& ipPort, Socket::Type type, const ServerRegistry& se
   }
   socket_.Bind();
   socket_.Listen(SOMAXCONN);
-  Logger::Log(LogLevel::INFO, "Server <{}> bound and is listening...", socket_);
+  Logger::Log(LogLevel::INFO, "Server <{}> constructed...", socket_);
 }
 
 Server::~Server(void)
@@ -70,7 +68,7 @@ bool Server::RegisterFD(EpollManager& manager)
     return false;
   }
 
-  Logger::Log(LogLevel::INFO, "Server <{}> registered...", socket_);
+  Logger::Log(LogLevel::INFO, "Server <{}> callback registered...", socket_);
   return true;
 }
 
@@ -78,7 +76,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
 {
   if ((event.events & EPOLLERR) == EPOLLERR)
   {
-    Logger::Log(LogLevel::ERROR, "Server <{}>: listener socket error", socket_);
+    Logger::Log(LogLevel::ERROR, "Server <{}> socket error", socket_);
     manager.RemoveFd(socket_.GetFD());
     return;
   }
@@ -220,34 +218,6 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
   }
 }
 
-std::string EventToString(uint32_t event)
-{
-  std::string str;
-  if (event & EPOLLERR)
-  {
-    str.append("EPOLLERR, ");
-  }
-  if (event & EPOLLHUP)
-  {
-    str.append("EPOLLHUP, ");
-  }
-  if (event & EPOLLRDHUP)
-  {
-    str.append("EPOLLRDHUP, ");
-  }
-  if (event & EPOLLIN)
-  {
-    str.append("EPOLLIN, ");
-  }
-  if (event & EPOLLOUT)
-  {
-    str.append("EPOLLOUT, ");
-  }
-  str.resize(str.length() - 2);
-  return str;
-}
-
-// TODO: HandleCGI & HandleTimeout: Check RemoveFd and ModifyFd Results
 void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
 {
   using CGIState = cgi::CGIProcess::CGIState;
@@ -261,13 +231,11 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
   assert(connectionData != nullptr && "Server could not find the associated connection");
   Connection& connection = connectionData->connection;
 
-  Logger::Log(LogLevel::LDEBUG, "{}({}) => {}", cgiFd, process->GetSocket().GetFD(), EventToString(event.events));
-
   if (event.events & EPOLLERR)
   {
     connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), router_, serverRegistry_);
-    manager.RemoveFd(cgiFd);
     connectionRegistry_.EraseCgiProcess(cgiFd);
+    manager.RemoveFd(cgiFd);
     return;
   }
 

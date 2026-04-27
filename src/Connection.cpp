@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/27 10:15:21 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 10:46:26 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -113,6 +113,7 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     }
     if (route->cgiExePaths.has_value() || route->cgi)
     {
+      // TODO: index.html or autoindex, DUH!
       auto cgiProcess = cgi::HandleCGIRequest(request, *route, serverRegistry, ipport_, socket_.GetSocketInfo());
       if (cgiProcess.HasValue())
       {

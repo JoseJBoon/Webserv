@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:08:10 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/27 09:45:50 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 18:48:39 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -35,13 +35,6 @@ namespace cgi
 
       CGIProcess& operator=(const CGIProcess& rhs) = delete;
       CGIProcess& operator=(CGIProcess&& rhs) = delete;
-
-      bool operator<(const CGIProcess& rhs) const noexcept;
-      bool operator==(const CGIProcess& rhs) const noexcept;
-
-      friend bool operator<(const CGIProcess& lhs, const CGIProcess& rhs) noexcept;
-      friend bool operator<(const CGIProcess& lhs, const int rhs) noexcept;
-      friend bool operator<(const int lhs, const CGIProcess& rhs) noexcept;
 
       enum class CGIState
       {
