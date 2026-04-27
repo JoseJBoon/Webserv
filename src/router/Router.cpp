@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/13 10:04:39 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/26 20:47:12 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 12:34:50 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -85,12 +85,12 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& request, const RouteView
 #ifdef UNIT_TEST
   if (dispatchHook_)
   {
-    const std::string_view remainder = request_handler::ComputeRemainder(request.GetPath(), route.locationPrefix);
+    const std::string_view remainder = request_handler::ComputeRouteTail(request.GetPath(), route.locationPrefix);
     return dispatchHook_(request, route, remainder);
   }
 #endif
 
-  const std::string_view remainder = request_handler::ComputeRemainder(request.GetPath(), route.locationPrefix);
+  const std::string_view remainder = request_handler::ComputeRouteTail(request.GetPath(), route.locationPrefix);
   if (remainder.empty())
     return Response::MakeError(Status::kInternalServerError);
 

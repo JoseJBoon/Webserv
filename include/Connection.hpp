@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:33:36 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/26 14:55:07 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 12:27:00 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,12 +37,12 @@ class Connection
 
   public:
     Connection(Socket socket);
-    Connection(void) = delete;
+    Connection() = delete;
     Connection(const Connection& other) = delete;
     Connection(Connection&& other) noexcept = default;
     Connection& operator=(const Connection& rhs) = delete;
     Connection& operator=(Connection&& rhs) noexcept = default;
-    ~Connection(void) = default;
+    ~Connection() = default;
 
     enum class State
     {

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/27 10:14:17 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 12:58:28 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -56,22 +56,30 @@ Server::~Server(void)
               connectionRegistry_.ConnectionCount());
 }
 
-void Server::RegisterFD(EpollManager& manager)
+bool Server::RegisterFD(EpollManager& manager)
 {
-  manager.AddFd(static_cast<int>(socket_), EPOLLIN | EPOLLERR,
-                [this](EpollManager& manager2, const struct epoll_event& event)
-                {
-                  this->Accept(manager2, event);
-                });
+  EpollManager::Result result = manager.AddFd(static_cast<int>(socket_), EPOLLIN | EPOLLERR,
+                                              [this](EpollManager& manager2, const struct epoll_event& event)
+                                              {
+                                                this->Accept(manager2, event);
+                                              });
+
+  if (result != EpollManager::Result::kOk)
+  {
+    Logger::Log(LogLevel::ERROR, "Server <{}> failed to register: {}", socket_, EpollManager::ToString(result));
+    return false;
+  }
+
   Logger::Log(LogLevel::INFO, "Server <{}> registered...", socket_);
+  return true;
 }
 
 void Server::Accept(EpollManager& manager, const struct epoll_event& event)
 {
   if ((event.events & EPOLLERR) == EPOLLERR)
   {
+    Logger::Log(LogLevel::ERROR, "Server <{}>: listener socket error", socket_);
     manager.RemoveFd(socket_.GetFD());
-    Logger::Log(LogLevel::ERROR, "Server <{}>: Broken socket!", socket_);
     return;
   }
 
@@ -92,18 +100,35 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
     if (client.GetFD() == -1)
       break;
 
-    const int client_fd = client.GetFD();
+    const int clientFd = client.GetFD();
     ConnectionRegistry::ConnectionData* connectionData = connectionRegistry_.CreateConnection(std::move(client));
     if (connectionData == nullptr)
     {
-      Logger::Log(LogLevel::CRITICAL, "Server <{}>: Failed to create the connection {}!", socket_, client_fd);
+      Logger::Log(LogLevel::CRITICAL, "Server <{}>: Failed to create the connection {}!", socket_, clientFd);
+      continue;
+    }
+
+    EpollManager::Result addResult = manager.AddFd(clientFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, callback);
+    if (addResult != EpollManager::Result::kOk)
+    {
+      Logger::Log(LogLevel::ERROR, "Server <{}> unable to register client <{}> into epoll: {}. Dropping connection!",
+                  socket_, clientFd, EpollManager::ToString(addResult));
+      connectionRegistry_.EraseConnection(clientFd);
       continue;
     }
 
     const TimerFD& timer = connectionData->timerData.timer_;
-    manager.AddFd(client_fd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, callback);
-    manager.AddFd(timer.GetFD(), EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, timerCallback);
-    Logger::Log(LogLevel::INFO, "Server <{}> accepted client connection <{}>", socket_, client_fd);
+    addResult = manager.AddFd(timer.GetFD(), EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, callback);
+    if (addResult != EpollManager::Result::kOk)
+    {
+      Logger::Log(LogLevel::ERROR, "Server <{}> unable to register timer <{}> into epoll: {}. Dropping connection!",
+                  socket_, clientFd, EpollManager::ToString(addResult));
+      manager.RemoveFd(clientFd);
+      connectionRegistry_.EraseConnection(clientFd);
+      continue;
+    }
+
+    Logger::Log(LogLevel::INFO, "Server <{}> accepted client connection <{}>", socket_, clientFd);
   }
 }
 
@@ -183,7 +208,14 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
     {
       pollEvents |= EPOLLIN;
     }
-    manager.ModifyFd(connectionFd, pollEvents);
+    EpollManager::Result modResult = manager.ModifyFd(connectionFd, pollEvents);
+    if (modResult != EpollManager::Result::kOk)
+    {
+      Logger::Log(LogLevel::ERROR, "Server <{}>: failed to update epoll events for client <{}>: {}", socket_,
+                  connectionFd, EpollManager::ToString(modResult));
+      CloseConnection(manager, *connectionData);
+      return;
+    }
   }
 }
 
@@ -372,13 +404,31 @@ void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
 void Server::CloseConnection(EpollManager& manager, ConnectionRegistry::ConnectionData& connectionData)
 {
   const int connectionFd = connectionData.connection.GetSocket().GetFD();
+  const int timerFd = connectionData.timerData.timer_.GetFD();
   const auto& processes = connectionData.processes;
 
-  manager.RemoveFd(connectionFd);
-  manager.RemoveFd(connectionData.timerData.timer_.GetFD());
+  EpollManager::Result removeResult = manager.RemoveFd(timerFd);
+  if (removeResult != EpollManager::Result::kOk)
+  {
+    Logger::Log(LogLevel::WARNING, "Server <{}>: failed to remove timer <{}> from epoll: {}", socket_, timerFd,
+                EpollManager::ToString(removeResult));
+  }
+
   for (const auto& process : processes)
   {
-    manager.RemoveFd(process.first);
+    removeResult = manager.RemoveFd(process.first);
+    if (removeResult != EpollManager::Result::kOk)
+    {
+      Logger::Log(LogLevel::WARNING, "Server <{}>: failed to remove cgi socket <{}> from epoll: {}", socket_,
+                  process.first, EpollManager::ToString(removeResult));
+    }
+  }
+
+  removeResult = manager.RemoveFd(connectionFd);
+  if (removeResult != EpollManager::Result::kOk)
+  {
+    Logger::Log(LogLevel::WARNING, "Server <{}>: failed to remove client <{}> from epoll: {}", socket_, connectionFd,
+                EpollManager::ToString(removeResult));
   }
   connectionRegistry_.EraseConnection(connectionFd);
 }

@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Router.hpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/29 13:10:28 by bewong        #+#    #+#                 */
-/*   Updated: 2026/01/29 13:10:28 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/27 12:28:40 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,8 +15,9 @@
 
 #ifdef UNIT_TEST
 #include <functional>
-#include <string_view>
 #endif
+
+#include <string_view>
 
 #include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
@@ -26,12 +27,12 @@
 class Router
 {
   public:
-    Router(void) = default;
+    Router() = default;
     Router(const Router& other) = delete;
     Router(Router&& other) noexcept = default;
     Router& operator=(const Router& other) = delete;
     Router& operator=(Router&& other) noexcept = default;
-    ~Router(void) = default;
+    ~Router() = default;
 
     HTTPResponse Dispatch(const HTTPRequest& request, const RouteView& route, const ServerRegistry& serverRegistry,
                           const ServerView::IpPort& ipPort, std::string_view hostName) const;

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/12 12:12:54 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/26 14:50:26 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 12:27:18 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,24 +28,24 @@ class HTTPRequest : public HTTPMessage
     using Path = std::filesystem::path;
     using CookieMap = std::map<std::string, std::string, std::less<>>;
 
-    HTTPRequest(void) = default;
+    HTTPRequest() = default;
     HTTPRequest(const HTTPRequest&) = default;
     HTTPRequest& operator=(const HTTPRequest&) = default;
     HTTPRequest(HTTPRequest&&) noexcept = default;
     HTTPRequest& operator=(HTTPRequest&&) noexcept = default;
-    ~HTTPRequest(void) override = default;
+    ~HTTPRequest() override = default;
 
-    HTTP::Method GetMethod(void) const;
-    std::string_view GetMethodString(void) const;
-    std::string_view GetTarget(void) const;   // "/path/file?x=1"
-    std::string_view GetRawPath(void) const;  // "/path/file" (encoded)
-    std::string_view GetQuery(void) const;    // "x=1&y=2"
-    std::string_view GetPath(void) const;     // decoded + normalized
-    std::string_view GetHost(void) const;
-    const std::optional<Path>& GetBodyFilePath(void) const;
+    HTTP::Method GetMethod() const;
+    std::string_view GetMethodString() const;
+    std::string_view GetTarget() const;   // "/path/file?x=1"
+    std::string_view GetRawPath() const;  // "/path/file" (encoded)
+    std::string_view GetQuery() const;    // "x=1&y=2"
+    std::string_view GetPath() const;     // decoded + normalized
+    std::string_view GetHost() const;
+    const std::optional<Path>& GetBodyFilePath() const;
 
     void SetBodyFilePath(Path p);
-    const CookieMap& GetCookies(void) const;
+    const CookieMap& GetCookies() const;
     bool HasCookie(std::string_view name) const;
     std::string_view GetCookieOr(std::string_view name, std::string_view def) const;
 
@@ -54,9 +54,9 @@ class HTTPRequest : public HTTPMessage
     bool SetTarget(std::string_view target);
     void SetMethod(std::string_view method);
 
-    bool IsComplete(void) const;
+    bool IsComplete() const;
     void SetComplete(bool complete);
-    void Clear(void);
+    void Clear();
 
   private:
     std::optional<Path> bodyFilePath_;

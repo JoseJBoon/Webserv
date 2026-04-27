@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/11/14 15:42:09 by bewong        #+#    #+#                 */
-/*   Updated: 2026/02/06 17:11:46 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/24 15:51:36 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,18 +25,29 @@ class EpollManager : private SharedFD
   public:
     using EventCallback = std::function<void(EpollManager&, const struct epoll_event&)>;
 
+    enum class Result
+    {
+      kOk,
+      kNotFound,
+      kInvalidState,
+      kSyscallError
+    };
+
     EpollManager(void);
     EpollManager(const EpollManager& other) = delete;
     EpollManager(EpollManager&& other) noexcept = delete;
     EpollManager& operator=(const EpollManager& other) = delete;
     EpollManager& operator=(EpollManager&& other) noexcept = delete;
-    ~EpollManager(void) = default;
+    ~EpollManager() = default;
 
-    void AddFd(int fd, uint32_t events, EventCallback cb);
-    void ModifyFd(int fd, uint32_t events);
-    void ModifyFd(int fd, uint32_t events, EventCallback cb);
-    void RemoveFd(int fd);
-    void EventLoop(void);
+    Result Init(void);
+
+    Result AddFd(int fd, uint32_t events, EventCallback cb);
+    Result ModifyFd(int fd, uint32_t events);
+    Result ModifyFd(int fd, uint32_t events, EventCallback cb);
+    Result RemoveFd(int fd);
+    Result EventLoop(void);
+    static const char* ToString(Result result);
 
 #ifdef UNIT_TEST
     auto& GetCallbacks()

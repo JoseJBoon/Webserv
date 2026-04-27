@@ -6,7 +6,7 @@
 /*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/12 10:14:00 by jstuhrin      #+#    #+#                 */
-/*   Updated: 2026/04/10 09:48:18 by bewong        ########   odam.nl         */
+/*   Updated: 2026/04/24 15:52:03 by bewong        ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,6 +15,8 @@
 
 #include <cstdint>
 #include <map>
+#include <string>
+#include <vector>
 #include <set>
 #include <string>
 #include <vector>
@@ -49,7 +51,8 @@ class Builder
                          std::size_t tokenIndex);
     void Error(Node& dir, std::string_view message);
     void ValidateAndExtractListen(Node& serverBlock, ServerView& serverView);
-    void ValidateAndExtractServerNames(Node& serverBlock, ServerView& serverView);
+    void ValidateServerNames(Node& serverBlock);
+    void ExtractServerNames(Node& serverBlock, ServerView& serverView);
     void ExtractCgi(const Node& httpBlock, RouteView& routeView);
     void ExtractCgiExtension(const Node& httpBlock, RouteView& routeView);
     void ExtractIndex(const Node& node, RouteView& routeView);
