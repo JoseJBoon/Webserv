@@ -3,7 +3,7 @@
 /*                                                        ::::::::            */
 /*   ServerRegistry.hpp                                 :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <jstuhrin@student.codam.nl>           +#+                     */
+/*   By: jstuhrin <jstuhrin@student.codam.nl>         +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/24 15:04:18 by jstuhrin      #+#    #+#                 */
 /*   Updated: 2026/04/24 15:52:17 by bewong        ########   odam.nl         */
