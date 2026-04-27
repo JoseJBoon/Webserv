@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/08 19:15:05 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/26 14:04:13 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 13:03:06 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -128,8 +128,9 @@ namespace cgi
     {
       return CGIErrorCode::kScriptNotFoundError;
     }
-    std::string_view remainder = request_handler::ComputeRemainder(resource, route->locationPrefix);
-    auto fullResourcePath = request_handler::ResolvePath(*route, resource, remainder);
+
+    std::string_view tail = request_handler::ComputeRouteTail(resource, route->locationPrefix);
+    auto fullResourcePath = request_handler::ResolvePath(*route, resource, tail);
     if (!fullResourcePath.has_value())
     {
       return CGIErrorCode::kScriptForbidden;  // TODO: or 404?
@@ -144,12 +145,12 @@ namespace cgi
     namespace fs = std::filesystem;
     namespace reqHandler = request_handler;
 
-    std::string_view remainder = reqHandler::ComputeRemainder(target, route.locationPrefix);
-    if (remainder.empty())
+    std::string_view tail = reqHandler::ComputeRouteTail(target, route.locationPrefix);
+    if (tail.empty())
     {
       return CGIErrorCode::kInternalServerError;
     }
-    std::optional<Path> fullScriptPath = reqHandler::ResolvePath(route, target, remainder);
+    std::optional<Path> fullScriptPath = reqHandler::ResolvePath(route, target, tail);
     if (!fullScriptPath.has_value())
     {
       return CGIErrorCode::kScriptForbidden;
@@ -176,7 +177,7 @@ namespace cgi
           std::string scriptTarget = script.generic_string();
           std::string fullScriptTarget = fullScriptPath->generic_string();
           return CGIRoute{scriptTarget, scriptTarget,
-                          std::string(request_handler::ComputeRemainder(fullScriptTarget, scriptTarget)), ""};
+                          std::string(request_handler::ComputeRouteTail(fullScriptTarget, scriptTarget)), ""};
         }
         return CGIErrorCode::kScriptMissingPermissionsError;
       }
@@ -195,14 +196,13 @@ namespace cgi
       std::filesystem::path executablePath{GetExtensionScript(*route.cgiExePaths, httpRequest.GetTarget())};
       if (!executablePath.empty())
       {
-        // TODO: Check result of remainder...
-        std::string_view remainder = request_handler::ComputeRemainder(httpRequest.GetPath(), route.locationPrefix);
-        if (remainder.empty())
+        std::string_view tail = request_handler::ComputeRouteTail(httpRequest.GetPath(), route.locationPrefix);
+        if (tail.empty())
         {
           return CGIErrorCode::kScriptMissingPermissionsError;  // Should be server internal error
         }
         std::optional<std::filesystem::path> fullPath =
-            request_handler::ResolvePath(route, httpRequest.GetPath(), remainder);
+            request_handler::ResolvePath(route, httpRequest.GetPath(), tail);
         if (!fullPath.has_value())
         {
           return CGIErrorCode::kScriptForbidden;

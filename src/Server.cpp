@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/27 12:58:28 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/27 13:12:04 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -83,7 +83,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
     return;
   }
 
-  auto callback = [this](EpollManager& manager, const struct epoll_event& event)
+  auto connectionCallback = [this](EpollManager& manager, const struct epoll_event& event)
   {
     HandleConnection(manager, event);
   };
@@ -108,7 +108,8 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
       continue;
     }
 
-    EpollManager::Result addResult = manager.AddFd(clientFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, callback);
+    EpollManager::Result addResult =
+        manager.AddFd(clientFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, connectionCallback);
     if (addResult != EpollManager::Result::kOk)
     {
       Logger::Log(LogLevel::ERROR, "Server <{}> unable to register client <{}> into epoll: {}. Dropping connection!",
@@ -118,7 +119,7 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
     }
 
     const TimerFD& timer = connectionData->timerData.timer_;
-    addResult = manager.AddFd(timer.GetFD(), EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, callback);
+    addResult = manager.AddFd(timer.GetFD(), EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, timerCallback);
     if (addResult != EpollManager::Result::kOk)
     {
       Logger::Log(LogLevel::ERROR, "Server <{}> unable to register timer <{}> into epoll: {}. Dropping connection!",
@@ -246,6 +247,7 @@ std::string EventToString(uint32_t event)
   return str;
 }
 
+// TODO: HandleCGI & HandleTimeout: Check RemoveFd and ModifyFd Results
 void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
 {
   using CGIState = cgi::CGIProcess::CGIState;
