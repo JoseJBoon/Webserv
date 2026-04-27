@@ -370,7 +370,7 @@ namespace request_handler
   /************************************************** Dispatch
    * **********************************************************/
 
-  HTTPResponse HandleMethods(const HTTPRequest& request, const RouteView& route, std::string_view remainder)
+  HTTPResponse HandleMethods(const HTTPRequest& request, const RouteView& route)
   {
     const Method method = MethodToMask(request.GetMethod());
 
@@ -389,11 +389,11 @@ namespace request_handler
       return Response::MakeError(Status::kBadRequest);
 
     if (method == Method::kGet)
-      return request_handler::HandleGet(request, route, remainder);
+      return request_handler::HandleGet(request, route);
     if (method == Method::kPost)
-      return request_handler::HandlePost(request, route, remainder);
+      return request_handler::HandlePost(request, route);
     if (method == Method::kDelete)
-      return request_handler::HandleDelete(request, route, remainder);
+      return request_handler::HandleDelete(request, route);
 
     return Response::MakeError(Status::kInternalServerError);
   }
@@ -423,9 +423,26 @@ namespace request_handler
      - alias behaves the same way: it maps the remainder under the alias base.
 */
 
-  std::optional<fs::path> ResolvePath(const RouteView& route, std::string_view path, std::string_view remainder)
+  bool IsInsideBase(const fs::path& base, const fs::path& child)
   {
-    std::string_view tail = route.alias.has_value() ? remainder : path;
+    auto baseIt = base.begin();
+    auto childIt = child.begin();
+
+    for (; baseIt != base.end(); ++baseIt, ++childIt)
+    {
+      if (childIt == child.end() || *baseIt != *childIt)
+        return false;
+    }
+    return true;
+  }
+
+  std::optional<fs::path> ResolvePath(const RouteView& route, std::string_view path)
+  {
+    const std::string_view remainder = ComputeRemainder(path, route.locationPrefix);
+    if (remainder.empty())
+      return std::nullopt;
+
+    std::string_view tail = (route.alias.has_value() || route.locationPrefix != "/") ? remainder : path;
 
     while (!tail.empty() && tail.front() == '/')
       tail.remove_prefix(1);
@@ -441,7 +458,7 @@ namespace request_handler
     if (ec)
       return std::nullopt;
 
-    if (!std::equal(canonBase.begin(), canonBase.end(), joined.begin()))
+    if (!IsInsideBase(canonBase, joined))
       return std::nullopt;
 
     return joined;
@@ -451,11 +468,11 @@ namespace request_handler
    * *************************************************************/
 
   // trailing slash is valid for directories, missing slash for directory gets 301
-  HTTPResponse HandleGet(const HTTPRequest& request, const RouteView& route, std::string_view remainder)
+  HTTPResponse HandleGet(const HTTPRequest& request, const RouteView& route)
   {
     const std::string_view urlPath = request.GetPath();
 
-    std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
+    std::optional<fs::path> resolved = ResolvePath(route, urlPath);
     if (!resolved)
       return Response::MakeError(Status::kForbidden);
 
@@ -495,7 +512,7 @@ namespace request_handler
   // test with : curl -i -X POST http://127.0.0.1:8080/b \ --data-binary @./www/a
   // for overwrite : printf "B" > ./www/a  curl - i -X POST http://127.0.0.1:8080/a --data-binary @./www/a
 
-  HTTPResponse HandlePost(const HTTPRequest& request, const RouteView& route, std::string_view remainder)
+  HTTPResponse HandlePost(const HTTPRequest& request, const RouteView& route)
   {
     const std::string_view urlPath = request.GetPath();
 
@@ -505,7 +522,7 @@ namespace request_handler
     if (urlPath == "/")
       return Response::MakeError(Status::kBadRequest);
 
-    std::optional<fs::path> resolved = ResolvePath(route, urlPath, remainder);
+    std::optional<fs::path> resolved = ResolvePath(route, urlPath);
     if (!resolved)
       return Response::MakeError(Status::kForbidden);
 
@@ -536,9 +553,9 @@ namespace request_handler
   /*************************************************** DELETE
    * ***********************************************************/
 
-  HTTPResponse HandleDelete(const HTTPRequest& request, const RouteView& route, std::string_view remainder)
+  HTTPResponse HandleDelete(const HTTPRequest& request, const RouteView& route)
   {
-    std::optional<fs::path> resolved = ResolvePath(route, request.GetPath(), remainder);
+    std::optional<fs::path> resolved = ResolvePath(route, request.GetPath());
     if (!resolved)
       return Response::MakeError(Status::kForbidden);
 
@@ -572,7 +589,7 @@ namespace request_handler
 
   /*************************************************** CGI ***********************************************************/
 
-  HTTPResponse HandleCgi(const HTTPRequest& request, const RouteView& route, std::string_view /*remainder*/)
+  HTTPResponse HandleCgi(const HTTPRequest& request, const RouteView& route)
   {
     if (request.GetBody().size() > route.clientMaxBody)
       return Response::MakeError(Status::kPayloadTooLarge);
