@@ -8,6 +8,7 @@
 #include <cstring>
 #include <string>
 #include <thread>
+#include <unordered_map>
 
 #include "EpollManager.hpp"
 #include "catch_amalgamated.hpp"
@@ -48,7 +49,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
   SharedFD read_fd, write_fd;
   InitPipe(read_fd, write_fd);
 
-  std::map<int, EpollManager::EventCallback>& callbacks = manager.GetCallbacks();
+  std::unordered_map<int, EpollManager::EventCallback>& callbacks = manager.GetCallbacks();
   REQUIRE(callbacks.size() == 0);
 
   SECTION("ADD")
@@ -64,7 +65,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     REQUIRE(manager.AddFd(read_fd.GetFD(), EPOLLIN, in_callback) == EpollManager::Result::kOk);
     REQUIRE(callbacks.size() == 1);
 
-    std::map<int, EpollManager::EventCallback>::iterator it = callbacks.find(read_fd.GetFD());
+    std::unordered_map<int, EpollManager::EventCallback>::iterator it = callbacks.find(read_fd.GetFD());
     REQUIRE(it != callbacks.end());
 
     struct epoll_event fake_ev{};
@@ -85,7 +86,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     REQUIRE(manager.AddFd(read_fd.GetFD(), EPOLLIN, empty_cb) == EpollManager::Result::kOk);
     REQUIRE(callbacks.size() == 1);
 
-    std::map<int, EpollManager::EventCallback>::iterator it = callbacks.find(read_fd.GetFD());
+    std::unordered_map<int, EpollManager::EventCallback>::iterator it = callbacks.find(read_fd.GetFD());
     REQUIRE(it != callbacks.end());
     REQUIRE(static_cast<bool>(it->second) == false);
   }
@@ -105,7 +106,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     REQUIRE(manager.AddFd(read_fd.GetFD(), EPOLLIN, cb) == EpollManager::Result::kOk);
     REQUIRE(callbacks.size() == 1);
 
-    std::map<int, EpollManager::EventCallback>::iterator it = callbacks.find(read_fd.GetFD());
+    std::unordered_map<int, EpollManager::EventCallback>::iterator it = callbacks.find(read_fd.GetFD());
     REQUIRE(it != callbacks.end());
 
     it->second(manager, fake_ev);
@@ -136,7 +137,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     REQUIRE(callbacks.size() == 1);
     REQUIRE(manager.ModifyFd(read_fd.GetFD(), EPOLLIN, cb_mod) == EpollManager::Result::kOk);
 
-    std::map<int, EpollManager::EventCallback>::iterator it = callbacks.find(read_fd.GetFD());
+    std::unordered_map<int, EpollManager::EventCallback>::iterator it = callbacks.find(read_fd.GetFD());
     REQUIRE(it != callbacks.end());
 
     struct epoll_event fake_ev{};
@@ -174,7 +175,7 @@ TEST_CASE("Basic Operations", "[EpollManager]")
     REQUIRE(manager.ModifyFd(read_fd.GetFD(), EPOLLIN) == EpollManager::Result::kOk);
     REQUIRE(callbacks.size() == 1);
 
-    std::map<int, EpollManager::EventCallback>::iterator it = callbacks.find(read_fd.GetFD());
+    std::unordered_map<int, EpollManager::EventCallback>::iterator it = callbacks.find(read_fd.GetFD());
     REQUIRE(it != callbacks.end());
     REQUIRE(static_cast<bool>(it->second) == true);
 

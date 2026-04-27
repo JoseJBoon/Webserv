@@ -16,7 +16,7 @@
 #include <fcntl.h>
 
 #include <functional>
-#include <map>
+#include <unordered_map>
 
 #include "io/SharedFD.hpp"
 
@@ -57,6 +57,6 @@ class EpollManager : private SharedFD
 #endif
 
   private:
-    std::map<int, EventCallback> callbacks_;
+    std::unordered_map<int, EventCallback> callbacks_;
 };
 #endif  // EPOLLMANAGER_HPP_

@@ -133,5 +133,5 @@ const char* EpollManager::ToString(Result result)
     case Result::kSyscallError:
       return "SyscallError";
   }
-  return "Unknown";
+  __builtin_unreachable();
 }
