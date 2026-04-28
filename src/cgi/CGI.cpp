@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <optional>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -124,8 +125,7 @@ namespace cgi
       return CGIErrorCode::kScriptNotFoundError;
     }
 
-    std::string_view tail = request_handler::ComputeRouteTail(resource, route->locationPrefix);
-    auto fullResourcePath = request_handler::ResolvePath(*route, resource, tail);
+    std::optional<Path> fullResourcePath = request_handler::ResolvePath(*route, resource);
     if (!fullResourcePath.has_value())
     {
       return CGIErrorCode::kScriptForbidden;  // TODO: or 404?
@@ -140,12 +140,7 @@ namespace cgi
     namespace fs = std::filesystem;
     namespace reqHandler = request_handler;
 
-    std::string_view tail = reqHandler::ComputeRouteTail(target, route.locationPrefix);
-    if (tail.empty())
-    {
-      return CGIErrorCode::kInternalServerError;
-    }
-    std::optional<Path> fullScriptPath = reqHandler::ResolvePath(route, target, tail);
+    std::optional<Path> fullScriptPath = reqHandler::ResolvePath(route, target);
     if (!fullScriptPath.has_value())
     {
       return CGIErrorCode::kScriptForbidden;
@@ -159,7 +154,8 @@ namespace cgi
       return CGIErrorCode::kScriptForbidden;
     }
 
-    const fs::perms readExecutePerms = (fs::perms::owner_exec | fs::perms::owner_read);
+    const fs::perms readExecuteOwnerPerms = (fs::perms::owner_exec | fs::perms::owner_read);
+    const fs::perms readExecuteGroupPerms = (fs::perms::group_exec | fs::perms::group_read);
     Path script = *fullScriptPath;
     std::error_code error_code;
     while (script.compare(root) > 0)
@@ -167,7 +163,8 @@ namespace cgi
       fs::file_status script_status{fs::symlink_status(script, error_code)};
       if (!error_code && fs::exists(script_status) && fs::is_regular_file(script_status))
       {
-        if ((script_status.permissions() & readExecutePerms) == readExecutePerms)
+        if ((script_status.permissions() & readExecuteOwnerPerms) == readExecuteOwnerPerms ||
+            (script_status.permissions() & readExecuteGroupPerms) == readExecuteGroupPerms)
         {
           std::string scriptTarget = script.generic_string();
           std::string fullScriptTarget = fullScriptPath->generic_string();
@@ -188,16 +185,11 @@ namespace cgi
     if (route.cgiExePaths.has_value())
     {
       // TODO: Check for execute and read permissions, and that it exists...
+      // TODO: This should not prevent normal pages from being accessed...
       std::filesystem::path executablePath{GetExtensionScript(*route.cgiExePaths, httpRequest.GetTarget())};
       if (!executablePath.empty())
       {
-        std::string_view tail = request_handler::ComputeRouteTail(httpRequest.GetPath(), route.locationPrefix);
-        if (tail.empty())
-        {
-          return CGIErrorCode::kScriptMissingPermissionsError;  // Should be server internal error
-        }
-        std::optional<std::filesystem::path> fullPath =
-            request_handler::ResolvePath(route, httpRequest.GetPath(), tail);
+        std::optional<std::filesystem::path> fullPath = request_handler::ResolvePath(route, httpRequest.GetPath());
         if (!fullPath.has_value())
         {
           return CGIErrorCode::kScriptForbidden;
@@ -211,19 +203,15 @@ namespace cgi
         {
           return CGIErrorCode::kScriptNotFoundError;
         }
-        else if (!pathInfo.isFile)
+        else if (!pathInfo.isFile || !pathInfo.canRead || !pathInfo.canExecute)
         {
           return CGIErrorCode::kScriptForbidden;
         }
-        // TODO: has permissions check is missingo
-
-        Logger::Log(LogLevel::LDEBUG, "cgi executable: {}", executablePath);
         CGIRoute cgiRoute{executablePath.generic_string(), *fullPath, "", ""};
         return ExecuteCGI(CGIRequest(httpRequest, cgiRoute, ipPort, clientInfo, route));
       }
     }
 
-    Logger::Log(LogLevel::LDEBUG, "cgi enabled");
     auto expCgiRoute = SetupCGIRoute(httpRequest.GetPath(), route);
     if (!expCgiRoute.HasValue())
     {

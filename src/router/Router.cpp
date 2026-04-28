@@ -177,34 +177,6 @@ HTTPResponse Router::ApplyErrorPage(HTTP::Status statusCode, const RouteView& ro
   return page;
 }
 
-HTTPResponse Router::ApplyErrorPage(HTTP::Status statusCode, const RouteView& route,
-                                    const ServerRegistry& serverRegistry, const ServerView::IpPort& ipPort,
-                                    std::string_view hostName) const
-{
-  const uint16_t code = static_cast<uint16_t>(statusCode);
-  const std::string& target = route.errorPages.find(code)->second;
-
-  if (IsExternalURL(target))
-    return Response::MakeRedirect(Status::kFound, target);
-
-  std::optional<HTTPRequest> internalOpt = MakeInternalGet(target);
-  if (!internalOpt)
-    return Response::MakeError(Status::kInternalServerError);
-
-  HTTPRequest internal = std::move(*internalOpt);
-  const RouteView* internalRoute =
-      serverRegistry.GetRouteView(ipPort.ip, ipPort.port, std::string(hostName), std::string(internal.GetPath()));
-
-  if (internalRoute == nullptr)
-    return Response::MakeError(HTTP::Status::kNotFound);
-
-  HTTPResponse page = DispatchHandler(internal, *internalRoute);
-  if (page.GetStatusCode() >= 400)
-    return page;
-  page.SetStatus(statusCode);
-  return page;
-}
-
 HTTPResponse Router::MakeReturnResponse(const RouteView::ReturnRule& rule) const
 {
   const auto st = static_cast<Status>(rule.code);
