@@ -455,27 +455,25 @@ namespace request_handler
 
   std::optional<fs::path> ResolvePath(const RouteView& route, std::string_view path)
   {
-    const std::string_view tail = ComputeRouteTail(path, route.locationPrefix);
-    if (tail.empty())
-      return std::nullopt;
-
-    std::string_view finalTail = route.alias.has_value() ? tail : path;
-
-    while (!finalTail.empty() && finalTail.front() == '/')
-      finalTail.remove_prefix(1);
-
-    const fs::path base = route.alias ? fs::path(*route.alias) : fs::path(route.root);
-
+	  
+	  std::string_view tail = route.alias.has_value() ? ComputeRouteTail(path, route.locationPrefix) : path;
+	  if (tail.empty())
+		return std::nullopt;
+	  
+    while (!tail.empty() && tail.front() == '/')
+      tail.remove_prefix(1);
+	
     std::error_code ec;
-    fs::path canonBase = fs::weakly_canonical(base, ec);
+    fs::path base = route.alias ? fs::weakly_canonical(*route.alias, ec) : fs::weakly_canonical(route.root, ec);
+
     if (ec)
       return std::nullopt;
 
-    fs::path joined = fs::weakly_canonical(canonBase / fs::path(finalTail), ec);
+    fs::path joined = fs::weakly_canonical(base / fs::path(tail), ec);
     if (ec)
       return std::nullopt;
 
-    if (!IsInsideBase(canonBase, joined))
+    if (!IsInsideBase(base, joined))
       return std::nullopt;
 
     return joined;

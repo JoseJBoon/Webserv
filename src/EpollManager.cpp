@@ -14,6 +14,7 @@
 
 #include <sys/epoll.h>
 
+#include <cassert>
 #include <csignal>
 
 #include "webserv.hpp"
@@ -32,7 +33,6 @@ EpollManager::Result EpollManager::Init()
   Initialize(fd);
   return Result::kOk;
 }
-
 
 /// @brief Add the fd (or modify if already present) to the poll
 EpollManager::Result EpollManager::AddFd(int fd, uint32_t events, EventCallback cb)
@@ -133,5 +133,6 @@ const char* EpollManager::ToString(Result result)
     case Result::kSyscallError:
       return "SyscallError";
   }
+  assert(false && "invalid result enum in EpollManager::ToString");
   __builtin_unreachable();
 }
