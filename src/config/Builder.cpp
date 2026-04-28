@@ -109,7 +109,7 @@ void Builder::ExtractServerBlockData(Node& http, RouteView& routeView)
   for (Node& serverBlock : http.nestedBlocks)
   {
     ServerView serverView;
-    std::set<std::string> locationPrefixSet;
+    std::set<std::filesystem::path> locationPrefixSet;
     if (currentServerBlockIdx == lastServerBlockIdx)
     {
       ExtractServerBlockDirectivesRouteView(serverBlock, routeView);
@@ -168,7 +168,7 @@ void Builder::ExtractServerBlockDirectivesRouteView(const Node& serverBlock, Rou
 }
 
 void Builder::ExtractLocationData(Node& serverBlock, ServerView& serverView, RouteView& routeView,
-                                  std::set<std::string>& locationPrefixSet)
+                                  std::set<std::filesystem::path>& locationPrefixSet)
 {
   if (serverBlock.nestedBlocks.empty())
   {
@@ -197,16 +197,16 @@ void Builder::ExtractLocationData(Node& serverBlock, ServerView& serverView, Rou
 }
 
 void Builder::ValidateAndExtractLocationPrefix(Node& location, RouteView& routeView,
-                                               std::set<std::string>& locationPrefixSet)
+                                               std::set<std::filesystem::path>& locationPrefixSet)
 {
-  const std::string& locationPrefix = location.params[0].lexeme;
-  const auto result = locationPrefixSet.insert(locationPrefix);
+  std::filesystem::path locationPrefixPath(location.params[0].lexeme);
+  locationPrefixPath = locationPrefixPath.lexically_normal();
+  const auto result = locationPrefixSet.insert(locationPrefixPath);
   if (result.second == false)
   {
     Error(location.params[0], "duplicate location prefix in server");
   }
-  std::filesystem::path locationPrefixPath(locationPrefix);
-  routeView.locationPrefix = locationPrefixPath.lexically_normal();
+  routeView.locationPrefix = locationPrefixPath;
 }
 
 void Builder::ExtractLocationDirectives(const Node& location, RouteView& routeView)

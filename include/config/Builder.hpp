@@ -21,6 +21,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <filesystem>
 
 #include "Lexer.hpp"
 #include "Parser.hpp"
@@ -67,14 +68,14 @@ class Builder
     void ExtractAlias(const Node& node, RouteView& routeView);
     void ExtractErrorPage(const Node& node, RouteView& routeView);
     void ValidateAndExtractLocationPrefix(Node& location, RouteView& routeView,
-                                          std::set<std::string>& locationPrefixSet);
+                                          std::set<std::filesystem::path>& locationPrefixSet);
     void ExtractHttpData();
     void ExtractServerBlockDirectivesRouteView(const Node& serverBlock, RouteView& routeView);
     void ExtractServerBlockDirectivesServerView(Node& serverBlock, ServerView& serverView);
     void ExtractServerBlockData(Node& http, RouteView& routeView);
     void ExtractLocationDirectives(const Node& location, RouteView& routeView);
     void ExtractLocationData(Node& serverBlock, ServerView& serverView, RouteView& routeView,
-                             std::set<std::string>& locationPrefixSet);
+                             std::set<std::filesystem::path>& locationPrefixSet);
     void SetServerViewDefaults(Node& serverBlock, ServerView& serverView);
 
     Lexer& lexer_;
