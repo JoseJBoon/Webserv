@@ -42,8 +42,8 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::CreateConnection(Socket&
     return nullptr;
   }
 
-  auto [itFdToConnection, inserted] = FdToConnection_.emplace(timerFd, connectionFd);
-  if (!inserted)
+  auto [itFdToConnection, inserted2] = FdToConnection_.emplace(timerFd, connectionFd);
+  if (!inserted2)
   {
     Logger::Log(LogLevel::ERROR, "CreateConnection: Failed to emplace timerFd to connectionFd");
     FdToConnection_.erase(itFdToConnection);

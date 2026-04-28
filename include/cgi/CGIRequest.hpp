@@ -31,7 +31,7 @@ namespace cgi
       using Path = std::filesystem::path;
       using IpPort = ServerView::IpPort;
 
-      CGIRequest(void) = default;
+      CGIRequest(void) = delete;
       CGIRequest(const HTTPRequest& httpRequest, const struct CGIRoute& cgiRoute, const IpPort& ipPortServer,
                  std::string_view clientInfo, const RouteView& route);
       CGIRequest(const CGIRequest& other) = default;

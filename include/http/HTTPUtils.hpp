@@ -18,8 +18,6 @@
 
 #include "http/HTTPResponse.hpp"
 
-class HTTPResponse;
-
 namespace HTTP
 {
   namespace wire
