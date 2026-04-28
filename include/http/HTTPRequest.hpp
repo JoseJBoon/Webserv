@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   HTTPRequest.hpp                                    :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: jboon <jboon@student.codam.nl>               +#+                     */
+/*   By: bewong <bewong@student.codam.nl>             +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/12 12:12:54 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/27 12:27:18 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/28 15:41:23 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/13 10:04:39 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/27 15:21:39 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/28 15:45:43 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -85,19 +85,14 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& request, const RouteView
 #ifdef UNIT_TEST
   if (dispatchHook_)
   {
-    const std::string_view remainder = request_handler::ComputeRouteTail(request.GetPath(), route.locationPrefix);
-    return dispatchHook_(request, route, remainder);
+    return dispatchHook_(request, route);
   }
 #endif
 
-  const std::string_view remainder = request_handler::ComputeRouteTail(request.GetPath(), route.locationPrefix);
-  if (remainder.empty())
-    return Response::MakeError(Status::kInternalServerError);
-
   if (ShouldUseCgi(request, route))
-    return request_handler::HandleCgi(request, route, remainder);
+    return request_handler::HandleCgi(request, route);
 
-  return request_handler::HandleMethods(request, route, remainder);
+  return request_handler::HandleMethods(request, route);
 }
 
 HTTPResponse Router::Dispatch(const HTTPRequest& request, const RouteView& route, const ServerRegistry& serverRegistry,
@@ -151,6 +146,34 @@ HTTPResponse Router::ApplyErrorPage(const HTTPRequest& request, const RouteView&
     return res;
 
   page.SetStatus(static_cast<Status>(origCode));
+  return page;
+}
+
+HTTPResponse Router::ApplyErrorPage(HTTP::Status statusCode, const RouteView& route,
+                                    const ServerRegistry& serverRegistry, const ServerView::IpPort& ipPort,
+                                    std::string_view hostName) const
+{
+  const uint16_t code = static_cast<uint16_t>(statusCode);
+  const std::string& target = route.errorPages.find(code)->second;
+
+  if (IsExternalURL(target))
+    return Response::MakeRedirect(Status::kFound, target);
+
+  std::optional<HTTPRequest> internalOpt = MakeInternalGet(target);
+  if (!internalOpt)
+    return Response::MakeError(Status::kInternalServerError);
+
+  HTTPRequest internal = std::move(*internalOpt);
+  const RouteView* internalRoute =
+      serverRegistry.GetRouteView(ipPort.ip, ipPort.port, std::string(hostName), std::string(internal.GetPath()));
+
+  if (internalRoute == nullptr)
+    return Response::MakeError(HTTP::Status::kNotFound);
+
+  HTTPResponse page = DispatchHandler(internal, *internalRoute);
+  if (page.GetStatusCode() >= 400)
+    return page;
+  page.SetStatus(statusCode);
   return page;
 }
 
