@@ -70,8 +70,8 @@ namespace cgi
       return process;
     }
 
-    std::filesystem::path GetExtensionScript(const std::map<std::string, std::filesystem::path>& extensionPaths,
-                                             std::string_view target)
+    std::filesystem::path GetExtensionScript(
+        const std::map<std::string, std::filesystem::path, std::less<>>& extensionPaths, std::string_view target)
     {
       std::size_t delim{target.rfind(".")};
       if (delim == target.npos)
@@ -79,14 +79,13 @@ namespace cgi
         return {};
       }
       target.remove_prefix(delim);
-      for (const auto& [ext, path] : extensionPaths)
+
+      auto it = extensionPaths.find(std::string(target));
+      if (it == extensionPaths.end())
       {
-        if (ext == target)
-        {
-          return path;
-        }
+        return {};
       }
-      return {};
+      return it->second;
     }
   }  // namespace
 
@@ -178,40 +177,41 @@ namespace cgi
     return CGIErrorCode::kScriptNotFoundError;
   }
 
-  Expected<CGIProcess, CGIErrorCode> HandleCGIRequest(const HTTPRequest& httpRequest, const RouteView& route,
-                                                      const ServerRegistry& serverRegistry, IpPort ipPort,
-                                                      std::string_view clientInfo)
+  Expected<CGIProcess, CGIErrorCode> HandleCgiExtension(const HTTPRequest& httpRequest, const RouteView& route,
+                                                        IpPort ipPort, std::string_view clientInfo)
   {
-    if (route.cgiExePaths.has_value())
+    std::filesystem::path executablePath{GetExtensionScript(*route.cgiExePaths, httpRequest.GetTarget())};
+    if (executablePath.empty())
     {
-      // TODO: Check for execute and read permissions, and that it exists...
-      // TODO: This should not prevent normal pages from being accessed...
-      std::filesystem::path executablePath{GetExtensionScript(*route.cgiExePaths, httpRequest.GetTarget())};
-      if (!executablePath.empty())
-      {
-        std::optional<std::filesystem::path> fullPath = request_handler::ResolvePath(route, httpRequest.GetPath());
-        if (!fullPath.has_value())
-        {
-          return CGIErrorCode::kScriptForbidden;
-        }
-        request_handler::PathInfo pathInfo = request_handler::InspectPath(*fullPath);
-        if (pathInfo.statError)
-        {
-          return CGIErrorCode::kScriptForbidden;
-        }
-        else if (!pathInfo.exists)
-        {
-          return CGIErrorCode::kScriptNotFoundError;
-        }
-        else if (!pathInfo.isFile || !pathInfo.canRead || !pathInfo.canExecute)
-        {
-          return CGIErrorCode::kScriptForbidden;
-        }
-        CGIRoute cgiRoute{executablePath.generic_string(), *fullPath, "", ""};
-        return ExecuteCGI(CGIRequest(httpRequest, cgiRoute, ipPort, clientInfo, route));
-      }
+      return CGIErrorCode::kNone;
     }
 
+    std::optional<std::filesystem::path> fullPath = request_handler::ResolvePath(route, httpRequest.GetPath());
+    if (!fullPath.has_value())
+    {
+      return CGIErrorCode::kScriptForbidden;
+    }
+    request_handler::PathInfo pathInfo = request_handler::InspectPath(*fullPath);
+    if (pathInfo.statError)
+    {
+      return CGIErrorCode::kScriptForbidden;
+    }
+    else if (!pathInfo.exists)
+    {
+      return CGIErrorCode::kScriptNotFoundError;
+    }
+    else if (!pathInfo.isFile || !pathInfo.canRead || !pathInfo.canExecute)
+    {
+      return CGIErrorCode::kScriptForbidden;
+    }
+    CGIRoute cgiRoute{executablePath.generic_string(), *fullPath, "", ""};
+    return ExecuteCGI(CGIRequest(httpRequest, cgiRoute, ipPort, clientInfo, route));
+  }
+
+  Expected<CGIProcess, CGIErrorCode> HandleCgi(const HTTPRequest& httpRequest, const RouteView& route,
+                                               const ServerRegistry& serverRegistry, IpPort ipPort,
+                                               std::string_view clientInfo)
+  {
     auto expCgiRoute = SetupCGIRoute(httpRequest.GetPath(), route);
     if (!expCgiRoute.HasValue())
     {
@@ -228,6 +228,31 @@ namespace cgi
       expCgiRoute->fullResource_ = fullResourcePath.GetValue();
     }
     return ExecuteCGI(CGIRequest(httpRequest, expCgiRoute.GetValue(), ipPort, clientInfo, route));
+  }
+
+  Expected<CGIProcess, CGIErrorCode> HandleCGIRequest(const HTTPRequest& httpRequest, const RouteView& route,
+                                                      const ServerRegistry& serverRegistry, IpPort ipPort,
+                                                      std::string_view clientInfo)
+  {
+    if (route.cgiExePaths.has_value())
+    {
+      Expected<CGIProcess, CGIErrorCode> process = HandleCgiExtension(httpRequest, route, ipPort, clientInfo);
+      if (process.HasValue())
+      {
+        return process.ExtractValue();
+      }
+      if (process.GetError() != CGIErrorCode::kNone)
+      {
+        return process.ExtractError();
+      }
+    }
+
+    if (route.cgi)
+    {
+      return HandleCgi(httpRequest, route, serverRegistry, ipPort, clientInfo);
+    }
+
+    return CGIErrorCode::kNone;
   }
 
   /// @brief Execute script in a new process

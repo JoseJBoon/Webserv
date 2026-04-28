@@ -15,7 +15,9 @@
 #include <cstdint>
 #include <optional>
 #include <string_view>
+#include <variant>
 
+#include "cgi/CGIProcess.hpp"
 #include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
 #include "config/ServerView.hpp"
@@ -95,8 +97,10 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& request, const RouteView
   return request_handler::HandleMethods(request, route);
 }
 
-HTTPResponse Router::Dispatch(const HTTPRequest& request, const RouteView& route, const ServerRegistry& serverRegistry,
-                              const ServerView::IpPort& ipPort, std::string_view hostName) const
+std::variant<HTTPResponse, cgi::CGIProcess> Router::Dispatch(const HTTPRequest& request, const RouteView& route,
+                                                             const ServerRegistry& serverRegistry,
+                                                             const ServerView::IpPort& ipPort,
+                                                             std::string_view hostName) const
 {
   HTTPResponse res;
 
