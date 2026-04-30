@@ -353,7 +353,8 @@ void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
   std::map<int, steady_point>& processTimestamps = timerData.processTimestamps_;
   for (auto it{processTimestamps.begin()}; it != processTimestamps.end();)
   {
-    auto& [cgiFd, timestamp] = *it;
+    const int cgiFd = it->first;
+    const steady_point& timestamp = it->second;
     if (chrono::duration_cast<chrono::milliseconds>(now - timestamp).count() > timerData.kProcessTimeOut)
     {
       cgi::CGIProcess* process = connectionRegistry_.FindCGIProcess(cgiFd);

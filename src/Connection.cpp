@@ -256,7 +256,7 @@ void Connection::QueueError(ValidationResult result)
 void Connection::QueueCgiResponse(const int cgiFd, bool closeAfter)
 {
   closeAfterSend_ = closeAfterSend_ || closeAfter;
-  outputQueue_.emplace_back(PendingResponse::State::kWaiting, cgiFd, "", closeAfterSend_);
+  outputQueue_.emplace_back(PendingResponse::State::kWaiting, cgiFd, isFirstResponse_ ? "" : "\r\n", closeAfterSend_);
   isFirstResponse_ = false;
 }
 
@@ -281,14 +281,8 @@ void Connection::UpdateCgiErrorResponse(const int cgiFd, const cgi::CGIRequest& 
                          });
   assert(it != outputQueue_.end());
 
-  std::string wire;
-  if (!isFirstResponse_)
-  {
-    wire.append("\r\n");
-  }
-  wire.append(HTTP::wire::SerializeResponse(httpResponse));
-  it->remaining_ = wire.length();
-  it->wire_ = std::move(wire);
+  it->wire_.append(HTTP::wire::SerializeResponse(httpResponse));
+  it->remaining_ = it->wire_.length();
   it->state_ = PendingResponse::State::kReady;
 }
 
@@ -301,14 +295,8 @@ void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& resp
                          });
   assert(it != outputQueue_.end());
 
-  std::string wire;
-  if (!isFirstResponse_)
-  {
-    wire.append("\r\n");
-  }
-  wire.append(response.SerializeAsHttp());
-  it->remaining_ = wire.length();
-  it->wire_ = std::move(wire);
+  it->wire_.append(response.SerializeAsHttp());
+  it->remaining_ = it->wire_.length();
   it->state_ = PendingResponse::State::kReady;
 }
 
@@ -346,13 +334,7 @@ std::optional<cgi::CGIProcess> Connection::RedirectCgiResponse(const int cgiFd, 
       httpResponse.SetHeader("Connection", "close");
     // sessionManager.UseOrCreateSession(httpRequest, httpResponse); // TODO: session??
 
-    std::string wire;
-    if (!isFirstResponse_)
-    {
-      wire.append("\r\n");
-    }
-    wire.append({HTTP::wire::SerializeResponse(httpResponse)});
-    it->wire_ = wire;
+    it->wire_.append(HTTP::wire::SerializeResponse(httpResponse));
     it->remaining_ = it->wire_.length();
     it->state_ = PendingResponse::State::kReady;
     return std::nullopt;
