@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/06 14:56:14 by jboon         #+#    #+#                 */
-/*   Updated: 2026/02/15 14:52:02 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/29 09:07:01 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,9 +44,9 @@ namespace cgi
                                                           const std::string& hostname,
                                                           const ServerRegistry& serverRegistery) noexcept;
   Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(std::string_view target, const RouteView& route) noexcept;
-  Expected<CGIProcess, CGIErrorCode> HandleCGIRequest(const HTTPRequest& httpRequest, const RouteView& route,
-                                                      const ServerRegistry& serverRegistry, IpPort ipPortServer,
-                                                      std::string_view clientInfo);
+  Expected<CGIProcess, CGIErrorCode> DispatchCGIHandler(const HTTPRequest& httpRequest, const RouteView& route,
+                                                        const ServerRegistry& serverRegistry, IpPort ipPortServer,
+                                                        std::string_view clientInfo);
   Expected<CGIProcess, CGIErrorCode> ExecuteCGI(CGIRequest&& cgiRequest);
 }  // namespace cgi
 #endif  // CGI_H_

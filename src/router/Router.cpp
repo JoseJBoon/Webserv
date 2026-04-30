@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/13 10:04:39 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/28 15:45:43 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/29 10:05:18 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -17,6 +17,8 @@
 #include <string_view>
 #include <variant>
 
+#include "Expected.hpp"
+#include "cgi/CGI.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "config/RouteView.hpp"
 #include "config/ServerRegistry.hpp"
@@ -100,17 +102,36 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& request, const RouteView
 std::variant<HTTPResponse, cgi::CGIProcess> Router::Dispatch(const HTTPRequest& request, const RouteView& route,
                                                              const ServerRegistry& serverRegistry,
                                                              const ServerView::IpPort& ipPort,
-                                                             std::string_view hostName) const
+                                                             std::string_view clientInfo) const
 {
-  HTTPResponse res;
+  Expected<cgi::CGIProcess, cgi::CGIErrorCode> cgiProcess =
+      cgi::DispatchCGIHandler(request, route, serverRegistry, ipPort, "");
+  if (cgiProcess.HasValue())
+  {
+    return cgiProcess.ExtractValue();
+  }
+  else if (cgiProcess.GetError() != cgi::CGIErrorCode::kNone)
+  {
+    HTTP::Status httpCode{cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError())};
+    if (route.errorPages.count(static_cast<uint16_t>(httpCode)) == 1)
+    {
+      return ApplyErrorPage(cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError()), route, serverRegistry, ipPort,
+                            request.GetHost());
+    }
+    else
+    {
+      return HTTP::response::MakeError(httpCode);
+    }
+  }
 
+  HTTPResponse res;
   if (route.returnRule.has_value())
     res = MakeReturnResponse(*route.returnRule);
   else
     res = DispatchHandler(request, route);
 
   if (res.GetStatusCode() >= 400 && route.errorPages.find(res.GetStatusCode()) != route.errorPages.end())
-    return ApplyErrorPage(request, route, std::move(res), serverRegistry, ipPort, hostName);
+    return ApplyErrorPage(request, route, std::move(res), serverRegistry, ipPort, request.GetHost());
 
   return res;
 }

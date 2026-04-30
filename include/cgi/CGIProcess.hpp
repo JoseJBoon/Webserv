@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:08:10 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/27 18:48:39 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/29 09:22:25 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,7 +34,7 @@ namespace cgi
       ~CGIProcess(void);
 
       CGIProcess& operator=(const CGIProcess& rhs) = delete;
-      CGIProcess& operator=(CGIProcess&& rhs) = delete;
+      CGIProcess& operator=(CGIProcess&& rhs);  // TODO: Implement me!
 
       enum class CGIState
       {

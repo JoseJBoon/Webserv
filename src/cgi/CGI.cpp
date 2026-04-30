@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/08 19:15:05 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/27 18:54:12 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/29 09:06:36 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -230,9 +230,9 @@ namespace cgi
     return ExecuteCGI(CGIRequest(httpRequest, expCgiRoute.GetValue(), ipPort, clientInfo, route));
   }
 
-  Expected<CGIProcess, CGIErrorCode> HandleCGIRequest(const HTTPRequest& httpRequest, const RouteView& route,
-                                                      const ServerRegistry& serverRegistry, IpPort ipPort,
-                                                      std::string_view clientInfo)
+  Expected<CGIProcess, CGIErrorCode> DispatchCGIHandler(const HTTPRequest& httpRequest, const RouteView& route,
+                                                        const ServerRegistry& serverRegistry, IpPort ipPort,
+                                                        std::string_view clientInfo)
   {
     if (route.cgiExePaths.has_value())
     {

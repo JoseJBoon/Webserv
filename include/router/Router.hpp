@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/29 13:10:28 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/28 15:43:10 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/29 09:18:22 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,7 +39,7 @@ class Router
     std::variant<HTTPResponse, cgi::CGIProcess> Dispatch(const HTTPRequest& request, const RouteView& route,
                                                          const ServerRegistry& serverRegistry,
                                                          const ServerView::IpPort& ipPort,
-                                                         std::string_view hostName) const;
+                                                         std::string_view clientInfo) const;
     HTTPResponse ApplyErrorPage(HTTP::Status statusCode, const RouteView& route, const ServerRegistry& serverRegistry,
                                 const ServerView::IpPort& ipPort, std::string_view hostName) const;
 

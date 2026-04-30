@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/27 10:46:26 by jboon         ########   odam.nl         */
+/*   Updated: 2026/04/29 10:01:16 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -99,59 +99,42 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     }
 
     HTTPRequest request = parser_.TakeRequest();
-    parser_.ResetNextRequest();
-
     const RouteView* route = matchedRoute_;
-    const std::string hostName = matchedHost_;
+    parser_.ResetNextRequest();
     matchedRoute_ = nullptr;
-    matchedHost_.clear();
 
-    HTTPResponse response;
+    std::variant<HTTPResponse, cgi::CGIProcess> dispatchResponse;
     if (route == nullptr)
     {
-      response = HTTP::response::MakeError(HTTP::Status::kNotFound);
-    }
-    if (route->cgiExePaths.has_value() || route->cgi)
-    {
-      // TODO: index.html or autoindex, DUH!
-      auto cgiProcess = cgi::HandleCGIRequest(request, *route, serverRegistry, ipport_, socket_.GetSocketInfo());
-      if (cgiProcess.HasValue())
-      {
-        const bool isComplete = cgiProcess->GetRequest().IsClosedConnection();
-        QueueCgiResponse(cgiProcess->GetSocket().GetFD(), isComplete);
-        cgiProcesses.emplace_back(cgiProcess.ExtractValue());
-        if (isComplete)
-        {
-          return {State::kKeepAlive, std::move(cgiProcesses)};
-        }
-        continue;
-      }
-      else
-      {
-        HTTP::Status httpCode{cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError())};
-        if (route->errorPages.count(static_cast<uint16_t>(httpCode)) == 1)
-        {
-          response = router.ApplyErrorPage(cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError()), *route, serverRegistry,
-                                           ipport_, request.GetHost());
-        }
-        else
-        {
-          response = HTTP::response::MakeError(httpCode);
-        }
-      }
+      dispatchResponse = HTTP::response::MakeError(HTTP::Status::kNotFound);
     }
     else
     {
-      response = router.Dispatch(request, *route, serverRegistry, ipport_, hostName);
+      dispatchResponse = router.Dispatch(request, *route, serverRegistry, ipport_, socket_.GetSocketInfo());
     }
 
-    sessionManager.UseOrCreateSession(request, response);
-    const bool closeAfter = CheckConnectionClose(request, response);
-    if (closeAfter)
-      response.SetHeader("Connection", "close");
-    QueueResponse(response, closeAfter);
-    if (closeAfter)
-      return {State::kKeepAlive, std::move(cgiProcesses)};
+    if (std::holds_alternative<HTTPResponse>(dispatchResponse))
+    {
+      HTTPResponse& httpResponse = std::get<HTTPResponse>(dispatchResponse);
+      sessionManager.UseOrCreateSession(request, httpResponse);
+      const bool closeAfter = CheckConnectionClose(request, httpResponse);
+      if (closeAfter)
+        httpResponse.SetHeader("Connection", "close");
+      QueueResponse(httpResponse, closeAfter);
+      if (closeAfter)
+        return {State::kKeepAlive, std::move(cgiProcesses)};
+    }
+    else
+    {
+      cgi::CGIProcess& cgiProcess = std::get<cgi::CGIProcess>(dispatchResponse);
+      const bool isComplete = cgiProcess.GetRequest().IsClosedConnection();
+      QueueCgiResponse(cgiProcess.GetSocket().GetFD(), isComplete);
+      cgiProcesses.emplace_back(std::move(cgiProcess));
+      if (isComplete)
+      {
+        return {State::kKeepAlive, std::move(cgiProcesses)};
+      }
+    }
   }
 }
 
@@ -339,34 +322,43 @@ void Connection::UpdateCgiResponse(const int cgiFd, const std::string& localTarg
                          });
   assert(it != outputQueue_.end());
 
-  HTTPResponse httpResponse;
+  HTTPRequest httpRequest;
+  httpRequest.SetMethod(HTTP::Method::kGet);
+  httpRequest.SetTarget(localTarget);
+
+  std::variant<HTTPResponse, cgi::CGIProcess> dispatchResponse;
   const RouteView* route = serverRegistry.GetRouteView(ipPortServer.ip, ipPortServer.port, hostname, localTarget);
   if (route == nullptr)
   {
-    httpResponse = HTTP::response::MakeError(HTTP::Status::kNotFound);
-  }
-  else if (route->cgi ||
-           route->cgiExePaths.has_value())  // TODO: To support this we should refactor the ProcessInput function
-  {
-    httpResponse = router.ApplyErrorPage(HTTP::Status::kForbidden, *route, serverRegistry, ipPortServer, hostname);
+    dispatchResponse = HTTP::response::MakeError(HTTP::Status::kNotFound);
   }
   else
   {
-    HTTPRequest httpRequest;
-    httpRequest.SetMethod(HTTP::Method::kGet);
-    httpRequest.SetTarget(localTarget);
-    httpResponse = router.Dispatch(httpRequest, *route, serverRegistry, ipPortServer, hostname);
+    dispatchResponse = router.Dispatch(httpRequest, *route, serverRegistry, ipport_, socket_.GetSocketInfo());
   }
 
-  std::string wire;
-  if (!isFirstResponse_)
+  if (std::holds_alternative<HTTPResponse>(dispatchResponse))
   {
-    wire.append("\r\n");
+    HTTPResponse& httpResponse = std::get<HTTPResponse>(dispatchResponse);
+    if (it->closeAfter_)
+      httpResponse.SetHeader("Connection", "close");
+    // sessionManager.UseOrCreateSession(httpRequest, httpResponse); // TODO: session??
+
+    std::string wire;
+    if (!isFirstResponse_)
+    {
+      wire.append("\r\n");
+    }
+    wire.append({HTTP::wire::SerializeResponse(httpResponse)});
+    it->wire_ = wire;
+    it->remaining_ = it->wire_.length();
+    it->state_ = PendingResponse::State::kReady;
   }
-  wire.append({HTTP::wire::SerializeResponse(httpResponse)});
-  it->wire_ = wire;
-  it->remaining_ = it->wire_.length();
-  it->state_ = PendingResponse::State::kReady;
+  else
+  {
+    cgi::CGIProcess& cgiProcess = std::get<cgi::CGIProcess>(dispatchResponse);
+    // TODO: Replace the current cgi process with the new one
+  }
 }
 
 /*************************************** Parsing / Validation / Body **************************************************/
@@ -401,14 +393,13 @@ std::optional<ValidationResult> Connection::ValidatePartialRequest(HTTPRequest& 
 
 void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& request)
 {
-  matchedHost_ = std::string(request.GetHost());
-  const std::string targetPath(request.GetPath());
+  std::string_view hostname{request.GetHost()};
+  std::string_view targetPath{request.GetPath()};
 
-  Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ipport_.ip, ipport_.port, matchedHost_,
+  Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ipport_.ip, ipport_.port, hostname,
               targetPath);
 
-  matchedRoute_ = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, matchedHost_, targetPath);
-
+  matchedRoute_ = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, hostname, targetPath);
   if (matchedRoute_ != nullptr)
     parser_.SetMaxBody(matchedRoute_->clientMaxBody);
   else
