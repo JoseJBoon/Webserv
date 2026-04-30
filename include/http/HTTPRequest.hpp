@@ -53,18 +53,14 @@ class HTTPRequest : public HTTPMessage
     void SetMethod(HTTP::Method method);
     bool SetTarget(std::string_view target);
     void SetMethod(std::string_view method);
-
-    bool IsComplete() const;
-    void SetComplete(bool complete);
     void Clear();
 
   private:
     std::optional<Path> bodyFilePath_;
     HTTP::Method method_ = HTTP::Method::kUnsupported;
-    std::string target_;       // "/path/file?x=1&y=2"
-    std::string uri_;          // "/path/file"
-    std::string query_;        // "x=1&y=2"
-    bool isComplete_ = false;  // TODO: Completly unused?
+    std::string target_;  // "/path/file?x=1&y=2"
+    std::string uri_;     // "/path/file"
+    std::string query_;   // "x=1&y=2"
     std::string path_;
     CookieMap cookies_;
 };

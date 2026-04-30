@@ -79,7 +79,6 @@ namespace
     request.SetMethod(HTTP::Method::kGet);
     if (!request.SetTarget(uri))
       return std::nullopt;
-    request.SetComplete(true);
     return request;
   }
 }  // namespace

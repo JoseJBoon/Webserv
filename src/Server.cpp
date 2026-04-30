@@ -280,9 +280,13 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
                 cgiFd, *localTarget, ipPort_, process->GetRequest().GetHostname(), router_, serverRegistry_);
             if (newProcess.has_value())
             {
+              const int newCgiFd = newProcess->GetSocket().GetFD();
               std::vector<cgi::CGIProcess> processes;
               processes.emplace_back(std::move(*newProcess));
               RegisterCGIProcesses(manager, *connectionData, processes);
+
+              auto& processTimestamps = connectionData->timerData.processTimestamps_;
+              processTimestamps.at(newCgiFd) = processTimestamps.at(cgiFd);
             }
           }
           else

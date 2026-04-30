@@ -117,11 +117,6 @@ void HTTPRequest::SetMethod(std::string_view method)
   method_ = HTTP::StringToMethod(method);
 }
 
-void HTTPRequest::SetComplete(bool complete)
-{
-  isComplete_ = complete;
-}
-
 void HTTPRequest::SetBodyFilePath(Path p)
 {
   bodyFilePath_ = std::move(p);
@@ -130,11 +125,6 @@ void HTTPRequest::SetBodyFilePath(Path p)
 void HTTPRequest::SetCookies(CookieMap&& cookies)
 {
   cookies_ = std::move(cookies);
-}
-
-bool HTTPRequest::IsComplete() const
-{
-  return isComplete_;
 }
 
 bool HTTPRequest::HasCookie(std::string_view name) const
@@ -148,7 +138,6 @@ void HTTPRequest::Clear()
   target_.clear();
   uri_.clear();
   query_.clear();
-  isComplete_ = false;
   path_.clear();
   bodyFilePath_.reset();
 }

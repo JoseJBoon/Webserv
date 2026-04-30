@@ -17,7 +17,6 @@
 #include <string>
 #include <string_view>
 
-#include "Logger.hpp"
 #include "http/BodySink.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPTypes.hpp"
@@ -464,10 +463,7 @@ bool HTTPParser::ParseChunked()
 HTTPParser::ParseResult HTTPParser::ExitResult()
 {
   if (state_ == ParserState::kDone)
-  {
-    req_.SetComplete(true);
     return ParseResult::kDone;
-  }
   if (state_ == ParserState::kError)
     return ParseResult::kError;
   if (state_ == ParserState::kAwaitBodyDecision)

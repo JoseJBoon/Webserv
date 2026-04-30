@@ -340,7 +340,6 @@ std::optional<cgi::CGIProcess> Connection::RedirectCgiResponse(const int cgiFd, 
     return std::nullopt;
   }
 
-  // TODO: should there be a limit for cgi redirections or spawned processes
   cgi::CGIProcess& cgiProcess = std::get<cgi::CGIProcess>(dispatchResponse);
   it->cgiFd_ = cgiProcess.GetSocket().GetFD();
   return std::move(cgiProcess);
