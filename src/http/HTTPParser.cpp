@@ -188,8 +188,6 @@ bool HTTPParser::ParseRequestLine(const std::size_t lineStart, std::size_t lineE
   std::string_view version(buffer_.data() + i, lineEnd - i);
   if (version.find(' ') != std::string::npos)
     return (Fail(), false);
-  // TODO(VALIDATE): method support checks (501 vs 400)
-  // if (!HTTPValidation::Method(method)) return Fail();
   req_.SetMethod(method);
   if (!req_.SetTarget(target))
     return (Fail(), false);
