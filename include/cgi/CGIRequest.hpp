@@ -34,12 +34,12 @@ namespace cgi
       CGIRequest(void) = delete;
       CGIRequest(const HTTPRequest& httpRequest, const struct CGIRoute& cgiRoute, const IpPort& ipPortServer,
                  std::string_view clientInfo, const RouteView& route);
-      CGIRequest(const CGIRequest& other) = default;
+      CGIRequest(const CGIRequest& other) = delete;
       CGIRequest(CGIRequest&& other) noexcept = default;
       ~CGIRequest(void) = default;
 
       CGIRequest& operator=(const CGIRequest& rhs) = delete;
-      CGIRequest& operator=(CGIRequest&& rhs) noexcept = delete;
+      CGIRequest& operator=(CGIRequest&& rhs) noexcept = default;
 
       const std::string& GetBody(void) const noexcept;
       const std::string& GetExecutable(void) const noexcept;
@@ -60,9 +60,9 @@ namespace cgi
       std::string body_;
       std::size_t leftover_{0};
       bool isClosedConnection_{false};
-      const RouteView& routeView_;
-      const IpPort ipPortServer_;
-      const std::string hostname_;
+      const RouteView* routeView_;
+      IpPort ipPortServer_;
+      std::string hostname_;
   };
 }  // namespace cgi
 

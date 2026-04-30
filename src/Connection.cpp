@@ -22,6 +22,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "Expected.hpp"
@@ -103,7 +104,7 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     parser_.ResetNextRequest();
     matchedRoute_ = nullptr;
 
-    std::variant<HTTPResponse, cgi::CGIProcess> dispatchResponse;
+    std::variant<std::monostate, HTTPResponse, cgi::CGIProcess> dispatchResponse;
     if (route == nullptr)
     {
       dispatchResponse = HTTP::response::MakeError(HTTP::Status::kNotFound);
@@ -311,9 +312,10 @@ void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& resp
   it->state_ = PendingResponse::State::kReady;
 }
 
-void Connection::UpdateCgiResponse(const int cgiFd, const std::string& localTarget, const IpPort& ipPortServer,
-                                   const std::string& hostname, const Router& router,
-                                   const ServerRegistry& serverRegistry)
+std::optional<cgi::CGIProcess> Connection::RedirectCgiResponse(const int cgiFd, const std::string& localTarget,
+                                                               const IpPort& ipPortServer, const std::string& hostname,
+                                                               const Router& router,
+                                                               const ServerRegistry& serverRegistry)
 {
   auto it = std::find_if(outputQueue_.begin(), outputQueue_.end(),
                          [cgiFd](const PendingResponse& output)
@@ -326,7 +328,7 @@ void Connection::UpdateCgiResponse(const int cgiFd, const std::string& localTarg
   httpRequest.SetMethod(HTTP::Method::kGet);
   httpRequest.SetTarget(localTarget);
 
-  std::variant<HTTPResponse, cgi::CGIProcess> dispatchResponse;
+  std::variant<std::monostate, HTTPResponse, cgi::CGIProcess> dispatchResponse;
   const RouteView* route = serverRegistry.GetRouteView(ipPortServer.ip, ipPortServer.port, hostname, localTarget);
   if (route == nullptr)
   {
@@ -353,12 +355,13 @@ void Connection::UpdateCgiResponse(const int cgiFd, const std::string& localTarg
     it->wire_ = wire;
     it->remaining_ = it->wire_.length();
     it->state_ = PendingResponse::State::kReady;
+    return std::nullopt;
   }
-  else
-  {
-    cgi::CGIProcess& cgiProcess = std::get<cgi::CGIProcess>(dispatchResponse);
-    // TODO: Replace the current cgi process with the new one
-  }
+
+  // TODO: should there be a limit for cgi redirections or spawned processes
+  cgi::CGIProcess& cgiProcess = std::get<cgi::CGIProcess>(dispatchResponse);
+  it->cgiFd_ = cgiProcess.GetSocket().GetFD();
+  return std::move(cgiProcess);
 }
 
 /*************************************** Parsing / Validation / Body **************************************************/

@@ -68,7 +68,7 @@ namespace cgi
                          std::string_view clientInfo, const RouteView& route)
       : body_(httpRequest.GetBody()),
         leftover_(body_.length()),
-        routeView_(route),
+        routeView_(&route),
         ipPortServer_(ipPortServer),
         hostname_(httpRequest.GetHost())
   {
@@ -180,7 +180,7 @@ namespace cgi
 
   const RouteView& CGIRequest::GetRouteView(void) const noexcept
   {
-    return routeView_;
+    return *routeView_;
   }
 
   const IpPort& CGIRequest::GetIpPortServer(void) const noexcept

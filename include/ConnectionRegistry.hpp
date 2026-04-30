@@ -44,6 +44,8 @@ class ConnectionRegistry
         TimerData timerData;
     };
 
+    ConnectionRegistry(void);
+
     ConnectionData* CreateConnection(Socket&& socket);
     bool EmplaceCGIProcess(ConnectionData& connectionData, cgi::CGIProcess&& process);
     ConnectionData* FindConnection(int Fd);

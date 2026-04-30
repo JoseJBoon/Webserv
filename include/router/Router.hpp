@@ -36,10 +36,11 @@ class Router
     Router& operator=(Router&& other) noexcept = default;
     ~Router() = default;
 
-    std::variant<HTTPResponse, cgi::CGIProcess> Dispatch(const HTTPRequest& request, const RouteView& route,
-                                                         const ServerRegistry& serverRegistry,
-                                                         const ServerView::IpPort& ipPort,
-                                                         std::string_view clientInfo) const;
+    std::variant<std::monostate, HTTPResponse, cgi::CGIProcess> Dispatch(const HTTPRequest& request,
+                                                                         const RouteView& route,
+                                                                         const ServerRegistry& serverRegistry,
+                                                                         const ServerView::IpPort& ipPort,
+                                                                         std::string_view clientInfo) const;
     HTTPResponse ApplyErrorPage(HTTP::Status statusCode, const RouteView& route, const ServerRegistry& serverRegistry,
                                 const ServerView::IpPort& ipPort, std::string_view hostName) const;
 

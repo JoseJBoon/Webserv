@@ -19,6 +19,12 @@
 #include "io/Socket.hpp"
 #include "io/TimerFD.hpp"
 
+ConnectionRegistry::ConnectionRegistry(void)
+{
+  connections_.reserve(1024);
+  FdToConnection_.reserve(1024);
+}
+
 ConnectionRegistry::ConnectionData* ConnectionRegistry::CreateConnection(Socket&& socket)
 {
   const int interval = 1;

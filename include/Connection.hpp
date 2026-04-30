@@ -84,8 +84,9 @@ class Connection
     void UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& cgiResponse);
     void UpdateCgiErrorResponse(const int cgiFd, const cgi::CGIRequest& cgiRequest, const Router& router,
                                 const ServerRegistry& serverRegistry);
-    void UpdateCgiResponse(const int cgiFd, const std::string& localTarget, const IpPort& ipPortServer,
-                           const std::string& hostname, const Router& router, const ServerRegistry& serverRegistry);
+    std::optional<cgi::CGIProcess> RedirectCgiResponse(const int cgiFd, const std::string& localTarget,
+                                                       const IpPort& ipPortServer, const std::string& hostname,
+                                                       const Router& router, const ServerRegistry& serverRegistry);
 
   private:
     enum class ReadResult

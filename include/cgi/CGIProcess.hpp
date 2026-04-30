@@ -15,6 +15,7 @@
 
 #include <unistd.h>
 
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -34,7 +35,7 @@ namespace cgi
       ~CGIProcess(void);
 
       CGIProcess& operator=(const CGIProcess& rhs) = delete;
-      CGIProcess& operator=(CGIProcess&& rhs);  // TODO: Implement me!
+      CGIProcess& operator=(CGIProcess&& rhs) noexcept;
 
       enum class CGIState
       {
@@ -64,7 +65,7 @@ namespace cgi
 
       const Socket& GetSocket(void) const noexcept;
       const CGIRequest& GetRequest(void) const noexcept;
-      const CGIResponse& GetResponse(void) const noexcept;
+      std::optional<CGIResponse> ParseCGIResponse(void) const noexcept;
       CGIState GetState(void) const noexcept;
       int GetWaitStatus(void) const noexcept;
 
@@ -75,7 +76,6 @@ namespace cgi
       Socket socket_;
       std::string body_;
       CGIRequest request_;
-      CGIResponse response_;
   };
 }  // namespace cgi
 

@@ -99,13 +99,14 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& request, const RouteView
   return request_handler::HandleMethods(request, route);
 }
 
-std::variant<HTTPResponse, cgi::CGIProcess> Router::Dispatch(const HTTPRequest& request, const RouteView& route,
-                                                             const ServerRegistry& serverRegistry,
-                                                             const ServerView::IpPort& ipPort,
-                                                             std::string_view clientInfo) const
+std::variant<std::monostate, HTTPResponse, cgi::CGIProcess> Router::Dispatch(const HTTPRequest& request,
+                                                                             const RouteView& route,
+                                                                             const ServerRegistry& serverRegistry,
+                                                                             const ServerView::IpPort& ipPort,
+                                                                             std::string_view clientInfo) const
 {
   Expected<cgi::CGIProcess, cgi::CGIErrorCode> cgiProcess =
-      cgi::DispatchCGIHandler(request, route, serverRegistry, ipPort, "");
+      cgi::DispatchCGIHandler(request, route, serverRegistry, ipPort, clientInfo);
   if (cgiProcess.HasValue())
   {
     return cgiProcess.ExtractValue();

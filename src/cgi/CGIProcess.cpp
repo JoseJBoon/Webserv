@@ -20,6 +20,7 @@
 #include <cerrno>
 #include <csignal>
 #include <cstdlib>
+#include <optional>
 #include <utility>
 
 #include "cgi/CGIParser.hpp"
@@ -54,8 +55,7 @@ namespace cgi
         wait_status_(std::exchange(other.wait_status_, -1)),
         socket_(std::move(other.socket_)),
         body_(std::move(other.body_)),
-        request_(std::move(other.request_)),
-        response_(std::move(other.response_))
+        request_(std::move(other.request_))
   {
   }
 
@@ -66,6 +66,20 @@ namespace cgi
       KillChild();
       WaitPid(true);
     }
+  }
+
+  CGIProcess& CGIProcess::operator=(CGIProcess&& rhs) noexcept
+  {
+    if (this != &rhs)
+    {
+      state_ = std::exchange(rhs.state_, CGIState::kNone);
+      child_pid_ = std::exchange(rhs.child_pid_, -1);
+      wait_status_ = std::exchange(rhs.wait_status_, -1);
+      socket_ = std::move(rhs.socket_);
+      body_ = std::move(rhs.body_);
+      request_ = std::move(rhs.request_);
+    }
+    return *this;
   }
 
   bool CGIProcess::IsParent(void) const noexcept
@@ -133,11 +147,6 @@ namespace cgi
     return request_;
   }
 
-  const CGIResponse& CGIProcess::GetResponse(void) const noexcept
-  {
-    return response_;
-  }
-
   CGIProcess::CGIState CGIProcess::GetState(void) const noexcept
   {
     return state_;
@@ -150,6 +159,16 @@ namespace cgi
     if (WIFSIGNALED(wait_status_))
       return 128 + WTERMSIG(wait_status_);
     return wait_status_;
+  }
+
+  std::optional<CGIResponse> CGIProcess::ParseCGIResponse(void) const noexcept
+  {
+    std::optional<CGIResponse> cgiResponse = CGIParser::Parse(body_);
+    if (cgiResponse.has_value() && request_.IsClosedConnection())
+    {
+      cgiResponse->EmplaceHeader("Connection", "close");
+    }
+    return cgiResponse;
   }
 
   CGIProcess::ReturnState CGIProcess::SendRequest(void) noexcept
@@ -185,20 +204,6 @@ namespace cgi
     if (bytes > 0)
     {
       return ReturnState::kOk;
-    }
-
-    std::optional<CGIResponse> response{CGIParser::Parse(body_)};
-    if (response.has_value())
-    {
-      response_ = std::move(response.value());
-    }
-    else
-    {
-      response_ = CGIResponse({500, "Internal Server Error"}, "Internal Server Error");
-    }
-    if (request_.IsClosedConnection())
-    {
-      response_.EmplaceHeader("Connection", "close");
     }
 
     socket_.Shutdown(Socket::ShutdownState::kShutRd);

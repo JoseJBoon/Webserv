@@ -18,12 +18,14 @@
 #include <cassert>
 #include <chrono>
 #include <cstdint>
+#include <optional>
 
 #include "Connection.hpp"
 #include "ConnectionRegistry.hpp"
 #include "EpollManager.hpp"
 #include "Logger.hpp"
 #include "cgi/CGIProcess.hpp"
+#include "cgi/CGIResponse.hpp"
 #include "config/ServerRegistry.hpp"
 #include "io/Socket.hpp"
 #include "io/TimerFD.hpp"
@@ -264,16 +266,30 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
         break;
       case ReturnState::kDone:
       {
-        std::optional<std::string> localTarget = process->GetResponse().LocalRedirectTarget();
-        manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP);
-        if (localTarget.has_value())
+        std::optional<cgi::CGIResponse> cgiResponse = process->ParseCGIResponse();
+        if (!cgiResponse.has_value())
         {
-          connection.UpdateCgiResponse(cgiFd, *localTarget, ipPort_, process->GetRequest().GetHostname(), router_,
-                                       serverRegistry_);
+          connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), router_, serverRegistry_);
         }
         else
         {
-          connection.UpdateCgiResponse(cgiFd, process->GetResponse());
+          std::optional<std::string> localTarget = cgiResponse->LocalRedirectTarget();
+          if (localTarget.has_value())
+          {
+            std::optional<cgi::CGIProcess> newProcess = connection.RedirectCgiResponse(
+                cgiFd, *localTarget, ipPort_, process->GetRequest().GetHostname(), router_, serverRegistry_);
+            if (newProcess.has_value())
+            {
+              std::vector<cgi::CGIProcess> processes;
+              processes.emplace_back(std::move(*newProcess));
+              RegisterCGIProcesses(manager, *connectionData, processes);
+            }
+          }
+          else
+          {
+            connection.UpdateCgiResponse(cgiFd, *cgiResponse);
+          }
+          manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP);
         }
         break;
       }

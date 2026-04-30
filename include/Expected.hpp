@@ -161,5 +161,4 @@ class Expected
     };
     bool has_value_;
 };
-
 #endif
