@@ -39,7 +39,7 @@ namespace HTTP
 
       for (unsigned char c : str)
       {
-        if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~')
+        if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~' || c == '/')
           result.push_back(static_cast<char>(c));
         else
           String::AppendHex(result, c);
