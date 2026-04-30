@@ -1,10 +1,11 @@
-#include <functional>
 #include <map>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 #include "catch_amalgamated.hpp"
+#include "cgi/CGIProcess.hpp"
 #include "config/ServerRegistry.hpp"
 #include "config/ServerView.hpp"
 #include "http/HTTPRequest.hpp"
@@ -14,16 +15,15 @@
 #include "router/RequestHandler.hpp"
 #include "router/Router.hpp"
 
-
 namespace
 {
+  using VariantResponse = std::variant<std::monostate, HTTPResponse, cgi::CGIProcess>;
 
   HTTPRequest MakeGet(std::string_view target)
   {
     HTTPRequest request;
     request.SetMethod(HTTP::Method::kGet);
     REQUIRE(request.SetTarget(target));
-    request.SetComplete(true);
     return request;
   }
 
@@ -36,8 +36,11 @@ namespace
     serverViews[0].routes = std::move(routes);
 
     std::map<ServerView::IpPort, std::vector<ServerView*>> serverViewMap;
-    std::map<ServerView::IpPort, std::map<std::string_view, std::map<std::string_view, RouteView*, ServerRegistry::SizeComparator>>> routeViewMap;
-    std::map<ServerView::IpPort, std::map<std::string_view, RouteView*, ServerRegistry::SizeComparator>> defaultServerRouteViewMap;
+    std::map<ServerView::IpPort,
+             std::map<std::string_view, std::map<std::string_view, RouteView*, ServerRegistry::SizeComparator>>>
+        routeViewMap;
+    std::map<ServerView::IpPort, std::map<std::string_view, RouteView*, ServerRegistry::SizeComparator>>
+        defaultServerRouteViewMap;
 
     ServerView& sv = serverViews[0];
     serverViewMap[ipPort].push_back(&sv);
@@ -71,6 +74,11 @@ namespace
       }
   };
 
+  HTTPResponse& GetHTTPResponse(VariantResponse& variantResponse)
+  {
+    return std::get<HTTPResponse>(variantResponse);
+  }
+
 }  // namespace
 
 TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder]")
@@ -96,7 +104,7 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
 
-    HTTPResponse res = r.Dispatch(MakeGet("/static"), st, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse res = r.Dispatch(MakeGet("/static"), st, fx.registry, fx.ipPort, fx.hostName);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 200);
   }
 
@@ -307,9 +315,7 @@ TEST_CASE("Router - dispatch uses supplied matched route", "[router][dispatch]")
   HTTPRequest request;
   request.SetMethod("GET");
   REQUIRE(request.SetTarget("/static/images/logo.png"));
-  request.SetComplete(true);
 
   HTTPResponse res = r.Dispatch(request, b, fx.registry, fx.ipPort, fx.hostName);
-
   REQUIRE(static_cast<int>(res.GetStatusCode()) == 200);
 }
