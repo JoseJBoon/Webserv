@@ -25,9 +25,7 @@
 #include <variant>
 #include <vector>
 
-#include "Expected.hpp"
 #include "Logger.hpp"
-#include "cgi/CGI.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "cgi/CGIResponse.hpp"
 #include "config/RouteView.hpp"
@@ -64,7 +62,6 @@ Connection::State Connection::FailRequest(ValidationResult error)
   QueueError(error);
   closeAfterSend_ = true;
   matchedRoute_ = nullptr;
-  matchedHost_.clear();
   return State::kKeepAlive;
 }
 
@@ -140,7 +137,7 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
 }
 
 Connection::Connection(Socket socket)
-    : socket_(std::move(socket)), matchedRoute_(nullptr), remaining_(0), closeAfterSend_(false), peerClosed_(false)
+    : socket_(std::move(socket)), matchedRoute_(nullptr), closeAfterSend_(false), peerClosed_(false)
 {
 }
 
@@ -167,11 +164,9 @@ const Socket& Connection::GetSocket(void) const
 void Connection::Clear(void)
 {
   outputQueue_.clear();
-  remaining_ = 0;
   closeAfterSend_ = false;
   peerClosed_ = false;
   matchedRoute_ = nullptr;
-  matchedHost_.clear();
   ipport_ = {};
 
   socket_.Reset();

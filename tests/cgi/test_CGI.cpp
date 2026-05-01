@@ -26,7 +26,7 @@ namespace
   {
     try
     {
-      return {FileSystem::current_path() / "tests/cgi-bin"};
+      return {FileSystem::current_path() / "tests/"};
     }
     catch (...)
     {
@@ -50,7 +50,7 @@ namespace
 TEST_CASE("SetupCGIRoute - Script only", "[cgi][Helper-CGI]")
 {
   std::string_view target{"/cgi-bin/run.cgi"};
-  Path scriptPath{GetRoot() / "run.cgi"};
+  Path scriptPath{GetRoot() / "cgi-bin/run.cgi"};
   auto cgiRoute = cgi::SetupCGIRoute(target, CreateRouteView());
 
   REQUIRE(cgiRoute.HasValue());
@@ -63,7 +63,7 @@ TEST_CASE("SetupCGIRoute - Script /w resource", "[cgi][Helper-CGI]")
 {
   Path root{GetRoot()};
   std::string_view target{"/cgi-bin/run.cgi/web/page/index.html"};
-  Path scriptPath{GetRoot() / "run.cgi"};
+  Path scriptPath{GetRoot() / "cgi-bin/run.cgi"};
 
   auto cgiRoute = cgi::SetupCGIRoute(target, CreateRouteView());
 

@@ -37,18 +37,18 @@ TEST_CASE("Pure header response", "[cgi][CGIResponse]")
   response.EmplaceHeader("Server", "cgi-server");
   response.EmplaceHeader("Location", "https://google.com");
   response.EmplaceHeader("Random-Header", "Random-Value");
-  std::string http_message{response.SerializeAsHttp()};
+  std::string httpMessage{response.SerializeAsHttp()};
 
-  REQUIRE_FALSE(http_message.empty());
-  REQUIRE_THAT(http_message, Matches(kMessageFormat));
-  REQUIRE_THAT(http_message, StartsWith("HTTP/1.1 200 OK\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Content-Type: text/plain; charset=utf-8\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Server: cgi-server\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Location: https://google.com\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Random-Header: Random-Value\r\n"));
-  REQUIRE_THAT(http_message, Matches(kRegexDateTime));
-  REQUIRE_THAT(http_message, EndsWith("\r\n"));
-  REQUIRE_FALSE(response.IsLocalRedirect());
+  REQUIRE_FALSE(httpMessage.empty());
+  REQUIRE_THAT(httpMessage, Matches(kMessageFormat));
+  REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 200 OK\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Content-Type: text/plain; charset=utf-8\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: cgi-server\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Location: https://google.com\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Random-Header: Random-Value\r\n"));
+  REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
+  REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
+  REQUIRE_FALSE(response.LocalRedirectTarget().has_value());
 }
 
 TEST_CASE("404 Serialized Response", "[cgi][CGIResponse]")
@@ -59,18 +59,18 @@ TEST_CASE("404 Serialized Response", "[cgi][CGIResponse]")
   response.EmplaceHeader("Server", "cgi-server");
   response.EmplaceHeader("Location", "https://google.com");
   response.EmplaceHeader("Random-Header", "Random-Value");
-  std::string http_message{response.SerializeAsHttp()};
+  std::string httpMessage{response.SerializeAsHttp()};
 
-  REQUIRE_FALSE(http_message.empty());
-  REQUIRE_THAT(http_message, Matches(kMessageFormat));
-  REQUIRE_THAT(http_message, StartsWith("HTTP/1.1 404 Page not found\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Content-Type: text/plain; charset=utf-8\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Server: cgi-server\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Location: https://google.com\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Random-Header: Random-Value\r\n"));
-  REQUIRE_THAT(http_message, Matches(kRegexDateTime));
-  REQUIRE_THAT(http_message, EndsWith("\r\n"));
-  REQUIRE_FALSE(response.IsLocalRedirect());
+  REQUIRE_FALSE(httpMessage.empty());
+  REQUIRE_THAT(httpMessage, Matches(kMessageFormat));
+  REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 404 Page not found\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Content-Type: text/plain; charset=utf-8\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: cgi-server\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Location: https://google.com\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Random-Header: Random-Value\r\n"));
+  REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
+  REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
+  REQUIRE_FALSE(response.LocalRedirectTarget().has_value());
 }
 
 TEST_CASE("Local redirection", "[cgi][CGIResponse]")
@@ -78,17 +78,17 @@ TEST_CASE("Local redirection", "[cgi][CGIResponse]")
   CGIResponse response;
   response.SetStatus({302, "Found"});
   response.EmplaceHeader("Location", "/go-here-instead");
-  std::string http_message{response.SerializeAsHttp()};
+  std::string httpMessage{response.SerializeAsHttp()};
 
-  REQUIRE_FALSE(http_message.empty());
-  REQUIRE_THAT(http_message, Matches(kMessageFormat));
-  REQUIRE_THAT(http_message, StartsWith("HTTP/1.1 302 Found\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Server: webserve/0.1\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Location: /go-here-instead\r\n"));
-  REQUIRE_THAT(http_message, Matches(kRegexDateTime));
-  REQUIRE_THAT(http_message, EndsWith("\r\n"));
+  REQUIRE_FALSE(httpMessage.empty());
+  REQUIRE_THAT(httpMessage, Matches(kMessageFormat));
+  REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 302 Found\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserve/0.1\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Location: /go-here-instead\r\n"));
+  REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
+  REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
 
-  REQUIRE(response.IsLocalRedirect());
+  REQUIRE(response.LocalRedirectTarget().has_value());
   REQUIRE(response.LocalRedirectTarget() == "/go-here-instead");
 }
 
@@ -97,17 +97,17 @@ TEST_CASE("Non local redirection", "[cgi][CGIResponse]")
   CGIResponse response;
   response.SetStatus({302, "Found"});
   response.EmplaceHeader("Location", "https://localhost/go-here-instead");
-  std::string http_message{response.SerializeAsHttp()};
+  std::string httpMessage{response.SerializeAsHttp()};
 
-  REQUIRE_FALSE(http_message.empty());
-  REQUIRE_THAT(http_message, Matches(kMessageFormat));
-  REQUIRE_THAT(http_message, StartsWith("HTTP/1.1 302 Found\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Server: webserve/0.1\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Location: https://localhost/go-here-instead\r\n"));
-  REQUIRE_THAT(http_message, Matches(kRegexDateTime));
-  REQUIRE_THAT(http_message, EndsWith("\r\n"));
+  REQUIRE_FALSE(httpMessage.empty());
+  REQUIRE_THAT(httpMessage, Matches(kMessageFormat));
+  REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 302 Found\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserve/0.1\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Location: https://localhost/go-here-instead\r\n"));
+  REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
+  REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
 
-  REQUIRE_FALSE(response.IsLocalRedirect());
+  REQUIRE_FALSE(response.LocalRedirectTarget().has_value());
 }
 
 TEST_CASE("Set Body", "[cgi][CGIResponse]")
@@ -118,33 +118,33 @@ TEST_CASE("Set Body", "[cgi][CGIResponse]")
   response.EmplaceHeader("Location", "https://google.com");
   response.EmplaceHeader("Random-Header", "Random-Value");
   response.SetBody("Hello, world!");
-  std::string http_message{response.SerializeAsHttp()};
+  std::string httpMessage{response.SerializeAsHttp()};
 
-  REQUIRE_FALSE(http_message.empty());
-  REQUIRE_THAT(http_message, Matches(kMessageFormat));
-  REQUIRE_THAT(http_message, StartsWith("HTTP/1.1 200 OK\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Content-Type: text/plain; charset=utf-8\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Server: cgi-server\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Location: https://google.com\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Random-Header: Random-Value\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Content-Length: 13\r\n"));
-  REQUIRE_THAT(http_message, Matches(kRegexDateTime));
-  REQUIRE_THAT(http_message, EndsWith("\r\nHello, world!"));
-  REQUIRE_FALSE(response.IsLocalRedirect());
+  REQUIRE_FALSE(httpMessage.empty());
+  REQUIRE_THAT(httpMessage, Matches(kMessageFormat));
+  REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 200 OK\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Content-Type: text/plain; charset=utf-8\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: cgi-server\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Location: https://google.com\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Random-Header: Random-Value\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Content-Length: 13\r\n"));
+  REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
+  REQUIRE_THAT(httpMessage, EndsWith("\r\nHello, world!"));
+  REQUIRE_FALSE(response.LocalRedirectTarget().has_value());
 }
 
 TEST_CASE("Empty serialization of response", "[cgi][CGIResponse]")
 {
   CGIResponse response;
-  std::string http_message{response.SerializeAsHttp()};
+  std::string httpMessage{response.SerializeAsHttp()};
 
-  REQUIRE_FALSE(http_message.empty());
-  REQUIRE_THAT(http_message, Matches(kMessageFormat));
-  REQUIRE_THAT(http_message, StartsWith("HTTP/1.1 200 OK\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Server: webserve/0.1\r\n"));
-  REQUIRE_THAT(http_message, Matches(kRegexDateTime));
-  REQUIRE_THAT(http_message, EndsWith("\r\n"));
-  REQUIRE_FALSE(response.IsLocalRedirect());
+  REQUIRE_FALSE(httpMessage.empty());
+  REQUIRE_THAT(httpMessage, Matches(kMessageFormat));
+  REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 200 OK\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserve/0.1\r\n"));
+  REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
+  REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
+  REQUIRE_FALSE(response.LocalRedirectTarget().has_value());
 }
 
 TEST_CASE("reponse with cookies", "[cgi][CGIResponse]")
@@ -157,19 +157,19 @@ TEST_CASE("reponse with cookies", "[cgi][CGIResponse]")
   response.AddCookie("cookie1=value1");
   response.AddCookie("cookie2=value2");
   response.AddCookie("cookie3=value3");
-  std::string http_message{response.SerializeAsHttp()};
+  std::string httpMessage{response.SerializeAsHttp()};
 
-  REQUIRE_FALSE(http_message.empty());
-  REQUIRE_THAT(http_message, Matches(kMessageFormat));
-  REQUIRE_THAT(http_message, StartsWith("HTTP/1.1 200 OK\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Content-Type: text/plain; charset=utf-8\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Server: cgi-server\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Location: https://google.com\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Random-Header: Random-Value\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Set-Cookie: cookie1=value1\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Set-Cookie: cookie2=value2\r\n"));
-  REQUIRE_THAT(http_message, ContainsSubstring("Set-Cookie: cookie3=value3\r\n"));
-  REQUIRE_THAT(http_message, Matches(kRegexDateTime));
-  REQUIRE_THAT(http_message, EndsWith("\r\n"));
-  REQUIRE_FALSE(response.IsLocalRedirect());
+  REQUIRE_FALSE(httpMessage.empty());
+  REQUIRE_THAT(httpMessage, Matches(kMessageFormat));
+  REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 200 OK\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Content-Type: text/plain; charset=utf-8\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: cgi-server\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Location: https://google.com\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Random-Header: Random-Value\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Set-Cookie: cookie1=value1\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Set-Cookie: cookie2=value2\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Set-Cookie: cookie3=value3\r\n"));
+  REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
+  REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
+  REQUIRE_FALSE(response.LocalRedirectTarget().has_value());
 }

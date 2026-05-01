@@ -13,6 +13,7 @@
 #include "catch_amalgamated.hpp"
 #include "cgi/CGI.hpp"
 #include "cgi/CGIRequest.hpp"
+#include "config/RouteView.hpp"
 #include "http/HTTPParser.hpp"
 #include "http/HTTPRequest.hpp"
 
@@ -57,7 +58,7 @@ namespace
   {
     try
     {
-      return {FileSystem::current_path() / "tests/cgi-bin"};
+      return {FileSystem::current_path() / "tests/"};
     }
     catch (...)
     {
@@ -82,7 +83,7 @@ TEST_CASE("GET CGI request", "[cgi][CGIRequest]")
 {
   const FileSystem::path root{GetRoot()};
   const FileSystem::path script{"cgi-bin/hello_world.sh"};
-  const FileSystem::path fullPath{root / "hello_world.sh"};
+  const FileSystem::path fullPath{root / "cgi-bin/hello_world.sh"};
   const CGIRequest::IpPort serverIpPort{"127.0.0.1", "8080"};
   constexpr std::string_view clientInfo{"127.0.0.2:9000"};
   constexpr std::string_view clientMessage{
@@ -97,6 +98,8 @@ TEST_CASE("GET CGI request", "[cgi][CGIRequest]")
   constexpr std::string_view cgiRequest_sv{
       "GATEWAY_INTERFACE=CGI/1.1\n"
       "SCRIPT_NAME=hello_world.sh\n"
+      "PATH_INFO=\n"
+      "PATH_TRANSLATED=\n"
       "QUERY_STRING=\n"
       "REMOTE_ADDR=127.0.0.2\n"
       "REMOTE_HOST=127.0.0.2\n"
@@ -110,16 +113,17 @@ TEST_CASE("GET CGI request", "[cgi][CGIRequest]")
       "HTTP_CONNECTION=keep-alive\n"};
 
   const HTTPRequest& httpRequest{CreateHTTPRequest(clientMessage)};
-  auto cgiRoute{cgi::SetupCGIRoute(httpRequest.GetPath(), CreateRouteView())};
+  const RouteView route{CreateRouteView()};
+  auto cgiRoute{cgi::SetupCGIRoute(httpRequest.GetPath(), route)};
 
   CAPTURE(httpRequest.GetPath(), root, cgiRoute.GetError());
   REQUIRE(cgiRoute.HasValue());
   REQUIRE(cgiRoute->resource_ == "/");
 
-  CGIRequest cgiRequest{httpRequest, cgiRoute.GetValue(), serverIpPort, clientInfo};
+  CGIRequest cgiRequest{httpRequest, cgiRoute.GetValue(), serverIpPort, clientInfo, route};
   REQUIRE(cgiRequest.GetArgv().size() == 1);
   REQUIRE(cgiRequest.GetArgv().at(0) == fullPath.string());
-  REQUIRE(cgiRequest.GetEnvp().size() == 13);
+  REQUIRE(cgiRequest.GetEnvp().size() == 15);
   REQUIRE(CGIRequestEnvpToString(cgiRequest) == cgiRequest_sv);
   REQUIRE(cgiRequest.GetLeftover() == 0);
   REQUIRE(cgiRequest.GetBody().empty());
@@ -129,7 +133,7 @@ TEST_CASE("POST CGI request", "[cgi][CGIRequest]")
 {
   const FileSystem::path root{GetRoot()};
   const FileSystem::path script{"cgi-bin/hello_world.sh"};
-  const FileSystem::path fullPath{root / "hello_world.sh"};
+  const FileSystem::path fullPath{root / "cgi-bin/hello_world.sh"};
   const CGIRequest::IpPort serverIpPort{"127.0.0.1", "8080"};
   constexpr std::string_view clientInfo{"127.0.0.2:9000"};
   constexpr std::string_view clientMessage{
@@ -153,6 +157,8 @@ TEST_CASE("POST CGI request", "[cgi][CGIRequest]")
   constexpr std::string_view cgiRequest_sv{
       "GATEWAY_INTERFACE=CGI/1.1\n"
       "SCRIPT_NAME=hello_world.sh\n"
+      "PATH_INFO=\n"
+      "PATH_TRANSLATED=\n"
       "QUERY_STRING=\n"
       "CONTENT_LENGTH=141\n"
       "CONTENT_TYPE=text/plain; charset=utf-8\n"
@@ -173,13 +179,14 @@ TEST_CASE("POST CGI request", "[cgi][CGIRequest]")
       "in, dapibus morbi."};
 
   const HTTPRequest& httpRequest{CreateHTTPRequest(clientMessage)};
-  auto cgiRoute{cgi::SetupCGIRoute(httpRequest.GetPath(), CreateRouteView())};
+  const RouteView route{CreateRouteView()};
+  auto cgiRoute{cgi::SetupCGIRoute(httpRequest.GetPath(), route)};
   REQUIRE(cgiRoute.HasValue());
 
-  CGIRequest cgiRequest{httpRequest, cgiRoute.GetValue(), serverIpPort, clientInfo};
+  CGIRequest cgiRequest{httpRequest, cgiRoute.GetValue(), serverIpPort, clientInfo, route};
   REQUIRE(cgiRequest.GetArgv().size() == 1);
   REQUIRE(cgiRequest.GetArgv().at(0) == fullPath.string());
-  REQUIRE(cgiRequest.GetEnvp().size() == 16);
+  REQUIRE(cgiRequest.GetEnvp().size() == 18);
   REQUIRE(CGIRequestEnvpToString(cgiRequest) == cgiRequest_sv);
   REQUIRE(cgiRequest.GetLeftover() == 141);
   REQUIRE(cgiRequest.GetBody().length() == 141);
@@ -190,7 +197,7 @@ TEST_CASE("CGI Request with query string", "[cgi][CGIRequest]")
 {
   const FileSystem::path root{GetRoot()};
   const FileSystem::path script{"cgi-bin/hello_world.sh"};
-  const FileSystem::path fullPath{root / "hello_world.sh"};
+  const FileSystem::path fullPath{root / "cgi-bin/hello_world.sh"};
   const CGIRequest::IpPort serverIpPort{"127.0.0.1", "8080"};
   constexpr std::string_view clientInfo{"127.0.0.2:9000"};
   constexpr std::string_view clientMessage{
@@ -205,6 +212,8 @@ TEST_CASE("CGI Request with query string", "[cgi][CGIRequest]")
   constexpr std::string_view cgiRequest_sv{
       "GATEWAY_INTERFACE=CGI/1.1\n"
       "SCRIPT_NAME=hello_world.sh\n"
+      "PATH_INFO=\n"
+      "PATH_TRANSLATED=\n"
       "QUERY_STRING=query=this&key=value&text=bla+bla+bla_bla\n"
       "REMOTE_ADDR=127.0.0.2\n"
       "REMOTE_HOST=127.0.0.2\n"
@@ -218,14 +227,15 @@ TEST_CASE("CGI Request with query string", "[cgi][CGIRequest]")
       "HTTP_CONNECTION=keep-alive\n"};
 
   const HTTPRequest& httpRequest{CreateHTTPRequest(clientMessage)};
-  auto cgiRoute{cgi::SetupCGIRoute(httpRequest.GetPath(), CreateRouteView())};
+  const RouteView route{CreateRouteView()};
+  auto cgiRoute{cgi::SetupCGIRoute(httpRequest.GetPath(), route)};
   REQUIRE(cgiRoute.HasValue());
   REQUIRE(cgiRoute->resource_ == "/");
 
-  CGIRequest cgiRequest{httpRequest, cgiRoute.GetValue(), serverIpPort, clientInfo};
+  CGIRequest cgiRequest{httpRequest, cgiRoute.GetValue(), serverIpPort, clientInfo, route};
   REQUIRE(cgiRequest.GetArgv().size() == 1);
   REQUIRE(cgiRequest.GetArgv().at(0) == fullPath.string());
-  REQUIRE(cgiRequest.GetEnvp().size() == 13);
+  REQUIRE(cgiRequest.GetEnvp().size() == 15);
   REQUIRE(CGIRequestEnvpToString(cgiRequest) == cgiRequest_sv);
   REQUIRE(cgiRequest.GetLeftover() == 0);
   REQUIRE(cgiRequest.GetBody().empty());
@@ -235,7 +245,7 @@ TEST_CASE("CGI request with all components", "[cgi][CGIRequest]")
 {
   const FileSystem::path root{GetRoot()};
   const FileSystem::path script{"cgi-bin/hello_world.sh"};
-  const FileSystem::path fullPath{root / "hello_world.sh"};
+  const FileSystem::path fullPath{root / "cgi-bin/hello_world.sh"};
   const CGIRequest::IpPort serverIpPort{"127.0.0.1", "8080"};
   constexpr std::string_view clientInfo{"127.0.0.2:9000"};
   constexpr std::string_view clientMessage{
@@ -265,6 +275,8 @@ TEST_CASE("CGI request with all components", "[cgi][CGIRequest]")
   constexpr std::string_view cgiRequest_sv{
       "GATEWAY_INTERFACE=CGI/1.1\n"
       "SCRIPT_NAME=hello_world.sh\n"
+      "PATH_INFO=\n"
+      "PATH_TRANSLATED=\n"
       "QUERY_STRING=query=this&key=value&text=bla+bla+bla_bla\n"
       "CONTENT_LENGTH=256\n"
       "CONTENT_TYPE=application/octet-stream\n"
@@ -286,14 +298,15 @@ TEST_CASE("CGI request with all components", "[cgi][CGIRequest]")
       "ante. Nam lobortis, risus non tincidunt."};
 
   const HTTPRequest& httpRequest{CreateHTTPRequest(clientMessage)};
-  auto cgiRoute{cgi::SetupCGIRoute(httpRequest.GetPath(), CreateRouteView())};
+  const RouteView route{CreateRouteView()};
+  auto cgiRoute{cgi::SetupCGIRoute(httpRequest.GetPath(), route)};
   REQUIRE(cgiRoute.HasValue());
   REQUIRE(cgiRoute->resource_ == "/");
 
-  CGIRequest cgiRequest{httpRequest, cgiRoute.GetValue(), serverIpPort, clientInfo};
+  CGIRequest cgiRequest{httpRequest, cgiRoute.GetValue(), serverIpPort, clientInfo, route};
   REQUIRE(cgiRequest.GetArgv().size() == 1);
   REQUIRE(cgiRequest.GetArgv().at(0) == fullPath.string());
-  REQUIRE(cgiRequest.GetEnvp().size() == 16);
+  REQUIRE(cgiRequest.GetEnvp().size() == 18);
   REQUIRE(CGIRequestEnvpToString(cgiRequest) == cgiRequest_sv);
   REQUIRE(cgiRequest.GetLeftover() == 256);
   REQUIRE(cgiRequest.GetBody() == cgiBody);

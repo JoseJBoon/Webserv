@@ -76,6 +76,7 @@ namespace
 
   HTTPResponse& GetHTTPResponse(VariantResponse& variantResponse)
   {
+    REQUIRE(std::holds_alternative<HTTPResponse>(variantResponse));
     return std::get<HTTPResponse>(variantResponse);
   }
 
@@ -84,7 +85,6 @@ namespace
 TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder]")
 {
   Router r;
-
   RouteView root;
   root.locationPrefix = "/";
 
@@ -94,7 +94,6 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
   SECTION("When path equals locationPrefix, remainder becomes '/'")
   {
     RouterFixture fx({st});
-
     r.SetDispatchHookForTest(
         [](const HTTPRequest& request, const RouteView& route) -> HTTPResponse
         {
@@ -105,13 +104,12 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
         });
 
     VariantResponse res = r.Dispatch(MakeGet("/static"), st, fx.registry, fx.ipPort, fx.hostName);
-    REQUIRE(static_cast<int>(res.GetStatusCode()) == 200);
+    REQUIRE(static_cast<int>(GetHTTPResponse(res).GetStatusCode()) == 200);
   }
 
   SECTION("Suffix remainder includes leading slash for non-root prefixes")
   {
     RouterFixture fx({st});
-
     r.SetDispatchHookForTest(
         [](const HTTPRequest& request, const RouteView& route) -> HTTPResponse
         {
@@ -127,7 +125,6 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
   SECTION("Root prefix '/' produces remainder without leading slash (current behavior)")
   {
     RouterFixture fx({root});
-
     r.SetDispatchHookForTest(
         [](const HTTPRequest& request, const RouteView& route) -> HTTPResponse
         {
@@ -144,7 +141,6 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
 TEST_CASE("Router - return rules", "[router][return]")
 {
   Router r;
-
   RouteView root;
   root.locationPrefix = "/";
 
@@ -155,7 +151,8 @@ TEST_CASE("Router - return rules", "[router][return]")
     rr.returnRule = RouteView::ReturnRule{302, "/"};
 
     RouterFixture fx({rr});
-    HTTPResponse res = r.Dispatch(MakeGet("/not-here"), rr, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse variantResponse{r.Dispatch(MakeGet("/not-here"), rr, fx.registry, fx.ipPort, fx.hostName)};
+    HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 302);
     REQUIRE(res.GetFirstHeaderValueOf("Location") == "/");
   }
@@ -167,7 +164,8 @@ TEST_CASE("Router - return rules", "[router][return]")
     rr.returnRule = RouteView::ReturnRule{302, ""};
 
     RouterFixture fx({rr});
-    HTTPResponse res = r.Dispatch(MakeGet("/bad"), rr, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse variantResponse{r.Dispatch(MakeGet("/bad"), rr, fx.registry, fx.ipPort, fx.hostName)};
+    HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 302);
   }
 
@@ -178,7 +176,8 @@ TEST_CASE("Router - return rules", "[router][return]")
     rr.returnRule = RouteView::ReturnRule{404, ""};
 
     RouterFixture fx({rr});
-    HTTPResponse res = r.Dispatch(MakeGet("/missing"), rr, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse variantResponse{r.Dispatch(MakeGet("/missing"), rr, fx.registry, fx.ipPort, fx.hostName)};
+    HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
     REQUIRE(res.GetBody().find("Not Found") != std::string::npos);
   }
@@ -187,7 +186,6 @@ TEST_CASE("Router - return rules", "[router][return]")
 TEST_CASE("Router - error_page behavior", "[router][error_page]")
 {
   Router r;
-
   RouteView root;
   root.locationPrefix = "/";
 
@@ -207,7 +205,8 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
 
-    HTTPResponse res = r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse variantResponse{r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName)};
+    HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
     REQUIRE(res.GetBody() == "ERRORPAGE");
   }
@@ -226,7 +225,8 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
 
-    HTTPResponse res = r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse variantResponse{r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName)};
+    HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
     REQUIRE(res.GetBody().find("Not Found") != std::string::npos);
   }
@@ -245,7 +245,8 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
 
-    HTTPResponse res = r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse variantResponse{r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName)};
+    HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
     REQUIRE(res.GetBody().find("Not Found") != std::string::npos);
   }
@@ -264,7 +265,8 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
           return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
         });
 
-    HTTPResponse res = r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse variantResponse{r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName)};
+    HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 302);
     REQUIRE(res.GetFirstHeaderValueOf("Location") == "https://example.com/404.html");
   }
@@ -290,7 +292,8 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
           return HTTP::response::MakeText(HTTP::Status::kOk, "OK", "text/plain");
         });
 
-    HTTPResponse res = r.Dispatch(MakeGet("/ret404"), rr, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse variantResponse{r.Dispatch(MakeGet("/ret404"), rr, fx.registry, fx.ipPort, fx.hostName)};
+    HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
     REQUIRE(res.GetBody() == "ERRORPAGE");
   }
@@ -299,12 +302,10 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
 TEST_CASE("Router - dispatch uses supplied matched route", "[router][dispatch]")
 {
   Router r;
-
   RouteView b;
   b.locationPrefix = "/static/images";
 
   RouterFixture fx({b});
-
   r.SetDispatchHookForTest(
       [](const HTTPRequest&, const RouteView& route) -> HTTPResponse
       {
@@ -316,6 +317,7 @@ TEST_CASE("Router - dispatch uses supplied matched route", "[router][dispatch]")
   request.SetMethod("GET");
   REQUIRE(request.SetTarget("/static/images/logo.png"));
 
-  HTTPResponse res = r.Dispatch(request, b, fx.registry, fx.ipPort, fx.hostName);
+  VariantResponse variantResponse{r.Dispatch(request, b, fx.registry, fx.ipPort, fx.hostName)};
+  HTTPResponse& res = GetHTTPResponse(variantResponse);
   REQUIRE(static_cast<int>(res.GetStatusCode()) == 200);
 }

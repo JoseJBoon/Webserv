@@ -146,8 +146,8 @@ namespace cgi
     }
 
     std::error_code errorCode;
-    const Path& root =
-        route.alias ? fs::weakly_canonical(*route.alias, errorCode) : fs::weakly_canonical(route.root, errorCode);
+    const Path& root = route.alias ? fs::weakly_canonical(*route.alias, errorCode)
+                                   : fs::weakly_canonical(route.root / route.locationPrefix, errorCode);
     if (errorCode)
     {
       return CGIErrorCode::kScriptForbidden;
