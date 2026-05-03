@@ -175,7 +175,6 @@ TEST_CASE("Connection - matched route body limit is applied", "[connection][body
   conn.TestSetIpPort(MakeIpPort());
 
   const std::string input = MakePost("/upload/file.txt", "hello world");
-
   auto [status, processes] = conn.TestProcessInput(input, router, registry, sessionManager);
 
   REQUIRE(status == Connection::State::kKeepAlive);

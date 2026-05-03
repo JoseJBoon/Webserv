@@ -3,10 +3,10 @@
 /*                                                        ::::::::            */
 /*   Server.hpp                                         :+:    :+:            */
 /*                                                     +:+                    */
-/*   By: bewong <bewong@student.codam.nl>             +#+                     */
+/*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/06 14:04:06 by bewong        #+#    #+#                 */
-/*   Updated: 2026/03/31 10:30:14 by bewong        ########   odam.nl         */
+/*   Updated: 2026/05/03 21:14:25 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -44,11 +44,7 @@ class Server
     using addrinfo_t = struct addrinfo;
     using sockaddr_storage_t = struct sockaddr_storage;
 
-    std::string ExtractHostName(const HTTPRequest& request) const;
     void Accept(EpollManager& manager, const struct epoll_event& event);
-    void RegisterCGIProcesses(EpollManager& manager, ConnectionRegistry::ConnectionData& connectionData,
-                              std::vector<cgi::CGIProcess>& processes);
-
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
     void HandleCGI(EpollManager& manager, const struct epoll_event& event);
     void HandleTimeout(EpollManager& manager, const struct epoll_event& event);

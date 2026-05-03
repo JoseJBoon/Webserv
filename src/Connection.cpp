@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/29 10:01:16 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/03 21:09:29 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,13 +23,12 @@
 #include <string_view>
 #include <utility>
 #include <variant>
-#include <vector>
 
 #include "Logger.hpp"
+#include "RequestContext.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "cgi/CGIResponse.hpp"
 #include "config/RouteView.hpp"
-#include "config/ServerRegistry.hpp"
 #include "http/HTTPCookie.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
@@ -37,15 +36,12 @@
 #include "http/HTTPUtils.hpp"
 #include "http/HTTPValidator.hpp"
 #include "http/ResponseFactory.hpp"
-#include "http/SessionManager.hpp"
-#include "router/Router.hpp"
 #include "string.hpp"
 
 namespace fs = std::filesystem;
 
 namespace
 {
-
   fs::path MakeUploadTempPath(int client_fd)
   {
     static std::uint64_t counter = 0;
@@ -54,7 +50,6 @@ namespace
     fs::create_directories(dir, ec);
     return dir / ("up_" + std::to_string(client_fd) + "_" + std::to_string(++counter) + ".tmp");
   }
-
 }  // namespace
 
 Connection::State Connection::FailRequest(ValidationResult error)
@@ -65,12 +60,8 @@ Connection::State Connection::FailRequest(ValidationResult error)
   return State::kKeepAlive;
 }
 
-Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const Router& router,
-                                                      const ServerRegistry& serverRegistry,
-                                                      SessionManager& sessionManager)
+Connection::State Connection::ProcessInput(std::string_view in, RequestContext& requestContext)
 {
-  std::vector<cgi::CGIProcess> cgiProcesses;
-
   while (true)
   {
     // Parse And Validate request
@@ -79,18 +70,18 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
       in = {};
 
       if (result == HTTPParser::ParseResult::kNeedMoreData)
-        return {State::kKeepAlive, std::move(cgiProcesses)};
+        return State::kKeepAlive;
 
       if (result == HTTPParser::ParseResult::kError)
-        return {FailRequest(parser_.GetError()), std::move(cgiProcesses)};
+        return FailRequest(parser_.GetError());
 
       if (result == HTTPParser::ParseResult::kHeadersDone)
       {
-        std::optional<ValidationResult> headerError = HandleHeadersDone(serverRegistry);
+        std::optional<ValidationResult> headerError = HandleHeadersDone(requestContext);
         if (headerError)
         {
           parser_.ResetNextRequest();
-          return {FailRequest(*headerError), std::move(cgiProcesses)};
+          return FailRequest(*headerError);
         }
         continue;
       }
@@ -108,29 +99,32 @@ Connection::ConnectionResult Connection::ProcessInput(std::string_view in, const
     }
     else
     {
-      dispatchResponse = router.Dispatch(request, *route, serverRegistry, ipport_, socket_.GetSocketInfo());
+      dispatchResponse = requestContext.Dispatch(request, *route, socket_.GetSocketInfo());
     }
 
     if (std::holds_alternative<HTTPResponse>(dispatchResponse))
     {
       HTTPResponse& httpResponse = std::get<HTTPResponse>(dispatchResponse);
-      sessionManager.UseOrCreateSession(request, httpResponse);
+      requestContext.GetSessionManager().UseOrCreateSession(request, httpResponse);
       const bool closeAfter = CheckConnectionClose(request, httpResponse);
       if (closeAfter)
         httpResponse.SetHeader("Connection", "close");
       QueueResponse(httpResponse, closeAfter);
       if (closeAfter)
-        return {State::kKeepAlive, std::move(cgiProcesses)};
+        return State::kKeepAlive;
     }
     else
     {
       cgi::CGIProcess& cgiProcess = std::get<cgi::CGIProcess>(dispatchResponse);
       const bool isComplete = cgiProcess.GetRequest().IsClosedConnection();
       QueueCgiResponse(cgiProcess.GetSocket().GetFD(), isComplete);
-      cgiProcesses.emplace_back(std::move(cgiProcess));
+      if (!requestContext.RegisterProcess(socket_.GetFD(), std::move(cgiProcess)))
+      {
+        UpdateCgiErrorResponse(cgiProcess.GetSocket().GetFD(), cgiProcess.GetRequest(), requestContext);
+      }
       if (isComplete)
       {
-        return {State::kKeepAlive, std::move(cgiProcesses)};
+        return State::kKeepAlive;
       }
     }
   }
@@ -167,7 +161,6 @@ void Connection::Clear(void)
   closeAfterSend_ = false;
   peerClosed_ = false;
   matchedRoute_ = nullptr;
-  ipport_ = {};
 
   socket_.Reset();
   parser_.Reset();
@@ -175,23 +168,18 @@ void Connection::Clear(void)
 
 /********************************************* Event Handlers *********************************************************/
 
-Connection::ConnectionResult Connection::HandleRequest(const IpPort& ipport, const Router& router,
-                                                       const ServerRegistry& serverRegistry,
-                                                       SessionManager& sessionManager)
+Connection::State Connection::HandleRequest(RequestContext& requestContext)
 {
-  ipport_ = ipport;
-  std::vector<cgi::CGIProcess> cgiProcesses;
-
   std::string msg;
   const ReadResult result = ReadOnce(msg);
   if (result == ReadResult::kClosed)
   {
     peerClosed_ = true;
-    return {outputQueue_.empty() ? State::kClose : State::kKeepAlive, std::move(cgiProcesses)};
+    return outputQueue_.empty() ? State::kClose : State::kKeepAlive;
   }
   if (result == ReadResult::kFatal)
-    return {State::kError, std::move(cgiProcesses)};
-  return ProcessInput(msg, router, serverRegistry, sessionManager);
+    return State::kError;
+  return ProcessInput(msg, requestContext);
 }
 
 Connection::State Connection::HandleResponse(void)
@@ -255,20 +243,11 @@ void Connection::QueueCgiResponse(const int cgiFd, bool closeAfter)
   isFirstResponse_ = false;
 }
 
-void Connection::UpdateCgiErrorResponse(const int cgiFd, const cgi::CGIRequest& cgiRequest, const Router& router,
-                                        const ServerRegistry& serverRegistry)
+void Connection::UpdateCgiErrorResponse(const int cgiFd, const cgi::CGIRequest& cgiRequest,
+                                        RequestContext& requestContext)
 {
-  HTTPResponse httpResponse;
-  if (cgiRequest.GetRouteView().errorPages.count(static_cast<int>(HTTP::Status::kInternalServerError)) > 0)
-  {
-    httpResponse = router.ApplyErrorPage(HTTP::Status::kInternalServerError, cgiRequest.GetRouteView(), serverRegistry,
-                                         cgiRequest.GetIpPortServer(), cgiRequest.GetHostname());
-  }
-  else
-  {
-    httpResponse = HTTP::response::MakeError(HTTP::Status::kInternalServerError);
-  }
-
+  HTTPResponse httpResponse{requestContext.DispatchError(HTTP::Status::kInternalServerError, cgiRequest.GetRouteView(),
+                                                         cgiRequest.GetIpPortServer(), cgiRequest.GetHostname())};
   auto it = std::find_if(outputQueue_.begin(), outputQueue_.end(),
                          [cgiFd](const PendingResponse& output)
                          {
@@ -295,10 +274,8 @@ void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& resp
   it->state_ = PendingResponse::State::kReady;
 }
 
-std::optional<cgi::CGIProcess> Connection::RedirectCgiResponse(const int cgiFd, const std::string& localTarget,
-                                                               const IpPort& ipPortServer, const std::string& hostname,
-                                                               const Router& router,
-                                                               const ServerRegistry& serverRegistry)
+int Connection::RedirectCgiResponse(const int cgiFd, const std::string& localTarget, const std::string& hostname,
+                                    RequestContext& requestContext)
 {
   auto it = std::find_if(outputQueue_.begin(), outputQueue_.end(),
                          [cgiFd](const PendingResponse& output)
@@ -307,37 +284,29 @@ std::optional<cgi::CGIProcess> Connection::RedirectCgiResponse(const int cgiFd, 
                          });
   assert(it != outputQueue_.end());
 
-  HTTPRequest httpRequest;
-  httpRequest.SetMethod(HTTP::Method::kGet);
-  httpRequest.SetTarget(localTarget);
-
-  std::variant<std::monostate, HTTPResponse, cgi::CGIProcess> dispatchResponse;
-  const RouteView* route = serverRegistry.GetRouteView(ipPortServer.ip, ipPortServer.port, hostname, localTarget);
-  if (route == nullptr)
-  {
-    dispatchResponse = HTTP::response::MakeError(HTTP::Status::kNotFound);
-  }
-  else
-  {
-    dispatchResponse = router.Dispatch(httpRequest, *route, serverRegistry, ipport_, socket_.GetSocketInfo());
-  }
-
+  std::variant<std::monostate, HTTPResponse, cgi::CGIProcess> dispatchResponse =
+      requestContext.Dispatch(localTarget, hostname, socket_.GetSocketInfo());
   if (std::holds_alternative<HTTPResponse>(dispatchResponse))
   {
     HTTPResponse& httpResponse = std::get<HTTPResponse>(dispatchResponse);
     if (it->closeAfter_)
       httpResponse.SetHeader("Connection", "close");
-    // sessionManager.UseOrCreateSession(httpRequest, httpResponse); // TODO: session??
 
     it->wire_.append(HTTP::wire::SerializeResponse(httpResponse));
     it->remaining_ = it->wire_.length();
     it->state_ = PendingResponse::State::kReady;
-    return std::nullopt;
+    return cgiFd;
   }
 
   cgi::CGIProcess& cgiProcess = std::get<cgi::CGIProcess>(dispatchResponse);
   it->cgiFd_ = cgiProcess.GetSocket().GetFD();
-  return std::move(cgiProcess);
+  if (!requestContext.RegisterProcess(socket_.GetFD(), std::move(cgiProcess)))
+  {
+    // TODO: ensure try_emplace is being used... and not call UpdateCgiErrorResponse
+    UpdateCgiErrorResponse(it->cgiFd_, cgiProcess.GetRequest(), requestContext);
+    return cgiFd;
+  }
+  return it->cgiFd_;
 }
 
 /*************************************** Parsing / Validation / Body **************************************************/
@@ -370,15 +339,15 @@ std::optional<ValidationResult> Connection::ValidatePartialRequest(HTTPRequest& 
   return validationResult;
 }
 
-void Connection::MatchRouteAndApplyLimits(const ServerRegistry& serverRegistry, const HTTPRequest& request)
+void Connection::MatchRouteAndApplyLimits(RequestContext& requestContext, const HTTPRequest& request)
 {
   std::string_view hostname{request.GetHost()};
   std::string_view targetPath{request.GetPath()};
 
-  Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", ipport_.ip, ipport_.port, hostname,
-              targetPath);
+  Logger::Log(LogLevel::INFO, "lookup ip='{}' port='{}' host='{}' path='{}'", requestContext.GetIp(),
+              requestContext.GetPort(), hostname, targetPath);
 
-  matchedRoute_ = serverRegistry.GetRouteView(ipport_.ip, ipport_.port, hostname, targetPath);
+  matchedRoute_ = requestContext.GetRouteView(hostname, targetPath);
   if (matchedRoute_ != nullptr)
     parser_.SetMaxBody(matchedRoute_->clientMaxBody);
   else
@@ -417,14 +386,14 @@ std::optional<ValidationResult> Connection::AttachRequestCookies(HTTPRequest& re
   return ValidationResult::kBadRequest;
 }
 
-std::optional<ValidationResult> Connection::HandleHeadersDone(const ServerRegistry& serverRegistry)
+std::optional<ValidationResult> Connection::HandleHeadersDone(RequestContext& requestContext)
 {
   HTTPRequest& request = parser_.GetRequestMutable();
 
   if (std::optional<ValidationResult> validationError = ValidatePartialRequest(request))
     return validationError;
 
-  MatchRouteAndApplyLimits(serverRegistry, request);
+  MatchRouteAndApplyLimits(requestContext, request);
 
   if (std::optional<ValidationResult> storageError = ConfigureBodyStorage(request))
     return storageError;

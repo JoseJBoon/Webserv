@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/27 17:34:51 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/03 17:28:06 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,6 +24,7 @@
 #include "ConnectionRegistry.hpp"
 #include "EpollManager.hpp"
 #include "Logger.hpp"
+#include "RequestContext.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "cgi/CGIResponse.hpp"
 #include "config/ServerRegistry.hpp"
@@ -133,28 +134,6 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
   }
 }
 
-void Server::RegisterCGIProcesses(EpollManager& manager, ConnectionRegistry::ConnectionData& connectionData,
-                                  std::vector<cgi::CGIProcess>& processes)
-{
-  auto callback = [this](EpollManager& manager, const epoll_event& event)
-  {
-    HandleCGI(manager, event);
-  };
-
-  for (auto& process : processes)
-  {
-    constexpr uint32_t events = EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | EPOLLOUT;
-    const int cgiFd = process.GetSocket().GetFD();
-
-    manager.AddFd(cgiFd, events, callback);
-    if (!connectionRegistry_.EmplaceCGIProcess(connectionData, std::move(process)))
-    {
-      connectionData.connection.UpdateCgiErrorResponse(cgiFd, process.GetRequest(), router_, serverRegistry_);
-      manager.RemoveFd(cgiFd);
-    }
-  }
-}
-
 void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
 {
   ConnectionRegistry::ConnectionData* connectionData = connectionRegistry_.FindConnection(event.data.fd);
@@ -174,13 +153,22 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
     }
   }
 
+  RequestContext requestContext{ipPort_,
+                                router_,
+                                serverRegistry_,
+                                sessionManager_,
+                                connectionRegistry_,
+                                manager,
+                                [this](EpollManager& manager, const epoll_event& event)
+                                {
+                                  HandleCGI(manager, event);
+                                }};
+
   Connection::State connectionState =
       (event.events & EPOLLERR) == 0 ? Connection::State::kKeepAlive : Connection::State::kError;
   if (event.events & EPOLLIN && connectionState == Connection::State::kKeepAlive)
   {
-    auto connectionResult = connection.HandleRequest(ipPort_, router_, serverRegistry_, sessionManager_);
-    connectionState = connectionResult.first;
-    RegisterCGIProcesses(manager, *connectionData, connectionResult.second);
+    connectionState = connection.HandleRequest(requestContext);
   }
   if (event.events & EPOLLOUT && connectionState == Connection::State::kKeepAlive)
   {
@@ -233,9 +221,20 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
   assert(connectionData != nullptr && "Server could not find the associated connection");
   Connection& connection = connectionData->connection;
 
+  RequestContext requestContext{process->GetRequest().GetIpPortServer(),
+                                router_,
+                                serverRegistry_,
+                                sessionManager_,
+                                connectionRegistry_,
+                                manager,
+                                [this](EpollManager& manager, const epoll_event& event)
+                                {
+                                  HandleCGI(manager, event);
+                                }};
+
   if (event.events & EPOLLERR)
   {
-    connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), router_, serverRegistry_);
+    connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), requestContext);
     connectionRegistry_.EraseCgiProcess(cgiFd);
     manager.RemoveFd(cgiFd);
     return;
@@ -246,7 +245,7 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
     switch (process->SendRequest())
     {
       case ReturnState::kFail:
-        connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), router_, serverRegistry_);
+        connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), requestContext);
         [[fallthrough]];
       case ReturnState::kDone:
         manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN);
@@ -261,7 +260,7 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
     switch (process->AwaitResponse())
     {
       case ReturnState::kFail:
-        connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), router_, serverRegistry_);
+        connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), requestContext);
         manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP);
         break;
       case ReturnState::kDone:
@@ -269,22 +268,17 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
         std::optional<cgi::CGIResponse> cgiResponse = process->ParseCGIResponse();
         if (!cgiResponse.has_value())
         {
-          connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), router_, serverRegistry_);
+          connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), requestContext);
         }
         else
         {
           std::optional<std::string> localTarget = cgiResponse->LocalRedirectTarget();
           if (localTarget.has_value())
           {
-            std::optional<cgi::CGIProcess> newProcess = connection.RedirectCgiResponse(
-                cgiFd, *localTarget, ipPort_, process->GetRequest().GetHostname(), router_, serverRegistry_);
-            if (newProcess.has_value())
+            const int newCgiFd = connection.RedirectCgiResponse(cgiFd, *localTarget,
+                                                                process->GetRequest().GetHostname(), requestContext);
+            if (newCgiFd != cgiFd)
             {
-              const int newCgiFd = newProcess->GetSocket().GetFD();
-              std::vector<cgi::CGIProcess> processes;
-              processes.emplace_back(std::move(*newProcess));
-              RegisterCGIProcesses(manager, *connectionData, processes);
-
               auto& processTimestamps = connectionData->timerData.processTimestamps_;
               processTimestamps.at(newCgiFd) = processTimestamps.at(cgiFd);
             }
@@ -354,6 +348,17 @@ void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
     return;
   }
 
+  RequestContext requestContext{ipPort_,
+                                router_,
+                                serverRegistry_,
+                                sessionManager_,
+                                connectionRegistry_,
+                                manager,
+                                [this](EpollManager& manager, const epoll_event& event)
+                                {
+                                  HandleCGI(manager, event);
+                                }};
+
   std::map<int, steady_point>& processTimestamps = timerData.processTimestamps_;
   for (auto it{processTimestamps.begin()}; it != processTimestamps.end();)
   {
@@ -367,7 +372,7 @@ void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
       switch (process->GetState())
       {
         case CGIState::kRunning:
-          connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), router_, serverRegistry_);
+          connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), requestContext);
           Logger::Log(LogLevel::INFO, "Server <{}>: cgi process {} time-out occurred at while running", socket_, cgiFd);
           break;
         case CGIState::kWaitPid:

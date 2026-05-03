@@ -9,7 +9,7 @@ BIN			:= bin/
 BIN_DIRS	:= $(BIN) $(BIN)exception/ $(BIN)config/ $(BIN)io/ $(BIN)http/ $(BIN)router/ $(BIN)cgi/
 MAIN		:= $(BIN)main.o
 
-SRCS		:= Logger.cpp helper.cpp signal.cpp Server.cpp EpollManager.cpp string.cpp Connection.cpp ConnectionRegistry.cpp
+SRCS		:= Logger.cpp helper.cpp signal.cpp Server.cpp EpollManager.cpp string.cpp Connection.cpp ConnectionRegistry.cpp RequestContext.cpp
 SRCS_CONFIG	:= $(addprefix config/, Lexer.cpp Parser.cpp Validator.cpp ValidatorIpPort.cpp Builder.cpp ServerRegistry.cpp loadConfigs.cpp)
 SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp)
 SRCS_IO		:= $(addprefix io/, SharedFD.cpp Socket.cpp TimerFD.cpp)

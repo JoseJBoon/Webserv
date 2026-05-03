@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/04/14 14:53:43 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/27 18:44:02 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/03 17:20:38 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -92,6 +92,7 @@ bool ConnectionRegistry::EmplaceCGIProcess(ConnectionData& connectionData, cgi::
     return false;
   }
 
+  // TODO: try_emplace
   timerData.processTimestamps_.emplace(cgiFd, steady_clock::now());
   FdToConnection_.emplace(cgiFd, connectionFd);
   processes.emplace(cgiFd, std::move(process));
