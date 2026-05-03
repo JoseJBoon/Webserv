@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/29 13:10:28 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/29 09:18:22 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/03 22:41:00 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -50,7 +50,6 @@ class Router
                                 const ServerRegistry& serverRegistry, const ServerView::IpPort& ipPort,
                                 std::string_view hostName) const;
     HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule) const;
-    bool ShouldUseCgi(const HTTPRequest& request, const RouteView& route) const;
 
 #ifdef UNIT_TEST
   public:

@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/06 14:56:14 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/29 09:07:01 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/03 21:52:16 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,11 +39,7 @@ namespace cgi
       std::string fullResource_;
   };
 
-  HTTP::Status CGIErrorCodeToHTTPCode(const CGIErrorCode errorCode);
-  Expected<std::string, CGIErrorCode> GetFullResourcePath(const std::string& resource, const IpPort& ipPort,
-                                                          const std::string& hostname,
-                                                          const ServerRegistry& serverRegistery) noexcept;
-  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(std::string_view target, const RouteView& route) noexcept;
+  HTTP::Status CGIErrorCodeToHTTPCode(const CGIErrorCode errorCode) noexcept;
   Expected<CGIProcess, CGIErrorCode> DispatchCGIHandler(const HTTPRequest& httpRequest, const RouteView& route,
                                                         const ServerRegistry& serverRegistry, IpPort ipPortServer,
                                                         std::string_view clientInfo);

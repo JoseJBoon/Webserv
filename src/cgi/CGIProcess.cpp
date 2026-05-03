@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:28:01 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/27 18:49:57 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/03 22:15:22 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,7 @@
 #include <optional>
 #include <utility>
 
+#include "Logger.hpp"
 #include "cgi/CGIParser.hpp"
 #include "cgi/CGIRequest.hpp"
 #include "cgi/CGIResponse.hpp"
@@ -31,13 +32,13 @@
 namespace cgi
 {
   CGIProcess::CGIProcess(pid_t child_pid, CGIRequest&& request, std::pair<Socket, Socket>&& sockets) noexcept
-      : child_pid_(child_pid), request_(std::move(request))
+      : childPid_(child_pid), request_(std::move(request))
   {
-    if (child_pid_ == -1)
+    if (childPid_ == -1)
     {
       state_ = CGIState::kError;
     }
-    else if (child_pid_ == 0)
+    else if (childPid_ == 0)
     {
       socket_ = std::move(sockets.second);
       state_ = CGIState::kIsChild;
@@ -51,8 +52,8 @@ namespace cgi
 
   CGIProcess::CGIProcess(CGIProcess&& other) noexcept
       : state_(std::exchange(other.state_, CGIState::kNone)),
-        child_pid_(std::exchange(other.child_pid_, -1)),
-        wait_status_(std::exchange(other.wait_status_, -1)),
+        childPid_(std::exchange(other.childPid_, -1)),
+        waitStatus_(std::exchange(other.waitStatus_, -1)),
         socket_(std::move(other.socket_)),
         body_(std::move(other.body_)),
         request_(std::move(other.request_))
@@ -61,10 +62,15 @@ namespace cgi
 
   CGIProcess::~CGIProcess(void)
   {
-    if (child_pid_ > 0)
+    if (childPid_ > 0)
     {
       KillChild();
       WaitPid(true);
+    }
+
+    if (waitStatus_ != 0)
+    {
+      Logger::Log(LogLevel::WARNING, "{} failed to exit normally: {}", request_.GetExecutable(), GetWaitStatus());
     }
   }
 
@@ -73,8 +79,8 @@ namespace cgi
     if (this != &rhs)
     {
       state_ = std::exchange(rhs.state_, CGIState::kNone);
-      child_pid_ = std::exchange(rhs.child_pid_, -1);
-      wait_status_ = std::exchange(rhs.wait_status_, -1);
+      childPid_ = std::exchange(rhs.childPid_, -1);
+      waitStatus_ = std::exchange(rhs.waitStatus_, -1);
       socket_ = std::move(rhs.socket_);
       body_ = std::move(rhs.body_);
       request_ = std::move(rhs.request_);
@@ -84,7 +90,7 @@ namespace cgi
 
   bool CGIProcess::IsParent(void) const noexcept
   {
-    return child_pid_ > 0;
+    return childPid_ > 0;
   }
 
   bool CGIProcess::IsError(void) const noexcept
@@ -104,24 +110,24 @@ namespace cgi
 
   CGIProcess::ReturnState CGIProcess::WaitPid(bool wait_for_child) noexcept
   {
-    if (child_pid_ == -1)
+    if (childPid_ == -1)
     {
       return ReturnState::kDone;
     }
 
     errno = 0;
     int options = wait_for_child ? 0 : WNOHANG;
-    pid_t waited_on = waitpid(child_pid_, &wait_status_, options);
+    pid_t waited_on = waitpid(childPid_, &waitStatus_, options);
     if (waited_on == -1 && errno != EINTR)
     {
-      child_pid_ = -1;
+      childPid_ = -1;
       state_ = CGIState::kError;
       return ReturnState::kFail;
     }
 
-    if (waited_on == child_pid_)
+    if (waited_on == childPid_)
     {
-      child_pid_ = -1;
+      childPid_ = -1;
       state_ = CGIState::kComplete;
       return ReturnState::kDone;
     }
@@ -132,9 +138,9 @@ namespace cgi
 
   bool CGIProcess::KillChild(void) noexcept
   {
-    if (child_pid_ == -1)
+    if (childPid_ == -1)
       return false;
-    return kill(-child_pid_, SIGKILL) == 0;
+    return kill(-childPid_, SIGKILL) == 0;
   }
 
   const Socket& CGIProcess::GetSocket(void) const noexcept
@@ -154,11 +160,11 @@ namespace cgi
 
   int CGIProcess::GetWaitStatus(void) const noexcept
   {
-    if (WIFEXITED(wait_status_))
-      return WEXITSTATUS(wait_status_);
-    if (WIFSIGNALED(wait_status_))
-      return 128 + WTERMSIG(wait_status_);
-    return wait_status_;
+    if (WIFEXITED(waitStatus_))
+      return WEXITSTATUS(waitStatus_);
+    if (WIFSIGNALED(waitStatus_))
+      return 128 + WTERMSIG(waitStatus_);
+    return waitStatus_;
   }
 
   std::optional<CGIResponse> CGIProcess::ParseCGIResponse(void) const noexcept

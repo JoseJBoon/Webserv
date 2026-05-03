@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/20 15:08:10 by jboon         #+#    #+#                 */
-/*   Updated: 2026/04/29 09:22:25 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/03 22:11:06 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -71,8 +71,8 @@ namespace cgi
 
     private:
       CGIState state_{CGIState::kNone};
-      pid_t child_pid_{-1};
-      int wait_status_{-1};
+      pid_t childPid_{-1};
+      int waitStatus_{-1};
       Socket socket_;
       std::string body_;
       CGIRequest request_;

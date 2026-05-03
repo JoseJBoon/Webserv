@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/02/13 10:04:39 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/29 10:05:18 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/03 22:41:22 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -92,9 +92,6 @@ HTTPResponse Router::DispatchHandler(const HTTPRequest& request, const RouteView
   }
 #endif
 
-  if (ShouldUseCgi(request, route))
-    return request_handler::HandleCgi(request, route);
-
   return request_handler::HandleMethods(request, route);
 }
 
@@ -134,11 +131,6 @@ std::variant<std::monostate, HTTPResponse, cgi::CGIProcess> Router::Dispatch(con
     return ApplyErrorPage(request, route, std::move(res), serverRegistry, ipPort, request.GetHost());
 
   return res;
-}
-
-bool Router::ShouldUseCgi(const HTTPRequest& request, const RouteView& /*route*/) const
-{
-  return MatchLocationPrefix(request.GetPath(), "/cgi-bin");
 }
 
 // If there's no matching error_page mapping for this status code, return original response.
