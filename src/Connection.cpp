@@ -302,7 +302,6 @@ int Connection::RedirectCgiResponse(const int cgiFd, const std::string& localTar
   it->cgiFd_ = cgiProcess.GetSocket().GetFD();
   if (!requestContext.RegisterProcess(socket_.GetFD(), std::move(cgiProcess)))
   {
-    // TODO: ensure try_emplace is being used... and not call UpdateCgiErrorResponse
     UpdateCgiErrorResponse(it->cgiFd_, cgiProcess.GetRequest(), requestContext);
     return cgiFd;
   }

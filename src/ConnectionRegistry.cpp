@@ -92,7 +92,6 @@ bool ConnectionRegistry::EmplaceCGIProcess(ConnectionData& connectionData, cgi::
     return false;
   }
 
-  // TODO: try_emplace
   timerData.processTimestamps_.emplace(cgiFd, steady_clock::now());
   FdToConnection_.emplace(cgiFd, connectionFd);
   processes.emplace(cgiFd, std::move(process));
