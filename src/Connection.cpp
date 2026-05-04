@@ -120,7 +120,8 @@ Connection::State Connection::ProcessInput(std::string_view in, RequestContext& 
       QueueCgiResponse(cgiProcess.GetSocket().GetFD(), isComplete);
       if (!requestContext.RegisterProcess(socket_.GetFD(), std::move(cgiProcess)))
       {
-        UpdateCgiErrorResponse(cgiProcess.GetSocket().GetFD(), cgiProcess.GetRequest(), requestContext);
+        UpdateCgiErrorResponse(cgiProcess.GetSocket().GetFD(), HTTP::Status::kInternalServerError,
+                               cgiProcess.GetRequest(), requestContext);
       }
       if (isComplete)
       {
@@ -243,10 +244,10 @@ void Connection::QueueCgiResponse(const int cgiFd, bool closeAfter)
   isFirstResponse_ = false;
 }
 
-void Connection::UpdateCgiErrorResponse(const int cgiFd, const cgi::CGIRequest& cgiRequest,
+void Connection::UpdateCgiErrorResponse(const int cgiFd, HTTP::Status errorStatus, const cgi::CGIRequest& cgiRequest,
                                         RequestContext& requestContext)
 {
-  HTTPResponse httpResponse{requestContext.DispatchError(HTTP::Status::kInternalServerError, cgiRequest.GetRouteView(),
+  HTTPResponse httpResponse{requestContext.DispatchError(errorStatus, cgiRequest.GetRouteView(),
                                                          cgiRequest.GetIpPortServer(), cgiRequest.GetHostname())};
   auto it = std::find_if(outputQueue_.begin(), outputQueue_.end(),
                          [cgiFd](const PendingResponse& output)
@@ -302,7 +303,7 @@ int Connection::RedirectCgiResponse(const int cgiFd, const std::string& localTar
   it->cgiFd_ = cgiProcess.GetSocket().GetFD();
   if (!requestContext.RegisterProcess(socket_.GetFD(), std::move(cgiProcess)))
   {
-    UpdateCgiErrorResponse(it->cgiFd_, cgiProcess.GetRequest(), requestContext);
+    UpdateCgiErrorResponse(it->cgiFd_, HTTP::Status::kInternalServerError, cgiProcess.GetRequest(), requestContext);
     return cgiFd;
   }
   return it->cgiFd_;

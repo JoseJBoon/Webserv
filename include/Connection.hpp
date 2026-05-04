@@ -74,7 +74,8 @@ class Connection
     State HandleRequest(RequestContext& requestContext);
     State HandleResponse(void);
     void UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& cgiResponse);
-    void UpdateCgiErrorResponse(const int cgiFd, const cgi::CGIRequest& cgiRequest, RequestContext& requestContext);
+    void UpdateCgiErrorResponse(const int cgiFd, HTTP::Status errorStatus, const cgi::CGIRequest& cgiRequest,
+                                RequestContext& requestContext);
     int RedirectCgiResponse(const int cgiFd, const std::string& localTarget, const std::string& hostname,
                             RequestContext& requestContext);
 

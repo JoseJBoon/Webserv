@@ -83,7 +83,7 @@ TEST_CASE("Local redirection", "[cgi][CGIResponse]")
   REQUIRE_FALSE(httpMessage.empty());
   REQUIRE_THAT(httpMessage, Matches(kMessageFormat));
   REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 302 Found\r\n"));
-  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserve/0.1\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserv/0.1\r\n"));
   REQUIRE_THAT(httpMessage, ContainsSubstring("Location: /go-here-instead\r\n"));
   REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
   REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
@@ -102,7 +102,7 @@ TEST_CASE("Non local redirection", "[cgi][CGIResponse]")
   REQUIRE_FALSE(httpMessage.empty());
   REQUIRE_THAT(httpMessage, Matches(kMessageFormat));
   REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 302 Found\r\n"));
-  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserve/0.1\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserv/0.1\r\n"));
   REQUIRE_THAT(httpMessage, ContainsSubstring("Location: https://localhost/go-here-instead\r\n"));
   REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
   REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
@@ -141,7 +141,7 @@ TEST_CASE("Empty serialization of response", "[cgi][CGIResponse]")
   REQUIRE_FALSE(httpMessage.empty());
   REQUIRE_THAT(httpMessage, Matches(kMessageFormat));
   REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 200 OK\r\n"));
-  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserve/0.1\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserv/0.1\r\n"));
   REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
   REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
   REQUIRE_FALSE(response.LocalRedirectTarget().has_value());

@@ -52,7 +52,7 @@ namespace cgi
     message.append("\r\n");
 
     if (headers_.count("Server") == 0)
-      message.append("Server: ").append("webserve/0.1").append("\r\n");
+      message.append("Server: ").append("webserv/0.1").append("\r\n");
     if (headers_.count("Date") == 0)
     {
       char buffer[256];

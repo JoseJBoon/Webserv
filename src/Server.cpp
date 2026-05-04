@@ -213,7 +213,8 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
 
   if (event.events & EPOLLERR)
   {
-    connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), requestContext_);
+    connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, process->GetRequest(),
+                                      requestContext_);
     connectionRegistry_.EraseCgiProcess(cgiFd);
     manager.RemoveFd(cgiFd);
     return;
@@ -224,7 +225,8 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
     switch (process->SendRequest())
     {
       case ReturnState::kFail:
-        connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), requestContext_);
+        connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, process->GetRequest(),
+                                          requestContext_);
         [[fallthrough]];
       case ReturnState::kDone:
         manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN);
@@ -239,7 +241,8 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
     switch (process->AwaitResponse())
     {
       case ReturnState::kFail:
-        connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), requestContext_);
+        connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, process->GetRequest(),
+                                          requestContext_);
         manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP);
         break;
       case ReturnState::kDone:
@@ -247,7 +250,8 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
         std::optional<cgi::CGIResponse> cgiResponse = process->ParseCGIResponse();
         if (!cgiResponse.has_value())
         {
-          connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), requestContext_);
+          connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, process->GetRequest(),
+                                            requestContext_);
         }
         else
         {
@@ -339,7 +343,8 @@ void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
       switch (process->GetState())
       {
         case CGIState::kRunning:
-          connection.UpdateCgiErrorResponse(cgiFd, process->GetRequest(), requestContext_);
+          connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kGatewayTimeout, process->GetRequest(),
+                                            requestContext_);
           Logger::Log(LogLevel::INFO, "Server <{}>: cgi process {} time-out occurred at while running", socket_, cgiFd);
           break;
         case CGIState::kWaitPid:

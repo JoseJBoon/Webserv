@@ -263,7 +263,7 @@ TEST_CASE("CGI parse without status field", "[cgi][CGIParser]")
 {
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Connection: Keep-Alive\n"
       "X-CGI-Type: Some custom data here\n"
       "\n"
@@ -280,7 +280,7 @@ TEST_CASE("CGI parse without status field", "[cgi][CGIParser]")
   const auto& headers = cgiResponse->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
-  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserv/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
   REQUIRE(cgiResponse->GetCookies().empty());
@@ -291,7 +291,7 @@ TEST_CASE("CGI parse with status field", "[cgi][CGIParser]")
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
       "Status: 404 Page not found\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Connection: Keep-Alive\n"
       "X-CGI-Type: Some custom data here\n"
       "\n"
@@ -308,7 +308,7 @@ TEST_CASE("CGI parse with status field", "[cgi][CGIParser]")
   const auto& headers = cgiResponse->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
-  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserv/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
   REQUIRE(cgiResponse->GetCookies().empty());
@@ -319,7 +319,7 @@ TEST_CASE("CGI parse with status (code, no reason) field", "[cgi][CGIParser]")
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
       "Status: 403\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Connection: Keep-Alive\n"
       "X-CGI-Type: Some custom data here\n"
       "\n"
@@ -336,7 +336,7 @@ TEST_CASE("CGI parse with status (code, no reason) field", "[cgi][CGIParser]")
   const auto& headers = cgiResponse->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
-  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserv/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
   REQUIRE(cgiResponse->GetCookies().empty());
@@ -345,7 +345,7 @@ TEST_CASE("CGI parse with status (code, no reason) field", "[cgi][CGIParser]")
 TEST_CASE("CGI parse weirdly formatted", "[cgi][CGIParser]")
 {
   std::string_view raw_response{
-      "Server: \t   webserve/cgi\n"
+      "Server: \t   webserv/cgi\n"
       "Status:  302 Redirect Me                 \n"
       "Connection: Keep-Alive  \n"
       "Content-Type:\ttext/plain;     \t   charset=utf-8\t\t\n"
@@ -361,7 +361,7 @@ TEST_CASE("CGI parse weirdly formatted", "[cgi][CGIParser]")
   const auto& headers = cgiResponse->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain;     \t   charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
-  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserv/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
   REQUIRE(cgiResponse->GetCookies().empty());
@@ -376,9 +376,9 @@ TEST_CASE("CGI parse response with multi value", "[cgi][CGIParser]")
 
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Connection: Keep-Alive\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "X-CGI-Type: Some custom data here\n"
       "\n"
       "hello, world! What a beautiful day it is for some unit tests!"};
@@ -390,7 +390,7 @@ TEST_CASE("CGI parse response with multi value", "[cgi][CGIParser]")
   REQUIRE(cgiResponse->GetBody() == "hello, world! What a beautiful day it is for some unit tests!");
 
   const auto& headers = cgiResponse->GetHeaders();
-  REQUIRE(has_header_entry(headers, "Server", "webserve/cgi, webserve/cgi"));
+  REQUIRE(has_header_entry(headers, "Server", "webserv/cgi, webserv/cgi"));
   REQUIRE(cgiResponse->GetCookies().empty());
 }
 
@@ -408,7 +408,7 @@ TEST_CASE("Status header mispelled", "[cgi][CGIParser]")
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
       "Stetus: 404 Page not found\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
@@ -423,7 +423,7 @@ TEST_CASE("Status header lowercase", "[cgi][CGIParser]")
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
       "status: 404 Page not found\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
@@ -438,7 +438,7 @@ TEST_CASE("Status header uppercase", "[cgi][CGIParser]")
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
       "STATUS: 404 Page not found\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
@@ -452,7 +452,7 @@ TEST_CASE("Status header as final header field", "[cgi][CGIParser]")
 {
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Status: 404 Page not found\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
@@ -468,7 +468,7 @@ TEST_CASE("Status header as first header field", "[cgi][CGIParser]")
   std::string_view raw_response{
       "Status: 404 Page not found\n"
       "Content-Type: text/plain; charset=utf-8\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
@@ -531,7 +531,7 @@ TEST_CASE("CGI parse ill formed - Leading whitespace at header", "[cgi][CGIParse
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
       "Status: 200 KO\n"
-      "   Server: webserve/cgi\n"
+      "   Server: webserv/cgi\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
@@ -544,7 +544,7 @@ TEST_CASE("CGI parse ill formed - Trailing whitespace at header", "[cgi][CGIPars
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
       "Status: 200 KO\n"
-      "Server   : webserve/cgi\n"
+      "Server   : webserv/cgi\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
@@ -555,7 +555,7 @@ TEST_CASE("CGI parse ill formed - Trailing whitespace at header", "[cgi][CGIPars
 TEST_CASE("CGI parse ill formed - No newline between headers", "[cgi][CGIParser]")
 {
   std::string_view raw_response{
-      "Server: webserve/cgi "
+      "Server: webserv/cgi "
       "Content-Type: text/plain; charset=utf-8 "
       "Status: 204 KO"
       "\n"
@@ -570,7 +570,7 @@ TEST_CASE("CGI parse ill formed - Status with no digits", "[cgi][CGIParser]")
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
       "Status: xxx KO\n"
-      "Server   : webserve/cgi\n"
+      "Server   : webserv/cgi\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
@@ -655,7 +655,7 @@ TEST_CASE("CGI parse ill formed - No header-value separator", "[cgi][CGIParser]"
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
       "Status: 200 KO\n"
-      "Server webserve/cgi\n"
+      "Server webserv/cgi\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
@@ -668,7 +668,7 @@ TEST_CASE("CGI parse ill formed - Missing newline separator", "[cgi][CGIParser]"
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8"
       "Status: 204 KO\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
@@ -680,7 +680,7 @@ TEST_CASE("CGI parse ill formed - No Content-Type or Location header", "[cgi][CG
 {
   std::string_view raw_response{
       "Status: 201 KO\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
 
@@ -693,7 +693,7 @@ TEST_CASE("CGI parse ill formed - Duplicate Content-Type", "[cgi][CGIParser]")
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
       "Status: 201 KO\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Content-Type: text/plain; charset=utf-8\n"
       "\n"
       "SOMEBODY ONCE TOLD ME ..."};
@@ -706,7 +706,7 @@ TEST_CASE("CGI parse ill formed - Duplicate Status", "[cgi][CGIParser]")
 {
   std::string_view raw_response{
       "Status: 201 KO\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Content-Type: text/plain; charset=utf-8\n"
       "Status: 404 Page not found\n"
       "\n"
@@ -721,7 +721,7 @@ TEST_CASE("CGI parse ill formed - Duplicate Location", "[cgi][CGIParser]")
   std::string_view raw_response{
       "Status: 201 KO\n"
       "Location: /index.html\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Content-Type: text/plain; charset=utf-8\n"
       "Location: http://localhost\n"
       "\n"
@@ -736,7 +736,7 @@ TEST_CASE("CGI parse ill formed - Missing ending newline", "[cgi][CGIParser]")
   std::string_view raw_response{
       "Status: 201 KO\n"
       "Location: /index.html\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Content-Type: text/plain; charset=utf-8\n"};
 
   auto cgiResponse = cgi::CGIParser::Parse(raw_response);
@@ -748,7 +748,7 @@ TEST_CASE("CGI parse ill formed - Ending newline is not empty", "[cgi][CGIParser
   std::string_view raw_response{
       "Status: 201 KO\n"
       "Location: /index.html\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Content-Type: text/plain; charset=utf-8\n"
       " \n"};
 
@@ -806,7 +806,7 @@ TEST_CASE("CGI parse with \\r\\n", "[cgi][CGIParser]")
 {
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\r\n"
-      "Server: webserve/cgi\r\n"
+      "Server: webserv/cgi\r\n"
       "Connection: Keep-Alive\r\n"
       "X-CGI-Type: Some custom data here\r\n"
       "\r\n"
@@ -823,7 +823,7 @@ TEST_CASE("CGI parse with \\r\\n", "[cgi][CGIParser]")
   const auto& headers = cgiResponse->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
-  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserv/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
 }
@@ -832,7 +832,7 @@ TEST_CASE("CGI parse with mixed \\r\\n", "[cgi][CGIParser]")
 {
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
-      "Server: webserve/cgi\r\n"
+      "Server: webserv/cgi\r\n"
       "Connection: Keep-Alive\n"
       "X-CGI-Type: Some custom data here\r\n"
       "\n"
@@ -849,7 +849,7 @@ TEST_CASE("CGI parse with mixed \\r\\n", "[cgi][CGIParser]")
   const auto& headers = cgiResponse->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
-  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserv/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
 }
@@ -858,7 +858,7 @@ TEST_CASE("CGI parse with cookies", "[cgi][CGIParser]")
 {
   std::string_view raw_response{
       "Content-Type: text/plain; charset=utf-8\n"
-      "Server: webserve/cgi\n"
+      "Server: webserv/cgi\n"
       "Connection: Keep-Alive\n"
       "X-CGI-Type: Some custom data here\n"
       "Set-Cookie: cookie1=value1\n"
@@ -877,7 +877,7 @@ TEST_CASE("CGI parse with cookies", "[cgi][CGIParser]")
   const auto& headers = cgiResponse->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(headers.count("Status") == 0);
-  REQUIRE(HasHeaderEntry(headers, "Server", "webserve/cgi"));
+  REQUIRE(HasHeaderEntry(headers, "Server", "webserv/cgi"));
   REQUIRE(HasHeaderEntry(headers, "Connection", "Keep-Alive"));
   REQUIRE(HasHeaderEntry(headers, "X-CGI-Type", "Some custom data here"));
   REQUIRE(cgiResponse->GetCookies().size() == 2);
