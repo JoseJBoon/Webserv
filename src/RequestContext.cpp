@@ -16,7 +16,6 @@
 
 #include <string>
 #include <string_view>
-#include <variant>
 
 #include "ConnectionRegistry.hpp"
 #include "EpollManager.hpp"
@@ -28,7 +27,6 @@
 #include "http/ResponseFactory.hpp"
 #include "http/SessionManager.hpp"
 #include "router/Router.hpp"
-#
 
 RequestContext::RequestContext(const IpPort& ipPort, const Router& router, const ServerRegistry& serverRegistry,
                                SessionManager& sessionManager, ConnectionRegistry& connectionRegistry,

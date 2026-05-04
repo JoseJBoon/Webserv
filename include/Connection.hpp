@@ -16,7 +16,6 @@
 #include <deque>
 #include <string>
 #include <string_view>
-#include <utility>
 
 #include "cgi/CGIRequest.hpp"
 #include "cgi/CGIResponse.hpp"
@@ -109,32 +108,6 @@ class Connection
     bool closeAfterSend_ = false;
     bool peerClosed_ = false;
     bool isFirstResponse_ = true;
-
-#ifdef UNIT_TEST
-  public:
-    using TestIpPort = ServerView::IpPort;
-
-    ConnectionResult TestProcessInput(std::string_view in, const Router& router, const ServerRegistry& serverRegistry,
-                                      SessionManager& sessionManager)
-    {
-      return ProcessInput(in, router, serverRegistry, sessionManager);
-    }
-
-    void TestSetIpPort(const ServerView::IpPort& ipport)
-    {
-      ipport_ = ipport;
-    }
-
-    const std::deque<PendingResponse>& TestGetOutputQueue() const
-    {
-      return outputQueue_;
-    }
-
-    bool TestGetCloseAfterSend() const
-    {
-      return closeAfterSend_;
-    }
-#endif
 };
 
 #endif  // CONNECTION_H_

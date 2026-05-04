@@ -89,9 +89,9 @@ namespace cgi
     }
 
     Expected<CGIProcess, CGIErrorCode> ExecuteCgiExtension(const HTTPRequest& httpRequest, const RouteView& route,
-                                                           IpPort ipPort, std::string_view clientInfo)
+                                                           const IpPort& ipPort, std::string_view clientInfo)
     {
-      std::filesystem::path executablePath{GetExtensionScript(*route.cgiExePaths, httpRequest.GetPath())};
+      std::filesystem::path executablePath{GetExtensionScript(route.cgiExePaths.value(), httpRequest.GetPath())};
       if (executablePath.empty())
       {
         return CGIErrorCode::kNone;
@@ -149,17 +149,17 @@ namespace cgi
       }
 
       std::error_code errorCode;
-      const Path& root = route.alias ? fs::weakly_canonical(*route.alias, errorCode)
-                                     : fs::weakly_canonical(route.root / route.locationPrefix, errorCode);
+      const Path root = route.alias ? fs::weakly_canonical(*route.alias, errorCode)
+                                    : fs::weakly_canonical(route.root / route.locationPrefix, errorCode);
       if (errorCode)
       {
         return CGIErrorCode::kScriptForbidden;
       }
+      errorCode.clear();
 
       const fs::perms readExecuteOwnerPerms = (fs::perms::owner_exec | fs::perms::owner_read);
       const fs::perms readExecuteGroupPerms = (fs::perms::group_exec | fs::perms::group_read);
       Path script = *fullScriptPath;
-      std::error_code errorCode;
       while (script.compare(root) > 0)
       {
         fs::file_status scriptStatus{fs::symlink_status(script, errorCode)};
@@ -181,7 +181,7 @@ namespace cgi
     }
 
     Expected<CGIProcess, CGIErrorCode> ExecuteCgiEnabled(const HTTPRequest& httpRequest, const RouteView& route,
-                                                         const ServerRegistry& serverRegistry, IpPort ipPort,
+                                                         const ServerRegistry& serverRegistry, const IpPort& ipPort,
                                                          std::string_view clientInfo)
     {
       auto expCgiRoute = SetupCGIRoute(httpRequest.GetPath(), route);
@@ -195,7 +195,7 @@ namespace cgi
             GetFullResourcePath(expCgiRoute->resource_, ipPort, httpRequest.GetHost(), serverRegistry);
         if (!fullResourcePath.HasValue())
         {
-          return std::move(fullResourcePath.GetError());
+          return fullResourcePath.ExtractError();
         }
         expCgiRoute->fullResource_ = fullResourcePath.GetValue();
       }
@@ -203,7 +203,7 @@ namespace cgi
     }
   }  // namespace
 
-  HTTP::Status CGIErrorCodeToHTTPCode(const CGIErrorCode errorCode)
+  HTTP::Status CGIErrorCodeToHTTPCode(const CGIErrorCode errorCode) noexcept
   {
     switch (errorCode)
     {
@@ -258,9 +258,13 @@ namespace cgi
   {
     auto process = Fork(std::move(cgiRequest));
     if (!process.HasValue())
+    {
       return process.ExtractError();
+    }
     if (process->IsParent())
+    {
       return process.ExtractValue();
+    }
 
     auto std_io = RedirectStandardIO(process->GetSocket());
     if (std_io.first.GetFD() < 0 || std_io.second.GetFD() < 0)
@@ -271,7 +275,6 @@ namespace cgi
     const std::vector<char*> envp{ConvertToCstrVector(process->GetRequest().GetEnvp())};
     const char* path{*argv.data()};
 
-    Logger::Log(LogLevel::INFO, "Child: execve({})", path);
     if (setpgid(0, 0) == 0)  // Create own process group for cgi script
       execve(executable, argv.data(), envp.data());
 

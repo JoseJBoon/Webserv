@@ -62,13 +62,14 @@ namespace cgi
 
   CGIProcess::~CGIProcess(void)
   {
+    const int oldPid = childPid_;
     if (childPid_ > 0)
     {
       KillChild();
       WaitPid(true);
     }
 
-    if (waitStatus_ != 0)
+    if (oldPid > 0 && waitStatus_ != 0)
     {
       Logger::Log(LogLevel::WARNING, "{} failed to exit normally: {}", request_.GetExecutable(), GetWaitStatus());
     }

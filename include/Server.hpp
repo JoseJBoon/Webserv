@@ -15,10 +15,9 @@
 
 #include <netdb.h>
 
-#include <string>
-
 #include "ConnectionRegistry.hpp"
 #include "EpollManager.hpp"
+#include "RequestContext.hpp"
 #include "config/ServerRegistry.hpp"
 #include "config/ServerView.hpp"
 #include "http/SessionManager.hpp"
@@ -31,14 +30,12 @@ class Server
 
   public:
     Server() = delete;
-    Server(const IpPort& ipport, Socket::Type type, const ServerRegistry& serverRegistry);
+    Server(const IpPort& ipport, Socket::Type type, const ServerRegistry& serverRegistry, EpollManager& epollManager);
     ~Server();
     Server(const Server& other) = delete;
     Server(Server&& other) noexcept = default;
     Server& operator=(const Server& rhs) = delete;
     Server& operator=(Server&& rhs) noexcept = delete;
-
-    bool RegisterFD(EpollManager& manager);
 
   private:
     using addrinfo_t = struct addrinfo;
@@ -56,5 +53,6 @@ class Server
     Router router_;
     SessionManager sessionManager_;
     ConnectionRegistry connectionRegistry_;
+    RequestContext requestContext_;
 };
 #endif  // SERVER_H_

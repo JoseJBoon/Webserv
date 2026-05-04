@@ -58,15 +58,6 @@ namespace
   namespace Response = HTTP::response;
   using Status = HTTP::Status;
 
-  bool MatchLocationPrefix(std::string_view path, std::string_view prefix)
-  {
-    if (prefix == "/")
-      return true;
-    if (path.size() < prefix.size() || path.compare(0, prefix.size(), prefix) != 0)
-      return false;
-    return (path.size() == prefix.size() || path[prefix.size()] == '/');
-  }
-
   bool IsExternalURL(const std::string& s)
   {
     return s.rfind("http://", 0) == 0 || s.rfind("https://", 0) == 0;
@@ -82,18 +73,6 @@ namespace
     return request;
   }
 }  // namespace
-
-HTTPResponse Router::DispatchHandler(const HTTPRequest& request, const RouteView& route) const
-{
-#ifdef UNIT_TEST
-  if (dispatchHook_)
-  {
-    return dispatchHook_(request, route);
-  }
-#endif
-
-  return request_handler::HandleMethods(request, route);
-}
 
 std::variant<std::monostate, HTTPResponse, cgi::CGIProcess> Router::Dispatch(const HTTPRequest& request,
                                                                              const RouteView& route,
@@ -125,7 +104,7 @@ std::variant<std::monostate, HTTPResponse, cgi::CGIProcess> Router::Dispatch(con
   if (route.returnRule.has_value())
     res = MakeReturnResponse(*route.returnRule);
   else
-    res = DispatchHandler(request, route);
+    res = request_handler::HandleMethods(request, route);
 
   if (res.GetStatusCode() >= 400 && route.errorPages.find(res.GetStatusCode()) != route.errorPages.end())
     return ApplyErrorPage(request, route, std::move(res), serverRegistry, ipPort, request.GetHost());
@@ -158,7 +137,7 @@ HTTPResponse Router::ApplyErrorPage(const HTTPRequest& request, const RouteView&
   if (internalRoute == nullptr)
     return res;
 
-  HTTPResponse page = DispatchHandler(internal, *internalRoute);
+  HTTPResponse page = request_handler::HandleMethods(internal, *internalRoute);
   if (page.GetStatusCode() >= 400)
     return res;
 
@@ -187,7 +166,7 @@ HTTPResponse Router::ApplyErrorPage(HTTP::Status statusCode, const RouteView& ro
   if (internalRoute == nullptr)
     return Response::MakeError(HTTP::Status::kNotFound);
 
-  HTTPResponse page = DispatchHandler(internal, *internalRoute);
+  HTTPResponse page = request_handler::HandleMethods(internal, *internalRoute);
   if (page.GetStatusCode() >= 400)
     return page;
   page.SetStatus(statusCode);

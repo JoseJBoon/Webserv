@@ -45,24 +45,10 @@ class Router
                                 const ServerView::IpPort& ipPort, std::string_view hostName) const;
 
   private:
-    HTTPResponse DispatchHandler(const HTTPRequest& request, const RouteView& route) const;
     HTTPResponse ApplyErrorPage(const HTTPRequest& request, const RouteView& route, HTTPResponse res,
                                 const ServerRegistry& serverRegistry, const ServerView::IpPort& ipPort,
                                 std::string_view hostName) const;
     HTTPResponse MakeReturnResponse(const RouteView::ReturnRule& rule) const;
-
-#ifdef UNIT_TEST
-  public:
-    using DispatchHook = std::function<HTTPResponse(const HTTPRequest&, const RouteView&)>;
-
-    void SetDispatchHookForTest(DispatchHook hook)
-    {
-      dispatchHook_ = std::move(hook);
-    }
-
-  private:
-    DispatchHook dispatchHook_;
-#endif
 };
 
 #endif
