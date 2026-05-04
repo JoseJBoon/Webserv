@@ -137,49 +137,6 @@ namespace cgi
       return fullResourcePath->generic_string();
     }
 
-    Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(std::string_view target, const RouteView& route) noexcept
-    {
-      namespace fs = std::filesystem;
-      namespace reqHandler = request_handler;
-
-      std::optional<Path> fullScriptPath = reqHandler::ResolvePath(route, target);
-      if (!fullScriptPath.has_value())
-      {
-        return CGIErrorCode::kScriptForbidden;
-      }
-
-      std::error_code errorCode;
-      const Path root = route.alias ? fs::weakly_canonical(*route.alias, errorCode)
-                                    : fs::weakly_canonical(route.root / route.locationPrefix, errorCode);
-      if (errorCode)
-      {
-        return CGIErrorCode::kScriptForbidden;
-      }
-      errorCode.clear();
-
-      const fs::perms readExecuteOwnerPerms = (fs::perms::owner_exec | fs::perms::owner_read);
-      const fs::perms readExecuteGroupPerms = (fs::perms::group_exec | fs::perms::group_read);
-      Path script = *fullScriptPath;
-      while (script.compare(root) > 0)
-      {
-        fs::file_status scriptStatus{fs::symlink_status(script, errorCode)};
-        if (!errorCode && fs::exists(scriptStatus) && fs::is_regular_file(scriptStatus))
-        {
-          if ((scriptStatus.permissions() & readExecuteOwnerPerms) == readExecuteOwnerPerms ||
-              (scriptStatus.permissions() & readExecuteGroupPerms) == readExecuteGroupPerms)
-          {
-            std::string scriptTarget = script.generic_string();
-            std::string fullScriptTarget = fullScriptPath->generic_string();
-            return CGIRoute{scriptTarget, scriptTarget,
-                            std::string(request_handler::ComputeRouteTail(fullScriptTarget, scriptTarget)), ""};
-          }
-          return CGIErrorCode::kScriptMissingPermissionsError;
-        }
-        script = script.parent_path();
-      }
-      return CGIErrorCode::kScriptNotFoundError;
-    }
-
     Expected<CGIProcess, CGIErrorCode> ExecuteCgiEnabled(const HTTPRequest& httpRequest, const RouteView& route,
                                                          const ServerRegistry& serverRegistry, const IpPort& ipPort,
                                                          std::string_view clientInfo)
@@ -226,6 +183,49 @@ namespace cgi
     }
     assert(false && "Invalid CGI error code");
     __builtin_unreachable();
+  }
+
+  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(std::string_view target, const RouteView& route) noexcept
+  {
+    namespace fs = std::filesystem;
+    namespace reqHandler = request_handler;
+
+    std::optional<Path> fullScriptPath = reqHandler::ResolvePath(route, target);
+    if (!fullScriptPath.has_value())
+    {
+      return CGIErrorCode::kScriptForbidden;
+    }
+
+    std::error_code errorCode;
+    const Path root = route.alias ? fs::weakly_canonical(*route.alias, errorCode)
+                                  : fs::weakly_canonical(route.root / route.locationPrefix, errorCode);
+    if (errorCode)
+    {
+      return CGIErrorCode::kScriptForbidden;
+    }
+    errorCode.clear();
+
+    const fs::perms readExecuteOwnerPerms = (fs::perms::owner_exec | fs::perms::owner_read);
+    const fs::perms readExecuteGroupPerms = (fs::perms::group_exec | fs::perms::group_read);
+    Path script = *fullScriptPath;
+    while (script.compare(root) > 0)
+    {
+      fs::file_status scriptStatus{fs::symlink_status(script, errorCode)};
+      if (!errorCode && fs::exists(scriptStatus) && fs::is_regular_file(scriptStatus))
+      {
+        if ((scriptStatus.permissions() & readExecuteOwnerPerms) == readExecuteOwnerPerms ||
+            (scriptStatus.permissions() & readExecuteGroupPerms) == readExecuteGroupPerms)
+        {
+          std::string scriptTarget = script.generic_string();
+          std::string fullScriptTarget = fullScriptPath->generic_string();
+          return CGIRoute{scriptTarget, scriptTarget,
+                          std::string(request_handler::ComputeRouteTail(fullScriptTarget, scriptTarget)), ""};
+        }
+        return CGIErrorCode::kScriptMissingPermissionsError;
+      }
+      script = script.parent_path();
+    }
+    return CGIErrorCode::kScriptNotFoundError;
   }
 
   Expected<CGIProcess, CGIErrorCode> DispatchCGIHandler(const HTTPRequest& httpRequest, const RouteView& route,

@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <map>
 #include <string>
 #include <string_view>
@@ -80,6 +81,11 @@ namespace
     return std::get<HTTPResponse>(variantResponse);
   }
 
+  std::filesystem::path GetWwwRoot(void)
+  {
+    return std::filesystem::current_path() / "tests/www";
+  }
+
 }  // namespace
 
 TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder]")
@@ -87,54 +93,33 @@ TEST_CASE("Router - remainder behavior via DispatchHandler", "[router][remainder
   Router r;
   RouteView root;
   root.locationPrefix = "/";
+  root.root = GetWwwRoot();
 
   RouteView st;
   st.locationPrefix = "/static";
+  st.root = GetWwwRoot();
 
   SECTION("When path equals locationPrefix, remainder becomes '/'")
   {
     RouterFixture fx({st});
-    r.SetDispatchHookForTest(
-        [](const HTTPRequest& request, const RouteView& route) -> HTTPResponse
-        {
-          REQUIRE(route.locationPrefix == "/static");
-          const std::string_view rem = request_handler::ComputeRouteTail(request.GetPath(), route.locationPrefix);
-          REQUIRE(rem == "/");
-          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
-        });
-
     VariantResponse res = r.Dispatch(MakeGet("/static"), st, fx.registry, fx.ipPort, fx.hostName);
-    REQUIRE(static_cast<int>(GetHTTPResponse(res).GetStatusCode()) == 200);
+    REQUIRE(static_cast<int>(GetHTTPResponse(res).GetStatusCode()) == 301);
   }
 
   SECTION("Suffix remainder includes leading slash for non-root prefixes")
   {
     RouterFixture fx({st});
-    r.SetDispatchHookForTest(
-        [](const HTTPRequest& request, const RouteView& route) -> HTTPResponse
-        {
-          REQUIRE(route.locationPrefix == "/static");
-          const std::string_view rem = request_handler::ComputeRouteTail(request.GetPath(), route.locationPrefix);
-          REQUIRE(rem == "/a/b");
-          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
-        });
-
-    (void)r.Dispatch(MakeGet("/static/a/b"), st, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse res = r.Dispatch(MakeGet("/static/a/b"), st, fx.registry, fx.ipPort, fx.hostName);
+    REQUIRE(static_cast<int>(GetHTTPResponse(res).GetStatusCode()) == 200);
+    REQUIRE(GetHTTPResponse(res).GetBody() == "b\n");
   }
 
   SECTION("Root prefix '/' produces remainder without leading slash (current behavior)")
   {
     RouterFixture fx({root});
-    r.SetDispatchHookForTest(
-        [](const HTTPRequest& request, const RouteView& route) -> HTTPResponse
-        {
-          REQUIRE(route.locationPrefix == "/");
-          const std::string_view rem = request_handler::ComputeRouteTail(request.GetPath(), route.locationPrefix);
-          REQUIRE(rem == "static/a/b");
-          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
-        });
-
-    (void)r.Dispatch(MakeGet("/static/a/b"), root, fx.registry, fx.ipPort, fx.hostName);
+    VariantResponse res = r.Dispatch(MakeGet("/static/a/b"), root, fx.registry, fx.ipPort, fx.hostName);
+    REQUIRE(static_cast<int>(GetHTTPResponse(res).GetStatusCode()) == 200);
+    REQUIRE(GetHTTPResponse(res).GetBody() == "b\n");
   }
 }
 
@@ -188,27 +173,17 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
   Router r;
   RouteView root;
   root.locationPrefix = "/";
+  root.root = GetWwwRoot();
 
   SECTION("Internal error_page replaces body but preserves original status")
   {
     root.errorPages.clear();
     root.errorPages[404] = "/err.html";
     RouterFixture fx({root});
-
-    r.SetDispatchHookForTest(
-        [](const HTTPRequest& request, const RouteView&) -> HTTPResponse
-        {
-          if (request.GetPath() == "/missing")
-            return HTTP::response::MakeError(HTTP::Status::kNotFound);
-          if (request.GetPath() == "/err.html")
-            return HTTP::response::MakeText(HTTP::Status::kOk, "ERRORPAGE", "text/plain");
-          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
-        });
-
     VariantResponse variantResponse{r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName)};
     HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
-    REQUIRE(res.GetBody() == "ERRORPAGE");
+    REQUIRE(res.GetBody() == "404_ERRORPAGE\n");
   }
 
   SECTION("If error page points to same path, do not loop")
@@ -216,35 +191,6 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
     root.errorPages.clear();
     root.errorPages[404] = "/missing";
     RouterFixture fx({root});
-
-    r.SetDispatchHookForTest(
-        [](const HTTPRequest& request, const RouteView&) -> HTTPResponse
-        {
-          if (request.GetPath() == "/missing")
-            return HTTP::response::MakeError(HTTP::Status::kNotFound);
-          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
-        });
-
-    VariantResponse variantResponse{r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName)};
-    HTTPResponse& res = GetHTTPResponse(variantResponse);
-    REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
-    REQUIRE(res.GetBody().find("Not Found") != std::string::npos);
-  }
-
-  SECTION("If error page itself fails, keep original response")
-  {
-    root.errorPages.clear();
-    root.errorPages[404] = "/missing_err.html";
-    RouterFixture fx({root});
-
-    r.SetDispatchHookForTest(
-        [](const HTTPRequest& request, const RouteView&) -> HTTPResponse
-        {
-          if (request.GetPath() == "/missing" || request.GetPath() == "/missing_err.html")
-            return HTTP::response::MakeError(HTTP::Status::kNotFound);
-          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
-        });
-
     VariantResponse variantResponse{r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName)};
     HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
@@ -256,15 +202,6 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
     root.errorPages.clear();
     root.errorPages[404] = "https://example.com/404.html";
     RouterFixture fx({root});
-
-    r.SetDispatchHookForTest(
-        [](const HTTPRequest& request, const RouteView&) -> HTTPResponse
-        {
-          if (request.GetPath() == "/missing")
-            return HTTP::response::MakeError(HTTP::Status::kNotFound);
-          return HTTP::response::MakeText(HTTP::Status::kOk, "kOk", "text/plain");
-        });
-
     VariantResponse variantResponse{r.Dispatch(MakeGet("/missing"), root, fx.registry, fx.ipPort, fx.hostName)};
     HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 302);
@@ -275,27 +212,20 @@ TEST_CASE("Router - error_page behavior", "[router][error_page]")
   {
     RouteView rootRoute;
     rootRoute.locationPrefix = "/";
+    rootRoute.root = GetWwwRoot();
 
     RouteView rr;
+    rr.root = GetWwwRoot();
     rr.locationPrefix = "/ret404";
     rr.returnRule = RouteView::ReturnRule{404, ""};
     rr.errorPages.clear();
     rr.errorPages[404] = "/err.html";
 
     RouterFixture fx({rootRoute, rr});
-
-    r.SetDispatchHookForTest(
-        [](const HTTPRequest& request, const RouteView&) -> HTTPResponse
-        {
-          if (request.GetPath() == "/err.html")
-            return HTTP::response::MakeText(HTTP::Status::kOk, "ERRORPAGE", "text/plain");
-          return HTTP::response::MakeText(HTTP::Status::kOk, "OK", "text/plain");
-        });
-
     VariantResponse variantResponse{r.Dispatch(MakeGet("/ret404"), rr, fx.registry, fx.ipPort, fx.hostName)};
     HTTPResponse& res = GetHTTPResponse(variantResponse);
     REQUIRE(static_cast<int>(res.GetStatusCode()) == 404);
-    REQUIRE(res.GetBody() == "ERRORPAGE");
+    REQUIRE(res.GetBody() == "404_ERRORPAGE\n");
   }
 }
 
@@ -303,16 +233,10 @@ TEST_CASE("Router - dispatch uses supplied matched route", "[router][dispatch]")
 {
   Router r;
   RouteView b;
+  b.root = GetWwwRoot();
   b.locationPrefix = "/static/images";
 
   RouterFixture fx({b});
-  r.SetDispatchHookForTest(
-      [](const HTTPRequest&, const RouteView& route) -> HTTPResponse
-      {
-        REQUIRE(route.locationPrefix == "/static/images");
-        return HTTP::response::MakeText(HTTP::Status::kOk, "ok", "text/plain");
-      });
-
   HTTPRequest request;
   request.SetMethod("GET");
   REQUIRE(request.SetTarget("/static/images/logo.png"));

@@ -40,6 +40,7 @@ namespace cgi
   };
 
   HTTP::Status CGIErrorCodeToHTTPCode(const CGIErrorCode errorCode) noexcept;
+  Expected<CGIRoute, CGIErrorCode> SetupCGIRoute(std::string_view target, const RouteView& route) noexcept;
   Expected<CGIProcess, CGIErrorCode> DispatchCGIHandler(const HTTPRequest& httpRequest, const RouteView& route,
                                                         const ServerRegistry& serverRegistry, IpPort ipPort,
                                                         std::string_view clientInfo);

@@ -13,10 +13,6 @@
 #ifndef ROUTER_HPP
 #define ROUTER_HPP
 
-#ifdef UNIT_TEST
-#include <functional>
-#endif
-
 #include <string_view>
 #include <variant>
 
