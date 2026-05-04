@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2025/12/09 13:31:19 by bewong        #+#    #+#                 */
-/*   Updated: 2026/04/26 13:54:52 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/04 14:46:16 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,7 +39,7 @@ namespace HTTP
 
       for (unsigned char c : str)
       {
-        if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~')
+        if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~' || c == '/')
           result.push_back(static_cast<char>(c));
         else
           String::AppendHex(result, c);
@@ -56,19 +56,16 @@ namespace HTTP
       {
         if (str[i] == '%' && i + 2 < str.size())
         {
-          std::size_t byte{0};
-          const char* start = str.data() + i + 1;
-          if (String::ConvertToNumber(std::string_view(start, 2), byte, 16) && byte <= 0xFF)
+          std::size_t byte = 0;
+
+          if (String::ConvertToNumber(str.substr(i + 1, 2), byte, 16) && byte <= 0xFF)
           {
             result.push_back(static_cast<char>(byte));
             i += 2;
             continue;
           }
         }
-        if (str[i] == '+')
-          result.push_back(' ');
-        else
-          result.push_back(str[i]);
+        result.push_back(str[i]);
       }
       return result;
     }
