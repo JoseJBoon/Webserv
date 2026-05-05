@@ -1,1 +1,1 @@
-../../../ping.sh
+../../cgi/ping.sh
