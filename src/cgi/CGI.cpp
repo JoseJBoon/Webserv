@@ -268,7 +268,9 @@ namespace cgi
 
     auto std_io = RedirectStandardIO(process->GetSocket());
     if (std_io.first.GetFD() < 0 || std_io.second.GetFD() < 0)
-      return CGIErrorCode::kRedirectionError;
+    {
+      std::exit(3 + static_cast<int>(CGIErrorCode::kRedirectionError));
+    }
 
     const char* executable = process->GetRequest().GetExecutable().data();
     const std::vector<char*> argv{ConvertToCstrVector(process->GetRequest().GetArgv())};
@@ -280,6 +282,5 @@ namespace cgi
 
     Logger::Log(LogLevel::ERROR, "Child: execve({}) failed: {}", path, errno);
     std::exit(126);
-    return CGIErrorCode::kScriptExecveError;
   }
 }  // namespace cgi

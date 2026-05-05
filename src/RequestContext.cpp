@@ -59,7 +59,7 @@ RequestContext::VariantResponse RequestContext::Dispatch(std::string_view target
   {
     return HTTP::response::MakeError(HTTP::Status::kNotFound);
   }
-  return Dispatch(httpRequest.GetPath(), hostname, clientInfo);
+  return Dispatch(httpRequest, *route, clientInfo);
 }
 
 HTTPResponse RequestContext::DispatchError(HTTP::Status httpStatus, const RouteView& route, const IpPort& serverIpPort,
