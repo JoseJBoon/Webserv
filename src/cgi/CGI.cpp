@@ -100,20 +100,20 @@ namespace cgi
       std::optional<std::filesystem::path> fullPath = request_handler::ResolvePath(route, httpRequest.GetPath());
       if (!fullPath.has_value())
       {
-        return CGIErrorCode::kScriptForbidden;
+        return CGIErrorCode::kForbidden;
       }
       request_handler::PathInfo pathInfo = request_handler::InspectPath(*fullPath);
       if (pathInfo.statError)
       {
-        return CGIErrorCode::kScriptForbidden;
+        return CGIErrorCode::kForbidden;
       }
       else if (!pathInfo.exists)
       {
-        return CGIErrorCode::kScriptNotFoundError;
+        return CGIErrorCode::kNotFoundError;
       }
       else if (!pathInfo.isFile || !pathInfo.canRead || !pathInfo.canExecute)
       {
-        return CGIErrorCode::kScriptForbidden;
+        return CGIErrorCode::kForbidden;
       }
       CGIRoute cgiRoute{executablePath.generic_string(), *fullPath, "", ""};
       return ExecuteCGI(CGIRequest(httpRequest, cgiRoute, ipPort, clientInfo, route));
@@ -126,13 +126,13 @@ namespace cgi
       const RouteView* route = serverRegistery.GetRouteView(ipPort.ip, ipPort.port, hostname, resource);
       if (route == nullptr)
       {
-        return CGIErrorCode::kScriptNotFoundError;
+        return CGIErrorCode::kNotFoundError;
       }
 
       std::optional<Path> fullResourcePath = request_handler::ResolvePath(*route, resource);
       if (!fullResourcePath.has_value())
       {
-        return CGIErrorCode::kScriptForbidden;
+        return CGIErrorCode::kForbidden;
       }
       return fullResourcePath->generic_string();
     }
@@ -164,19 +164,14 @@ namespace cgi
   {
     switch (errorCode)
     {
-      case CGIErrorCode::kInternalServerError:
       case CGIErrorCode::kForkError:
-      case CGIErrorCode::kScriptExecveError:
+      case CGIErrorCode::kExecveError:
       case CGIErrorCode::kSocketPairError:
-      case CGIErrorCode::kScriptTimeOutError:
-      case CGIErrorCode::kRedirectionError:
         return HTTP::Status::kInternalServerError;
-      case CGIErrorCode::kScriptForbidden:
-      case CGIErrorCode::kScriptIsDirectoryError:
-      case CGIErrorCode::kScriptIsSymlinkError:
-      case CGIErrorCode::kScriptMissingPermissionsError:
+      case CGIErrorCode::kForbidden:
+      case CGIErrorCode::kMissingPermissionsError:
         return HTTP::Status::kForbidden;
-      case CGIErrorCode::kScriptNotFoundError:
+      case CGIErrorCode::kNotFoundError:
         return HTTP::Status::kNotFound;
       case CGIErrorCode::kNone:
         return HTTP::Status::kOk;
@@ -193,7 +188,7 @@ namespace cgi
     std::optional<Path> fullScriptPath = reqHandler::ResolvePath(route, target);
     if (!fullScriptPath.has_value())
     {
-      return CGIErrorCode::kScriptForbidden;
+      return CGIErrorCode::kForbidden;
     }
 
     std::error_code errorCode;
@@ -201,7 +196,7 @@ namespace cgi
                                   : fs::weakly_canonical(route.root / route.locationPrefix, errorCode);
     if (errorCode)
     {
-      return CGIErrorCode::kScriptForbidden;
+      return CGIErrorCode::kForbidden;
     }
     errorCode.clear();
 
@@ -221,11 +216,11 @@ namespace cgi
           return CGIRoute{scriptTarget, scriptTarget,
                           std::string(request_handler::ComputeRouteTail(fullScriptTarget, scriptTarget)), ""};
         }
-        return CGIErrorCode::kScriptMissingPermissionsError;
+        return CGIErrorCode::kMissingPermissionsError;
       }
       script = script.parent_path();
     }
-    return CGIErrorCode::kScriptNotFoundError;
+    return CGIErrorCode::kNotFoundError;
   }
 
   Expected<CGIProcess, CGIErrorCode> DispatchCGIHandler(const HTTPRequest& httpRequest, const RouteView& route,
@@ -269,7 +264,7 @@ namespace cgi
     auto std_io = RedirectStandardIO(process->GetSocket());
     if (std_io.first.GetFD() < 0 || std_io.second.GetFD() < 0)
     {
-      std::exit(3 + static_cast<int>(CGIErrorCode::kRedirectionError));
+      std::exit(EXIT_FAILURE);
     }
 
     const char* executable = process->GetRequest().GetExecutable().data();

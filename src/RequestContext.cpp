@@ -52,7 +52,10 @@ RequestContext::VariantResponse RequestContext::Dispatch(std::string_view target
 {
   HTTPRequest httpRequest;
   httpRequest.SetMethod(HTTP::Method::kGet);
-  httpRequest.SetTarget(target);
+  if (!httpRequest.SetTarget(target))
+  {
+    return HTTP::response::MakeError(HTTP::Status::kBadRequest);
+  }
 
   const RouteView* route = serverRegistry_.GetRouteView(ipPort_.ip, ipPort_.port, hostname, httpRequest.GetPath());
   if (route == nullptr)

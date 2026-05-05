@@ -87,7 +87,7 @@ TEST_CASE("SetupCGIRoute - Script No Perms", "[cgi][Helper-CGI]")
   auto cgiRoute = cgi::SetupCGIRoute(target, CreateRouteView());
 
   REQUIRE_FALSE(cgiRoute.HasValue());
-  REQUIRE(cgiRoute.GetError() == CGIErrorCode::kScriptMissingPermissionsError);
+  REQUIRE(cgiRoute.GetError() == CGIErrorCode::kMissingPermissionsError);
 }
 
 TEST_CASE("SetupCGIRoute - Script not found", "[cgi][Helper-CGI]")
@@ -96,7 +96,7 @@ TEST_CASE("SetupCGIRoute - Script not found", "[cgi][Helper-CGI]")
   auto cgiRoute = cgi::SetupCGIRoute(target, CreateRouteView());
 
   REQUIRE_FALSE(cgiRoute.HasValue());
-  REQUIRE(cgiRoute.GetError() == CGIErrorCode::kScriptNotFoundError);
+  REQUIRE(cgiRoute.GetError() == CGIErrorCode::kNotFoundError);
 }
 
 TEST_CASE("CGI 1", "[cgi][!mayfail]")
