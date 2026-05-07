@@ -66,7 +66,7 @@ namespace cgi
 
   CGIRequest::CGIRequest(const HTTPRequest& httpRequest, const struct CGIRoute& cgiRoute, const IpPort& ipPortServer,
                          std::string_view clientInfo, const RouteView& route)
-      : body_(httpRequest.GetBody()),
+      : body_(httpRequest.GetBody()),  // TODO: memorysink or filesink
         leftover_(body_.length()),
         routeView_(&route),
         ipPortServer_(ipPortServer),

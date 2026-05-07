@@ -193,7 +193,7 @@ namespace cgi
 
     std::error_code errorCode;
     const Path root = route.alias ? fs::weakly_canonical(*route.alias, errorCode)
-                                  : fs::weakly_canonical(route.root / route.locationPrefix, errorCode);
+                                  : fs::weakly_canonical(route.root, errorCode).concat(route.locationPrefix);
     if (errorCode)
     {
       return CGIErrorCode::kForbidden;
@@ -203,7 +203,7 @@ namespace cgi
     const fs::perms readExecuteOwnerPerms = (fs::perms::owner_exec | fs::perms::owner_read);
     const fs::perms readExecuteGroupPerms = (fs::perms::group_exec | fs::perms::group_read);
     Path script = *fullScriptPath;
-    while (script.compare(root) > 0)
+    while (script != root && script.has_parent_path())
     {
       fs::file_status scriptStatus{fs::symlink_status(script, errorCode)};
       if (!errorCode && fs::exists(scriptStatus) && fs::is_regular_file(scriptStatus))
@@ -264,7 +264,7 @@ namespace cgi
     auto std_io = RedirectStandardIO(process->GetSocket());
     if (std_io.first.GetFD() < 0 || std_io.second.GetFD() < 0)
     {
-      std::exit(EXIT_FAILURE);
+      std::_Exit(EXIT_FAILURE);
     }
 
     const char* executable = process->GetRequest().GetExecutable().data();
@@ -272,10 +272,14 @@ namespace cgi
     const std::vector<char*> envp{ConvertToCstrVector(process->GetRequest().GetEnvp())};
     const char* path{*argv.data()};
 
-    if (setpgid(0, 0) == 0)  // Create own process group for cgi script
-      execve(executable, argv.data(), envp.data());
+    if (setpgid(0, 0) != 0)  // Create own process group for cgi script
+    {
+      Logger::Log(LogLevel::ERROR, "Child: setpgid({}) failed: {}", path, errno);
+      std::_Exit(EXIT_FAILURE);
+    }
 
+    execve(executable, argv.data(), envp.data());
     Logger::Log(LogLevel::ERROR, "Child: execve({}) failed: {}", path, errno);
-    std::exit(126);
+    std::_Exit(126);
   }
 }  // namespace cgi

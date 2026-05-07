@@ -34,7 +34,7 @@ namespace cgi
       CGIRequest(void) = delete;
       CGIRequest(const HTTPRequest& httpRequest, const struct CGIRoute& cgiRoute, const IpPort& ipPortServer,
                  std::string_view clientInfo, const RouteView& route);
-      CGIRequest(const CGIRequest& other) = delete;
+      CGIRequest(const CGIRequest& other) = default;
       CGIRequest(CGIRequest&& other) noexcept = default;
       ~CGIRequest(void) = default;
 

@@ -78,7 +78,7 @@ TEST_CASE("SetupCGIRoute - Script soft link", "[cgi][Helper-CGI][!mayfail]")
   std::string_view target{"/cgi-bin/exec_me.sh/sym_direct_response"};
   auto cgiRoute = cgi::SetupCGIRoute(target, CreateRouteView());
 
-  REQUIRE_FALSE(cgiRoute.HasValue());
+  REQUIRE(cgiRoute.HasValue());
 }
 
 TEST_CASE("SetupCGIRoute - Script No Perms", "[cgi][Helper-CGI]")

@@ -93,7 +93,7 @@ bool RequestContext::RegisterProcess(int connectionFd, cgi::CGIProcess&& cgiProc
     return false;
   }
 
-  constexpr uint32_t events = EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN | EPOLLOUT;
+  constexpr uint32_t events = EPOLLERR | EPOLLIN | EPOLLOUT;
   const int cgiFd = cgiProcess.GetSocket().GetFD();
   if (epollManager_.AddFd(cgiFd, events, cgiCallback_) != EpollManager::Result::kOk)
   {

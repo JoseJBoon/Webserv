@@ -45,6 +45,7 @@ class Server
     void HandleConnection(EpollManager& mananger, const struct epoll_event& event);
     void HandleCGI(EpollManager& manager, const struct epoll_event& event);
     void HandleTimeout(EpollManager& manager, const struct epoll_event& event);
+    void ErrorCloseCgiProcess(EpollManager& manager, Connection& connection, cgi::CGIProcess& cgiProcess);
     void CloseConnection(EpollManager& manager, ConnectionRegistry::ConnectionData& connectionData);
 
     IpPort ipPort_;

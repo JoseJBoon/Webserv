@@ -354,7 +354,10 @@ namespace cgi
 
     std::size_t delimiter{input.find_first_of(':')};
     if (delimiter == std::string_view::npos)
+    {
+      type = HeaderFieldType::Invalid;
       return;
+    }
 
     header = input.substr(0, delimiter);
     value = String::Trim(input.substr(delimiter + 1));

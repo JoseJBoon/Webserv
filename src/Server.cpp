@@ -73,7 +73,7 @@ Server::Server(const IpPort& ipPort, Socket::Type type, const ServerRegistry& se
 Server::~Server(void)
 {
   Logger::Log(LogLevel::INFO, "Server <{}> shutting down with {} active connections", socket_,
-              connectionRegistry_.ConnectionCount());
+              connectionRegistry_.GetConnectionCount());
 }
 
 void Server::Accept(EpollManager& manager, const struct epoll_event& event)
@@ -120,12 +120,13 @@ void Server::Accept(EpollManager& manager, const struct epoll_event& event)
       continue;
     }
 
-    const TimerFD& timer = connectionData->timerData.timer_;
+    const TimerFD& timer = connectionData->timer_;
     addResult = manager.AddFd(timer.GetFD(), EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN, timerCallback);
     if (addResult != EpollManager::Result::kOk)
     {
-      Logger::Log(LogLevel::ERROR, "Server <{}> unable to register timer <{}> into epoll: {}. Dropping connection!",
-                  socket_, clientFd, EpollManager::ToString(addResult));
+      Logger::Log(LogLevel::ERROR,
+                  "Server <{}> unable to register timer <{}> for client <{}> into epoll: {}. Dropping connection!",
+                  socket_, timer.GetFD(), clientFd, EpollManager::ToString(addResult));
       manager.RemoveFd(clientFd);
       connectionRegistry_.EraseConnection(clientFd);
       continue;
@@ -141,7 +142,7 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
   assert(connectionData != nullptr && "Server could not find the connection!");
 
   const int connectionFd = event.data.fd;
-  Connection& connection = connectionData->connection;
+  Connection& connection = connectionData->connection_;
 
   if (event.events & (EPOLLHUP | EPOLLRDHUP))
   {
@@ -198,39 +199,56 @@ void Server::HandleConnection(EpollManager& manager, const epoll_event& event)
   }
 }
 
+void Server::ErrorCloseCgiProcess(EpollManager& manager, Connection& connection, cgi::CGIProcess& cgiProcess)
+{
+  const int cgiFd = cgiProcess.GetSocket().GetFD();
+
+  Logger::Log(LogLevel::ERROR, "Server <{}>: Error occurred with cgi process {}: Erasing cgi process", cgiFd);
+  connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, cgiProcess.GetRequest(),
+                                    requestContext_);
+  connectionRegistry_.EraseCgiProcess(cgiFd);
+  manager.RemoveFd(cgiFd);
+}
+
 void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
 {
   using CGIState = cgi::CGIProcess::CGIState;
   using ReturnState = cgi::CGIProcess::ReturnState;
 
   const int cgiFd = event.data.fd;
-  cgi::CGIProcess* process = connectionRegistry_.FindCGIProcess(cgiFd);
-  assert(process != nullptr && "Server could not find the cgi process");
-
-  ConnectionRegistry::ConnectionData* connectionData = connectionRegistry_.FindConnection(cgiFd);
-  assert(connectionData != nullptr && "Server could not find the associated connection");
-  Connection& connection = connectionData->connection;
-
-  if (event.events & EPOLLERR)
+  ConnectionRegistry::CGIProcessData* processData = connectionRegistry_.FindCGIProcess(cgiFd);  // return process data
+  if (processData == nullptr)
   {
-    connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, process->GetRequest(),
-                                      requestContext_);
-    connectionRegistry_.EraseCgiProcess(cgiFd);
+    Logger::Log(LogLevel::ERROR, "HandleCGI: cgiFd {} does not exist in the registry", cgiFd);
+    assert(false && "cgi process does not exist in the registry");
     manager.RemoveFd(cgiFd);
     return;
   }
 
+  ConnectionRegistry::ConnectionData* connectionData = connectionRegistry_.FindConnection(cgiFd);
+  Connection& connection = connectionData->connection_;
+
+  if (event.events & EPOLLERR)
+  {
+    ErrorCloseCgiProcess(manager, connection, processData->cgiProcess_);
+    return;
+  }
+
+  cgi::CGIProcess& cgiProcess = processData->cgiProcess_;
   if (event.events & EPOLLOUT)
   {
-    switch (process->SendRequest())
+    switch (cgiProcess.SendRequest())
     {
       case ReturnState::kFail:
-        connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, process->GetRequest(),
+        connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, cgiProcess.GetRequest(),
                                           requestContext_);
-        [[fallthrough]];
-      case ReturnState::kDone:
-        manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP | EPOLLIN);
         break;
+      case ReturnState::kDone:
+        if (manager.ModifyFd(cgiFd, EPOLLERR | EPOLLIN) != EpollManager::Result::kOk)
+        {
+          ErrorCloseCgiProcess(manager, connection, cgiProcess);
+          return;
+        }
       case ReturnState::kOk:
         break;
     }
@@ -238,19 +256,18 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
 
   if (event.events & EPOLLIN)
   {
-    switch (process->AwaitResponse())
+    switch (cgiProcess.AwaitResponse())
     {
       case ReturnState::kFail:
-        connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, process->GetRequest(),
+        connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, cgiProcess.GetRequest(),
                                           requestContext_);
-        manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP);
         break;
       case ReturnState::kDone:
       {
-        std::optional<cgi::CGIResponse> cgiResponse = process->ParseCGIResponse();
+        std::optional<cgi::CGIResponse> cgiResponse = cgiProcess.ParseCGIResponse();
         if (!cgiResponse.has_value())
         {
-          connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, process->GetRequest(),
+          connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, cgiProcess.GetRequest(),
                                             requestContext_);
         }
         else
@@ -259,18 +276,21 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
           if (localTarget.has_value())
           {
             const int newCgiFd = connection.RedirectCgiResponse(cgiFd, *localTarget,
-                                                                process->GetRequest().GetHostname(), requestContext_);
+                                                                cgiProcess.GetRequest().GetHostname(), requestContext_);
             if (newCgiFd != cgiFd)
             {
-              auto& processTimestamps = connectionData->timerData.processTimestamps_;
-              processTimestamps.at(newCgiFd) = processTimestamps.at(cgiFd);
+              connectionRegistry_.FindCGIProcess(newCgiFd)->timeStamp_ = processData->timeStamp_;
             }
           }
           else
           {
             connection.UpdateCgiResponse(cgiFd, *cgiResponse);
           }
-          manager.ModifyFd(cgiFd, EPOLLERR | EPOLLHUP | EPOLLRDHUP);
+          if (manager.ModifyFd(cgiFd, EPOLLERR | EPOLLIN) != EpollManager::Result::kOk)
+          {
+            ErrorCloseCgiProcess(manager, connection, cgiProcess);
+            return;
+          }
         }
         break;
       }
@@ -279,12 +299,12 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
     }
   }
 
-  switch (process->GetState())
+  switch (cgiProcess.GetState())
   {
     case CGIState::kRunning:
       break;
     case CGIState::kWaitPid:
-      if (process->WaitPid() == ReturnState::kOk)
+      if (cgiProcess.WaitPid() == ReturnState::kOk)
       {
         break;
       }
@@ -308,59 +328,66 @@ void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
   using CGIState = cgi::CGIProcess::CGIState;
 
   const int& timerFd = event.data.fd;
-  ConnectionRegistry::ConnectionData* connectionData = connectionRegistry_.FindConnection(timerFd);
-  assert(connectionData != nullptr && "HandleTimeout: could not find the associated connection");
+  const int kProcessTimeOut = 10000;      // ms
+  const int kConnectionTimeOut = 120000;  // ms
 
-  Connection& connection = connectionData->connection;
-  if (event.events & (EPOLLERR | EPOLLHUP | EPOLLRDHUP))
+  ConnectionRegistry::ConnectionData* connectionData = connectionRegistry_.FindConnection(timerFd);
+  if (connectionData == nullptr)
+  {
+    Logger::Log(LogLevel::ERROR, "HandleTimeout: timerFd {} not found in the registry", timerFd);
+    assert(false && "timerFd not found in the registry");
+    manager.RemoveFd(timerFd);
+    return;
+  }
+
+  if (event.events & EPOLLERR)
   {
     Logger::Log(LogLevel::ERROR, "Server <{}>: Connection <{}> dropped: timerfd error", socket_,
-                connection.GetSocket());
+                connectionData->connection_.GetSocket());
     CloseConnection(manager, *connectionData);
     return;
   }
 
   const steady_point now = steady_clock::now();
-  ConnectionRegistry::TimerData& timerData = connectionData->timerData;
-  if (chrono::duration_cast<chrono::milliseconds>(now - timerData.connectionTimestamp_).count() >
-      timerData.kConnectionTimeOut)
+  if (chrono::duration_cast<chrono::milliseconds>(now - connectionData->connectionTimestamp_).count() >
+      kConnectionTimeOut)
   {
-    Logger::Log(LogLevel::INFO, "Server <{}>: Connection <{}> time-out occurred", socket_, connection.GetSocket());
+    Logger::Log(LogLevel::INFO, "Server <{}>: Connection <{}> time-out occurred", socket_,
+                connectionData->connection_.GetSocket());
     CloseConnection(manager, *connectionData);
     return;
   }
 
-  std::map<int, steady_point>& processTimestamps = timerData.processTimestamps_;
-  for (auto it{processTimestamps.begin()}; it != processTimestamps.end();)
+  Connection& connection = connectionData->connection_;
+  auto& processes = connectionData->processes_;
+  for (ConnectionRegistry::CGIProcessIterator it{processes.begin()}; it != processes.end();)
   {
-    const int cgiFd = it->first;
-    const steady_point& timestamp = it->second;
-    if (chrono::duration_cast<chrono::milliseconds>(now - timestamp).count() > timerData.kProcessTimeOut)
-    {
-      cgi::CGIProcess* process = connectionRegistry_.FindCGIProcess(cgiFd);
-      assert(process != nullptr && "HandleTimeout: cgi process not found");
+    const int& cgiFd = it->first;
+    const steady_point& timestamp = it->second.timeStamp_;
 
-      switch (process->GetState())
+    if (chrono::duration_cast<chrono::milliseconds>(now - timestamp).count() > kProcessTimeOut)
+    {
+      cgi::CGIProcess& process = it->second.cgiProcess_;
+      switch (process.GetState())
       {
         case CGIState::kRunning:
-          connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kGatewayTimeout, process->GetRequest(),
+          connection.UpdateCgiErrorResponse(cgiFd, HTTP::Status::kGatewayTimeout, process.GetRequest(),
                                             requestContext_);
           Logger::Log(LogLevel::INFO, "Server <{}>: cgi process {} time-out occurred at while running", socket_, cgiFd);
           break;
         case CGIState::kWaitPid:
-          process->WaitPid();
+          process.WaitPid();
           [[fallthrough]];
         case CGIState::kComplete:
         case CGIState::kError:
           [[fallthrough]];
         default:
           Logger::Log(LogLevel::INFO, "Server <{}>: process {} time-out occurred at closing ({})", socket_, cgiFd,
-                      static_cast<int>(process->GetState()));
+                      static_cast<int>(process.GetState()));
           break;
       }
       manager.RemoveFd(cgiFd);
-      it = processTimestamps.erase(it);
-      connectionRegistry_.EraseCgiProcess(cgiFd);
+      it = connectionRegistry_.EraseCgiProcess(processes, it);
     }
     else
     {
@@ -371,9 +398,9 @@ void Server::HandleTimeout(EpollManager& manager, const epoll_event& event)
 
 void Server::CloseConnection(EpollManager& manager, ConnectionRegistry::ConnectionData& connectionData)
 {
-  const int connectionFd = connectionData.connection.GetSocket().GetFD();
-  const int timerFd = connectionData.timerData.timer_.GetFD();
-  const auto& processes = connectionData.processes;
+  const int connectionFd = connectionData.connection_.GetSocket().GetFD();
+  const int timerFd = connectionData.timer_.GetFD();
+  const auto& processes = connectionData.processes_;
 
   EpollManager::Result removeResult = manager.RemoveFd(timerFd);
   if (removeResult != EpollManager::Result::kOk)

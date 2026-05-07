@@ -80,31 +80,35 @@ std::variant<std::monostate, HTTPResponse, cgi::CGIProcess> Router::Dispatch(con
                                                                              const ServerView::IpPort& ipPort,
                                                                              std::string_view clientInfo) const
 {
-  Expected<cgi::CGIProcess, cgi::CGIErrorCode> cgiProcess =
-      cgi::DispatchCGIHandler(request, route, serverRegistry, ipPort, clientInfo);
-  if (cgiProcess.HasValue())
-  {
-    return cgiProcess.ExtractValue();
-  }
-  else if (cgiProcess.GetError() != cgi::CGIErrorCode::kNone)
-  {
-    HTTP::Status httpCode{cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError())};
-    if (route.errorPages.count(static_cast<uint16_t>(httpCode)) == 1)
-    {
-      return ApplyErrorPage(cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError()), route, serverRegistry, ipPort,
-                            request.GetHost());
-    }
-    else
-    {
-      return HTTP::response::MakeError(httpCode);
-    }
-  }
-
   HTTPResponse res;
   if (route.returnRule.has_value())
+  {
     res = MakeReturnResponse(*route.returnRule);
+  }
   else
+  {
+    Expected<cgi::CGIProcess, cgi::CGIErrorCode> cgiProcess =
+        cgi::DispatchCGIHandler(request, route, serverRegistry, ipPort, clientInfo);
+    if (cgiProcess.HasValue())
+    {
+      return cgiProcess.ExtractValue();
+    }
+    else if (cgiProcess.GetError() != cgi::CGIErrorCode::kNone)
+    {
+      HTTP::Status httpCode{cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError())};
+      if (route.errorPages.count(static_cast<uint16_t>(httpCode)) == 1)
+      {
+        return ApplyErrorPage(cgi::CGIErrorCodeToHTTPCode(cgiProcess.GetError()), route, serverRegistry, ipPort,
+                              request.GetHost());
+      }
+      else
+      {
+        return HTTP::response::MakeError(httpCode);
+      }
+    }
+
     res = request_handler::HandleMethods(request, route);
+  }
 
   if (res.GetStatusCode() >= 400 && route.errorPages.find(res.GetStatusCode()) != route.errorPages.end())
     return ApplyErrorPage(request, route, std::move(res), serverRegistry, ipPort, request.GetHost());

@@ -27,21 +27,29 @@ class ConnectionRegistry
     using steady_point = std::chrono::time_point<steady_clock>;
 
   public:
-    struct TimerData
+    struct CGIProcessData
     {
-        TimerFD timer_;
-        steady_point connectionTimestamp_;
-        std::map<int, steady_point> processTimestamps_;
+        cgi::CGIProcess cgiProcess_;
+        steady_point timeStamp_;
 
-        const int kProcessTimeOut = 10000;      // ms
-        const int kConnectionTimeOut = 120000;  // ms
+        CGIProcessData(cgi::CGIProcess&& cgiProcess, steady_point&& timeStamp)
+            : cgiProcess_(std::move(cgiProcess)), timeStamp_(timeStamp)
+        {
+        }
     };
+    using CGIProcessIterator = std::map<int, CGIProcessData, std::less<>>::iterator;
 
     struct ConnectionData
     {
-        Connection connection;
-        std::map<int, cgi::CGIProcess, std::less<>> processes;
-        TimerData timerData;
+        Connection connection_;
+        TimerFD timer_;
+        steady_point connectionTimestamp_;
+        std::map<int, CGIProcessData, std::less<>> processes_;
+
+        ConnectionData(Socket&& socket, TimerFD&& timer, steady_point&& connectionTimestamp)
+            : connection_(socket), timer_(timer), connectionTimestamp_(connectionTimestamp)
+        {
+        }
     };
 
     ConnectionRegistry(void);
@@ -49,10 +57,11 @@ class ConnectionRegistry
     ConnectionData* CreateConnection(Socket&& socket);
     bool EmplaceCGIProcess(ConnectionData& connectionData, cgi::CGIProcess&& process);
     ConnectionData* FindConnection(int Fd);
-    cgi::CGIProcess* FindCGIProcess(int cgiFd);
+    CGIProcessData* FindCGIProcess(int cgiFd);
     void EraseConnection(int connectionFd);
+    CGIProcessIterator EraseCgiProcess(std::map<int, CGIProcessData, std::less<>>& processes, CGIProcessIterator cgiIt);
     void EraseCgiProcess(int cgiFd);
-    std::size_t ConnectionCount(void);
+    std::size_t GetConnectionCount(void);
 
   private:
     std::unordered_map<int, ConnectionData> connections_;

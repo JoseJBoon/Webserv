@@ -120,6 +120,8 @@ Connection::State Connection::ProcessInput(std::string_view in, RequestContext& 
       QueueCgiResponse(cgiProcess.GetSocket().GetFD(), isComplete);
       if (!requestContext.RegisterProcess(socket_.GetFD(), std::move(cgiProcess)))
       {
+        Logger::Log(LogLevel::ERROR, "ProcessInput: Failed to register cgiFd {} in the registry",
+                    cgiProcess.GetSocket().GetFD());
         UpdateCgiErrorResponse(cgiProcess.GetSocket().GetFD(), HTTP::Status::kInternalServerError,
                                cgiProcess.GetRequest(), requestContext);
       }
@@ -247,8 +249,6 @@ void Connection::QueueCgiResponse(const int cgiFd, bool closeAfter)
 void Connection::UpdateCgiErrorResponse(const int cgiFd, HTTP::Status errorStatus, const cgi::CGIRequest& cgiRequest,
                                         RequestContext& requestContext)
 {
-  HTTPResponse httpResponse{requestContext.DispatchError(errorStatus, cgiRequest.GetRouteView(),
-                                                         cgiRequest.GetIpPortServer(), cgiRequest.GetHostname())};
   auto it = std::find_if(outputQueue_.begin(), outputQueue_.end(),
                          [cgiFd](const PendingResponse& output)
                          {
@@ -256,6 +256,8 @@ void Connection::UpdateCgiErrorResponse(const int cgiFd, HTTP::Status errorStatu
                          });
   assert(it != outputQueue_.end());
 
+  HTTPResponse httpResponse{requestContext.DispatchError(errorStatus, cgiRequest.GetRouteView(),
+                                                         cgiRequest.GetIpPortServer(), cgiRequest.GetHostname())};
   it->wire_.append(HTTP::wire::SerializeResponse(httpResponse));
   it->remaining_ = it->wire_.length();
   it->state_ = PendingResponse::State::kReady;
@@ -300,12 +302,14 @@ int Connection::RedirectCgiResponse(const int cgiFd, const std::string& localTar
   }
 
   cgi::CGIProcess& cgiProcess = std::get<cgi::CGIProcess>(dispatchResponse);
-  it->cgiFd_ = cgiProcess.GetSocket().GetFD();
   if (!requestContext.RegisterProcess(socket_.GetFD(), std::move(cgiProcess)))
   {
-    UpdateCgiErrorResponse(it->cgiFd_, HTTP::Status::kInternalServerError, cgiProcess.GetRequest(), requestContext);
+    Logger::Log(LogLevel::ERROR, "RedirectCgiResponse: Failed to register cgiFd {} in the registry",
+                cgiProcess.GetSocket().GetFD());
+    UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, cgiProcess.GetRequest(), requestContext);
     return cgiFd;
   }
+  it->cgiFd_ = cgiProcess.GetSocket().GetFD();
   return it->cgiFd_;
 }
 
@@ -359,7 +363,8 @@ std::optional<ValidationResult> Connection::ConfigureBodyStorage(HTTPRequest& re
   const bool isChunked = request.IsChunked();
   const std::optional<std::size_t> contentLength = request.GetContentLength();
 
-  if (isChunked || (contentLength && *contentLength >= HTTP::kMemoryThreshold))
+  if (isChunked || (contentLength && *contentLength >= HTTP::kMemoryThreshold) ||
+      (matchedRoute_ != nullptr && (matchedRoute_->cgi || matchedRoute_->cgiExePaths.has_value())))
   {
     const fs::path tempPath = MakeUploadTempPath(socket_.GetFD());
     request.SetBodyFilePath(tempPath);

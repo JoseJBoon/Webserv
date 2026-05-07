@@ -37,23 +37,20 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::CreateConnection(Socket&
     return nullptr;
   }
 
-  const int timerFd = timer->GetFD();
-  auto [it, inserted] = connections_.emplace(
-      connectionFd,
-      ConnectionData{Connection{std::move(socket)}, {}, TimerData{timer.ExtractValue(), steady_clock::now(), {}}});
+  auto [it, inserted] =
+      connections_.try_emplace(connectionFd, std::move(socket), timer.ExtractValue(), steady_clock::now());
   if (!inserted)
   {
-    Logger::Log(LogLevel::ERROR, "CreateConnection: Failed to emplace connection");
-    connections_.erase(it);
+    Logger::Log(LogLevel::ERROR, "CreateConnection: duplicate entry of connectionFd {} in connections", connectionFd);
+    assert(false && "duplicate entry of connectionFd in connections");
     return nullptr;
   }
 
-  auto [itFdToConnection, inserted2] = FdToConnection_.emplace(timerFd, connectionFd);
-  if (!inserted2)
+  auto [itFdToConnection, fdInserted] = FdToConnection_.emplace(timer->GetFD(), connectionFd);
+  if (!fdInserted)
   {
-    Logger::Log(LogLevel::ERROR, "CreateConnection: Failed to emplace timerFd to connectionFd");
-    FdToConnection_.erase(itFdToConnection);
-    connections_.erase(it);
+    Logger::Log(LogLevel::ERROR, "CreateConnection: duplicate entry of timerFd in FdToConnection");
+    assert(false && "duplicate entry of timerFd in FdToConnection");
     return nullptr;
   }
   return &it->second;
@@ -81,32 +78,40 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::FindConnection(int Fd)
 
 bool ConnectionRegistry::EmplaceCGIProcess(ConnectionData& connectionData, cgi::CGIProcess&& process)
 {
-  const int connectionFd = connectionData.connection.GetSocket().GetFD();
+  const int connectionFd = connectionData.connection_.GetSocket().GetFD();
   const int cgiFd = process.GetSocket().GetFD();
 
-  auto& processes = connectionData.processes;
-  TimerData& timerData = connectionData.timerData;
-  if (processes.count(cgiFd) == 1)
+  if (!FdToConnection_.try_emplace(cgiFd, connectionFd).second)
   {
-    Logger::Log(LogLevel::ERROR, "EmplaceCGIProcess: cgiFd {} already emplaced", cgiFd);
+    Logger::Log(LogLevel::ERROR,
+                "EmplaceCGIProcess: entry (cgiFd: {}) => (connectionFd: {}) already exist in FdToConnection", cgiFd,
+                connectionFd);
+    assert((connectionData.processes_.count(cgiFd) == 1) && "entry of cgiFd already exist in FdToConnection");
     return false;
   }
 
-  timerData.processTimestamps_.emplace(cgiFd, steady_clock::now());
-  FdToConnection_.emplace(cgiFd, connectionFd);
-  processes.emplace(cgiFd, std::move(process));
+  auto& processes = connectionData.processes_;
+  if (!processes.try_emplace(cgiFd, std::move(process), steady_clock::now()).second)
+  {
+    Logger::Log(LogLevel::ERROR,
+                "EmplaceCGIProcess: entry of (cgiFd: {}) => (connectionFd: {}) already exist in processes", cgiFd,
+                connectionFd);
+    assert(false && "entry of cgiFd already exist in processes");
+    return false;
+  }
+
   return true;
 }
 
-cgi::CGIProcess* ConnectionRegistry::FindCGIProcess(const int cgiFd)
+ConnectionRegistry::CGIProcessData* ConnectionRegistry::FindCGIProcess(const int cgiFd)
 {
   ConnectionData* connectionData = FindConnection(cgiFd);
   if (connectionData == nullptr)
   {
     return nullptr;
   }
-  auto cgiIterator = connectionData->processes.find(cgiFd);
-  if (cgiIterator == connectionData->processes.end())
+  auto cgiIterator = connectionData->processes_.find(cgiFd);
+  if (cgiIterator == connectionData->processes_.end())
   {
     return nullptr;
   }
@@ -122,9 +127,9 @@ void ConnectionRegistry::EraseConnection(int connectionFd)
   }
 
   ConnectionData& connectionData = it->second;
-  FdToConnection_.erase(connectionData.timerData.timer_.GetFD());
+  FdToConnection_.erase(connectionData.timer_.GetFD());
 
-  const auto& processes = connectionData.processes;
+  const auto& processes = connectionData.processes_;
   for (const auto& process : processes)
   {
     FdToConnection_.erase(process.first);
@@ -132,17 +137,29 @@ void ConnectionRegistry::EraseConnection(int connectionFd)
   connections_.erase(connectionFd);
 }
 
+ConnectionRegistry::CGIProcessIterator ConnectionRegistry::EraseCgiProcess(
+    std::map<int, CGIProcessData, std::less<>>& processes, CGIProcessIterator cgiIt)
+{
+  FdToConnection_.erase(cgiIt->first);
+  return processes.erase(cgiIt);
+}
+
 void ConnectionRegistry::EraseCgiProcess(const int cgiFd)
 {
   ConnectionData* connectionData = FindConnection(cgiFd);
-  assert(connectionData != nullptr && "EraseCgiProcess: cgiFd is not registered");
-
+  if (connectionData == nullptr)
+  {
+    Logger::Log(LogLevel::ERROR, "EraseCgiProcess: No matching ConnectioData found for cgiFd {} in the registry",
+                cgiFd);
+  }
+  else
+  {
+    connectionData->processes_.erase(cgiFd);
+  }
   FdToConnection_.erase(cgiFd);
-  connectionData->timerData.processTimestamps_.erase(cgiFd);
-  connectionData->processes.erase(cgiFd);
 }
 
-std::size_t ConnectionRegistry::ConnectionCount(void)
+std::size_t ConnectionRegistry::GetConnectionCount(void)
 {
   return connections_.size();
 }
