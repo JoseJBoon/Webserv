@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/03/17 11:34:04 by jboon         #+#    #+#                 */
-/*   Updated: 2026/05/03 21:09:29 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/07 23:24:40 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -258,6 +258,7 @@ void Connection::UpdateCgiErrorResponse(const int cgiFd, HTTP::Status errorStatu
 
   HTTPResponse httpResponse{requestContext.DispatchError(errorStatus, cgiRequest.GetRouteView(),
                                                          cgiRequest.GetIpPortServer(), cgiRequest.GetHostname())};
+  it->cgiFd_ = -1;
   it->wire_.append(HTTP::wire::SerializeResponse(httpResponse));
   it->remaining_ = it->wire_.length();
   it->state_ = PendingResponse::State::kReady;
@@ -272,6 +273,7 @@ void Connection::UpdateCgiResponse(const int cgiFd, const cgi::CGIResponse& resp
                          });
   assert(it != outputQueue_.end());
 
+  it->cgiFd_ = -1;
   it->wire_.append(response.SerializeAsHttp());
   it->remaining_ = it->wire_.length();
   it->state_ = PendingResponse::State::kReady;
@@ -295,6 +297,7 @@ int Connection::RedirectCgiResponse(const int cgiFd, const std::string& localTar
     if (it->closeAfter_)
       httpResponse.SetHeader("Connection", "close");
 
+    it->cgiFd_ = -1;
     it->wire_.append(HTTP::wire::SerializeResponse(httpResponse));
     it->remaining_ = it->wire_.length();
     it->state_ = PendingResponse::State::kReady;
