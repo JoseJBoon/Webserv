@@ -6,7 +6,7 @@
 /*   By: jboon <jboon@student.codam.nl>               +#+                     */
 /*                                                   +#+                      */
 /*   Created: 2026/01/13 19:08:02 by bewong        #+#    #+#                 */
-/*   Updated: 2026/05/03 17:28:06 by jboon         ########   odam.nl         */
+/*   Updated: 2026/05/07 23:49:32 by jboon         ########   odam.nl         */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -235,7 +235,7 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
   }
 
   cgi::CGIProcess& cgiProcess = processData->cgiProcess_;
-  if (event.events & EPOLLOUT)
+  if (event.events & EPOLLOUT && cgiProcess.GetState() == CGIState::kRunning)
   {
     switch (cgiProcess.SendRequest())
     {
@@ -254,7 +254,7 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
     }
   }
 
-  if (event.events & EPOLLIN)
+  if (event.events & EPOLLIN && cgiProcess.GetState() == CGIState::kRunning)
   {
     switch (cgiProcess.AwaitResponse())
     {
@@ -285,11 +285,6 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
           else
           {
             connection.UpdateCgiResponse(cgiFd, *cgiResponse);
-          }
-          if (manager.ModifyFd(cgiFd, EPOLLERR | EPOLLIN) != EpollManager::Result::kOk)
-          {
-            ErrorCloseCgiProcess(manager, connection, cgiProcess);
-            return;
           }
         }
         break;
