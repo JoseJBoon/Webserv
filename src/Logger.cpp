@@ -12,6 +12,7 @@
 
 #include "Logger.hpp"
 
+#include <cassert>
 #include <chrono>
 #include <cstring>
 #include <iostream>
@@ -68,7 +69,8 @@ std::string_view Logger::LevelToString(LogLevel level)
     default:
       break;
   }
-  return "UNKNOWN";
+  assert(false && "Not supported Logger::LogLevel");
+  __builtin_unreachable();
 }
 
 void Logger::SetLogFilter(LogLevel filter)
