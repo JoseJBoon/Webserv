@@ -311,7 +311,7 @@ void Server::HandleCGI(EpollManager& manager, const epoll_event& event)
       break;
     default:
       assert(false && "HandleCGI: invalid state for cgi process");
-      break;
+      __builtin_unreachable();
   }
 }
 
