@@ -52,7 +52,9 @@ namespace cgi
     message.append("\r\n");
 
     if (headers_.count("Server") == 0)
+    {
       message.append("Server: ").append("webserv/0.1").append("\r\n");
+    }
     if (headers_.count("Date") == 0)
     {
       char buffer[256];
@@ -69,6 +71,10 @@ namespace cgi
 
     if (!body_.empty())
     {
+      if (headers_.count("Content-Type") == 0)
+      {
+        message.append("Content-Type: application/octet-stream\r\n");
+      }
       message.append("Content-Length: ").append(std::to_string(body_.length())).append("\r\n");
       message.append("\r\n");
       message.append(body_);
@@ -110,7 +116,6 @@ namespace cgi
     if (body_.empty())
     {
       body_.append(status.reason).append("\n");
-      EmplaceHeader("Content-Type", "text/plain; charset=utf-8");
     }
   }
 

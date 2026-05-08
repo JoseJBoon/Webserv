@@ -68,8 +68,9 @@ TEST_CASE("404 Serialized Response", "[cgi][CGIResponse]")
   REQUIRE_THAT(httpMessage, ContainsSubstring("Server: cgi-server\r\n"));
   REQUIRE_THAT(httpMessage, ContainsSubstring("Location: https://google.com\r\n"));
   REQUIRE_THAT(httpMessage, ContainsSubstring("Random-Header: Random-Value\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Content-Length: 15\r\n"));
   REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
-  REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
+  REQUIRE_THAT(httpMessage, EndsWith("\r\nPage not found\n"));
   REQUIRE_FALSE(response.LocalRedirectTarget().has_value());
 }
 
@@ -85,8 +86,10 @@ TEST_CASE("Local redirection", "[cgi][CGIResponse]")
   REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 302 Found\r\n"));
   REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserv/0.1\r\n"));
   REQUIRE_THAT(httpMessage, ContainsSubstring("Location: /go-here-instead\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Content-Type: application/octet-stream\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Content-Length: 6\r\n"));
   REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
-  REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
+  REQUIRE_THAT(httpMessage, EndsWith("\r\nFound\n"));
 
   REQUIRE(response.LocalRedirectTarget().has_value());
   REQUIRE(response.LocalRedirectTarget() == "/go-here-instead");
@@ -104,8 +107,10 @@ TEST_CASE("Non local redirection", "[cgi][CGIResponse]")
   REQUIRE_THAT(httpMessage, StartsWith("HTTP/1.1 302 Found\r\n"));
   REQUIRE_THAT(httpMessage, ContainsSubstring("Server: webserv/0.1\r\n"));
   REQUIRE_THAT(httpMessage, ContainsSubstring("Location: https://localhost/go-here-instead\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Content-Type: application/octet-stream\r\n"));
+  REQUIRE_THAT(httpMessage, ContainsSubstring("Content-Length: 6\r\n"));
   REQUIRE_THAT(httpMessage, Matches(kRegexDateTime));
-  REQUIRE_THAT(httpMessage, EndsWith("\r\n"));
+  REQUIRE_THAT(httpMessage, EndsWith("\r\nFound\n"));
 
   REQUIRE_FALSE(response.LocalRedirectTarget().has_value());
 }

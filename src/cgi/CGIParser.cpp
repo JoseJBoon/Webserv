@@ -315,6 +315,10 @@ namespace cgi
       {
         response.SetStatus({302, "Found"});
       }
+      if ((has_field & HeaderFieldType::ContentType) == HeaderFieldType::None)
+      {
+        response.EmplaceHeader("Content-Type", "text/plain; charset=utf-8");
+      }
     }
 
     if (!has_empty_line ||

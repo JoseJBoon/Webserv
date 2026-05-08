@@ -350,13 +350,14 @@ TEST_CASE("CGI parse weirdly formatted", "[cgi][CGIParser]")
       "Connection: Keep-Alive  \n"
       "Content-Type:\ttext/plain;     \t   charset=utf-8\t\t\n"
       "X-CGI-Type:   Some custom data here \t\t\t\t\n"
-      "\n"};
+      "\n"
+      "Redirecting...\n"};
 
   auto cgiResponse = cgi::CGIParser::Parse(raw_response);
   REQUIRE(cgiResponse.has_value());
   REQUIRE(cgiResponse->GetStatus().status_code == 302);
   REQUIRE(cgiResponse->GetStatus().reason == "Redirect Me");
-  REQUIRE(cgiResponse->GetBody() == "");
+  REQUIRE(cgiResponse->GetBody() == "Redirecting...\n");
 
   const auto& headers = cgiResponse->GetHeaders();
   REQUIRE(HasHeaderEntry(headers, "Content-Type", "text/plain;     \t   charset=utf-8"));
@@ -765,6 +766,7 @@ TEST_CASE("CGI parse with empty body", "[cgi][CGIParser]")
 
   auto cgiResponse = cgi::CGIParser::Parse(raw_response);
   REQUIRE(cgiResponse.has_value());
+  CAPTURE(cgiResponse.value());
   REQUIRE(cgiResponse->GetBody().empty());
   REQUIRE(HasHeaderEntry(cgiResponse->GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(cgiResponse->GetStatus().status_code == 202);
@@ -779,10 +781,12 @@ TEST_CASE("CGI parse with relative Location", "[cgi][CGIParser]")
 
   std::optional<cgi::CGIResponse> cgiResponse{cgi::CGIParser::Parse(raw_response)};
   REQUIRE(cgiResponse.has_value());
-  REQUIRE(cgiResponse->GetBody().empty());
+  CAPTURE(cgiResponse.value());
+  REQUIRE(cgiResponse->GetBody() == "Moved Permanently\n");
   REQUIRE(HasHeaderEntry(cgiResponse->GetHeaders(), "Location", "/index.html"));
-  REQUIRE(cgiResponse->GetStatus().status_code == 302);
-  REQUIRE(cgiResponse->GetStatus().reason == "Found");
+  REQUIRE(HasHeaderEntry(cgiResponse->GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
+  REQUIRE(cgiResponse->GetStatus().status_code == 301);
+  REQUIRE(cgiResponse->GetStatus().reason == "Moved Permanently");
   REQUIRE(cgiResponse->LocalRedirectTarget().has_value());
   REQUIRE(cgiResponse->LocalRedirectTarget() == "/index.html");
 }
@@ -795,8 +799,10 @@ TEST_CASE("CGI parse with absolute-uri Location", "[cgi][CGIParser]")
 
   auto cgiResponse = cgi::CGIParser::Parse(raw_response);
   REQUIRE(cgiResponse.has_value());
-  REQUIRE(cgiResponse->GetBody().empty());
+  CAPTURE(cgiResponse.value());
   REQUIRE(HasHeaderEntry(cgiResponse->GetHeaders(), "Location", "https://google.com"));
+  REQUIRE(cgiResponse->GetBody() == "Found\n");
+  REQUIRE(HasHeaderEntry(cgiResponse->GetHeaders(), "Content-Type", "text/plain; charset=utf-8"));
   REQUIRE(cgiResponse->GetStatus().status_code == 302);
   REQUIRE(cgiResponse->GetStatus().reason == "Found");
   REQUIRE_FALSE(cgiResponse->LocalRedirectTarget().has_value());
@@ -816,6 +822,7 @@ TEST_CASE("CGI parse with \\r\\n", "[cgi][CGIParser]")
 
   auto cgiResponse = cgi::CGIParser::Parse(raw_response);
   REQUIRE(cgiResponse.has_value());
+  CAPTURE(cgiResponse.value());
   REQUIRE(cgiResponse->GetStatus().status_code == 200);
   REQUIRE(cgiResponse->GetStatus().reason == "OK");
   REQUIRE(cgiResponse->GetBody() == raw_body);
@@ -842,6 +849,7 @@ TEST_CASE("CGI parse with mixed \\r\\n", "[cgi][CGIParser]")
 
   auto cgiResponse = cgi::CGIParser::Parse(raw_response);
   REQUIRE(cgiResponse.has_value());
+  CAPTURE(cgiResponse.value());
   REQUIRE(cgiResponse->GetStatus().status_code == 200);
   REQUIRE(cgiResponse->GetStatus().reason == "OK");
   REQUIRE(cgiResponse->GetBody() == raw_body);
@@ -870,6 +878,7 @@ TEST_CASE("CGI parse with cookies", "[cgi][CGIParser]")
 
   auto cgiResponse = cgi::CGIParser::Parse(raw_response);
   REQUIRE(cgiResponse.has_value());
+  CAPTURE(cgiResponse.value());
   REQUIRE(cgiResponse->GetStatus().status_code == 200);
   REQUIRE(cgiResponse->GetStatus().reason == "OK");
   REQUIRE(cgiResponse->GetBody() == raw_body);
