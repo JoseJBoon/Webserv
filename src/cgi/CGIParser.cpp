@@ -307,7 +307,14 @@ namespace cgi
 
     if ((has_field & (HeaderFieldType::Location | HeaderFieldType::Status)) == HeaderFieldType::Location)
     {
-      response.SetStatus({302, "Found"});
+      if (response.LocalRedirectTarget())
+      {
+        response.SetStatus({301, "Moved Permanently"});
+      }
+      else
+      {
+        response.SetStatus({302, "Found"});
+      }
     }
 
     if (!has_empty_line ||

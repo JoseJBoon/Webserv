@@ -307,6 +307,7 @@ int Connection::RedirectCgiResponse(const int cgiFd, const std::string& localTar
   }
 
   cgi::CGIProcess& cgiProcess = std::get<cgi::CGIProcess>(dispatchResponse);
+  const int newCgiFd = cgiProcess.GetSocket().GetFD();
   if (!requestContext.RegisterProcess(socket_.GetFD(), std::move(cgiProcess)))
   {
     Logger::Log(LogLevel::ERROR, "RedirectCgiResponse: Failed to register cgiFd {} in the registry",
@@ -314,8 +315,8 @@ int Connection::RedirectCgiResponse(const int cgiFd, const std::string& localTar
     UpdateCgiErrorResponse(cgiFd, HTTP::Status::kInternalServerError, cgiProcess.GetRequest(), requestContext);
     return cgiFd;
   }
-  it->cgiFd_ = cgiProcess.GetSocket().GetFD();
-  return it->cgiFd_;
+  it->cgiFd_ = newCgiFd;
+  return newCgiFd;
 }
 
 /*************************************** Parsing / Validation / Body **************************************************/

@@ -107,6 +107,11 @@ namespace cgi
   void CGIResponse::SetStatus(const Status& status)
   {
     status_ = status;
+    if (body_.empty())
+    {
+      body_.append(status.reason).append("\n");
+      EmplaceHeader("Content-Type", "text/plain; charset=utf-8");
+    }
   }
 
   std::ostream& operator<<(std::ostream& out, const CGIResponse& response)
