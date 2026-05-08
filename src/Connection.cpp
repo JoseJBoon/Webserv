@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -29,6 +30,7 @@
 #include "cgi/CGIProcess.hpp"
 #include "cgi/CGIResponse.hpp"
 #include "config/RouteView.hpp"
+#include "http/BodySink.hpp"
 #include "http/HTTPCookie.hpp"
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPResponse.hpp"
@@ -363,11 +365,15 @@ void Connection::MatchRouteAndApplyLimits(RequestContext& requestContext, const 
 
 std::optional<ValidationResult> Connection::ConfigureBodyStorage(HTTPRequest& request)
 {
+  if ((matchedRoute_ != nullptr && (matchedRoute_->cgi || matchedRoute_->cgiExePaths.has_value())))
+  {
+    parser_.SetBodySink(std::make_unique<MemorySink>(request));
+    return std::nullopt;
+  }
+
   const bool isChunked = request.IsChunked();
   const std::optional<std::size_t> contentLength = request.GetContentLength();
-
-  if (isChunked || (contentLength && *contentLength >= HTTP::kMemoryThreshold) ||
-      (matchedRoute_ != nullptr && (matchedRoute_->cgi || matchedRoute_->cgiExePaths.has_value())))
+  if (isChunked || (contentLength && *contentLength >= HTTP::kMemoryThreshold))
   {
     const fs::path tempPath = MakeUploadTempPath(socket_.GetFD());
     request.SetBodyFilePath(tempPath);
