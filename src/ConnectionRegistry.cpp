@@ -37,22 +37,24 @@ ConnectionRegistry::ConnectionData* ConnectionRegistry::CreateConnection(Socket&
     return nullptr;
   }
 
-  auto [it, inserted] =
-      connections_.try_emplace(connectionFd, std::move(socket), timer.ExtractValue(), steady_clock::now());
-  if (!inserted)
-  {
-    Logger::Log(LogLevel::ERROR, "CreateConnection: duplicate entry of connectionFd {} in connections", connectionFd);
-    assert(false && "duplicate entry of connectionFd in connections");
-    return nullptr;
-  }
-
-  auto [itFdToConnection, fdInserted] = FdToConnection_.emplace(timer->GetFD(), connectionFd);
+  auto [itFdToConnection, fdInserted] = FdToConnection_.try_emplace(timer->GetFD(), connectionFd);
   if (!fdInserted)
   {
     Logger::Log(LogLevel::ERROR, "CreateConnection: duplicate entry of timerFd in FdToConnection");
     assert(false && "duplicate entry of timerFd in FdToConnection");
     return nullptr;
   }
+
+  auto [it, inserted] =
+      connections_.try_emplace(connectionFd, std::move(socket), timer.ExtractValue(), steady_clock::now());
+  if (!inserted)
+  {
+    Logger::Log(LogLevel::ERROR, "CreateConnection: duplicate entry of connectionFd {} in connections", connectionFd);
+    assert(false && "duplicate entry of connectionFd in connections");
+    FdToConnection_.erase(itFdToConnection);
+    return nullptr;
+  }
+
   return &it->second;
 }
 
@@ -97,6 +99,7 @@ bool ConnectionRegistry::EmplaceCGIProcess(ConnectionData& connectionData, cgi::
                 "EmplaceCGIProcess: entry of (cgiFd: {}) => (connectionFd: {}) already exist in processes", cgiFd,
                 connectionFd);
     assert(false && "entry of cgiFd already exist in processes");
+    FdToConnection_.erase(cgiFd);
     return false;
   }
 
