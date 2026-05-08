@@ -67,10 +67,9 @@ std::string_view Logger::LevelToString(LogLevel level)
     case LogLevel::CRITICAL:
       return LOG_CRITICAL LOG_BOLD "CRITICAL" LOG_CLEAR;
     default:
-      break;
+      assert(false && "Not supported Logger::LogLevel");
+      __builtin_unreachable();
   }
-  assert(false && "Not supported Logger::LogLevel");
-  __builtin_unreachable();
 }
 
 void Logger::SetLogFilter(LogLevel filter)
