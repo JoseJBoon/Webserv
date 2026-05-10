@@ -1,26 +1,27 @@
-NAME		:= webserv
-CXX			:= c++ -std=c++17
-CXXFLAGS	:= -Wall -Wextra -Werror
-CXXINC		:= -I./include
-CXXEXTRA	:=
-D_FLAGS		:= -MMD -MP
-SRC_DIR		:= src/
-BIN			:= bin/
-BIN_DIRS	:= $(BIN) $(BIN)exception/ $(BIN)config/ $(BIN)io/ $(BIN)http/ $(BIN)router/ $(BIN)cgi/
-MAIN		:= $(BIN)main.o
+NAME				:= webserv
+CXX					:= c++ -std=c++17
+CXXFLAGS		:= -Wall -Wextra -Werror
+CXXINC			:= -I./include
+CXXEXTRA		:=
+D_FLAGS			:= -MMD -MP
+SRC_DIR			:= src/
+BIN					:= bin/
+BIN_DIRS		:= $(addprefix $(BIN), cgi/, config/, core/, exception/, http/, io/, router/, utils/)
+MAIN				:= $(BIN)main.o
 
-SRCS		:= Logger.cpp helper.cpp signal.cpp Server.cpp EpollManager.cpp string.cpp Connection.cpp ConnectionRegistry.cpp RequestContext.cpp
+SRCS_CORE		:= $(addprefix core/, Connection.cpp ConnectionRegistry.cpp EpollManager.cpp RequestContext.cpp Server.hpp)
+SRCS_UTILS	:= $(addprefix utils/, Logger.cpp signal.cpp string.cpp)
 SRCS_CONFIG	:= $(addprefix config/, Lexer.cpp Parser.cpp Validator.cpp ValidatorIpPort.cpp Builder.cpp ServerRegistry.cpp loadConfigs.cpp)
 SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp)
-SRCS_IO		:= $(addprefix io/, SharedFD.cpp Socket.cpp TimerFD.cpp)
-SRCS_HTTP	:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp\
-				HTTPValidator.cpp HTTPStatus.cpp ResponseFactory.cpp SessionManager.cpp HTTPCookie.cpp)
+SRCS_IO			:= $(addprefix io/, SharedFD.cpp Socket.cpp TimerFD.cpp)
+SRCS_HTTP		:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp\
+							 HTTPValidator.cpp HTTPStatus.cpp ResponseFactory.cpp SessionManager.cpp HTTPCookie.cpp)
 SRCS_ROUTER	:= $(addprefix router/, Router.cpp RequestHandler.cpp)
-SRCS_CGI	:= $(addprefix cgi/, CGI.cpp CGIParser.cpp CGIProcess.cpp CGIRequest.cpp CGIResponse.cpp)
-SRCS		:= $(SRCS) $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_IO) $(SRCS_HTTP) $(SRCS_ROUTER) $(SRCS_CGI)
+SRCS_CGI		:= $(addprefix cgi/, CGI.cpp CGIParser.cpp CGIProcess.cpp CGIRequest.cpp CGIResponse.cpp)
+SRCS				:= $(SRCS_CORE) $(SRCS_UTILS) $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_IO) $(SRCS_HTTP) $(SRCS_ROUTER) $(SRCS_CGI)
 
-OBJS		:= $(SRCS:%.cpp=$(BIN)%.o)
-DEPS		:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
+OBJS				:= $(SRCS:%.cpp=$(BIN)%.o)
+DEPS				:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 
 # UNIT TEST VARIABLES
 TEST_DIR		:= tests/

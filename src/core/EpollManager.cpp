@@ -10,14 +10,14 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "EpollManager.hpp"
+#include "core/EpollManager.hpp"
 
 #include <sys/epoll.h>
 
 #include <cassert>
 #include <csignal>
 
-#include "webserv.hpp"
+#include "signal.hpp"
 
 EpollManager::EpollManager() : SharedFD() {}
 

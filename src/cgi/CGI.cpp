@@ -21,8 +21,8 @@
 #include <system_error>
 #include <utility>
 
-#include "Expected.hpp"
-#include "Logger.hpp"
+#include "utils/Expected.hpp"
+#include "utils/Logger.hpp"
 #include "cgi/CGIError.hpp"
 #include "cgi/CGIProcess.hpp"
 #include "cgi/CGIRequest.hpp"
@@ -31,7 +31,7 @@
 #include "http/HTTPRequest.hpp"
 #include "http/HTTPStatus.hpp"
 #include "router/RequestHandler.hpp"
-#include "string.hpp"
+#include "utils/string.hpp"
 #include "webserv.hpp"
 
 /* =============================== PUBLIC =================================== */
