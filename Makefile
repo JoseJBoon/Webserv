@@ -1,42 +1,41 @@
-NAME				:= webserv
-CXX					:= c++ -std=c++17
+NAME			:= webserv
+CXX				:= c++ -std=c++17
 CXXFLAGS		:= -Wall -Wextra -Werror
 CXXINC			:= -I./include
 CXXEXTRA		:=
 D_FLAGS			:= -MMD -MP
 SRC_DIR			:= src/
-BIN					:= bin/
-BIN_DIRS		:= $(addprefix $(BIN), cgi/, config/, core/, exception/, http/, io/, router/, utils/)
-MAIN				:= $(BIN)main.o
+BIN				:= bin/
+BIN_DIRS		:= $(addprefix $(BIN), cgi/ config/ core/ exception/ http/ io/ router/ utils/)
+MAIN			:= $(BIN)main.o
 
-SRCS_CORE		:= $(addprefix core/, Connection.cpp ConnectionRegistry.cpp EpollManager.cpp RequestContext.cpp Server.hpp)
-SRCS_UTILS	:= $(addprefix utils/, Logger.cpp signal.cpp string.cpp)
-SRCS_CONFIG	:= $(addprefix config/, Lexer.cpp Parser.cpp Validator.cpp ValidatorIpPort.cpp Builder.cpp ServerRegistry.cpp loadConfigs.cpp)
-SRCS_EXCEPT	:= $(addprefix exception/, FileDescriptorException.cpp)
+SRCS_CORE		:= $(addprefix core/, Connection.cpp ConnectionRegistry.cpp EpollManager.cpp RequestContext.cpp Server.cpp)
+SRCS_UTILS		:= $(addprefix utils/, Logger.cpp signal.cpp string.cpp)
+SRCS_CONFIG		:= $(addprefix config/, Lexer.cpp Parser.cpp Validator.cpp ValidatorIpPort.cpp Builder.cpp ServerRegistry.cpp loadConfigs.cpp)
+SRCS_EXCEPT		:= $(addprefix exception/, FileDescriptorException.cpp)
 SRCS_IO			:= $(addprefix io/, SharedFD.cpp Socket.cpp TimerFD.cpp)
-SRCS_HTTP		:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp\
-							 HTTPValidator.cpp HTTPStatus.cpp ResponseFactory.cpp SessionManager.cpp HTTPCookie.cpp)
-SRCS_ROUTER	:= $(addprefix router/, Router.cpp RequestHandler.cpp)
+SRCS_HTTP		:= $(addprefix http/, HTTPMessage.cpp HTTPParser.cpp HTTPUtils.cpp HTTPRequest.cpp HTTPResponse.cpp HTTPValidator.cpp HTTPStatus.cpp ResponseFactory.cpp SessionManager.cpp HTTPCookie.cpp)
+SRCS_ROUTER		:= $(addprefix router/, Router.cpp RequestHandler.cpp)
 SRCS_CGI		:= $(addprefix cgi/, CGI.cpp CGIParser.cpp CGIProcess.cpp CGIRequest.cpp CGIResponse.cpp)
-SRCS				:= $(SRCS_CORE) $(SRCS_UTILS) $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_IO) $(SRCS_HTTP) $(SRCS_ROUTER) $(SRCS_CGI)
+SRCS			:= $(SRCS_CORE) $(SRCS_UTILS) $(SRCS_CONFIG) $(SRCS_EXCEPT) $(SRCS_IO) $(SRCS_HTTP) $(SRCS_ROUTER) $(SRCS_CGI)
 
-OBJS				:= $(SRCS:%.cpp=$(BIN)%.o)
-DEPS				:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
+OBJS			:= $(SRCS:%.cpp=$(BIN)%.o)
+DEPS			:= $(BIN)main.d $(SRCS:%.cpp=$(BIN)%.d)
 
 # UNIT TEST VARIABLES
-TEST_DIR					:= tests/
-TEST_BIN					:= $(BIN)$(TEST_DIR)
-TEST_DIRS					:= $(addprefix $(TEST_BIN), core/ io/ config/ http/ router/ cgi/)
-TEST_NAME					:= $(TEST_BIN)run_tests
+TEST_DIR			:= tests/
+TEST_BIN			:= $(BIN)$(TEST_DIR)
+TEST_DIRS			:= $(addprefix $(TEST_BIN), core/ io/ config/ http/ router/ cgi/)
+TEST_NAME			:= $(TEST_BIN)run_tests
 
 TEST_SRCS_CORE		:= $(addprefix core/, test_epollmanager.cpp)
-TEST_SRCS_IO			:= $(addprefix io/, test_TimerFD.cpp test_sharedfd.cpp test_socket.cpp)
-TEST_SRCS_CONFIG	:= $(addprefix config/ config_files test_configs_builder.cpp test_configs_lexer.cpp test_configs_parser.cpp test_configs_server_registry.cpp test_configs_validator.cpp test_integrate_parser_validator.cpp)
+TEST_SRCS_IO		:= $(addprefix io/, test_TimerFD.cpp test_sharedfd.cpp test_socket.cpp)
+TEST_SRCS_CONFIG	:= $(addprefix config/, test_configs_builder.cpp test_configs_lexer.cpp test_configs_parser.cpp test_configs_server_registry.cpp test_configs_validator.cpp test_integrate_parser_validator.cpp)
 TEST_SRCS_HTTP		:= $(addprefix http/, test_body_sink.cpp test_http_parser.cpp test_http_paths.cpp test_http_response.cpp test_http_serialize_response.cpp test_http_session_manager.cpp test_http_validator.cpp test_http_wire_utils.cpp)
 TEST_SRCS_ROUTER	:= $(addprefix router/, test_http_delete_request.cpp test_http_get_request.cpp test_http_post_request.cpp test_router.cpp)
-TEST_SRCS_CGI			:= $(addprefix cgi/, test_CGI.cpp test_CGIRequest.cpp test_CGIResponse.cpp test_CGIParser.cpp)
-TEST_SRCS					:= catch_amalgamated.cpp $(TEST_SRCS_CORE) $(TEST_SRCS_IO) $(TEST_SRCS_CONFIG) $(TEST_SRCS_HTTP) $(TEST_SRCS_ROUTER) $(TEST_SRCS_CGI)
-TEST_OBJS					:= $(TEST_SRCS:%.cpp=$(TEST_BIN)%.o)
+TEST_SRCS_CGI		:= $(addprefix cgi/, test_CGI.cpp test_CGIRequest.cpp test_CGIResponse.cpp test_CGIParser.cpp)
+TEST_SRCS			:= catch_amalgamated.cpp $(TEST_SRCS_CORE) $(TEST_SRCS_IO) $(TEST_SRCS_CONFIG) $(TEST_SRCS_HTTP) $(TEST_SRCS_ROUTER) $(TEST_SRCS_CGI)
+TEST_OBJS			:= $(TEST_SRCS:%.cpp=$(TEST_BIN)%.o)
 
 all: $(NAME)
 
