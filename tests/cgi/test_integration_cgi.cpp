@@ -21,8 +21,8 @@
 #include <string>
 #include <string_view>
 
-#include "EpollManager.hpp"
-#include "Logger.hpp"
+#include "core/EpollManager.hpp"
+#include "utils/Logger.hpp"
 #include "cgi/CGI.hpp"
 #include "cgi/CGIError.hpp"
 #include "cgi/CGIProcess.hpp"

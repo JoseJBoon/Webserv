@@ -10,7 +10,7 @@
 #include <thread>
 #include <unordered_map>
 
-#include "EpollManager.hpp"
+#include "core/EpollManager.hpp"
 #include "catch_amalgamated.hpp"
 #include "webserv.hpp"
 
