@@ -55,41 +55,47 @@ Defines the server names of a server.
   Context:  server
 ```
 #### root
+Maps a URL path to a filesystem location, the path parameter is prepended to the location prefix.
 ```
   Syntax:   root path;
   Default:  root ./www
   Context:  http, server, location
 ```
 #### index
+Defines the default file to serve when a directory is requested.
 ```
   Syntax:   index file ...;
   Default:  index index.html;
   Context:  http, server, location
 ```
 #### alias
+Maps a URL path to a filesystem location, the path parameter replaces the location prefix.
 ```
   Syntax:   alias path;
   Default:  —
   Context:  location
 ```
 #### client_max_body_size
+Defines the maximum size of a client request body.
 ```
   Syntax:   client_max_body_size size number k | m | g | K | M | G;
   Default:  client_max_body_size 1m;
   Context:  http, server, location
 ```
 #### error_page
+Defines custom responses for http error codes.
 ```
   Syntax:   error_page code ... uri;
-  Default:  —
+  Default:  -
   Context:  http, server, location
 ```
 #### return
+
 ```
   Syntax: return code;
           return code URL;
           return URL;
-  Default:  —
+  Default:  -
   Context:  server, location
 ```
 #### allowed_methods
