@@ -1,5 +1,7 @@
 *This project has been created as part of the 42 curriculum by bewong, jboon, and jstuhrin.*
 
+*The config loader was implemented by jstuhrin.*
+
 # Description
 
 ## Config File
@@ -48,7 +50,8 @@ defines several physical servers with different ip-port pairs and otherwise iden
             listen [::1];
 ```
 #### server_name
-Defines the server names of a server.
+Defines the server names of a server. A server may have several names. Two servers with identical ip-port pairs
+may not have the same name. 
 ```
   Syntax:   server_name name ...;
   Default:  server_name "";
@@ -203,10 +206,27 @@ The config loader pipeline offers some tools that can help debug a config file:
 2. flag --print-AST will print the AST,
 3. flag --config-debug will print the config file with all error tokens highlighted in red.
 
-# Resources
+Example: `./webserv configs/multi-server.conf --config-debug`
 
+# Resources
+## Web Resources
 - [Wikipedia: Recursive Descent Parser](https://en.wikipedia.org/wiki/Recursive_descent_parser#C_implementation)
 - [RFC 5952 section 2](https://datatracker.ietf.org/doc/html/rfc5952#section-2)
 - [NGINX: Create NGINX Configuration Files](https://docs.nginx.com/nginx/admin-guide/basic-functionality/managing-configuration-files/)
 - [NGINX: ngx_http_core_module](https://nginx.org/en/docs/http/ngx_http_core_module.html)
 - [Digital Ocean: NGINX Server and Location Blocks Selection Algorithms](https://www.digitalocean.com/community/tutorials/understanding-nginx-server-and-location-block-selection-algorithms)
+- [cppreference](https://www.cppreference.com)
+
+## Books
+- Josh Lospinoso, *C++ Crash Course: A Fast-Paced Introduction*, No Starch Press, 2019.
+- Rich Yonts, *100 C++ Mistakes and How to Avoid Them*, Manning, 2025. 
+
+
+A variety of LLMs (Claude Opus, Claude Sonnett, Gemini, Grok, Mistral Large, etc.) was used for two main purposes:
+
+1. discussing high-level concepts and design choices ("What are advantages and disadvantages of a fine-grained lexer?"),
+2. researching and discussing modern C++ syntax.
+
+Typically, the same question was posed to at least two models, their answers were compared, and follow-up questions asked. Since this
+student believes that the best way to learn programming is to manually write code, AI was only used to answer general questions, and
+all code included in the config loader pipeline was hand-written without use of auto-complete.
