@@ -145,7 +145,7 @@ server.
 ### Lexer-Parser-Validator
 The lexer-parser-validator pipeline takes a config file as input and produces an AST as output.
 This production process is resilient: the lexer-parser-validator pipeline will always produce the AST specified by the
-config file and the config file grammar. The AST will be degenerate if the config file contains any errors.
+config file and the config file grammar. It should be noted that the AST will be degenerate if the config file contains any errors.
 
 The lexer consumes the config file and tokenizes and lexes it. The lexer is fine-grained and enforces all lexical rules
 that define directives, block directives, and comments. The lexer only loggs an error when it encounters an illegal
@@ -206,7 +206,10 @@ The config loader pipeline offers some tools that can help debug a config file:
 2. flag --print-AST will print the AST,
 3. flag --config-debug will print the config file with all error tokens highlighted in red.
 
-Example: `./webserv configs/multi-server.conf --config-debug`
+Example:
+```
+./webserv configs/multi-server.conf --config-debug
+```
 
 # Resources
 ## Web Resources
