@@ -226,6 +226,7 @@ Example:
 - Rich Yonts, *100 C++ Mistakes and How to Avoid Them*, Manning, 2025. 
 
 
+## AI Usage
 A variety of LLMs (Claude Opus, Claude Sonnett, Gemini, Grok, Mistral Large, etc.) was used for two main purposes:
 
 1. discussing high-level concepts and design choices ("What are advantages and disadvantages of a fine-grained lexer?"),
