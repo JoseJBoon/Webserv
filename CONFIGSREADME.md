@@ -93,7 +93,7 @@ Defines custom responses for http error codes.
   Context:  http, server, location
 ```
 #### return
-
+Defines a code to be sent to the client and/or a URL the client is redirected to. No further processing takes place.
 ```
   Syntax: return code;
           return code URL;
@@ -110,6 +110,7 @@ Defines which methods can be used at a the location.
   Note:    each method must be unique
 ```
 #### auto_index
+Allows directory listing if no index file is present at the root of the directory.
 ```
   Syntax:   autoindex on | off;
   Default:  autoindex off;
