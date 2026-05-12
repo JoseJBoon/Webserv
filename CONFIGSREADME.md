@@ -219,7 +219,7 @@ Example:
 - [NGINX: Create NGINX Configuration Files](https://docs.nginx.com/nginx/admin-guide/basic-functionality/managing-configuration-files/)
 - [NGINX: ngx_http_core_module](https://nginx.org/en/docs/http/ngx_http_core_module.html)
 - [Digital Ocean: NGINX Server and Location Blocks Selection Algorithms](https://www.digitalocean.com/community/tutorials/understanding-nginx-server-and-location-block-selection-algorithms)
-- [cppreference](https://www.cppreference.com)
+- [C++ reference](https://www.cppreference.com)
 
 ## Books
 - Josh Lospinoso, *C++ Crash Course: A Fast-Paced Introduction*, No Starch Press, 2019.
