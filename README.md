@@ -194,39 +194,35 @@ http {
 
         root ./www;
         index index.html;
+
         allowed_methods GET POST DELETE;
 
         error_page 404 /404.html;
         error_page 500 /500.html;
 
         cgi_extension .py /usr/bin/python3;
-        cgi_extension .sh /bin/bash;
+        cgi_extension .sh /usr/bin/bash;
 
+        # default location
         location / {
-            root ./www;
-            index index.html;
             autoindex on;
-            allowed_methods GET;
         }
 
+        # upload / POST testing
         location /upload {
-            root ./www;
             allowed_methods POST;
         }
 
+        # DELETE testing
         location /delete {
-            root ./www;
+            alias ./www/upload;
             allowed_methods DELETE;
         }
 
+        # CGI
         location /cgi-bin {
-            root ./www/cgi-bin;
             cgi on;
             allowed_methods GET POST;
-        }
-
-        location /redirect {
-            return 301 /;
         }
     }
 }
